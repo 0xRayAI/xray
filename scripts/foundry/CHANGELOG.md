@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - CLI engines are Node >= 24, the same floor as `@0xray/grok-bot`. The board server keeps >= 24.22.3. Doctor still asks for 24.22.3. #1247
+- `mill.yml` and `inspect.yml` stamp `0.1.16`, the version in package.json. `llms.txt` names that same version.
 
 ## [0.1.16] - 2026-11-23
 

@@ -1,5 +1,6 @@
 ## [Unreleased]
 
+- Mill and inspect agent stamps match `@0xray/foundry` 0.1.16. `llms.txt` names that version. The blip and scout checks follow package.json instead of a frozen 0.1.15 pin.
 - CLI engines for `0xray` and `@0xray/foundry` are Node >= 24, the same floor as `@0xray/grok-bot`. A caret install on Node 24.22.1 resolves to the current release. Doctor still asks for 24.22.3. The board server stays on that floor. #1247
 - `stand-up-fleet` says `GET /healthz` lists this fleet's seat ids. The inbox-watch skill starts one monitor this chat can hear. #1245 #1252
 - `live-inbox --prompt` takes `--to <seat>`. The post still comes from the posting seat. `to` defaults to that seat. A backfilled prompt dedupes on the receiver. xray#1263
