@@ -24,7 +24,7 @@ describe('earn site', () => {
     expect(prompt).toContain('a short name for this machine');
     expect(beforeFoundryCreate(prompt)).toBe(true);
     expect(prompt).toContain('Node >= 24.22.1');
-    expect(prompt).toContain('package.json asks for Node >= 24.22.3, and that check is not enforced.');
+    expect(prompt).toContain('package.json engines are Node >= 24. Doctor still asks for 24.22.3.');
     expect(prompt).toContain('If install prints Run npx 0xray wear, ignore it for this path.');
     expect(prompt).toContain('If it fails with Transaction has expired, rerun that same command with the same name.');
     expect(prompt).toContain('The testnet faucet sponsors account creation. A near-cli-rs allowScripts warning is harmless.');
@@ -55,7 +55,7 @@ describe('earn site', () => {
     expect(page).toContain('a short name for this machine');
     expect(beforeFoundryCreate(page)).toBe(true);
     expect(page).toContain('Node >= 24.22.1');
-    expect(page).toContain('package.json asks for Node >= 24.22.3, and that check is not enforced.');
+    expect(page).toContain('package.json engines are Node >= 24. Doctor still asks for 24.22.3.');
     expect(page).toContain('If install prints Run npx 0xray wear, ignore it for this path.');
     expect(page).toContain('Transaction has expired');
     expect(page).toContain('rerun it with the same name');

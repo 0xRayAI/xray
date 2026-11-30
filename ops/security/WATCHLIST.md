@@ -189,10 +189,10 @@ No .nvmrc and no .node-version in this checkout. CI is a single pin, not a versi
 
 | Where | Pin | What to watch | Source |
 | --- | --- | --- | --- |
-| 0xray engines | `>=24.22.3` | Node 24 CVEs after 24.22.3 | `package.json:41` |
-| xray-docs engines | `>=24.22.3` | same floor | `docs-site/package.json:46` |
-| @0xray/grok-bot engines | `>=24.22.3` | same floor | `grok-bot/package.json:56` |
-| @0xray/foundry engines | `>=24.22.3` | same floor | `scripts/foundry/package.json:61` |
+| 0xray engines | `>=24` | caret on Node 24.22.1 must install the current release; doctor still asks for 24.22.3 | `package.json:41` |
+| xray-docs engines | `>=24.22.3` | docs site keeps the board floor | `docs-site/package.json:46` |
+| @0xray/grok-bot engines | `>=24` | kit floor | `grok-bot/package.json:56` |
+| @0xray/foundry engines | `>=24` | same CLI floor as 0xray | `scripts/foundry/package.json:68` |
 | @0xray/repertoire engines | `>=24.22.3` | same floor | `vendor/@0xray/repertoire/package.json:27` |
 | live-board engines | `>=24.22.3` | same floor | `house/live/app/package.json:12` |
 | recall-bench-dummy-app engines | `>=24.22.3` | same floor | `examples/ben-proof/dummy/package.json:14` |

@@ -4,7 +4,7 @@ Quick reference for the 0xRay suit (**4.2**).
 
 **4.2** — a suit that survives the context window.
 
-Node >= 24.22.3. That is the patched 24 release from 11 Nov 2026.
+CLI packages accept Node >= 24. Doctor still asks for 24.22.3, the patched 24 release from 11 Nov 2026. The board server stays on that floor.
 
 Confer votes. Burst runs the swarm.
 

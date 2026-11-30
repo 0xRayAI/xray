@@ -31,6 +31,7 @@ Primary scripts for agents. Run in order for **each** key agent.
 | [board-prompt](skills/board-prompt/SKILL.md) | Pointer to station. Not a second boot |
 | [setup-house](skills/setup-house/SKILL.md) | No `house/` folder yet — `grok-bot house init` copies `templates/house/` and refuses to overwrite |
 | [station](skills/station/SKILL.md) | Boot hook. Light on every turn. Full after a summary, a wake, or a gate |
+| [inbox-watch](skills/inbox-watch/SKILL.md) | Before other work, one inbox monitor this chat can hear |
 | [seat-github-key](skills/seat-github-key/SKILL.md) | `~/bin/gh-<seat>` mints a fresh App token every call. Never plain `gh` |
 | [fasten-suit-and-hangar](skills/fasten-suit-and-hangar/SKILL.md) | Legacy combined fasten (prefer per-agent skill above) |
 
