@@ -126,6 +126,30 @@ describe('grok-bot house init --migrate', () => {
     }
   });
 
+  it('migrate seeds an empty activity.jsonl and leaves a log that already has lines', () => {
+    const dir = scratch();
+    try {
+      mkdirSync(path.join(dir, 'house', 'fleet'), { recursive: true });
+      writeFileSync(path.join(dir, 'house', 'HOUSE.md'), '# House\n\nname: owner\nowner.\n\n## Cadence\nWatcher owners: reviewer.\n');
+      writeFileSync(path.join(dir, 'house', 'fleet', 'activity.jsonl'), '');
+      const result = initHouse({ dir, kitRoot: kit, migrate: true });
+      expect(result.ok).toBe(true);
+      const file = path.join(dir, 'house', 'fleet', 'activity.jsonl');
+      const lines = readFileSync(file, 'utf8').trim().split('\n');
+      expect(lines).toHaveLength(1);
+      const line = JSON.parse(lines[0]);
+      expect(line).toMatchObject({ seat: 'house', kind: 'watcher', action: 'start', tag: 'house-init' });
+      expect(line.t_ct).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/);
+      const kept = `${lines[0]}\n{"t_ct":"2026-11-30T11:00:00-06:00","kind":"watcher","action":"tick","seat":"reviewer"}\n`;
+      writeFileSync(file, kept);
+      const again = initHouse({ dir, kitRoot: kit, migrate: true });
+      expect(again.ok).toBe(true);
+      expect(readFileSync(file, 'utf8')).toBe(kept);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('refuses when both boards exist and the house board was edited', () => {
     const dir = scratch();
     try {

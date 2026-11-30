@@ -757,7 +757,7 @@ function initHouse(opts = {}) {
     return { ok: false, code: 1, message: `templates/house is missing (${srcDir})` };
   }
   const names = houseTemplateNames(srcDir);
-  if (opts.migrate) return migrateHouse({ seatRoot, srcDir, destDir, names });
+  if (opts.migrate) return migrateHouse({ seatRoot, srcDir, destDir, names, now: opts.now });
   const conflicts = [];
   for (const name of names) {
     const dest = path.join(destDir, name);
@@ -793,7 +793,7 @@ function boardSurface(env = {}) {
   return { board: 'bifrost', read: 'GET /cards' };
 }
 
-function migrateHouse({ seatRoot, srcDir, destDir, names }) {
+function migrateHouse({ seatRoot, srcDir, destDir, names, now }) {
   const legacy = legacyBoardPath(seatRoot);
   const destBoard = path.join(destDir, 'WAVEBOARD.md');
   if (fs.existsSync(legacy) && !isFile(legacy)) {
@@ -839,6 +839,7 @@ function migrateHouse({ seatRoot, srcDir, destDir, names }) {
   if (watchersPhrase) parts.push(watchersPhrase);
   const fleetPhrase = startedFolderPhrase(copied, destDir, 'fleet');
   if (fleetPhrase) parts.push(fleetPhrase);
+  seedActivity(path.join(destDir, 'fleet', 'activity.jsonl'), now);
   if (copied.length > 0) parts.push(`copied templates/house to ${destDir}`);
   else if (!moved && !addedCadence) parts.push(`left existing house files in ${destDir}`);
   return {
@@ -1247,7 +1248,7 @@ Commands:
   doctor | ready   Prove mill+inspect. Say house on, or house is not enabled here. Fail if example lines remain
   house init       Copy templates/house into ./house, including watchers/, fleet/, CADENCE.md, and OP-PROC.md. Refuses if a target file exists. Writes a file only when it is missing
   house init --migrate
-                   Move ops/WAVEBOARD.md to house/WAVEBOARD.md when that old board is a file. That file is the board when LIVE_URL is unset. Bifrost (GET /cards) is the board only when LIVE_URL is set. Start ATTENTION_STATE.md from the template when it is missing. Append the template ## Cadence block when HOUSE.md has none. Start missing CADENCE.md, OP-PROC.md, watchers/ and fleet/ files. Never overwrite a ledger or any other house file you already changed. Refuse when both boards exist and the house board is not the untouched template
+                   Move ops/WAVEBOARD.md to house/WAVEBOARD.md when that old board is a file. That file is the board when LIVE_URL is unset. Bifrost (GET /cards) is the board only when LIVE_URL is set. Start ATTENTION_STATE.md from the template when it is missing. Append the template ## Cadence block when HOUSE.md has none. Start missing CADENCE.md, OP-PROC.md, watchers/ and fleet/ files. Seed an empty fleet/activity.jsonl with one house-init line; leave a log that already has lines. Never overwrite a ledger or any other house file you already changed. Refuse when both boards exist and the house board is not the untouched template
   live-inbox <seat> ...
                    The board inbox tool (packed as lib/live-inbox.py): --prompt, --ack, --handoff, --turn. Needs python3, LIVE_URL and SEAT_KEYS_DIR
   exit-gate <NOTES.md>
