@@ -550,24 +550,47 @@ def is_timeout(err):
     return "timed out" in str(reason or err).lower()
 
 
+RETRY_CODES = {429, 502, 503, 504}
+RETRY_TRIES = 3
+
+
+def retry_sleep(attempt):
+    raw = os.environ.get("LIVE_INBOX_RETRY_SLEEP")
+    try:
+        base = float(raw) if raw not in (None, "") else 0.4
+    except ValueError:
+        base = 0.4
+    if base < 0:
+        base = 0.4
+    time.sleep(base * (2 ** attempt))
+
+
 def call(method, path, body=None, exit_on_error=True, tolerate_timeout=False):
     req = urllib.request.Request(URL + path, data=json.dumps(body).encode() if body is not None else None, method=method,
                                  headers={**H, **({"Content-Type": "application/json"} if body is not None else {})})
-    try:
-        with urllib.request.urlopen(req, timeout=inbox_timeout()) as r:
-            return json.loads(r.read().decode())
-    except urllib.error.HTTPError as e:
-        msg = f"live-inbox: HTTP {e.code} {e.read().decode()[:200]}"
-        if exit_on_error:
-            sys.exit(msg)
-        return {"ok": False, "error": msg}
-    except (urllib.error.URLError, TimeoutError) as e:
-        msg = f"live-inbox: server unreachable ({e})"
-        if tolerate_timeout and is_timeout(e):
-            return {"ok": False, "timeout": True, "error": msg}
-        if exit_on_error:
-            sys.exit(msg)
-        return {"ok": False, "error": msg}
+    last = None
+    for attempt in range(RETRY_TRIES):
+        try:
+            with urllib.request.urlopen(req, timeout=inbox_timeout()) as r:
+                return json.loads(r.read().decode())
+        except urllib.error.HTTPError as e:
+            last = f"live-inbox: HTTP {e.code} {e.read().decode()[:200]}"
+            if e.code in RETRY_CODES and attempt < RETRY_TRIES - 1:
+                retry_sleep(attempt)
+                continue
+            if exit_on_error:
+                sys.exit(last)
+            return {"ok": False, "error": last}
+        except (urllib.error.URLError, TimeoutError) as e:
+            last = f"live-inbox: server unreachable ({e})"
+            if tolerate_timeout and is_timeout(e):
+                return {"ok": False, "timeout": True, "error": last}
+            if exit_on_error:
+                sys.exit(last)
+            return {"ok": False, "error": last}
+    if exit_on_error:
+        sys.exit(last)
+    return {"ok": False, "error": last}
 
 
 def merge_handoff(line):

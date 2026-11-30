@@ -300,5 +300,74 @@ class HandoffCommand(unittest.TestCase):
             sleeper.wait(timeout=5)
 
 
+
+class FlakyInbox(BaseHTTPRequestHandler):
+    hits = 0
+    fail_until = 2
+    fail_status = 502
+    posts = []
+
+    def log_message(self, fmt, *args):
+        return
+
+    def do_POST(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        body = json.loads(self.rfile.read(n).decode())
+        FlakyInbox.hits += 1
+        if FlakyInbox.hits <= FlakyInbox.fail_until:
+            self.send_response(FlakyInbox.fail_status)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(b'{"error":"unavailable"}')
+            return
+        FlakyInbox.posts.append({"path": self.path, "body": body})
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(b'{"ok":true,"id":"act:test.1"}')
+
+
+class RetryOnFivexx(unittest.TestCase):
+    def setUp(self):
+        FlakyInbox.hits = 0
+        FlakyInbox.fail_until = 2
+        FlakyInbox.fail_status = 502
+        FlakyInbox.posts = []
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), FlakyInbox)
+        self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
+        self.thread.start()
+        self.keys = Path(self.id().replace(".", "_") + "-keys")
+        self.keys.mkdir(exist_ok=True)
+        (self.keys / "forge.key").write_text("seat-key-forge\n")
+        self.env = {**os.environ, "LIVE_URL": f"http://127.0.0.1:{self.httpd.server_address[1]}",
+                    "SEAT_KEYS_DIR": str(self.keys), "LIVE_CURSORS": str(self.keys / "cursors"),
+                    "LIVE_INBOX_RETRY_SLEEP": "0.01"}
+
+    def tearDown(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+        shutil.rmtree(self.keys, ignore_errors=True)
+
+    def test_turn_retries_502_then_posts(self):
+        r = subprocess.run([str(TOOL), "forge", "--turn", "start"], env=self.env, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(FlakyInbox.hits, 3)
+        self.assertEqual(len(FlakyInbox.posts), 1)
+        self.assertEqual(FlakyInbox.posts[0]["path"], "/activity")
+        self.assertEqual(FlakyInbox.posts[0]["body"]["kind"], "turn")
+        self.assertEqual(FlakyInbox.posts[0]["body"]["action"], "start")
+        self.assertNotIn("seat-key-forge", r.stdout + r.stderr)
+
+    def test_400_is_not_retried(self):
+        FlakyInbox.fail_until = 10
+        FlakyInbox.fail_status = 400
+        r = subprocess.run([str(TOOL), "forge", "--turn", "start"], env=self.env, capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(FlakyInbox.hits, 1)
+        self.assertEqual(FlakyInbox.posts, [])
+        self.assertIn("HTTP 400", r.stderr)
+
+
+
 if __name__ == "__main__":
     unittest.main()
