@@ -5,12 +5,14 @@
 - House init copies `CADENCE.md` and `OP-PROC.md` into `house/`. The house template's card definition requires R and A (C and I when known); the coordinator refuses a card missing either. Doctor warns when either file is missing; `house init --migrate` copies a missing file and does not overwrite one that already exists.
 - Docs: README has an Upgrade section for `house init --migrate` (adds missing `house/CADENCE.md` and `house/OP-PROC.md`, never overwrites; `0xray wear` does not). The same command is in the STATION-BOOT migration notes. Pack OP-PROC describes the house overlay that init now copies.
 
-- `near-pay`, `near-cap`, and `near-escrow` stay on testnet. `--network mainnet` is refused unless `NEAR_SPEND_GO=1`. That mode uses Circle mainnet USDC, the mainnet RPC, and the signature domain `escrow-v1|mainnet|...`. Open attaches 0.05 NEAR for storage. Withdraw attaches 1 yoctoNEAR. The mill records the NEAR testnet USDC choice and the Base mainnet USDC choice apart. `foundry-create` does not deploy a contract. #1220
-- Docs no longer call `near-1click` testnet. The command is ledger init and does not spend. The helper asks for a Base USDC to NEAR USDC quote on mainnet, capped at 1 USDC, and does not send the transfer. #1241
-
 ## [0.1.20] - 2026-11-23
 
 Not published. The release script was not run.
+
+- `near-pay`, `near-cap`, and `near-escrow` stay on testnet. `--network mainnet` is refused unless `NEAR_SPEND_GO=1`. That mode uses Circle mainnet USDC, the mainnet RPC, and the signature domain `escrow-v1|mainnet|...`. Open attaches 0.05 NEAR for storage. Withdraw attaches 1 yoctoNEAR. The mill records the NEAR testnet USDC choice and the Base mainnet USDC choice apart. `foundry-create` does not deploy a contract. #1220
+- Docs no longer call `near-1click` testnet. The command is ledger init and does not spend. The helper asks for a Base USDC to NEAR USDC quote on mainnet, capped at 1 USDC, and does not send the transfer. #1241
+- `GET /healthz` lists this fleet's seat ids. It has no keys and no webhook URLs. `LIVE_SEAT_IDS` replaces the roster. Unset, the server uses `collector/fleet-roster.json`. #1245
+- The station boot follows `inbox-watch`. One monitor task whose command contains `inbox-watch.sh`. A detached process does not count. #1252
 
 ### 🔄 Changes
 

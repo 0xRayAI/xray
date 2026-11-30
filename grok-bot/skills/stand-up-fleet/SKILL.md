@@ -80,7 +80,7 @@ railway up --service <service> --detach
 railway domain --service <service>
 ```
 
-Set these on the service before the first deploy that should wake seats. Names only in chat. `LIVE_SEAT_IDS` is this fleet's seat ids, comma-separated. `builder` and `builder-cloud` stay on the list even when `LIVE_SEAT_IDS` is set. Unset, the server keeps `arch1`, `forge`, `critic`, `blinky`, `herald`, `nibbler`, `sound`, `magnet`, `near`, and `mill` (`house/live/app/server.mjs`). `LIVE_OWNER` is the owner name (letters, digits, space, and `._:@#+/-`, at most 40 characters). `STATION_NUDGE` is `on` to post the weekday station nudge, or `off` to stay quiet. Unset still posts when `RAILWAY_ENVIRONMENT` is set and `PORT` is not `0`, so set it explicitly.
+Set these on the service before the first deploy that should wake seats. Names only in chat. `LIVE_SEAT_IDS` is this fleet's seat ids, comma-separated. It replaces the roster. `builder` and `builder-cloud` stay on the list. Unset, the server uses `collector/fleet-roster.json`. `LIVE_OWNER` is the owner name (letters, digits, space, and `._:@#+/-`, at most 40 characters). `STATION_NUDGE` is `on` to post the weekday station nudge, or `off` to stay quiet. Unset still posts when `RAILWAY_ENVIRONMENT` is set and `PORT` is not `0`, so set it explicitly.
 
 `SESSION_SECRET` and `INGEST_SECRET` are 32 characters or more. `APP_PUBLIC_ORIGIN` is the `https://` domain from `railway domain`. Then `GITHUB_READ_TOKEN`, `SEAT_KEYS`, and `LIVE_GH_SEATS` from [github-app-setup.md](github-app-setup.md). The full list is [DEPLOY.md](https://github.com/0xRayAI/xray/blob/main/house/burst/DEPLOY.md).
 
@@ -88,7 +88,7 @@ Set these on the service before the first deploy that should wake seats. Names o
 
 The board is gated. The owner chooses `MESH_PASSWORD`. Preferred: they set it themselves with a masked prompt in their own terminal, or in the Railway Variables tab for this service, and they tell you only that it is set. Do not generate a password and paste it. Do not put the value in chat, a tool command, a log, or a file. Do not ask them to repeat it. Confirm they can open the board, not what the password is.
 
-`GET /healthz` needs no password. It does not list this fleet's seats. In gated mode the page, `/site-config.js`, `/live-config.js`, and `/live.js` return the login page until a session exists (`house/live/app/server.mjs`). Do not send `MESH_PASSWORD` to a scrape or a log to read those files. The owner confirms the seat layout after they sign in. An unauthenticated seat list on `/healthz` is a board change in the bifrost repo, not this kit.
+`GET /healthz` needs no password. `seats` is this fleet's seat ids. It has no keys and no webhook URLs. `version` and `sha` name the build when the board reports them. In gated mode the page, `/site-config.js`, `/live-config.js`, and `/live.js` return the login page until a session exists. Do not send `MESH_PASSWORD` to a scrape or a log. The owner confirms the canvas after they sign in.
 
 When `GET /healthz` on that domain returns 200, `LIVE_URL` is that origin (for example `https://<service>-production.up.railway.app`). If the owner already runs a Bifrost for this fleet, use its URL and skip the deploy. A routes change means another `railway up` from the same folder, with the owner's GO.
 

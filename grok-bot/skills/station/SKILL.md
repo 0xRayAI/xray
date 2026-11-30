@@ -9,6 +9,10 @@ description: >
 
 One boot hook. Light on every turn. Full after a summary, a wake, or a gate.
 
+## Inbox monitor
+
+Before other work, follow [inbox-watch](../inbox-watch/SKILL.md). This session needs one monitor task whose command contains `inbox-watch.sh`. When that task is already running, leave it. When it is absent, call the monitor tool with the command in that skill. Persistent. One copy. Stop a detached pid the order names. Do not nohup, launchd, or start the script in a background terminal.
+
 ## Light
 
 On any turn. A peer message, a routine or webhook wake, a background-task completion, and the seat's own follow-up use the same `live-inbox <seat> --turn start` and `live-inbox <seat> --prompt` as an owner message. `--from` is `owner`, `peer`, `routine`, or `self`. A quiet wake posts `--turn start`. It posts `--prompt` only when it has a gist. The from-label is not a gist. Do not invent a second prompt format.

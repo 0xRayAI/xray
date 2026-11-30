@@ -2,7 +2,7 @@
 
 **Read first:** [`OP-PROC.md`](OP-PROC.md) — the one-page operating procedure.
 
-This kit runs on Node >= 24. The `0xray` package needs Node >= 24.22.3, the patched 24 release from 11 Nov 2026.
+This kit runs on Node >= 24. The `0xray` package engines are Node >= 24. Doctor still asks for 24.22.3. The board server stays on that floor.
 
 You are setting up **Grok Bot agents** on the 0xRay factory OS. A new fleet runs `stand-up-fleet` once before this per-agent path. That skill does the house, the board routes, and one suit per seat. It does not start a Bifrost server. The NEAR path in that skill is foundry, pay, cap, escrow, the Grok Bot one-click, and the CLI. The kit commands are `foundry-create`, `near-status`, `near-pay`, `near-cap`, `near-escrow`, `near-mailbox`, and `hangar-list`. They stay on NEAR testnet. `near-1click` is ledger init plus a capped mainnet quote helper. The command only runs `init --ledger` and does not spend. The one-click runs `foundry-create` and `near-status` only.
 ## Goal
