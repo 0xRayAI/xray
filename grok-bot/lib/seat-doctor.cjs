@@ -572,6 +572,17 @@ function houseOffReport(extra) {
   };
 }
 
+function housePackFileWarnings(houseFile) {
+  const dir = path.dirname(houseFile);
+  const warnings = [];
+  for (const name of ['CADENCE.md', 'OP-PROC.md']) {
+    if (!isFile(path.join(dir, name))) {
+      warnings.push(`house/${name} is missing; grok-bot house init --migrate`);
+    }
+  }
+  return warnings;
+}
+
 function inspectHouseFile(file, via, ctx = {}) {
   const cwd = ctx.cwd || path.dirname(file);
   const env = ctx.env || {};
@@ -582,7 +593,7 @@ function inspectHouseFile(file, via, ctx = {}) {
   } catch {
     return houseOffReport();
   }
-  const warnings = cadenceWarnings(file, text, cwd, env, now).concat(stationBootWarnings(cwd, env, now));
+  const warnings = cadenceWarnings(file, text, cwd, env, now).concat(stationBootWarnings(cwd, env, now)).concat(housePackFileWarnings(file));
   const ownerName = ownerNameWarning(text);
   if (ownerName) warnings.push(ownerName);
   const exampleSibling = path.join(path.dirname(file), 'EXAMPLE.md');
@@ -1234,9 +1245,9 @@ function usageText(kitRoot) {
 
 Commands:
   doctor | ready   Prove mill+inspect. Say house on, or house is not enabled here. Fail if example lines remain
-  house init       Copy templates/house into ./house, including watchers/ and fleet/. Refuses if a target file exists. Writes a file only when it is missing
+  house init       Copy templates/house into ./house, including watchers/, fleet/, CADENCE.md, and OP-PROC.md. Refuses if a target file exists. Writes a file only when it is missing
   house init --migrate
-                   Move ops/WAVEBOARD.md to house/WAVEBOARD.md when that old board is a file. That file is the board when LIVE_URL is unset. Bifrost (GET /cards) is the board only when LIVE_URL is set. Start ATTENTION_STATE.md from the template when it is missing. Append the template ## Cadence block when HOUSE.md has none. Start missing watchers/ and fleet/ files. Never overwrite a ledger or any other house file you already changed. Refuse when both boards exist and the house board is not the untouched template
+                   Move ops/WAVEBOARD.md to house/WAVEBOARD.md when that old board is a file. That file is the board when LIVE_URL is unset. Bifrost (GET /cards) is the board only when LIVE_URL is set. Start ATTENTION_STATE.md from the template when it is missing. Append the template ## Cadence block when HOUSE.md has none. Start missing CADENCE.md, OP-PROC.md, watchers/ and fleet/ files. Never overwrite a ledger or any other house file you already changed. Refuse when both boards exist and the house board is not the untouched template
   live-inbox <seat> ...
                    The board inbox tool (packed as lib/live-inbox.py): --prompt, --ack, --handoff, --turn. Needs python3, LIVE_URL and SEAT_KEYS_DIR
   exit-gate <NOTES.md>

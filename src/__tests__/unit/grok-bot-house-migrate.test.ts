@@ -76,6 +76,28 @@ describe('grok-bot house init --migrate', () => {
     }
   });
 
+  it('migrate copies missing CADENCE.md and OP-PROC.md and leaves an edited house file', () => {
+    const dir = scratch();
+    try {
+      mkdirSync(path.join(dir, 'house'), { recursive: true });
+      const house = '# House\n\nname: owner\nowner.\n\n## Cadence\nWatcher owners: reviewer.\n';
+      writeFileSync(path.join(dir, 'house', 'HOUSE.md'), house);
+      const result = initHouse({ dir, kitRoot: kit, migrate: true });
+      expect(result.ok).toBe(true);
+      expect(result.code).toBe(0);
+      expect(readFileSync(path.join(dir, 'house', 'HOUSE.md'), 'utf8')).toBe(house);
+      expect(readFileSync(path.join(dir, 'house', 'CADENCE.md'), 'utf8')).toBe(template('CADENCE.md'));
+      expect(readFileSync(path.join(dir, 'house', 'OP-PROC.md'), 'utf8')).toBe(template('OP-PROC.md'));
+      writeFileSync(path.join(dir, 'house', 'CADENCE.md'), '# Cadence\n\nkept\n');
+      const again = initHouse({ dir, kitRoot: kit, migrate: true });
+      expect(again.ok).toBe(true);
+      expect(readFileSync(path.join(dir, 'house', 'CADENCE.md'), 'utf8')).toBe('# Cadence\n\nkept\n');
+      expect(readFileSync(path.join(dir, 'house', 'OP-PROC.md'), 'utf8')).toBe(template('OP-PROC.md'));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('plain house init leaves the old board in place', () => {
     const dir = scratch();
     try {
