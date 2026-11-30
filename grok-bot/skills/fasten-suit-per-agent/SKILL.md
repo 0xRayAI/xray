@@ -23,7 +23,7 @@ description: >-
    ```bash
    npx 0xray validate
    ```
-   Expect `✅ plant: mill + inspect fastened` and `🎉 Wear checks passed.` A `❌` line names the miss. (`0xray inspect` is not in 0xray 4.2.1, the version npm installs on Node below 24.22.3, xray#1068.)
+   Expect `✅ plant: mill + inspect fastened` and `🎉 Wear checks passed.` A `❌` line names the miss. `0xray inspect` is not the suit proof. Use `npx 0xray validate`. xray#1068.
 5. Optional: `npx 0xray grok install` for the Grok plugin. On shared machines prefer isolated plugin homes so agents do not clobber each other.
 6. Record DNA + project path for that agent.
 7. In that seat’s own chat, run `seat-label`. One seat does not set another seat’s title.

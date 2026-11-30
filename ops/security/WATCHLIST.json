@@ -1564,9 +1564,10 @@
     "node": [
       {
         "where": "0xray engines",
-        "pin": ">=24.22.3",
+        "pin": ">=24",
         "watch": [
-          "Node 24 CVEs after 24.22.3"
+          "a caret range on Node 24.22.1 skipping the current release",
+          "Node 24 CVEs after 24.22.3; doctor still asks for 24.22.3"
         ],
         "source": "package.json:41"
       },
@@ -1580,17 +1581,17 @@
       },
       {
         "where": "@0xray/grok-bot engines",
-        "pin": ">=24.22.3",
+        "pin": ">=24",
         "watch": [
-          "same floor"
+          "kit floor stays >=24"
         ],
         "source": "grok-bot/package.json:56"
       },
       {
         "where": "@0xray/foundry engines",
-        "pin": ">=24.22.3",
+        "pin": ">=24",
         "watch": [
-          "same floor"
+          "same CLI floor as 0xray"
         ],
         "source": "scripts/foundry/package.json:61"
       },

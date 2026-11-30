@@ -31,7 +31,7 @@ Humans: same files.
 On an existing house, run `grok-bot house init --migrate`. It adds any missing `house/CADENCE.md` and `house/OP-PROC.md`, seeds an empty `fleet/activity.jsonl` with one `house-init` line, and never overwrites a house file you already changed (including a log that already has lines). `0xray wear` does not do this. `ops/` is not in the npm package, so carry it from the previous kit checkout. It does not go into `house/` except `ops/WAVEBOARD.md`, which migrate moves to `house/WAVEBOARD.md` when that is the old board.
 
 ## Install
-The mill wears the suit. This kit runs on Node >= 24. The `0xray` package needs Node >= 24.22.3, the patched 24 release from 11 Nov 2026. On an older Node, `npm install` prints `EBADENGINE` and still exits 0 when `engine-strict` is off. The warning means the install is outside that runtime. Install both packages, then wear.
+The mill wears the suit. This kit runs on Node >= 24. The `0xray` package engines are Node >= 24, so a caret install on Node 24.22.1 resolves to the current release. Doctor still asks for 24.22.3. The board server stays on that floor. Install both packages, then wear.
 
 ```bash
 npm init -y
