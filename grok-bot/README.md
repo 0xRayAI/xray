@@ -5,11 +5,13 @@
 
 **Read first:** [`OP-PROC.md`](OP-PROC.md) — the one-page operating procedure.
 
-Board: `house/WAVEBOARD.md` when `LIVE_URL` is unset, and Bifrost cards (`GET /cards`) when `LIVE_URL` is set, plus `house/ATTENTION_STATE.md` (your project house, not in this package). A new fleet runs [`stand-up-fleet`](skills/stand-up-fleet/SKILL.md) once: house, routes, then one suit per seat. It does not start a Bifrost server. The NEAR path in that skill is foundry, pay, cap, escrow, the Grok Bot one-click, and the CLI. If `house/` is missing, run `npx @0xray/grok-bot@0.1.20 house init` (skill [`setup-house`](skills/setup-house/SKILL.md)). It copies [`templates/house/`](templates/house/), including `watchers/` and `fleet/`, and refuses to overwrite. `house init --migrate` moves an old `ops/WAVEBOARD.md` into `house/WAVEBOARD.md`, starts missing files, and appends the template `## Cadence` block when `HOUSE.md` lacks it. When both boards exist and `house/WAVEBOARD.md` is not the untouched template, migrate exits 1 and writes nothing. It does not overwrite a ledger.
+Board: `house/WAVEBOARD.md` when `LIVE_URL` is unset, and Bifrost cards (`GET /cards`) when `LIVE_URL` is set, plus `house/ATTENTION_STATE.md` (your project house, not in this package). A new fleet runs [`stand-up-fleet`](skills/stand-up-fleet/SKILL.md) once: house, routes, then one suit per seat. It does not start a Bifrost server. The NEAR path in that skill is foundry, pay, cap, escrow, the Grok Bot one-click, and the CLI. If `house/` is missing, run `npx @0xray/grok-bot@0.1.20 house init` (skill [`setup-house`](skills/setup-house/SKILL.md)). It copies [`templates/house/`](templates/house/), including `watchers/`, `fleet/`, `CADENCE.md`, and `OP-PROC.md`, and refuses to overwrite. `house init --migrate` moves an old `ops/WAVEBOARD.md` into `house/WAVEBOARD.md`, starts missing files (including `house/CADENCE.md` and `house/OP-PROC.md`), and appends the template `## Cadence` block when `HOUSE.md` lacks it. When both boards exist and `house/WAVEBOARD.md` is not the untouched template, migrate exits 1 and writes nothing. It does not overwrite a ledger.
 
 | House file | What |
 |---|---|
 | `house/HOUSE.md` `## Cadence` | Optional. Delete it when the house has no code loop. Defaults: [CADENCE.md Seat loop](https://github.com/0xRayAI/xray/blob/main/grok-bot/CADENCE.md#seat-loop) |
+| `house/CADENCE.md` | House cadence and the RACI table. Copied by `house init`; migrate adds it when missing and never overwrites. |
+| `house/OP-PROC.md` | House operating-procedure overlay. Copied by `house init`; migrate adds it when missing and never overwrites. Pack process stays in [`OP-PROC.md`](OP-PROC.md). |
 | `house/watchers/merge-queue.md` | Lab tester's retest ledger |
 | `house/watchers/review-sent.log` | Reviewer dedupe log (PR + SHA) |
 | `house/watchers/stall-sweep.log` | One line per stall nudge |
@@ -23,6 +25,10 @@ Complete setup path for **Grok Bot agents** on the 0xRay mill.
 
 Agents: read `llms.txt` → `AGENTS.md` → the catalog at `node_modules/0xray/SKILLS.md` (**one suit per key agent**). 
 Humans: same files.
+
+## Upgrade
+
+On an existing house, run `grok-bot house init --migrate`. It adds any missing `house/CADENCE.md` and `house/OP-PROC.md` and never overwrites a house file you already changed. `0xray wear` does not do this. `ops/` is not in the npm package, so carry it from the previous kit checkout. It does not go into `house/` except `ops/WAVEBOARD.md`, which migrate moves to `house/WAVEBOARD.md` when that is the old board.
 
 ## Install
 The mill wears the suit. This kit runs on Node >= 24. The `0xray` package needs Node >= 24.22.3, the patched 24 release from 11 Nov 2026. On an older Node, `npm install` prints `EBADENGINE` and still exits 0 when `engine-strict` is off. The warning means the install is outside that runtime. Install both packages, then wear.

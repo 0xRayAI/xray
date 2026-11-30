@@ -16,7 +16,7 @@ Another fleet does this in order after `grok-bot house init`.
 
 ## MIGRATION
 
-From `@0xray/grok-bot` 0.1.10. `house init` will not overwrite a house file you already have. Do these by hand.
+From `@0xray/grok-bot` 0.1.10. `house init` will not overwrite a house file you already have. On an existing house, run `grok-bot house init --migrate`. It adds any missing `house/CADENCE.md` and `house/OP-PROC.md` and never overwrites. Create the overlay if you don't have one. Then do these by hand.
 
 1. Add `name:` under `## Owner` in `house/HOUSE.md`, and `OP-PROC: grok-bot/OP-PROC.md`. Point `OP-PROC:` at the fleet overlay when there is one. Replace the example name with the name in house config. A missing `name:` warns. That warning is not the board rule.
 2. Each existing seat runs `seat-label` in that seat’s own chat.

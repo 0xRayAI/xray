@@ -1,6 +1,6 @@
 ---
 name: setup-house
-description: use this when a team has no house/ folder yet
+description: use this when a team has no house/ folder yet, or when house/ exists but CADENCE.md or OP-PROC.md is missing
 ---
 
 # Set up a house
