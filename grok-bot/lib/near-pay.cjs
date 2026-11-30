@@ -1,8 +1,8 @@
 'use strict';
 
 const {
-  USDC,
   acquireRailLock,
+  networkOf,
   paymentIdFor,
   quoteOf,
   readRail,
@@ -10,6 +10,7 @@ const {
   rememberRow,
   samePayload,
   submit,
+  usdcFor,
   viewFunction,
 } = require('./near-tx.cjs');
 
@@ -30,20 +31,21 @@ function take(argv, index, flag) {
 }
 
 function parseNearPayArgs(argv) {
-  const out = { help: false, receiver: null, amount: null, nonce: null, signer: null, keyFile: null, cwd: null };
+  const out = { help: false, receiver: null, amount: null, nonce: null, signer: null, keyFile: null, network: null, cwd: null };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--help' || arg === '-h') {
       out.help = true;
       continue;
     }
-    if (arg === '--receiver' || arg === '--amount' || arg === '--nonce' || arg === '--signer' || arg === '--key' || arg === '--cwd') {
+    if (arg === '--receiver' || arg === '--amount' || arg === '--nonce' || arg === '--signer' || arg === '--key' || arg === '--network' || arg === '--cwd') {
       const value = take(argv, i, arg);
       if (arg === '--receiver') out.receiver = value;
       else if (arg === '--amount') out.amount = value;
       else if (arg === '--nonce') out.nonce = value;
       else if (arg === '--signer') out.signer = value;
       else if (arg === '--key') out.keyFile = value;
+      else if (arg === '--network') out.network = value;
       else out.cwd = value;
       i += 1;
       continue;
@@ -59,13 +61,13 @@ function paymentsOf(rail) {
   return rail.pay && rail.pay.payments ? { ...rail.pay.payments } : {};
 }
 
-function savePayment(dest, signerId, paymentId, record, lastTx) {
+function savePayment(dest, signerId, paymentId, record, lastTx, token) {
   const rail = readRail(dest);
   const payments = paymentsOf(rail);
   payments[paymentId] = record;
   rememberRow(dest, 'pay', {
     account: signerId,
-    contract: USDC,
+    contract: token,
     lastTx: lastTx || (rail.pay && rail.pay.lastTx) || '',
     payments,
   });
@@ -112,7 +114,7 @@ function rowsOf(found) {
   return [found];
 }
 
-function judgeRows(rows, quote) {
+function judgeRows(rows, quote, token) {
   const payTo = quote.payTo || quote.receiver;
   let mismatch = null;
   for (const row of rows) {
@@ -120,7 +122,7 @@ function judgeRows(rows, quote) {
     if (facts.memo !== quote.nonce) continue;
     const problems = [];
     if (!facts.outgoing) problems.push('the signer received the tokens');
-    if (facts.token !== USDC) problems.push(`token ${facts.token || 'missing'}`);
+    if (facts.token !== token) problems.push(`token ${facts.token || 'missing'}`);
     if (facts.receiver !== payTo) problems.push(`receiver ${facts.receiver || 'missing'}`);
     if (facts.amount !== quote.amount) problems.push(`amount ${facts.amount || 'missing'}`);
     if (problems.length === 0 && facts.hash) return { hash: facts.hash };
@@ -129,10 +131,15 @@ function judgeRows(rows, quote) {
   return { mismatch };
 }
 
-async function nearblocksRows(opts) {
+function explorerHost(network) {
+  return network === 'mainnet' ? 'https://api.nearblocks.io' : 'https://api-testnet.nearblocks.io';
+}
+
+async function nearblocksRows(opts, network) {
   const fetchImpl = opts.fetch || globalThis.fetch;
   const timeout = opts.timeoutMs || 20000;
-  const listUrl = `https://api-testnet.nearblocks.io/v1/account/${encodeURIComponent(opts.signerId)}/ft-txns?per_page=25`;
+  const host = explorerHost(network);
+  const listUrl = `${host}/v1/account/${encodeURIComponent(opts.signerId)}/ft-txns?per_page=25`;
   const listed = await fetchImpl(listUrl, { signal: AbortSignal.timeout(timeout) });
   const body = await listed.json();
   const rows = Array.isArray(body.txns) ? body.txns.slice(0, 25) : [];
@@ -143,7 +150,7 @@ async function nearblocksRows(opts) {
       continue;
     }
     if (!row.transaction_hash) continue;
-    const detailUrl = `https://api-testnet.nearblocks.io/v1/txns/${row.transaction_hash}`;
+    const detailUrl = `${host}/v1/txns/${row.transaction_hash}`;
     const detail = await fetchImpl(detailUrl, { signal: AbortSignal.timeout(timeout) });
     const detailBody = await detail.json();
     const txn = detailBody.txns && detailBody.txns[0];
@@ -156,40 +163,41 @@ async function nearblocksRows(opts) {
   return detailed;
 }
 
-async function findPaidMemo(opts, quote) {
+async function findPaidMemo(opts, quote, token) {
+  const network = networkOf(opts);
   const rows = typeof opts.rpc === 'function'
     ? rowsOf(await opts.rpc('ft_transfers', {
       signerId: opts.signerId,
-      token: USDC,
+      token,
       receiver: quote.payTo,
       amount: quote.amount,
       memo: quote.nonce,
     }))
-    : await nearblocksRows(opts);
-  const judged = judgeRows(rows, quote);
+    : await nearblocksRows(opts, network);
+  const judged = judgeRows(rows, quote, token);
   if (judged.hash) return judged.hash;
   if (judged.mismatch) {
-    throw pendingError(quote, opts.signerId, judged.mismatch);
+    throw pendingError(quote, opts.signerId, judged.mismatch, network);
   }
   return null;
 }
 
-function pendingError(quote, signerId, why) {
+function pendingError(quote, signerId, why, network) {
   const payTo = quote.payTo || quote.receiver;
   const detail = why
     ? `A transfer with memo ${quote.nonce} was found but it does not match the quote (${why}).`
-    : `No ft_transfer of ${quote.amount} testnet USDC to ${payTo} with memo ${quote.nonce} was found for ${signerId} in the latest 25 token rows.`;
+    : `No ft_transfer of ${quote.amount} ${network} USDC to ${payTo} with memo ${quote.nonce} was found for ${signerId} in the latest 25 token rows.`;
   return new Error(
     `payment ${quote.paymentId} is pending, unconfirmed. ${detail} Do not send again. Confirm on the explorer, then delete that pending payment from .xray/state/near-rail.json before paying again.`,
   );
 }
 
-async function ensureReceiverStorage(opts, receiver) {
-  const stored = await viewFunction(USDC, 'storage_balance_of', { account_id: receiver }, opts);
+async function ensureReceiverStorage(opts, receiver, token) {
+  const stored = await viewFunction(token, 'storage_balance_of', { account_id: receiver }, opts);
   if (stored && stored.total) return;
   await submit({
     signerId: opts.signerId,
-    receiverId: USDC,
+    receiverId: token,
     method: 'storage_deposit',
     args: { account_id: receiver },
     gas: '30 Tgas',
@@ -198,6 +206,8 @@ async function ensureReceiverStorage(opts, receiver) {
 }
 
 async function payNear(opts = {}) {
+  const network = networkOf(opts);
+  const token = usdcFor(network);
   if (!opts.dest) throw new Error('dest is required');
   if (!opts.signerId) throw new Error('signer is required');
   const lock = acquireRailLock(opts.dest);
@@ -216,25 +226,25 @@ async function payNear(opts = {}) {
     }
     if (prior && prior.status === 'pending') {
       if (!samePayload(prior.payload, quote.payload)) throw new Error('paymentId is bound to a different payload');
-      const found = await findPaidMemo(opts, quote);
-      if (!found) throw pendingError(quote, opts.signerId);
+      const found = await findPaidMemo(opts, quote, token);
+      if (!found) throw pendingError(quote, opts.signerId, null, network);
       savePayment(opts.dest, opts.signerId, quote.paymentId, {
         status: 'settled',
         hash: found,
         payload: quote.payload,
         nonce: quote.nonce,
-      }, found);
+      }, found, token);
       return { paymentId: quote.paymentId, hash: found, replayed: false, recovered: true, receiver: quote.receiver, amount: quote.amount };
     }
     savePayment(opts.dest, opts.signerId, quote.paymentId, {
       status: 'pending',
       payload: quote.payload,
       nonce: quote.nonce,
-    }, rail.pay && rail.pay.lastTx);
-    await ensureReceiverStorage(opts, quote.receiver);
+    }, rail.pay && rail.pay.lastTx, token);
+    await ensureReceiverStorage(opts, quote.receiver, token);
     const sent = await submit({
       signerId: opts.signerId,
-      receiverId: USDC,
+      receiverId: token,
       method: 'ft_transfer',
       args: quote.payload,
       gas: '30 Tgas',
@@ -245,7 +255,7 @@ async function payNear(opts = {}) {
       hash: sent.hash,
       payload: quote.payload,
       nonce: quote.nonce,
-    }, sent.hash);
+    }, sent.hash, token);
     return { paymentId: quote.paymentId, hash: sent.hash, replayed: false, receiver: quote.receiver, amount: quote.amount };
   } finally {
     releaseRailLock(lock);
@@ -287,7 +297,7 @@ async function runNearPayCli(argv, io = {}) {
       rpc: io.rpc,
       spawn: io.spawn,
       bin: io.bin,
-      network: 'testnet',
+      network: parsed.network || 'testnet',
     });
     emitPay(stdout, result);
     return 0;

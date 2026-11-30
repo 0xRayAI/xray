@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { prepareNearSeat } = require('./near-seat.cjs');
 
-// Base USDC stays. NEAR testnet USDC is a second accepts entry.
+// Two payment choices. They are not one accepts list.
 // Circle testnet id from the mill plan (ft_metadata symbol USDC, decimals 6).
 const BASE_USDC = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
 const NEAR_TESTNET_USDC = '3e2210e1184b45b64c8a434c0a7e7b23cc04ea7eb7a6c3c32520d03d4afcb8af';
@@ -33,10 +33,8 @@ async function installNearMill(opts = {}) {
       steps: ['register', 'mint_suit', 'pin'],
       hangar: 'npx groover-hangar',
     },
-    accepts: [
-      { network: 'eip155:8453', asset: BASE_USDC, symbol: 'USDC' },
-      { network: 'near:testnet', asset: NEAR_TESTNET_USDC, symbol: 'USDC' },
-    ],
+    near: { network: 'near:testnet', asset: NEAR_TESTNET_USDC, symbol: 'USDC' },
+    base: { network: 'eip155:8453', asset: BASE_USDC, symbol: 'USDC' },
   };
   const manifestPath = path.join(dest, 'near-mill.json');
   fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, { mode: 0o644 });

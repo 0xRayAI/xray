@@ -1,12 +1,13 @@
 'use strict';
 
 const {
-  USDC,
   blockTimeNs,
+  networkOf,
   readKeyFile,
   rememberRow,
   signHex,
   submit,
+  usdcFor,
   viewFunction,
 } = require('./near-tx.cjs');
 
@@ -44,6 +45,7 @@ function parseNearEscrowArgs(argv) {
     windowNs: null,
     fundNs: null,
     deliverNs: null,
+    network: null,
     cwd: null,
   };
   for (let i = 0; i < argv.length; i += 1) {
@@ -56,7 +58,7 @@ function parseNearEscrowArgs(argv) {
       out.action = arg;
       continue;
     }
-    const flags = ['--escrow', '--creator', '--arbiter', '--signer', '--key', '--payout-key', '--creator-pk', '--client-pk', '--price', '--deal', '--hash', '--window-ns', '--fund-ns', '--deliver-ns', '--cwd'];
+    const flags = ['--escrow', '--creator', '--arbiter', '--signer', '--key', '--payout-key', '--creator-pk', '--client-pk', '--price', '--deal', '--hash', '--window-ns', '--fund-ns', '--deliver-ns', '--network', '--cwd'];
     if (flags.includes(arg)) {
       const value = take(argv, i, arg);
       if (arg === '--escrow') out.escrow = value;
@@ -73,6 +75,7 @@ function parseNearEscrowArgs(argv) {
       else if (arg === '--window-ns') out.windowNs = value;
       else if (arg === '--fund-ns') out.fundNs = value;
       else if (arg === '--deliver-ns') out.deliverNs = value;
+      else if (arg === '--network') out.network = value;
       else out.cwd = value;
       i += 1;
       continue;
@@ -89,11 +92,15 @@ function assertOwnAccount(escrowId, creatorId) {
   if (escrowId === creatorId) throw new Error('escrow account must not be the foundry');
 }
 
-function escrowMessage(escrowId, dealId, action, nonce, payload) {
-  return `escrow-v1|testnet|${escrowId}|${dealId}|${action}|${nonce}|${payload}`;
+function escrowMessage(escrowId, dealId, action, nonce, payload, network) {
+  const chain = network || 'testnet';
+  if (chain !== 'testnet' && chain !== 'mainnet') throw new Error('NEAR testnet only');
+  return `escrow-v1|${chain}|${escrowId}|${dealId}|${action}|${nonce}|${payload}`;
 }
 
 function escrowCall(opts) {
+  const network = networkOf(opts);
+  const token = usdcFor(network);
   assertOwnAccount(opts.escrowId, opts.creatorId);
   const raw = opts.nonce || `${Date.now().toString(36)}${process.pid}n${Math.floor(Math.random() * 1e6).toString(36)}`;
   const nonce = raw.replace(/[^a-z0-9]/gi, '').slice(0, 32);
@@ -108,11 +115,11 @@ function escrowCall(opts) {
       receiverId: opts.escrowId,
       method: 'new',
       args: {
-        token_id: USDC,
+        token_id: token,
         arbiter_id: opts.arbiterId,
         creator_id: opts.creatorId,
         creator_pk: opts.creatorPk,
-        chain_id: 'testnet',
+        chain_id: network,
         min_window_ns: 1000000000,
       },
       gas: '80 Tgas',
@@ -133,14 +140,14 @@ function escrowCall(opts) {
       dispute_ns: deliverNs,
       fund_ns: fundNs,
     });
-    const message = escrowMessage(opts.escrowId, 0, 'open', nonce, payload);
+    const message = escrowMessage(opts.escrowId, 0, 'open', nonce, payload, network);
     return {
       signerId: opts.creatorId,
       receiverId: opts.escrowId,
       method: 'open',
       args: { payload, nonce, signature: signHex(key.private_key, message) },
       gas: '80 Tgas',
-      deposit: '0 NEAR',
+      deposit: '0.05 NEAR',
     };
   }
   if (opts.action === 'fund') {
@@ -148,10 +155,10 @@ function escrowCall(opts) {
     if (!/^[0-9]+$/.test(opts.price || '')) throw new Error('price is required');
     if (!opts.signerId) throw new Error('--signer is required');
     const key = readKeyFile(opts.keyFile);
-    const message = escrowMessage(opts.escrowId, opts.dealId, 'fund', nonce, opts.signerId);
+    const message = escrowMessage(opts.escrowId, opts.dealId, 'fund', nonce, opts.signerId, network);
     return {
       signerId: opts.signerId,
-      receiverId: USDC,
+      receiverId: token,
       method: 'ft_transfer_call',
       args: {
         receiver_id: opts.escrowId,
@@ -192,7 +199,7 @@ function escrowCall(opts) {
         method: 'withdraw',
         args: {},
         gas: '120 Tgas',
-        deposit: '0 NEAR',
+        deposit: '1 yoctoNEAR',
       };
     }
     if (opts.action === 'refund') {
@@ -208,7 +215,7 @@ function escrowCall(opts) {
     const key = readKeyFile(opts.keyFile);
     const payload = opts.action === 'deliver' ? opts.deliverable : '';
     if (opts.action === 'deliver' && !payload) throw new Error('deliverable hash is required');
-    const message = escrowMessage(opts.escrowId, opts.dealId, opts.action, nonce, payload);
+    const message = escrowMessage(opts.escrowId, opts.dealId, opts.action, nonce, payload, network);
     const args = opts.action === 'deliver'
       ? { deal_id: Number(opts.dealId), nonce, payload, signature: signHex(key.private_key, message) }
       : { deal_id: Number(opts.dealId), nonce, signature: signHex(key.private_key, message) };
@@ -233,11 +240,12 @@ async function assertRefundDeadline(opts) {
 }
 
 async function ensureStorage(accountId, keyFile, opts) {
-  const stored = await viewFunction(USDC, 'storage_balance_of', { account_id: accountId }, opts);
+  const token = usdcFor(networkOf(opts));
+  const stored = await viewFunction(token, 'storage_balance_of', { account_id: accountId }, opts);
   if (stored && stored.total) return;
   await submit({
     signerId: accountId,
-    receiverId: USDC,
+    receiverId: token,
     method: 'storage_deposit',
     args: { account_id: accountId },
     gas: '30 Tgas',
@@ -330,7 +338,7 @@ async function runNearEscrowCli(argv, io = {}) {
       rpc: io.rpc,
       spawn: io.spawn,
       bin: io.bin,
-      network: 'testnet',
+      network: parsed.network || 'testnet',
     });
     stdout.write(`Escrow: ${result.account} contract ${result.contract} tx ${result.hash}\n`);
     if (result.value != null) stdout.write(`value: ${result.value}\n`);

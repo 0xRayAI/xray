@@ -29,7 +29,8 @@ const mill = requireCjs(path.join(root, 'grok-bot', 'lib', 'near-mill.cjs')) as 
     manifest: {
       npmPublish: boolean;
       groover: { steps: string[]; hangar: string };
-      accepts: Array<{ network: string; asset: string }>;
+      near: { network: string; asset: string; symbol: string };
+      base: { network: string; asset: string; symbol: string };
     };
   }>;
 };
@@ -75,10 +76,9 @@ describe('near-mill', () => {
       expect(installed.manifest.groover.hangar).toBe('npx groover-hangar');
       expect(installed.seatId).toBe('mill-seat');
       expect(installed.seatHome.endsWith(`${path.sep}mill-seat`)).toBe(true);
-      expect(installed.manifest.accepts).toEqual([
-        { network: 'eip155:8453', asset: mill.BASE_USDC, symbol: 'USDC' },
-        { network: 'near:testnet', asset: mill.NEAR_TESTNET_USDC, symbol: 'USDC' },
-      ]);
+      expect(installed.manifest.near).toEqual({ network: 'near:testnet', asset: mill.NEAR_TESTNET_USDC, symbol: 'USDC' });
+      expect(installed.manifest.base).toEqual({ network: 'eip155:8453', asset: mill.BASE_USDC, symbol: 'USDC' });
+      expect(installed.manifest).not.toHaveProperty('accepts');
       const seatSkill = readFileSync(path.join(dest, 'skills', 'near-seat', 'SKILL.md'), 'utf8');
       const millSkill = readFileSync(path.join(dest, 'skills', 'near-mill', 'SKILL.md'), 'utf8');
       expect(`${seatSkill}\n${millSkill}`).not.toMatch(/\bplanes\b/i);

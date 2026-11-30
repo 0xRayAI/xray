@@ -6,9 +6,13 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-// Circle USDC on NEAR testnet. clearing mcp/src/near-rail.ts CIRCLE_USDC_NEAR_TESTNET.
-const USDC = '3e2210e1184b45b64c8a434c0a7e7b23cc04ea7eb7a6c3c32520d03d4afcb8af';
+// Circle USDC. Testnet is the default. Mainnet is used only after networkOf
+// accepts NEAR_SPEND_GO=1. clearing mcp/src/near-rail.ts names the testnet id.
+const USDC_TESTNET = '3e2210e1184b45b64c8a434c0a7e7b23cc04ea7eb7a6c3c32520d03d4afcb8af';
+const USDC_MAINNET = '17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1';
+const USDC = USDC_TESTNET;
 const TESTNET_RPC = 'https://rpc.testnet.near.org';
+const MAINNET_RPC = 'https://rpc.mainnet.near.org';
 const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 
 function railPath(dest) {
@@ -99,9 +103,28 @@ function redact(text) {
     .replace(/"private_key"\s*:\s*"[^"]+"/g, '"private_key":"[redacted]"');
 }
 
-function assertTestnet(opts) {
+function networkOf(opts) {
   const network = opts && opts.network ? opts.network : 'testnet';
-  if (network !== 'testnet') throw new Error('NEAR testnet only');
+  if (network === 'testnet') return 'testnet';
+  if (network === 'mainnet') {
+    if (process.env.NEAR_SPEND_GO !== '1') throw new Error('mainnet needs NEAR_SPEND_GO=1');
+    return 'mainnet';
+  }
+  throw new Error('NEAR testnet only');
+}
+
+function usdcFor(network) {
+  return network === 'mainnet' ? USDC_MAINNET : USDC_TESTNET;
+}
+
+function rpcUrlFor(opts) {
+  const network = networkOf(opts);
+  if (opts && opts.rpcUrl) return opts.rpcUrl;
+  return network === 'mainnet' ? MAINNET_RPC : TESTNET_RPC;
+}
+
+function assertTestnet(opts) {
+  networkOf(opts);
 }
 
 function paymentIdFor(nonce) {
@@ -206,15 +229,15 @@ function readKeyFile(file) {
   return data;
 }
 
-function legacyKeyFile(accountId) {
-  return path.join(os.homedir(), '.near-credentials', 'testnet', `${accountId}.json`);
+function legacyKeyFile(accountId, network = 'testnet') {
+  return path.join(os.homedir(), '.near-credentials', network, `${accountId}.json`);
 }
 
 // near-cli-rs 0.31.1 reads ~/.near-credentials/testnet/<account>.json.
 // The sealed cold key is copied there for the call and removed after.
-function installLegacyKey(keyFile, accountId) {
+function installLegacyKey(keyFile, accountId, network = 'testnet') {
   const data = readKeyFile(keyFile);
-  const dest = legacyKeyFile(accountId);
+  const dest = legacyKeyFile(accountId, network);
   fs.mkdirSync(path.dirname(dest), { recursive: true, mode: 0o700 });
   const previous = fs.existsSync(dest) ? fs.readFileSync(dest) : null;
   fs.writeFileSync(dest, `${JSON.stringify({
@@ -235,7 +258,7 @@ function removeLegacyKey(installed) {
   fs.writeFileSync(installed.dest, installed.previous, { mode: 0o600 });
 }
 
-function nearCallArgv(action) {
+function nearCallArgv(action, network = 'testnet') {
   return [
     'contract',
     'call-function',
@@ -251,7 +274,7 @@ function nearCallArgv(action) {
     'sign-as',
     action.signerId,
     'network-config',
-    'testnet',
+    network,
     'sign-with-legacy-keychain',
     'send',
   ];
@@ -279,7 +302,7 @@ function decodeSuccess(value) {
 async function defaultRpc(method, params, opts) {
   if (method === 'broadcast_tx_commit') return broadcastWithNear(params, opts);
   const fetchImpl = opts.fetch || globalThis.fetch;
-  const response = await fetchImpl(opts.rpcUrl || TESTNET_RPC, {
+  const response = await fetchImpl(rpcUrlFor(opts), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 'near-mill', method, params }),
@@ -297,10 +320,11 @@ async function rpc(method, params, opts = {}) {
 }
 
 function broadcastWithNear(action, opts) {
+  const network = networkOf(opts);
   const spawn = opts.spawn || spawnSync;
-  const installed = installLegacyKey(opts.keyFile, action.signerId);
+  const installed = installLegacyKey(opts.keyFile, action.signerId, network);
   try {
-    const result = spawn(opts.bin || 'near', nearCallArgv(action), {
+    const result = spawn(opts.bin || 'near', nearCallArgv(action, network), {
       encoding: 'utf8',
       env: process.env,
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -317,7 +341,7 @@ function broadcastWithNear(action, opts) {
 
 async function readReturnValue(hash, signerId, opts) {
   const fetchImpl = opts.fetch || globalThis.fetch;
-  const response = await fetchImpl(opts.rpcUrl || TESTNET_RPC, {
+  const response = await fetchImpl(rpcUrlFor(opts), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
@@ -388,7 +412,13 @@ async function blockTimeNs(opts = {}) {
 
 module.exports = {
   USDC,
+  USDC_TESTNET,
+  USDC_MAINNET,
   TESTNET_RPC,
+  MAINNET_RPC,
+  networkOf,
+  usdcFor,
+  rpcUrlFor,
   decodeBase58,
   ed25519Pair,
   nearCallArgv,

@@ -120,6 +120,12 @@ function jobById(state, id) {
 }
 
 function assertTestnet(state) {
+  if (state.network === 'mainnet' && process.env.NEAR_SPEND_GO === '1') {
+    if (state.escrowAccount && !String(state.escrowAccount).endsWith('.near')) {
+      throw new Error('mailbox mainnet account must end in .near');
+    }
+    return;
+  }
   if (state.network !== 'testnet') throw new Error('mailbox is testnet only');
   if (state.escrowAccount && !String(state.escrowAccount).endsWith('.testnet')) {
     throw new Error('mailbox is testnet only');
