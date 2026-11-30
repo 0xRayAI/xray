@@ -29,7 +29,10 @@ function agentIdOf(value) {
 }
 
 function acceptFor(record, network) {
-  const accepts = record && record.shop && Array.isArray(record.shop.accepts) ? record.shop.accepts : [];
+  const shop = record && record.shop ? record.shop : {};
+  const named = network === 'eip155:8453' ? shop.base : network === 'near:testnet' ? shop.near : null;
+  if (named && named.network === network && named.asset) return named;
+  const accepts = Array.isArray(shop.accepts) ? shop.accepts : [];
   return accepts.find((row) => row && row.network === network) || null;
 }
 
@@ -39,7 +42,7 @@ function listingPayload(record, shopUrl) {
   if (typeof record.receiver !== 'string' || record.receiver.length === 0) throw new Error('foundry receiver missing');
   const base = acceptFor(record, 'eip155:8453');
   const near = acceptFor(record, 'near:testnet');
-  if (!base || !near) throw new Error('foundry shop needs Base and near:testnet accepts');
+  if (!base || !near) throw new Error('foundry shop needs a Base choice and a near:testnet choice');
   return {
     shopUrl,
     receiver: record.receiver,

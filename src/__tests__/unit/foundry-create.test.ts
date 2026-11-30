@@ -32,7 +32,12 @@ const foundry = requireCjs(path.join(root, 'grok-bot', 'lib', 'foundry-create.cj
     record: {
       id: string;
       receiver: string;
-      shop: { hangar: string; steps: string[]; accepts: Array<{ network: string; asset: string; symbol: string }> };
+      shop: {
+        hangar: string;
+        steps: string[];
+        near: { network: string; asset: string; symbol: string };
+        base: { network: string; asset: string; symbol: string };
+      };
     };
   }>;
   runFoundryCreateCli: (argv: string[], io?: {
@@ -95,15 +100,15 @@ describe('foundry-create', () => {
       expect(created.npmPublish).toBe(false);
       expect(created.record.shop.hangar).toBe('npx groover-hangar');
       expect(created.record.shop.steps).toEqual(['register', 'mint_suit', 'pin']);
-      expect(created.record.shop.accepts).toEqual([
-        { network: 'eip155:8453', asset: mill.BASE_USDC, symbol: 'USDC' },
-        { network: 'near:testnet', asset: mill.NEAR_TESTNET_USDC, symbol: 'USDC' },
-      ]);
+      expect(created.record.shop.near).toEqual({ network: 'near:testnet', asset: mill.NEAR_TESTNET_USDC, symbol: 'USDC' });
+      expect(created.record.shop.base).toEqual({ network: 'eip155:8453', asset: mill.BASE_USDC, symbol: 'USDC' });
+      expect(created.record.shop).not.toHaveProperty('accepts');
       const onDisk = readFileSync(created.foundryPath, 'utf8');
       expect(onDisk).not.toContain(SECRET);
       expect(JSON.parse(onDisk).receiver).toBe('millfc1ca97ca3.testnet');
       const skill = readFileSync(path.join(dest, 'skills', 'foundry-create', 'SKILL.md'), 'utf8');
       expect(skill).toContain(foundry.CREATE_USAGE);
+      expect(skill).toContain('does not deploy a contract');
       expect(skill).not.toMatch(/\bplanes\b/i);
       expect(skill).not.toMatch(/dial/i);
       expect(readdirSync(path.dirname(created.foundryPath)).filter((name) => name.endsWith('.tmp'))).toEqual([]);

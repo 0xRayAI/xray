@@ -194,7 +194,7 @@ describe('near rail commands', () => {
 
   it('keeps escrow off the foundry and calls fund, deliver, accept, and refund', async () => {
     const dest = scratch();
-    const calls: Array<{ params: { method: string; receiverId: string; args: Record<string, unknown> } }> = [];
+    const calls: Array<{ params: { method: string; receiverId: string; args: Record<string, unknown>; deposit?: string } }> = [];
     const pair = tx.ed25519Pair();
     const keyFile = path.join(dest, 'creator.json');
     writeFileSync(keyFile, `${JSON.stringify({
@@ -300,6 +300,7 @@ describe('near rail commands', () => {
       });
       expect(calls[3].params.method).toBe('accept');
       expect(calls[4].params.method).toBe('withdraw');
+      expect(calls[4].params.deposit).toBe('1 yoctoNEAR');
       expect(calls[4].params.signerId).toBe('foundry.testnet');
       expect(accepted.method).toBe('withdraw');
       const zero = escrow.escrowCall({
@@ -324,6 +325,7 @@ describe('near rail commands', () => {
       });
       expect(calls[5].params.method).toBe('refund_late');
       expect(calls[6].params.method).toBe('withdraw');
+      expect(calls[6].params.deposit).toBe('1 yoctoNEAR');
       expect(calls[6].params.signerId).toBe('buyer.testnet');
       const status = doctor.nearStatusBlock(dest);
       expect(status).toContain('Escrow: escrow.testnet contract escrow.testnet tx EscrowRefundHash1111111111111111111111111');
@@ -459,6 +461,116 @@ describe('near rail commands', () => {
       expect(adopted.hash).toBe('MatchHash11111111111111111111111111111');
       expect(broadcasts).toBe(1);
     } finally {
+      rmSync(dest, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses mainnet until NEAR_SPEND_GO=1 and then uses the mainnet token', async () => {
+    const previous = process.env.NEAR_SPEND_GO;
+    const dest = scratch();
+    const pair = tx.ed25519Pair();
+    const keyFile = path.join(dest, 'creator.json');
+    writeFileSync(keyFile, `${JSON.stringify({
+      account_id: 'creator.near',
+      public_key: pair.publicKey,
+      private_key: pair.privateKey,
+    })}\n`, { mode: 0o600 });
+    try {
+      delete process.env.NEAR_SPEND_GO;
+      expect(() => tx.networkOf({ network: 'mainnet' })).toThrow('mainnet needs NEAR_SPEND_GO=1');
+      await expect(pay.payNear({
+        dest,
+        signerId: 'payer.near',
+        receiver: 'shop.near',
+        amount: '1',
+        nonce: 'n1',
+        network: 'mainnet',
+      })).rejects.toThrow('mainnet needs NEAR_SPEND_GO=1');
+      expect(() => escrow.escrowCall({
+        action: 'init',
+        escrowId: 'escrow.near',
+        creatorId: 'creator.near',
+        arbiterId: 'arbiter.near',
+        creatorPk: 'ab'.repeat(32),
+        network: 'mainnet',
+      })).toThrow('mainnet needs NEAR_SPEND_GO=1');
+      expect(tx.networkOf({})).toBe('testnet');
+      expect(tx.usdcFor('testnet')).toBe(tx.USDC);
+      process.env.NEAR_SPEND_GO = '1';
+      expect(tx.networkOf({ network: 'mainnet' })).toBe('mainnet');
+      expect(tx.usdcFor('mainnet')).toBe('17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1');
+      expect(tx.rpcUrlFor({ network: 'mainnet' })).toBe(tx.MAINNET_RPC);
+      const argv = tx.nearCallArgv({
+        receiverId: 'escrow.near',
+        method: 'new',
+        args: {},
+        gas: '80 Tgas',
+        deposit: '0 NEAR',
+        signerId: 'escrow.near',
+      }, 'mainnet');
+      expect(argv[argv.indexOf('network-config') + 1]).toBe('mainnet');
+      expect(argv.join(' ')).not.toContain('testnet');
+      const opened = escrow.escrowCall({
+        action: 'init',
+        escrowId: 'escrow.near',
+        creatorId: 'creator.near',
+        arbiterId: 'arbiter.near',
+        creatorPk: 'ab'.repeat(32),
+        network: 'mainnet',
+      });
+      expect(opened.args.token_id).toBe(tx.USDC_MAINNET);
+      expect(opened.args.chain_id).toBe('mainnet');
+      const capped = cap.capAction({
+        action: 'init',
+        ownerId: 'owner.near',
+        perTxCap: '1000000',
+        network: 'mainnet',
+      });
+      expect(capped.args.token_id).toBe(tx.USDC_MAINNET);
+      const sent: Array<{ receiverId?: string; method?: string }> = [];
+      const paid = await pay.payNear({
+        dest,
+        signerId: 'payer.near',
+        receiver: 'shop.near',
+        amount: '1000000',
+        nonce: 'mainnet-nonce-1',
+        network: 'mainnet',
+        quote: { receiver: 'shop.near', amount: '1000000', nonce: 'mainnet-nonce-1' },
+        rpc: async (method: string, params: { receiverId?: string; method?: string }) => {
+          if (method === 'query') return { parsed: { total: '1' } };
+          sent.push(params);
+          return {
+            transaction: { hash: 'MainPayHash11111111111111111111111111' },
+            status: { SuccessValue: Buffer.from('1').toString('base64') },
+          };
+        },
+      });
+      expect(paid.hash).toBe('MainPayHash11111111111111111111111111');
+      expect(sent[0]?.method).toBe('ft_transfer');
+      expect(sent[0]?.receiverId).toBe(tx.USDC_MAINNET);
+      expect(tx.readRail(dest).pay.contract).toBe(tx.USDC_MAINNET);
+      const deal = escrow.escrowCall({
+        action: 'open',
+        escrowId: 'escrow.testnet',
+        creatorId: 'creator.near',
+        clientPk: pair.publicHex,
+        price: '1000000',
+        keyFile,
+      });
+      expect(deal.deposit).toBe('0.05 NEAR');
+      const withdrawn = escrow.escrowCall({
+        action: 'withdraw',
+        escrowId: 'escrow.testnet',
+        creatorId: 'creator.near',
+        signerId: 'creator.near',
+        keyFile,
+      });
+      expect(withdrawn.deposit).toBe('1 yoctoNEAR');
+      const message = escrow.escrowMessage('escrow.near', 1, 'fund', 'nonceopen00000001', 'payer.near', 'mainnet');
+      expect(message).toBe('escrow-v1|mainnet|escrow.near|1|fund|nonceopen00000001|payer.near');
+    } finally {
+      if (previous === undefined) delete process.env.NEAR_SPEND_GO;
+      else process.env.NEAR_SPEND_GO = previous;
       rmSync(dest, { recursive: true, force: true });
     }
   });

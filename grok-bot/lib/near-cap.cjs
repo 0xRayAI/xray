@@ -1,6 +1,6 @@
 'use strict';
 
-const { USDC, rememberRow, submit } = require('./near-tx.cjs');
+const { networkOf, rememberRow, submit, usdcFor } = require('./near-tx.cjs');
 
 // clearing near/spend-cap/src/lib.rs. Owner calls use the sealed cold key.
 // add_agent_key installs a function-call key whose method list is pay,ping.
@@ -27,6 +27,7 @@ function parseNearCapArgs(argv) {
     perTxCap: null,
     account: null,
     publicKey: null,
+    network: null,
     cwd: null,
   };
   for (let i = 0; i < argv.length; i += 1) {
@@ -39,7 +40,7 @@ function parseNearCapArgs(argv) {
       out.action = arg;
       continue;
     }
-    if (arg === '--contract' || arg === '--owner' || arg === '--key' || arg === '--per-tx-cap' || arg === '--account' || arg === '--public-key' || arg === '--cwd') {
+    if (arg === '--contract' || arg === '--owner' || arg === '--key' || arg === '--per-tx-cap' || arg === '--account' || arg === '--public-key' || arg === '--network' || arg === '--cwd') {
       const value = take(argv, i, arg);
       if (arg === '--contract') out.contract = value;
       else if (arg === '--owner') out.owner = value;
@@ -47,6 +48,7 @@ function parseNearCapArgs(argv) {
       else if (arg === '--per-tx-cap') out.perTxCap = value;
       else if (arg === '--account') out.account = value;
       else if (arg === '--public-key') out.publicKey = value;
+      else if (arg === '--network') out.network = value;
       else out.cwd = value;
       i += 1;
       continue;
@@ -59,12 +61,14 @@ function parseNearCapArgs(argv) {
 }
 
 function capAction(opts) {
+  const network = networkOf(opts);
+  const token = usdcFor(network);
   if (opts.action === 'init') {
     if (!/^[0-9]+$/.test(opts.perTxCap || '')) throw new Error('per_tx_cap is required');
     return {
       method: 'new',
       args: {
-        token_id: USDC,
+        token_id: token,
         owner_id: opts.ownerId,
         per_tx_cap: opts.perTxCap,
         budget_limit: null,
@@ -152,7 +156,7 @@ async function runNearCapCli(argv, io = {}) {
       rpc: io.rpc,
       spawn: io.spawn,
       bin: io.bin,
-      network: 'testnet',
+      network: parsed.network || 'testnet',
     });
     stdout.write(`Cap: ${result.account} contract ${result.contract} tx ${result.hash}\n`);
     return 0;

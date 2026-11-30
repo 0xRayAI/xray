@@ -160,7 +160,8 @@ async function createFoundry(opts = {}) {
     shop: {
       hangar: installed.manifest.groover.hangar,
       steps: installed.manifest.groover.steps,
-      accepts: installed.manifest.accepts,
+      near: installed.manifest.near,
+      base: installed.manifest.base,
     },
   };
   writeFoundryRecord(foundryPath, `${JSON.stringify(record, null, 2)}\n`);

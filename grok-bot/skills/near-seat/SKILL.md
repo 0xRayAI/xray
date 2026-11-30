@@ -18,4 +18,4 @@ Create one NEAR testnet account. Do not change the Base wallet or `~/.ows`.
 
 ## Do not
 
-Print the private key or the seed phrase. Delete this account's full-access key on chain. Change the Base wallet. Edit `~/.ows`. Deploy on mainnet. This skill creates a testnet account. Official security pages: https://docs.0xray.dev/near/reference.
+Print the private key or the seed phrase. Delete this seat account's full-access key on chain. That key is the seat signer. The escrow account and the spend-cap vault are different accounts. Their deploy transaction deletes the contract account's full-access key in the same transaction as the code and `new`. Change the Base wallet. Edit `~/.ows`. Deploy on mainnet from this skill. This skill creates a testnet account. Official security pages: https://docs.0xray.dev/near/reference.

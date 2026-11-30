@@ -8,7 +8,9 @@ description: >-
 
 Pay, set a spend cap, and run escrow on NEAR testnet. The account comes from `near-seat`. Do not `npm publish` the `0xray` package. Install from this package, `@0xray/grok-bot`.
 
-NEAR testnet USDC is `3e2210e1184b45b64c8a434c0a7e7b23cc04ea7eb7a6c3c32520d03d4afcb8af`. Base mainnet USDC is `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` on chain `eip155:8453`. They are two different payment choices. Do not treat the Base address as testnet.
+NEAR testnet USDC is `3e2210e1184b45b64c8a434c0a7e7b23cc04ea7eb7a6c3c32520d03d4afcb8af`. These commands send that token.
+
+Base mainnet USDC `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` on chain `eip155:8453` is a different payment. These commands do not send it. Do not treat that address as testnet.
 
 Grok CLI, Cursor, Claude Code, and Codex run these commands. Grok Bot runs the same ones.
 
@@ -33,4 +35,4 @@ Grok CLI, Cursor, Claude Code, and Codex run these commands. Grok Bot runs the s
 
 ## Mainnet
 
-These commands stay on testnet. A mainnet contract deploy is outside this skill, and so is a mainnet transfer. Official security pages: https://docs.0xray.dev/near/reference. Other security sources: https://docs.0xray.dev/near/research.
+These commands stay on testnet. `--network mainnet` throws unless `NEAR_SPEND_GO=1`. This skill does not set that variable and does not send a mainnet transfer. A mainnet contract deploy is outside this skill. Official security pages: https://docs.0xray.dev/near/reference. Other security sources: https://docs.0xray.dev/near/research.

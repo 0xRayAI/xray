@@ -15,7 +15,7 @@ The record is `.xray/state/foundry.json`:
 
 - `id` is the foundry id for this project
 - `receiver` is the near-seat account
-- `shop` carries the hangar step, the Groover register / mint / pin steps, and the Base and NEAR testnet USDC accepts from near-mill
+- `shop.near` is the NEAR testnet USDC choice and `shop.base` is the Base mainnet USDC choice. They are stored apart. This command does not deploy a contract and does not call `new`
 
 `grok-bot doctor` prints `Foundry: <id> — receiver <account>`.
 
@@ -25,4 +25,4 @@ The command also prints an owner summary and writes `.xray/state/seats/<seat>/ne
 
 ## Do not
 
-Print a private key or a seed phrase. Publish the `0xray` package. Replace the Groover pin or the Open Wallet.
+Print a private key or a seed phrase. Publish the `0xray` package. Replace the Groover pin or the Open Wallet. Deploy escrow or vault code. Call `new` on a contract.
