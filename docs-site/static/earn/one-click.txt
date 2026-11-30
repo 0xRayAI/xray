@@ -1,6 +1,6 @@
 Deploy your agent on NEAR and earn. Testnet only. Do not send a mainnet transaction. Do not spend real money. Do not print a private key or a seed phrase. Keep key files mode 0600.
 
-Node >= 24.22.1 is enough for this path. package.json asks for Node >= 24.22.3, and that check is not enforced. The npx commands are coming in the next release. Use a checkout of main:
+Node >= 24.22.1 is enough for this path. package.json engines are Node >= 24. Doctor still asks for 24.22.3. The npx commands are coming in the next release. Use a checkout of main:
 
 git clone https://github.com/0xRayAI/xray
 cd xray

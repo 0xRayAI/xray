@@ -30,7 +30,7 @@ npx 0xray skill:install
 npx 0xray --help
 ```
 
-**Requirements:** Node.js 24.22.3+, npm 9+, macOS or Linux.
+**Requirements:** Node.js 24+ for the CLI packages. Doctor still asks for 24.22.3. The board server stays on 24.22.3. npm 9+, macOS or Linux.
 
 ---
 

@@ -4,7 +4,7 @@ import promptFile from '../../static/earn/one-click.txt';
 
 const PROMPT = promptFile.trim();
 const NODE_LINE = 'Node >= 24.22.1';
-const NODE_PACKAGE = 'package.json asks for Node >= 24.22.3, and that check is not enforced.';
+const NODE_PACKAGE = 'package.json engines are Node >= 24. Doctor still asks for 24.22.3.';
 
 const STEPS = `git clone https://github.com/0xRayAI/xray
 cd xray
