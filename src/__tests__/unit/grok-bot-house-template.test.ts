@@ -85,7 +85,9 @@ describe('grok-bot house template — USMail docs', () => {
         'ATTENTION_STATE.md',
         'AUTO-REVIEW.md',
         'BOARD-PROMPT.md',
+        'CADENCE.md',
         'HOUSE.md',
+        'OP-PROC.md',
         'ROLE-MAP.md',
         'STATION-BOOT.md',
         'WAVE-SCHEDULE.md',
@@ -121,6 +123,21 @@ describe('grok-bot house template — USMail docs', () => {
       expect(board).toMatch(/^## Waiting on owner$/m);
       expect(board).toMatch(/^## Standing$/m);
       expect(readFileSync(path.join(kit, 'templates', 'house', 'HOUSE.md'), 'utf8')).toContain('https://github.com/0xRayAI/xray/blob/main/grok-bot/CADENCE.md#seat-loop');
+      const houseTemplate = readFileSync(path.join(kit, 'templates', 'house', 'HOUSE.md'), 'utf8');
+      expect(houseTemplate).toContain('R and A (required; C and I when known)');
+      expect(houseTemplate).toContain('The coordinator refuses a card missing R or A');
+      expect(houseTemplate).toContain('[CADENCE.md](CADENCE.md)');
+      const cadence = readFileSync(path.join(dir, 'house', 'CADENCE.md'), 'utf8');
+      expect(cadence).toBe(readFileSync(path.join(kit, 'templates', 'house', 'CADENCE.md'), 'utf8'));
+      expect(cadence).toMatch(/^## RACI \(who does what\)$/m);
+      expect(cadence).toContain('| Step | owner | coordinator | implementer | reviewer | tester |');
+      expect(cadence).toContain('The coordinator refuses a card missing either');
+      const opProc = readFileSync(path.join(dir, 'house', 'OP-PROC.md'), 'utf8');
+      expect(opProc).toBe(readFileSync(path.join(kit, 'templates', 'house', 'OP-PROC.md'), 'utf8'));
+      expect(opProc).toContain('The coordinator refuses a card missing R or A');
+      const waveboard = readFileSync(path.join(kit, 'templates', 'house', 'WAVEBOARD.md'), 'utf8');
+      expect(waveboard).toContain('R and A (required; C and I when known)');
+      expect(waveboard).toContain('The coordinator refuses a card missing R or A');
       const houseFile = path.join(dir, 'house', 'HOUSE.md');
       const filled = readFileSync(houseFile, 'utf8').replace(/^\s*[-*]?\s*\(example\).*$/gm, 'filled.');
       writeFileSync(houseFile, filled);

@@ -761,11 +761,18 @@ describe('grok-bot seat doctor — cadence warnings', () => {
     writeFileSync(path.join(dir, 'house', 'HOUSE.md'), body);
   }
 
+  function writeRhythm(dir: string): void {
+    mkdirSync(path.join(dir, 'house'), { recursive: true });
+    writeFileSync(path.join(dir, 'house', 'CADENCE.md'), '# Cadence\n');
+    writeFileSync(path.join(dir, 'house', 'OP-PROC.md'), '# Operating procedure\n');
+  }
+
   function cadenceHouse(dir: string): void {
     writeHouse(
       dir,
       '# House\n\n## Owner\nname: Ada\nAda.\n\n## Cadence\nOptional. Delete this section if your house has no code loop.\n',
     );
+    writeRhythm(dir);
   }
 
   function writeLog(dir: string, name: string, body: string): string {
@@ -894,6 +901,7 @@ describe('grok-bot seat doctor — cadence warnings', () => {
     try {
       planted(dir);
       writeHouse(dir, '# House\n\n## Owner\nname: Ada\nAda.\n');
+      writeRhythm(dir);
       writeLog(dir, 'stall-sweep.log', '2020-01-01T00:00:00Z quiet\n');
       writeSuitCodex(dir, 69, '2026-08-24');
       writeInstalledCodex(dir, 70, '2026-10-01');
@@ -912,6 +920,26 @@ describe('grok-bot seat doctor — cadence warnings', () => {
     const dir = scratch();
     try {
       writeHouse(dir, '# House\n\n## Owner\nname: Ada\nAda.\n');
+      writeRhythm(dir);
+      expect(warningsOf(dir)).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('warns when house/ lacks CADENCE.md or OP-PROC.md', () => {
+    const dir = scratch();
+    try {
+      writeHouse(dir, '# House\n\n## Owner\nname: Ada\nAda.\n');
+      expect(warningsOf(dir)).toEqual([
+        'house/CADENCE.md is missing; grok-bot house init --migrate',
+        'house/OP-PROC.md is missing; grok-bot house init --migrate',
+      ]);
+      writeFileSync(path.join(dir, 'house', 'CADENCE.md'), '# Cadence\n');
+      expect(warningsOf(dir)).toEqual([
+        'house/OP-PROC.md is missing; grok-bot house init --migrate',
+      ]);
+      writeFileSync(path.join(dir, 'house', 'OP-PROC.md'), '# Operating procedure\n');
       expect(warningsOf(dir)).toEqual([]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -1017,6 +1045,8 @@ describe('grok-bot seat doctor — station boot warnings', () => {
       path.join(dir, 'house', 'HOUSE.md'),
       '# House\n\nOP-PROC: grok-bot/OP-PROC.md\n\n## Owner\nname: owner\nowner.\n',
     );
+    writeFileSync(path.join(dir, 'house', 'CADENCE.md'), '# Cadence\n');
+    writeFileSync(path.join(dir, 'house', 'OP-PROC.md'), '# Operating procedure\n');
   }
 
   function plant(dir: string): void {
