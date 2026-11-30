@@ -1898,7 +1898,9 @@ describe('foundry blip plant — docs and CI', () => {
     expect(read('.github/workflows/enforce-version-compliance.yml')).toContain(
       'foundry-blip-plant.test.ts',
     );
-    expect(read('scripts/foundry/package.json')).toMatch(/"version": "0\.1\.15"/);
+    const foundryPkg = JSON.parse(read('scripts/foundry/package.json')) as { version: string };
+    expect(foundryPkg.version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(read('scripts/foundry/CHANGELOG.md')).toContain(`## [${foundryPkg.version}]`);
     expect(read('scripts/foundry/package.json')).toMatch(/"@0xray\/blip"/);
   });
 });
