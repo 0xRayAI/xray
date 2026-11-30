@@ -194,7 +194,7 @@ describe('near rail commands', () => {
 
   it('keeps escrow off the foundry and calls fund, deliver, accept, and refund', async () => {
     const dest = scratch();
-    const calls: Array<{ params: { method: string; receiverId: string; args: Record<string, unknown> } }> = [];
+    const calls: Array<{ params: { method: string; receiverId: string; args: Record<string, unknown>; deposit?: string } }> = [];
     const pair = tx.ed25519Pair();
     const keyFile = path.join(dest, 'creator.json');
     writeFileSync(keyFile, `${JSON.stringify({
@@ -300,6 +300,7 @@ describe('near rail commands', () => {
       });
       expect(calls[3].params.method).toBe('accept');
       expect(calls[4].params.method).toBe('withdraw');
+      expect(calls[4].params.deposit).toBe('1 yoctoNEAR');
       expect(calls[4].params.signerId).toBe('foundry.testnet');
       expect(accepted.method).toBe('withdraw');
       const zero = escrow.escrowCall({
@@ -324,6 +325,7 @@ describe('near rail commands', () => {
       });
       expect(calls[5].params.method).toBe('refund_late');
       expect(calls[6].params.method).toBe('withdraw');
+      expect(calls[6].params.deposit).toBe('1 yoctoNEAR');
       expect(calls[6].params.signerId).toBe('buyer.testnet');
       const status = doctor.nearStatusBlock(dest);
       expect(status).toContain('Escrow: escrow.testnet contract escrow.testnet tx EscrowRefundHash1111111111111111111111111');

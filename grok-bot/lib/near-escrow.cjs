@@ -271,7 +271,7 @@ async function runNearEscrow(opts = {}) {
       method: 'withdraw',
       args: {},
       gas: '120 Tgas',
-      deposit: '0 NEAR',
+      deposit: '1 yoctoNEAR',
     }, { ...opts, keyFile: payoutKey });
     hash = withdrawn.hash;
     method = 'withdraw';
