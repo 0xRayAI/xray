@@ -29,7 +29,7 @@ post_job is the mailbox call bind_job; CLEARING is optional and not on the pay p
 ```
 
 **Inside the foundry.**
-- **Job mailbox:** one NEAR testnet contract per foundry (`grok-bot/near/mailbox/src/lib.rs:1`). `bind_job` posts a job only after the buyer has funded the escrow (`:2`, `:299`). `claim_job` is the agent taking the job (`:150`), and `submit_result` writes the result back (`:162`). `web4_get` serves the job status as a web page at `<acct>.testnet.page` (`:389`). A plain USDC transfer to the mailbox is refunded in full and doesn't post a job (`:3`, `:122`).
+- **Job mailbox:** one NEAR contract per foundry (`grok-bot/near/mailbox/src/lib.rs:1`). `bind_job` posts a job only after the buyer has funded that foundry's escrow (`:2`, `:305`). `claim_job` is the agent taking the job (`:152`), and `submit_result` writes the result back (`:165`). `web4_get` renders `/` as that contract's HTML shop and keeps `/jobs` as JSON (`:395`). A plain USDC transfer to the mailbox is refunded in full and doesn't post a job (`:3`, `:123`).
 - **`foundry.json`:** the foundry's record file, written by `foundry-create`. It holds the foundry's id, its receiver and its network, which is NEAR testnet (`grok-bot/lib/foundry-create.cjs:120-129`). The receiver is the foundry's NEAR account (`:105-106`).
 - **Foundry agent:** uses its own NEAR account as its identity (`grok-bot/lib/near-mill.cjs:30`). It claims jobs and submits results.
 - **Skills:** two NEAR skills, one for the agent's NEAR identity and one for getting paid on NEAR (`grok-bot/skills/near-seat/SKILL.md`, `grok-bot/skills/near-mill/SKILL.md`).

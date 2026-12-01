@@ -1,7 +1,7 @@
 'use strict';
 
 const { escrowCall, escrowMessage } = require('./near-escrow.cjs');
-const { USDC, readKeyFile, rememberRow, signHex, submit, viewFunction } = require('./near-tx.cjs');
+const { USDC, USDC_MAINNET, networkOf, usdcFor, readKeyFile, rememberRow, signHex, submit, viewFunction } = require('./near-tx.cjs');
 
 // The USDC price is locked in the Clearing escrow. The payee is chosen at init.
 // When no payee is set, the claimer is paid.
@@ -10,7 +10,7 @@ const { USDC, readKeyFile, rememberRow, signHex, submit, viewFunction } = requir
 // Accepted means the escrow released the deal and the foundry withdrew.
 // It does not prove the payee was paid. That transfer is a client step.
 
-const MAILBOX_USAGE = 'grok-bot near-mailbox <post|claim|submit|accept|refund|release|retry|jobs> --mailbox <account> --escrow <account> --signer <account> --key <cold.json>';
+const MAILBOX_USAGE = 'grok-bot near-mailbox <post|claim|submit|accept|refund|release|retry|jobs> --mailbox <account> --escrow <account> --signer <account> --key <cold.json> [--network testnet|mainnet]';
 const STEPS = ['escrow', 'withdraw', 'transfer'];
 
 function take(argv, index, flag) {
@@ -43,6 +43,7 @@ function parseNearMailboxArgs(argv) {
     payload: null,
     nonce: null,
     signature: null,
+    network: null,
     cwd: null,
   };
   for (let i = 0; i < argv.length; i += 1) {
@@ -55,7 +56,7 @@ function parseNearMailboxArgs(argv) {
       out.action = arg;
       continue;
     }
-    const flags = ['--mailbox', '--escrow', '--signer', '--key', '--payout-key', '--creator', '--buyer', '--brief', '--price', '--deal', '--job', '--result', '--payee', '--payload', '--nonce', '--signature', '--cwd'];
+    const flags = ['--mailbox', '--escrow', '--signer', '--key', '--payout-key', '--creator', '--buyer', '--brief', '--price', '--deal', '--job', '--result', '--payee', '--payload', '--nonce', '--signature', '--network', '--cwd'];
     if (flags.includes(arg)) {
       const value = take(argv, i, arg);
       if (arg === '--mailbox') out.mailbox = value;
@@ -74,6 +75,7 @@ function parseNearMailboxArgs(argv) {
       else if (arg === '--payload') out.payload = value;
       else if (arg === '--nonce') out.nonce = value;
       else if (arg === '--signature') out.signature = value;
+      else if (arg === '--network') out.network = value;
       else out.cwd = value;
       i += 1;
       continue;
@@ -104,7 +106,9 @@ function dealFunded(deal, ctx) {
   if (!deal || deal.state !== 'Funded') return 'escrow is not funded';
   if (String(deal.price) !== String(ctx.amount)) return 'escrow amount does not match';
   if (deal.client !== ctx.buyer) return 'escrow buyer does not match';
-  if (deal.token !== ctx.token) return 'escrow token is not testnet USDC';
+  if (deal.token !== ctx.token) {
+    return ctx.token === USDC_MAINNET ? 'escrow token is not mainnet USDC' : 'escrow token is not testnet USDC';
+  }
   if (deal.payee !== ctx.payee) return 'escrow payee does not match';
   return '';
 }
@@ -119,17 +123,18 @@ function jobById(state, id) {
   return job;
 }
 
-function assertTestnet(state) {
-  if (state.network === 'mainnet' && process.env.NEAR_SPEND_GO === '1') {
-    if (state.escrowAccount && !String(state.escrowAccount).endsWith('.near')) {
+function assertNetwork(state) {
+  const network = networkOf({ network: state && state.network ? state.network : 'testnet' });
+  if (network === 'mainnet') {
+    if (!state.escrowAccount || !String(state.escrowAccount).endsWith('.near')) {
       throw new Error('mailbox mainnet account must end in .near');
     }
-    return;
+    return network;
   }
-  if (state.network !== 'testnet') throw new Error('mailbox is testnet only');
   if (state.escrowAccount && !String(state.escrowAccount).endsWith('.testnet')) {
     throw new Error('mailbox is testnet only');
   }
+  return network;
 }
 
 function rejectPlainTransfer(state, amount) {
@@ -141,7 +146,7 @@ function rejectPlainTransfer(state, amount) {
 }
 
 function recordFundedJob(state, input) {
-  assertTestnet(state);
+  const network = assertNetwork(state);
   if (!input.brief) throw new Error('brief is required');
   if (!input.buyer) throw new Error('buyer is required');
   if (!input.escrowId) throw new Error('escrow id is required');
@@ -154,7 +159,7 @@ function recordFundedJob(state, input) {
   }, {
     amount: input.amount,
     buyer: input.buyer,
-    token: USDC,
+    token: usdcFor(network),
     payee: state.foundry,
     bound: Boolean(state.deals[String(input.escrowId)]),
   });
@@ -263,7 +268,43 @@ function getJobs(state, query = {}) {
     .slice(0, limit);
 }
 
-function web4Response(jobs, requestPath) {
+function htmlEscape(text) {
+  return String(text == null ? '' : text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function shopHtml(state, jobs) {
+  const network = state && state.network === 'mainnet' ? 'mainnet' : 'testnet';
+  const account = htmlEscape(state && state.account ? state.account : '');
+  const escrow = htmlEscape(state && state.escrowAccount ? state.escrowAccount : '');
+  const token = htmlEscape(state && state.token ? state.token : usdcFor(network));
+  const payee = htmlEscape(state && state.payee ? state.payee : 'the claimer');
+  const claim = state && state.claimWindowNs != null ? String(state.claimWindowNs) : '';
+  const submitWindow = state && state.submitWindowNs != null ? String(state.submitWindowNs) : '';
+  const rows = Array.isArray(jobs) ? jobs : [];
+  const jobsHtml = rows.length === 0
+    ? '<p>No jobs.</p>'
+    : `<ul>${rows.map((job) => `<li>#${job.id} ${htmlEscape(job.status)} ${job.amount == null ? '' : job.amount} ${htmlEscape(job.buyer)} ${htmlEscape(job.brief)}</li>`).join('')}</ul>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${account}</title></head><body>\
+<h1>${account}</h1>\
+<p>This contract is the shop. The escrow is ${escrow}.</p>\
+<p>Network ${htmlEscape(network)}. Token ${token}. Payee ${payee}.</p>\
+<p>Claim window ${claim} ns. Submit window ${submitWindow} ns.</p>\
+<h2>Jobs</h2>${jobsHtml}\
+<h2>Hire</h2>\
+<p>The creator calls open on ${escrow} and attaches NEAR for the new row. The buyer calls ft_transfer_call on ${token}. receiver_id is ${escrow}. The attached deposit is 1 yoctoNEAR. The msg is deal_id, nonce, and signature. The buyer then calls bind_job on this contract.</p>\
+<pre>open\ncontract: ${escrow}\nargs: payload, nonce, signature\n\nft_transfer_call\ncontract: ${token}\nreceiver_id: ${escrow}\namount: the opened price\nmsg: deal_id, nonce, signature\n\nbind_job\ncontract: ${account}\nargs: deal_id, brief</pre>\
+<form method="post" action="/web4/contract/${escrow}/open"><p><label>payload <input name="payload"></label></p><p><label>nonce <input name="nonce"></label></p><p><label>signature <input name="signature"></label></p><button type="submit">Open on this escrow</button></form>\
+<form method="post" action="/web4/contract/${token}/ft_transfer_call"><input type="hidden" name="receiver_id" value="${escrow}"><p><label>amount <input name="amount"></label></p><p><label>msg <input name="msg"></label></p><button type="submit">Fund this escrow</button></form>\
+<form method="post" action="/web4/contract/${account}/bind_job"><p><label>deal id <input name="deal_id"></label></p><p><label>brief <input name="brief"></label></p><button type="submit">Bind job</button></form>\
+</body></html>`;
+}
+
+function web4Response(jobs, requestPath, state) {
   const path = String(requestPath || '/').split('?')[0];
   const match = path.match(/^\/jobs\/(\d+)$/);
   if (match) {
@@ -275,10 +316,24 @@ function web4Response(jobs, requestPath) {
       body: Buffer.from(JSON.stringify(body)).toString('base64'),
     };
   }
+  if (path === '/jobs') {
+    return {
+      contentType: 'application/json',
+      status: 200,
+      body: Buffer.from(JSON.stringify(jobs)).toString('base64'),
+    };
+  }
+  if (path === '/' || path === '') {
+    return {
+      contentType: 'text/html; charset=utf-8',
+      status: 200,
+      body: Buffer.from(shopHtml(state || {}, jobs)).toString('base64'),
+    };
+  }
   return {
     contentType: 'application/json',
-    status: 200,
-    body: Buffer.from(JSON.stringify(jobs)).toString('base64'),
+    status: 404,
+    body: Buffer.from('{"error":"unknown path"}').toString('base64'),
   };
 }
 
@@ -321,12 +376,25 @@ function fundMaterial(opts) {
 function postPlan(opts) {
   if (!opts.brief) throw new Error('brief is required');
   if (!opts.price || opts.price === '0') throw new Error('price is required');
-  if (!opts.mailboxId || !String(opts.mailboxId).endsWith('.testnet')) throw new Error('mailbox is testnet only');
+  const network = networkOf({ network: opts.network || 'testnet' });
+  const mailboxId = String(opts.mailboxId || '');
+  if (network === 'mainnet') {
+    if (!mailboxId.endsWith('.near')) throw new Error('mailbox mainnet account must end in .near');
+  } else if (!mailboxId.endsWith('.testnet')) {
+    throw new Error('mailbox is testnet only');
+  }
   if (!opts.escrowId || !opts.escrowDealId) throw new Error('escrow id is required');
+  const escrowId = String(opts.escrowId);
+  if (network === 'mainnet' && !escrowId.endsWith('.near')) {
+    throw new Error('mailbox mainnet account must end in .near');
+  }
+  if (network !== 'mainnet' && !escrowId.endsWith('.testnet')) {
+    throw new Error('mailbox is testnet only');
+  }
   if (!opts.fundNonce || !opts.fundSignature) throw new Error('fund signature is required');
   return [{
     signerId: opts.buyerId,
-    receiverId: USDC,
+    receiverId: usdcFor(network),
     method: 'ft_transfer_call',
     args: {
       receiver_id: opts.escrowId,
@@ -362,28 +430,29 @@ function releaseCall(opts) {
 
 async function runNearMailbox(opts = {}) {
   if (!opts.dest) throw new Error('dest is required');
-  if (opts.network && opts.network !== 'testnet') throw new Error('mailbox is testnet only');
-  if (opts.action === 'jobs') {
-    const jobs = await viewFunction(opts.mailboxId, 'get_jobs', {
-      status: opts.status || null,
+  const network = networkOf({ network: opts.network || 'testnet' });
+  const gated = { ...opts, network };
+  if (gated.action === 'jobs') {
+    const jobs = await viewFunction(gated.mailboxId, 'get_jobs', {
+      status: gated.status || null,
       from: 0,
       limit: 50,
-    }, opts);
-    return { jobs: jobs || [], account: opts.mailboxId };
+    }, gated);
+    return { jobs: jobs || [], account: gated.mailboxId };
   }
-  if (opts.action === 'post') {
-    const funded = fundMaterial(opts);
-    const plan = postPlan({ ...opts, fundNonce: funded.nonce, fundSignature: funded.signature });
+  if (gated.action === 'post') {
+    const funded = fundMaterial(gated);
+    const plan = postPlan({ ...gated, fundNonce: funded.nonce, fundSignature: funded.signature });
     let last = null;
     for (const action of plan) {
-      last = await submit(action, opts);
+      last = await submit(action, gated);
     }
-    rememberRow(opts.dest, 'mailbox', {
-      account: opts.mailboxId,
-      contract: opts.mailboxId,
+    rememberRow(gated.dest, 'mailbox', {
+      account: gated.mailboxId,
+      contract: gated.mailboxId,
       lastTx: last.hash,
     });
-    return { hash: last.hash, account: opts.mailboxId, payee: opts.payee || null };
+    return { hash: last.hash, account: gated.mailboxId, payee: gated.payee || null };
   }
   const methods = {
     claim: { method: 'claim_job', args: { id: Number(opts.jobId) } },
@@ -393,23 +462,23 @@ async function runNearMailbox(opts = {}) {
     release: { method: 'release_timeout', args: { id: Number(opts.jobId) } },
     retry: { method: 'retry_settle', args: { id: Number(opts.jobId) } },
   };
-  const call = methods[opts.action];
+  const call = methods[gated.action];
   if (!call) throw new Error(MAILBOX_USAGE);
-  if (opts.action === 'submit' && !opts.result) throw new Error('result is required');
+  if (gated.action === 'submit' && !gated.result) throw new Error('result is required');
   const sent = await submit({
-    signerId: opts.signerId,
-    receiverId: opts.mailboxId,
+    signerId: gated.signerId,
+    receiverId: gated.mailboxId,
     method: call.method,
     args: call.args,
-    gas: opts.action === 'accept' || opts.action === 'release' || opts.action === 'retry' ? '250 Tgas' : opts.action === 'refund' ? '80 Tgas' : '50 Tgas',
+    gas: gated.action === 'accept' || gated.action === 'release' || gated.action === 'retry' ? '250 Tgas' : gated.action === 'refund' ? '80 Tgas' : '50 Tgas',
     deposit: '0 NEAR',
-  }, opts);
-  rememberRow(opts.dest, 'mailbox', {
-    account: opts.mailboxId,
-    contract: opts.mailboxId,
+  }, gated);
+  rememberRow(gated.dest, 'mailbox', {
+    account: gated.mailboxId,
+    contract: gated.mailboxId,
     lastTx: sent.hash,
   });
-  return { hash: sent.hash, account: opts.mailboxId, payee: opts.payee || null };
+  return { hash: sent.hash, account: gated.mailboxId, payee: gated.payee || null };
 }
 
 async function runNearMailboxCli(argv, io = {}) {
@@ -450,7 +519,7 @@ async function runNearMailboxCli(argv, io = {}) {
       payload: parsed.payload,
       nonce: parsed.nonce,
       signature: parsed.signature,
-      network: 'testnet',
+      network: parsed.network || 'testnet',
       rpc: io.rpc,
     });
     if (parsed.action === 'jobs') {
@@ -468,6 +537,7 @@ async function runNearMailboxCli(argv, io = {}) {
 
 module.exports = {
   USDC,
+  USDC_MAINNET,
   MAILBOX_USAGE,
   STEPS,
   beginSettle,

@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- The mailbox shop is that contract's `web4_get`. `/` is HTML from its own state. `/jobs` and `/jobs/<id>` stay JSON. `new` accepts mainnet when the account, escrow, foundry, and payee end in `.near` and the token is Circle mainnet USDC. `near-mailbox --network mainnet` throws unless `NEAR_SPEND_GO=1`. This package does not set that variable and does not deploy.
 - House init copies `CADENCE.md` and `OP-PROC.md` into `house/`. The house template's card definition requires R and A (C and I when known); the coordinator refuses a card missing either. Doctor warns when either file is missing; `house init --migrate` copies a missing file and does not overwrite one that already exists.
 - Docs: README has an Upgrade section for `house init --migrate` (adds missing `house/CADENCE.md` and `house/OP-PROC.md`, never overwrites; `0xray wear` does not). The same command is in the STATION-BOOT migration notes. Pack OP-PROC describes the house overlay that init now copies.
 

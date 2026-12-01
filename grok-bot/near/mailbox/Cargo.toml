@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 license = "MIT"
 publish = false
-description = "Per-foundry NEAR testnet job mailbox. USDC stays in the Clearing escrow."
+description = "Per-foundry NEAR job mailbox. USDC stays in that foundry's escrow."
 
 [dependencies]
 near-sdk = "=5.7.0"
