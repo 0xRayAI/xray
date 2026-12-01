@@ -31,7 +31,7 @@ const box = requireCjs(path.join(root, 'grok-bot/lib/near-mailbox.cjs')) as {
   submitResult: (state: unknown, input: { id: number; claimer: string; result: string; now: bigint }) => { status: string; result: string };
   beginSettle: (state: unknown, input: { id: number; buyer: string }) => { step: string; payee: string };
   noteEscrowSettled: (state: unknown, id: number) => { settle_step: string };
-  observeSettle: (state: unknown, id: number, escrowView: { state: string; balance: string }) => { status: string; settle_step: string };
+  observeSettle: (state: unknown, id: number, escrowView: { state: string; balance: string; pending?: unknown }) => { status: string; settle_step: string };
 };
 
 const NOW = 1_000n;
@@ -121,10 +121,16 @@ describe('scout foundry', () => {
     expect(started.step).toBe('escrow');
     expect(started.payee).toBe(FOUNDRY);
     expect(box.noteEscrowSettled(state, posted.id).settle_step).toBe('withdraw');
-    const holding = box.observeSettle(state, posted.id, { state: 'Released', balance: '1000000' });
+    const holding = box.observeSettle(state, posted.id, { state: 'Released', balance: '1000000', pending: null });
     expect(holding.settle_step).toBe('transfer');
     expect(holding.status).toBe('settling');
-    const paid = box.observeSettle(state, posted.id, { state: 'Released', balance: '0' });
+    const inflight = box.observeSettle(state, posted.id, {
+      state: 'Released',
+      balance: '0',
+      pending: { amount: '1000000' },
+    });
+    expect(inflight.status).toBe('settling');
+    const paid = box.observeSettle(state, posted.id, { state: 'Released', balance: '0', pending: null });
     expect(paid.settle_step).toBe('done');
     expect(paid.status).toBe('accepted');
   });

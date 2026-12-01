@@ -12,7 +12,7 @@ const box = requireCjs(path.join(root, 'grok-bot/lib/near-mailbox.cjs')) as {
   MAILBOX_USAGE: string;
   beginSettle: (state: Mailbox, input: { id: number; buyer: string }) => { job: Job; payee: string };
   dealFunded: (deal: { state?: string; price?: string; client?: string; token?: string; payee?: string }, ctx: { bound?: boolean; amount: string; buyer: string; token: string; payee: string }) => string;
-  observeSettle: (state: Mailbox, id: number, escrowView: { state: string; balance: string }) => Job;
+  observeSettle: (state: Mailbox, id: number, escrowView: { state: string; balance: string; pending?: unknown }) => Job;
   claimJob: (state: Mailbox, input: { id: number; claimer: string; now: bigint }) => Job;
   createMailbox: (opts?: { payee?: string; escrowAccount?: string; claimWindowNs?: bigint; submitWindowNs?: bigint; network?: string }) => Mailbox;
   failSettle: (state: Mailbox, id: number) => Job;
@@ -244,13 +244,18 @@ describe('foundry job mailbox', () => {
     box.beginSettle(state, { id: 1, buyer: BUYER });
     expect(box.failSettle(state, 1).status).toBe('submitted');
     box.beginSettle(state, { id: 1, buyer: BUYER });
-    expect(box.observeSettle(state, 1, { state: 'Funded', balance: '1000000' }).settle_step).toBe('escrow');
+    expect(box.observeSettle(state, 1, { state: 'Funded', balance: '1000000', pending: null }).settle_step).toBe('escrow');
     expect(box.noteEscrowSettled(state, 1).settle_step).toBe('withdraw');
     expect(() => box.noteEscrowSettled(state, 1)).toThrow('escrow step is not ready');
-    expect(box.observeSettle(state, 1, { state: 'Funded', balance: '0' }).settle_step).toBe('withdraw');
-    expect(box.observeSettle(state, 1, { state: 'Released', balance: '1000000' }).settle_step).toBe('transfer');
-    expect(box.observeSettle(state, 1, { state: 'Released', balance: '1000000' }).status).toBe('settling');
-    expect(box.observeSettle(state, 1, { state: 'Released', balance: '0' }).status).toBe('accepted');
+    expect(box.observeSettle(state, 1, { state: 'Funded', balance: '0', pending: null }).settle_step).toBe('withdraw');
+    expect(box.observeSettle(state, 1, { state: 'Released', balance: '1000000', pending: null }).settle_step).toBe('transfer');
+    expect(box.observeSettle(state, 1, {
+      state: 'Released',
+      balance: '0',
+      pending: { amount: '1000000' },
+    }).status).toBe('settling');
+    expect(box.observeSettle(state, 1, { state: 'Released', balance: '1000000', pending: null }).status).toBe('settling');
+    expect(box.observeSettle(state, 1, { state: 'Released', balance: '0', pending: null }).status).toBe('accepted');
   });
 
   it('keeps the contract on testnet and off a hardcoded treasury', async () => {

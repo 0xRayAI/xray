@@ -37,6 +37,8 @@ pub struct Job {
     pub settle_step: String,
     pub payout: Option<AccountId>,
     pub amount: u128,
+    /// True after this job's amount was seen in the foundry balance.
+    pub saw_credit: bool,
 }
 
 #[near(serializers = [json])]
@@ -79,6 +81,7 @@ trait EscrowOps {
     fn get_token_id(&self) -> AccountId;
     fn get_creator_pk(&self) -> String;
     fn get_balance(&self, account_id: AccountId) -> U128;
+    fn get_pending(&self, account_id: AccountId) -> near_sdk::serde_json::Value;
 }
 
 #[near]
@@ -247,11 +250,10 @@ impl Mailbox {
             )
     }
 
-    /// Read the escrow deal and the foundry's withdrawable balance.
-    /// Move from withdraw to transfer only when the deal is Released.
-    /// Mark the job accepted only when it is Released and that balance is zero.
-    /// Accepted means the escrow released the funds and the foundry withdrew.
-    /// It does not prove the payee or treasury was paid. That transfer is a client step.
+    /// Read this deal, the foundry balance, and that account's one pending withdraw.
+    /// Accepted means this job's credit was seen, then the pending withdraw cleared
+    /// and the balance was zero. A global zero while a withdraw is in flight is not
+    /// accepted. A second job needs its own sight of the credit.
     pub fn retry_settle(&mut self, id: u64) -> Promise {
         let (deal_id, status) = {
             let job = self.job_mut(id);
@@ -265,7 +267,12 @@ impl Mailbox {
             .and(
                 ext_escrow::ext(self.escrow_account.clone())
                     .with_static_gas(Gas::from_tgas(15))
-                    .get_balance(foundry),
+                    .get_balance(foundry.clone()),
+            )
+            .and(
+                ext_escrow::ext(self.escrow_account.clone())
+                    .with_static_gas(Gas::from_tgas(10))
+                    .get_pending(foundry),
             )
             .then(
                 Self::ext(env::current_account_id())
@@ -277,29 +284,32 @@ impl Mailbox {
     #[private]
     pub fn on_retry_checked(&mut self, id: u64) {
         let released = match env::promise_result(0) {
-            PromiseResult::Successful(bytes) => {
-                near_sdk::serde_json::from_slice::<near_sdk::serde_json::Value>(&bytes)
-                    .ok()
-                    .and_then(|value| value.get("state").and_then(|item| item.as_str()).map(|s| s.to_string()))
-                    .unwrap_or_default()
-                    == "Released"
-            }
+            PromiseResult::Successful(bytes) => deal_state_is(&bytes, "Released"),
             _ => false,
         };
         let balance = match env::promise_result(1) {
             PromiseResult::Successful(bytes) => parse_u128(&bytes).unwrap_or(u128::MAX),
             _ => u128::MAX,
         };
+        let pending_clear = match env::promise_result(2) {
+            PromiseResult::Successful(bytes) => pending_in_flight(&bytes) == Some(false),
+            _ => false,
+        };
         let job = self.job_mut(id);
         if job.status != "settling" {
             return;
         }
-        if job.settle_step == "withdraw" && released {
-            job.settle_step = "transfer".to_string();
-            return;
-        }
-        if job.settle_step == "transfer" && released && balance == 0 {
-            job.settle_step = "done".to_string();
+        let moved = next_settle(
+            &job.settle_step,
+            released,
+            balance,
+            pending_clear,
+            job.amount,
+            job.saw_credit,
+        );
+        job.settle_step = moved.step;
+        job.saw_credit = moved.saw_credit;
+        if moved.accepted {
             job.status = "accepted".to_string();
         }
     }
@@ -378,12 +388,14 @@ impl Mailbox {
             settle_step: String::new(),
             payout: None,
             amount: price,
+            saw_credit: false,
         });
     }
 
     /// The escrow call succeeded, so record the withdraw step.
-    /// `retry_settle` marks the job accepted only after the foundry's escrow
-    /// balance is zero. Accepted does not prove the payee was paid.
+    /// `retry_settle` marks the job accepted only after this amount was seen,
+    /// the pending withdraw is clear, and the balance is then zero.
+    /// Accepted does not prove the payee was paid.
     #[private]
     pub fn on_settle_step(&mut self, id: u64) {
         if !matches!(env::promise_result(0), PromiseResult::Successful(_)) {
@@ -431,6 +443,66 @@ impl Mailbox {
 
 fn parse_ns(text: &str) -> u64 {
     text.parse().unwrap_or_else(|_| env::panic_str("bad expires_at"))
+}
+
+struct SettleMove {
+    step: String,
+    accepted: bool,
+    saw_credit: bool,
+}
+
+/// One job moves forward only from its own amount.
+/// `withdraw` becomes `transfer` when the deal is Released, no withdraw is
+/// pending, and the foundry balance still holds this amount.
+/// `transfer` becomes accepted only after that sight, when the pending row is
+/// clear and the balance is zero. A zero caused by an in-flight withdraw stays put.
+fn next_settle(
+    step: &str,
+    released: bool,
+    balance: u128,
+    pending_clear: bool,
+    amount: u128,
+    saw_credit: bool,
+) -> SettleMove {
+    if released && step == "withdraw" && pending_clear && amount > 0 && balance >= amount {
+        return SettleMove {
+            step: "transfer".to_string(),
+            accepted: false,
+            saw_credit: true,
+        };
+    }
+    if released && step == "transfer" && pending_clear && saw_credit && balance == 0 {
+        return SettleMove {
+            step: "done".to_string(),
+            accepted: true,
+            saw_credit: true,
+        };
+    }
+    SettleMove {
+        step: step.to_string(),
+        accepted: false,
+        saw_credit,
+    }
+}
+
+fn deal_state_is(bytes: &[u8], state: &str) -> bool {
+    near_sdk::serde_json::from_slice::<near_sdk::serde_json::Value>(bytes)
+        .ok()
+        .and_then(|value| value.get("state").and_then(|item| item.as_str()).map(|text| text.to_string()))
+        .unwrap_or_default()
+        == state
+}
+
+/// `None` means the body was not a pending view. `Some(false)` is JSON null.
+fn pending_in_flight(bytes: &[u8]) -> Option<bool> {
+    let value = near_sdk::serde_json::from_slice::<near_sdk::serde_json::Value>(bytes).ok()?;
+    if value.is_null() {
+        return Some(false);
+    }
+    if value.get("account").is_some() || value.get("amount").is_some() {
+        return Some(true);
+    }
+    None
 }
 
 fn parse_u128(bytes: &[u8]) -> Option<u128> {
@@ -731,7 +803,44 @@ mod tests {
             settle_step: String::new(),
             payout: None,
             amount: 1_000_000,
+            saw_credit: false,
         }
+    }
+
+    #[test]
+    fn two_jobs_wait_for_their_own_credit_and_a_clear_pending() {
+        let price = 1_000_000u128;
+        let mut first = next_settle("withdraw", true, price * 2, true, price, false);
+        let mut second = next_settle("withdraw", true, price * 2, true, price, false);
+        assert_eq!(first.step, "transfer");
+        assert!(first.saw_credit);
+        assert!(!first.accepted);
+        assert_eq!(second.step, "transfer");
+        assert!(second.saw_credit);
+        first = next_settle("transfer", true, 0, false, price, first.saw_credit);
+        second = next_settle("transfer", true, 0, false, price, second.saw_credit);
+        assert_eq!(first.step, "transfer");
+        assert!(!first.accepted);
+        assert!(!second.accepted);
+        let restored = next_settle("transfer", true, price * 2, true, price, true);
+        assert_eq!(restored.step, "transfer");
+        assert!(!restored.accepted);
+        let paid = next_settle("transfer", true, 0, true, price, true);
+        assert!(paid.accepted);
+        assert_eq!(paid.step, "done");
+        let unseen = next_settle("transfer", true, 0, true, price, false);
+        assert!(!unseen.accepted);
+        assert_eq!(unseen.step, "transfer");
+    }
+
+    #[test]
+    fn a_pending_body_is_in_flight_and_null_is_clear() {
+        assert_eq!(pending_in_flight(b"null"), Some(false));
+        assert_eq!(
+            pending_in_flight(br#"{"account":"foundry.owner.testnet","amount":"1000000","stage":"Outgoing"}"#),
+            Some(true)
+        );
+        assert_eq!(pending_in_flight(b"not-json"), None);
     }
 
     #[test]

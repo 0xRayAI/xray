@@ -176,6 +176,8 @@ function recordFundedJob(state, input) {
     claim_deadline: null,
     settle_step: '',
     payout: null,
+    amount: String(input.amount || input.price || '0'),
+    saw_credit: false,
   };
   state.nextId += 1;
   state.deals[String(input.escrowId)] = job.id;
@@ -249,9 +251,19 @@ function observeSettle(state, id, escrowView) {
   if (job.status !== 'settling') throw new Error('job is not settling');
   const released = Boolean(escrowView) && escrowView.state === 'Released';
   const balance = BigInt(escrowView && escrowView.balance != null ? escrowView.balance : '1');
-  if (job.settle_step === 'withdraw' && released) {
+  const pendingKnown = Boolean(escrowView) && Object.prototype.hasOwnProperty.call(escrowView, 'pending');
+  const pendingClear = pendingKnown && escrowView.pending == null;
+  const amount = BigInt(job.amount == null ? 0 : job.amount);
+  if (job.settle_step === 'withdraw' && released && pendingClear && amount > 0n && balance >= amount) {
     job.settle_step = 'transfer';
-  } else if (job.settle_step === 'transfer' && released && balance === 0n) {
+    job.saw_credit = true;
+  } else if (
+    job.settle_step === 'transfer'
+    && released
+    && pendingClear
+    && job.saw_credit === true
+    && balance === 0n
+  ) {
     job.settle_step = 'done';
     job.status = 'accepted';
   }
