@@ -235,6 +235,15 @@ function failSettle(state, id) {
   return job;
 }
 
+function noteEscrowSettled(state, id) {
+  const job = jobById(state, id);
+  if (job.status !== 'settling' || job.settle_step !== 'escrow') {
+    throw new Error('escrow step is not ready');
+  }
+  job.settle_step = 'withdraw';
+  return job;
+}
+
 function observeSettle(state, id, escrowView) {
   const job = jobById(state, id);
   if (job.status !== 'settling') throw new Error('job is not settling');
@@ -554,6 +563,7 @@ module.exports = {
   postPlan,
   recordFundedJob,
   rejectPlainTransfer,
+  noteEscrowSettled,
   observeSettle,
   refundExpired,
   releaseCall,

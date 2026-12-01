@@ -41,6 +41,8 @@ NEAR AI Cloud is a model the mill may call. The endpoint is `cloud-api.near.ai`.
 
 This kit is the suit. It does not boot IronClaw. It does not list on Agent Market and it does not take an `aat_` token. The shop page names this escrow and no other till.
 
+The first testnet foundry is Scout. The buyer names one public GitHub repository. The work is `analyze_repo` and the result is the security report. That job is public, so `nearModelDecision` refuses the model. Ziggy is not deployed. Mainnet waits on `NEAR_SPEND_GO=1` and the owner signature. This skill does not pass `--send`. The public site names the mailbox page only after that testnet rehearsal has a live page.
+
 ## Mainnet
 
 These commands stay on testnet. `--network mainnet` throws unless `NEAR_SPEND_GO=1`. This skill does not set that variable and does not send a mainnet transfer. A mainnet contract deploy is outside this skill. Official security pages: https://docs.0xray.dev/near/reference. Other security sources: https://docs.0xray.dev/near/research.

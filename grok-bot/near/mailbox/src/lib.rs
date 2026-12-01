@@ -68,6 +68,8 @@ pub struct Mailbox {
     deals: near_sdk::store::LookupMap<u64, u64>,
 }
 
+// `ext_contract` turns this trait into `ext_escrow` calls. rustc does not count that as a use.
+#[allow(dead_code)]
 #[ext_contract(ext_escrow)]
 trait EscrowOps {
     fn accept(&mut self, deal_id: u64, nonce: String, signature: String);

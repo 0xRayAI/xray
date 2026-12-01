@@ -16,6 +16,7 @@ const box = requireCjs(path.join(root, 'grok-bot/lib/near-mailbox.cjs')) as {
   claimJob: (state: Mailbox, input: { id: number; claimer: string; now: bigint }) => Job;
   createMailbox: (opts?: { payee?: string; escrowAccount?: string; claimWindowNs?: bigint; submitWindowNs?: bigint; network?: string }) => Mailbox;
   failSettle: (state: Mailbox, id: number) => Job;
+  noteEscrowSettled: (state: Mailbox, id: number) => Job;
   advanceSettle: (state: Mailbox, id: number) => Job;
   retrySettle: (state: Mailbox, id: number) => { step: string; payee: string };
   getJobs: (state: Mailbox, query?: { status?: string }) => Job[];
@@ -244,7 +245,8 @@ describe('foundry job mailbox', () => {
     expect(box.failSettle(state, 1).status).toBe('submitted');
     box.beginSettle(state, { id: 1, buyer: BUYER });
     expect(box.observeSettle(state, 1, { state: 'Funded', balance: '1000000' }).settle_step).toBe('escrow');
-    state.jobs[0].settle_step = 'withdraw';
+    expect(box.noteEscrowSettled(state, 1).settle_step).toBe('withdraw');
+    expect(() => box.noteEscrowSettled(state, 1)).toThrow('escrow step is not ready');
     expect(box.observeSettle(state, 1, { state: 'Funded', balance: '0' }).settle_step).toBe('withdraw');
     expect(box.observeSettle(state, 1, { state: 'Released', balance: '1000000' }).settle_step).toBe('transfer');
     expect(box.observeSettle(state, 1, { state: 'Released', balance: '1000000' }).status).toBe('settling');
