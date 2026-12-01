@@ -292,6 +292,7 @@ function shopHtml(state, jobs) {
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${account}</title></head><body>\
 <h1>${account}</h1>\
 <p>This contract is the shop. The escrow is ${escrow}.</p>\
+<p>The client funds this escrow. The fee is 0. The deploy deletes the full-access key. The agent key can only pay and ping.</p>\
 <p>Network ${htmlEscape(network)}. Token ${token}. Payee ${payee}.</p>\
 <p>Claim window ${claim} ns. Submit window ${submitWindow} ns.</p>\
 <h2>Jobs</h2>${jobsHtml}\

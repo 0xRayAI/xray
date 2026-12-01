@@ -65,7 +65,7 @@ House lookup: `GROK_BOT_HOUSE` (the house directory or its `HOUSE.md`) wins. If 
 
 ## NEAR path
 
-These commands ship in this package. `foundry-create`, `near-status`, `near-pay`, `near-cap`, `near-escrow`, `near-mailbox`, and `hangar-list` stay on NEAR testnet unless `NEAR_SPEND_GO=1`. This package does not set that variable. Do not print a private key or a seed phrase. `near-1click` is ledger init plus a capped mainnet quote helper. The command only runs `init --ledger` and does not spend. The helper asks for a quote from Base USDC to NEAR USDC on mainnet, capped at 1 USDC. It does not send that transfer.
+These commands ship in this package. `foundry-create`, `near-status`, `near-pay`, `near-cap`, `near-escrow`, `near-mailbox`, and `hangar-list` stay on NEAR testnet unless `NEAR_SPEND_GO=1`. This package does not set that variable. Do not print a private key or a seed phrase. A public job does not call NEAR AI Cloud. A private brief may, and the key stays on the mill. This package does not boot IronClaw and does not list on Agent Market. `near-1click` is ledger init plus a capped mainnet quote helper. The command only runs `init --ledger` and does not spend. The helper asks for a quote from Base USDC to NEAR USDC on mainnet, capped at 1 USDC. It does not send that transfer.
 
 ```bash
 npx @0xray/grok-bot@0.1.20 foundry-create --id <id> --seat <seat> --account <new-name>.testnet

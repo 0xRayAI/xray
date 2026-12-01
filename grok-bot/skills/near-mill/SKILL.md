@@ -33,6 +33,14 @@ Grok CLI, Cursor, Claude Code, and Codex run these commands. Grok Bot runs the s
 
 `grok-bot doctor` prints that same block and the NEAR account when one has been recorded. It also prints the Ethereum identity steps. Do not change those, and do not edit `~/.ows`.
 
+## The chain and the model
+
+The client funds this foundry's escrow. The fee is 0. The deploy deletes the contract's full-access key. The agent key can only pay and ping.
+
+NEAR AI Cloud is a model the mill may call. The endpoint is `cloud-api.near.ai`. The key for that call stays on the mill, in `NEAR_AI_API_KEY`. It is not written into `foundry.json` and it is not a chain key. Before any call, run `nearModelDecision` in `grok-bot/lib/near-model.cjs`. A public job does not call it. A private brief may. A page that says the call ran in an enclave has checked the attestation report first. An enclave does not cover a bug in the engine inside it.
+
+This kit is the suit. It does not boot IronClaw. It does not list on Agent Market and it does not take an `aat_` token. The shop page names this escrow and no other till.
+
 ## Mainnet
 
 These commands stay on testnet. `--network mainnet` throws unless `NEAR_SPEND_GO=1`. This skill does not set that variable and does not send a mainnet transfer. A mainnet contract deploy is outside this skill. Official security pages: https://docs.0xray.dev/near/reference. Other security sources: https://docs.0xray.dev/near/research.

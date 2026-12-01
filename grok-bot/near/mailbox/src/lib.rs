@@ -599,6 +599,7 @@ fn shop_page(
         "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>{account}</title></head><body>\
 <h1>{account}</h1>\
 <p>This contract is the shop. The escrow is {escrow}.</p>\
+<p>The client funds this escrow. The fee is 0. The deploy deletes the full-access key. The agent key can only pay and ping.</p>\
 <p>Network {network}. Token {token}. Payee {payee}.</p>\
 <p>Claim window {claim} ns. Submit window {submit} ns.</p>\
 <h2>Jobs</h2>{jobs}\
@@ -827,6 +828,8 @@ mod tests {
             &[job("<script>")],
         );
         assert!(page.contains("escrow.owner.near"));
+        assert!(page.contains("The fee is 0"));
+        assert!(page.contains("pay and ping"));
         assert!(page.contains("ft_transfer_call"));
         assert!(page.contains("/web4/contract/escrow.owner.near/open"));
         assert!(page.contains("bind_job"));

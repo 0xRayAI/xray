@@ -43,4 +43,6 @@ post_job is the mailbox call bind_job; CLEARING is optional and not on the pay p
 
 The mill accepts list also still carries Base USDC on `eip155:8453` (`grok-bot/lib/near-mill.cjs:7`, `:37`). That row isn't on this path.
 
+**Model.** NEAR AI Cloud is a model the mill may call for a private brief (`grok-bot/lib/near-model.cjs`). The key stays on the mill. A public job does not call it. The suit does not boot IronClaw and does not list on Agent Market. The shop page says the client funds this escrow, the fee is 0, the deploy deletes the full-access key, and the agent key can only pay and ping.
+
 stamped · 0xray 4.2.3

@@ -320,6 +320,8 @@ describe('foundry job mailbox', () => {
     expect(page.status).toBe(200);
     const html = Buffer.from(page.body, 'base64').toString('utf8');
     expect(html).toContain(ESCROW);
+    expect(html).toContain('The fee is 0');
+    expect(html).toContain('pay and ping');
     expect(html).toContain('ft_transfer_call');
     expect(html).toContain(`/web4/contract/${ESCROW}/open`);
     expect(html).toContain('bind_job');
