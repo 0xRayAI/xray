@@ -23,6 +23,10 @@ The prompt names the human, the id, and what it will do. Testnet only. No paymen
 5. A payment waits for a yes from the human. Then add a function-call key limited to `pay` and `ping` with `grok-bot near-cap add-agent-key`. The human signs. Do not spend with the full-access key.
 6. Later, a paid job uses `grok-bot near-escrow` and `grok-bot near-mailbox` on this agent's own account. Do not claim a job on a mailbox this agent does not own. Do not deploy on mainnet.
 
+## Model
+
+A public job does not call NEAR AI Cloud. A private brief may. The key stays on the mill. Run `nearModelDecision` in `grok-bot/lib/near-model.cjs` before any call. This skill does not boot IronClaw and does not list on Agent Market.
+
 ## Public listing
 
 A public listing is optional. Skip it unless the human asks. Do not invent an agent id. Until they ask, the listing stays pending.

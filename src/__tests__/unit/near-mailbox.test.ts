@@ -8,26 +8,28 @@ const requireCjs = createRequire(import.meta.url);
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const box = requireCjs(path.join(root, 'grok-bot/lib/near-mailbox.cjs')) as {
   USDC: string;
+  USDC_MAINNET: string;
   MAILBOX_USAGE: string;
   beginSettle: (state: Mailbox, input: { id: number; buyer: string }) => { job: Job; payee: string };
   dealFunded: (deal: { state?: string; price?: string; client?: string; token?: string; payee?: string }, ctx: { bound?: boolean; amount: string; buyer: string; token: string; payee: string }) => string;
-  observeSettle: (state: Mailbox, id: number, escrowView: { state: string; balance: string }) => Job;
+  observeSettle: (state: Mailbox, id: number, escrowView: { state: string; balance: string; pending?: unknown }) => Job;
   claimJob: (state: Mailbox, input: { id: number; claimer: string; now: bigint }) => Job;
   createMailbox: (opts?: { payee?: string; escrowAccount?: string; claimWindowNs?: bigint; submitWindowNs?: bigint; network?: string }) => Mailbox;
   failSettle: (state: Mailbox, id: number) => Job;
+  noteEscrowSettled: (state: Mailbox, id: number) => Job;
   advanceSettle: (state: Mailbox, id: number) => Job;
   retrySettle: (state: Mailbox, id: number) => { step: string; payee: string };
   getJobs: (state: Mailbox, query?: { status?: string }) => Job[];
   payoutAccount: (state: Mailbox, job: Job) => string | null;
-  postPlan: (opts: { brief: string; price: string; mailboxId: string; escrowId: string; escrowDealId: string; buyerId: string; fundNonce: string; fundSignature: string }) => Array<{ method: string; receiverId: string; args: { receiver_id?: string; amount?: string; msg?: string; deal_id?: number; brief?: string } }>;
+  postPlan: (opts: { brief: string; price: string; mailboxId: string; escrowId: string; escrowDealId: string; buyerId: string; fundNonce: string; fundSignature: string; network?: string }) => Array<{ method: string; receiverId: string; args: { receiver_id?: string; amount?: string; msg?: string; deal_id?: number; brief?: string } }>;
   recordFundedJob: (state: Mailbox, input: Record<string, unknown>) => Job;
   rejectPlainTransfer: (state: Mailbox, amount: string) => { refund: string; jobs: number; deals: number };
   refundExpired: (state: Mailbox, input: { id: number; now: bigint; escrowState?: string }) => { job: Job; buyer: string };
   releaseCall: (opts: { escrowId: string; creatorId: string; signerId: string; escrowDealId: string }) => { method: string; args: { deal_id: number } };
   releaseTimeout: (state: Mailbox, input: { id: number; now: bigint }) => { payee: string; method: string };
   submitResult: (state: Mailbox, input: { id: number; claimer: string; result: string; now: bigint }) => Job;
-  web4Response: (jobs: Job[], path: string) => { status: number; body: string };
-  runNearMailboxCli: (argv: string[], io?: { stdout?: { write: (chunk: string) => void } }) => Promise<number>;
+  web4Response: (jobs: Array<Partial<Job> & { brief?: string; amount?: number }>, path: string, state?: { account?: string; escrowAccount?: string; network?: string; payee?: string | null; claimWindowNs?: bigint; submitWindowNs?: bigint; token?: string; dynamoCitation?: string }) => { status: number; body: string; contentType: string };
+  runNearMailboxCli: (argv: string[], io?: { stdout?: { write: (chunk: string) => void }; stderr?: { write: (chunk: string) => void } }) => Promise<number>;
 };
 const escrow = requireCjs(path.join(root, 'grok-bot/lib/near-escrow.cjs')) as {
   escrowCall: (opts: { action: string; escrowId: string; creatorId: string; signerId: string; dealId: string }) => { method: string; args: { deal_id: number } };
@@ -37,6 +39,8 @@ type Job = {
   id: number;
   buyer: string;
   status: string;
+  brief?: string;
+  amount?: number;
   claimer: string | null;
   escrow_id: string;
   expires_at: string;
@@ -116,7 +120,7 @@ describe('foundry job mailbox', () => {
     expect(rust).toContain('PromiseOrValue::Value(amount)');
     expect(rust).not.toContain('on_deal_checked');
     expect(rust).not.toContain('on_escrow_funded');
-    expect(rust).not.toContain('ft_transfer_call');
+    expect(rust).not.toContain('ft_transfer_call(');
   });
 
   it('stores a job only after the escrow funding is verified', () => {
@@ -157,6 +161,7 @@ describe('foundry job mailbox', () => {
     expect(msg.nonce).toBe('nonce1234567890ab');
     expect(msg.signature).toBe('aa');
     expect(plan[0].method).toBe('ft_transfer_call');
+    expect(plan[0].receiverId).toBe(box.USDC);
     expect(plan[0].args.receiver_id).toBe(ESCROW);
     expect(plan[1].method).toBe('bind_job');
     expect(plan[1].receiverId).toBe('box.foundry.testnet');
@@ -239,12 +244,18 @@ describe('foundry job mailbox', () => {
     box.beginSettle(state, { id: 1, buyer: BUYER });
     expect(box.failSettle(state, 1).status).toBe('submitted');
     box.beginSettle(state, { id: 1, buyer: BUYER });
-    expect(box.observeSettle(state, 1, { state: 'Funded', balance: '1000000' }).settle_step).toBe('escrow');
-    state.jobs[0].settle_step = 'withdraw';
-    expect(box.observeSettle(state, 1, { state: 'Funded', balance: '0' }).settle_step).toBe('withdraw');
-    expect(box.observeSettle(state, 1, { state: 'Released', balance: '1000000' }).settle_step).toBe('transfer');
-    expect(box.observeSettle(state, 1, { state: 'Released', balance: '1000000' }).status).toBe('settling');
-    expect(box.observeSettle(state, 1, { state: 'Released', balance: '0' }).status).toBe('accepted');
+    expect(box.observeSettle(state, 1, { state: 'Funded', balance: '1000000', pending: null }).settle_step).toBe('escrow');
+    expect(box.noteEscrowSettled(state, 1).settle_step).toBe('withdraw');
+    expect(() => box.noteEscrowSettled(state, 1)).toThrow('escrow step is not ready');
+    expect(box.observeSettle(state, 1, { state: 'Funded', balance: '0', pending: null }).settle_step).toBe('withdraw');
+    expect(box.observeSettle(state, 1, { state: 'Released', balance: '1000000', pending: null }).settle_step).toBe('transfer');
+    expect(box.observeSettle(state, 1, {
+      state: 'Released',
+      balance: '0',
+      pending: { amount: '1000000' },
+    }).status).toBe('settling');
+    expect(box.observeSettle(state, 1, { state: 'Released', balance: '1000000', pending: null }).status).toBe('settling');
+    expect(box.observeSettle(state, 1, { state: 'Released', balance: '0', pending: null }).status).toBe('accepted');
   });
 
   it('keeps the contract on testnet and off a hardcoded treasury', async () => {
@@ -254,6 +265,11 @@ describe('foundry job mailbox', () => {
     expect(source).not.toContain('clearing-treasury-0xray.testnet');
     expect(rust).toContain('network must be testnet');
     expect(rust).toContain('mailbox is testnet only');
+    expect(rust).toContain('17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1');
+    expect(rust).toContain('token must be mainnet USDC');
+    expect(rust).toContain('text/html; charset=utf-8');
+    expect(rust).not.toContain('web4_setStaticUrl');
+    expect(rust).not.toContain('fn pause');
     expect(rust).toContain('fn ft_on_transfer');
     expect(rust).toContain('fn bind_job');
     expect(rust).toContain('fn retry_settle');
@@ -267,22 +283,202 @@ describe('foundry job mailbox', () => {
     expect(rust).not.toContain('.refund_late(');
     expect(rust).not.toContain('fn post_job');
     expect(bin).toContain("args[0] === 'near-mailbox'");
-    const mainnet = box.createMailbox({ escrowAccount: 'escrow.near', network: 'mainnet' });
-    expect(() => box.recordFundedJob(mainnet, {
-      buyer: BUYER,
-      brief: 'write a page',
-      price: '1000000',
-      amount: '1000000',
-      token: box.USDC,
-      receiver: 'escrow.near',
-      funded: true,
-      escrowId: '7',
-      now: NOW,
-    })).toThrow('mailbox is testnet only');
+    const prevSpend = process.env.NEAR_SPEND_GO;
+    delete process.env.NEAR_SPEND_GO;
+    try {
+      const mainnet = box.createMailbox({ escrowAccount: 'escrow.near', network: 'mainnet' });
+      expect(() => box.recordFundedJob(mainnet, {
+        buyer: BUYER,
+        brief: 'write a page',
+        price: '1000000',
+        amount: '1000000',
+        token: box.USDC,
+        receiver: 'escrow.near',
+        funded: true,
+        escrowId: '7',
+        now: NOW,
+      })).toThrow('mainnet needs NEAR_SPEND_GO=1');
+    } finally {
+      if (prevSpend === undefined) delete process.env.NEAR_SPEND_GO;
+      else process.env.NEAR_SPEND_GO = prevSpend;
+    }
     const stdout: string[] = [];
     const code = await box.runNearMailboxCli(['--help'], { stdout: { write: (chunk) => stdout.push(chunk) } });
     expect(code).toBe(0);
     expect(stdout.join('')).toContain(box.MAILBOX_USAGE);
     expect(box.getJobs(funded().state, { status: 'posted' })).toHaveLength(1);
+  });
+
+  it('renders this escrow on the shop page and keeps job JSON', () => {
+    const page = box.web4Response([{
+      id: 1,
+      buyer: BUYER,
+      brief: '<script>',
+      status: 'posted',
+      amount: 1000000,
+    }], '/', {
+      account: 'mail.owner.testnet',
+      escrowAccount: ESCROW,
+      network: 'testnet',
+      claimWindowNs: 100n,
+      submitWindowNs: 50n,
+    });
+    expect(page.contentType).toBe('text/html; charset=utf-8');
+    expect(page.status).toBe(200);
+    const html = Buffer.from(page.body, 'base64').toString('utf8');
+    expect(html).toContain(ESCROW);
+    expect(html).toContain('The fee is 0');
+    expect(html).toContain('pay and ping');
+    expect(html).toContain('ft_transfer_call');
+    expect(html).toContain(`/web4/contract/${ESCROW}/open`);
+    expect(html).toContain('bind_job');
+    expect(html).toContain('&lt;script&gt;');
+    expect(html).not.toContain('<script>');
+    expect(html).not.toContain('Dynamo verified');
+    expect(html).not.toContain('https:');
+    expect(html).not.toContain('http:');
+    expect(html).not.toContain('web4_setStaticUrl');
+    const list = box.web4Response([{ id: 1, buyer: BUYER, status: 'posted' }], '/jobs');
+    expect(list.contentType).toBe('application/json');
+    expect(JSON.parse(Buffer.from(list.body, 'base64').toString('utf8'))).toHaveLength(1);
+    const one = box.web4Response([{ id: 4, buyer: BUYER, status: 'posted' }], '/jobs/4');
+    expect(one.status).toBe(200);
+    expect(JSON.parse(Buffer.from(one.body, 'base64').toString('utf8')).id).toBe(4);
+    expect(box.web4Response([], '/jobs/9').status).toBe(404);
+    expect(box.web4Response([], '/other').status).toBe(404);
+    const hex = 'ab'.repeat(32);
+    const marked = box.web4Response([], '/', {
+      account: 'mail.owner.testnet',
+      escrowAccount: ESCROW,
+      dynamoCitation: `0x${'AB'.repeat(32)}`,
+    });
+    const markedHtml = Buffer.from(marked.body, 'base64').toString('utf8');
+    expect(markedHtml).toContain(`Dynamo verified. Citation ${hex}.`);
+    expect(markedHtml).toContain('The fee is 0');
+    expect(markedHtml).not.toContain('https:');
+    expect(markedHtml).not.toContain('http:');
+    const directory = box.web4Response([], '/directory', { account: 'mail.owner.testnet' });
+    expect(directory.status).toBe(200);
+    expect(directory.contentType).toBe('text/html; charset=utf-8');
+    const directoryHtml = Buffer.from(directory.body, 'base64').toString('utf8');
+    expect(directoryHtml).toContain('<h1>Directory</h1>');
+    expect(directoryHtml).toContain('Shop mail.owner.testnet.');
+    expect(directoryHtml).toContain('This deploy did not ask Dynamo.');
+    expect(directoryHtml).not.toContain('Dynamo verified');
+    expect(directoryHtml).not.toContain('https:');
+    expect(directoryHtml).not.toContain('http:');
+    const markedDirectory = Buffer.from(box.web4Response([], '/directory', {
+      account: 'mail.owner.testnet',
+      dynamoCitation: hex,
+    }).body, 'base64').toString('utf8');
+    expect(markedDirectory).toContain(`Dynamo verified. Citation ${hex}.`);
+    expect(markedDirectory).not.toContain('did not ask');
+    expect(markedDirectory).not.toContain('https:');
+    expect(() => box.web4Response([], '/', { dynamoCitation: 'abcd' })).toThrow('dynamo citation must be 64 hex');
+    expect(() => box.web4Response([], '/directory', { dynamoCitation: '0'.repeat(64) })).toThrow('dynamo citation must not be zero');
+  });
+
+  it('allows a mainnet mailbox only behind the spend gate and Circle USDC', async () => {
+    const prevSpend = process.env.NEAR_SPEND_GO;
+    delete process.env.NEAR_SPEND_GO;
+    try {
+      const stderr: string[] = [];
+      const refused = await box.runNearMailboxCli([
+        'jobs',
+        '--mailbox', 'mail.owner.near',
+        '--key', 'cold.json',
+        '--network', 'mainnet',
+      ], { stderr: { write: (chunk) => stderr.push(chunk) } });
+      expect(refused).toBe(1);
+      expect(stderr.join('')).toContain('mainnet needs NEAR_SPEND_GO=1');
+      expect(() => box.postPlan({
+        brief: 'write a page',
+        price: '1000000',
+        mailboxId: 'mail.owner.near',
+        escrowId: 'escrow.owner.near',
+        escrowDealId: '7',
+        buyerId: 'buyer.owner.near',
+        fundNonce: 'nonce1234567890ab',
+        fundSignature: 'aa',
+        network: 'mainnet',
+      })).toThrow('mainnet needs NEAR_SPEND_GO=1');
+      process.env.NEAR_SPEND_GO = '1';
+      const state = box.createMailbox({
+        foundry: 'foundry.owner.near',
+        escrowAccount: 'escrow.owner.near',
+        network: 'mainnet',
+      });
+      const job = box.recordFundedJob(state, {
+        buyer: 'buyer.owner.near',
+        brief: 'write a page',
+        price: '1000000',
+        amount: '1000000',
+        client: 'buyer.owner.near',
+        token: box.USDC_MAINNET,
+        payee: 'foundry.owner.near',
+        state: 'Funded',
+        escrowId: '7',
+        now: NOW,
+      });
+      expect(job.status).toBe('posted');
+      expect(() => box.recordFundedJob(box.createMailbox({
+        foundry: 'foundry.owner.near',
+        escrowAccount: 'escrow.owner.near',
+        network: 'mainnet',
+      }), {
+        buyer: 'buyer.owner.near',
+        brief: 'write a page',
+        price: '1000000',
+        amount: '1000000',
+        client: 'buyer.owner.near',
+        token: box.USDC,
+        payee: 'foundry.owner.near',
+        state: 'Funded',
+        escrowId: '8',
+        now: NOW,
+      })).toThrow('escrow token is not mainnet USDC');
+      expect(() => box.recordFundedJob(box.createMailbox({
+        foundry: 'foundry.owner.near',
+        escrowAccount: 'escrow.owner.testnet',
+        network: 'mainnet',
+      }), {
+        buyer: 'buyer.owner.near',
+        brief: 'write a page',
+        price: '1000000',
+        amount: '1000000',
+        token: box.USDC_MAINNET,
+        state: 'Funded',
+        escrowId: '9',
+        now: NOW,
+      })).toThrow('mailbox mainnet account must end in .near');
+      const plan = box.postPlan({
+        brief: 'write a page',
+        price: '1000000',
+        mailboxId: 'mail.owner.near',
+        escrowId: 'escrow.owner.near',
+        escrowDealId: '7',
+        buyerId: 'buyer.owner.near',
+        fundNonce: 'nonce1234567890ab',
+        fundSignature: 'aa',
+        network: 'mainnet',
+      });
+      expect(plan[0].receiverId).toBe(box.USDC_MAINNET);
+      expect(plan[0].args.receiver_id).toBe('escrow.owner.near');
+      expect(plan[1].receiverId).toBe('mail.owner.near');
+      expect(() => box.postPlan({
+        brief: 'write a page',
+        price: '1000000',
+        mailboxId: 'mail.owner.testnet',
+        escrowId: 'escrow.owner.near',
+        escrowDealId: '7',
+        buyerId: 'buyer.owner.near',
+        fundNonce: 'nonce1234567890ab',
+        fundSignature: 'aa',
+        network: 'mainnet',
+      })).toThrow('mailbox mainnet account must end in .near');
+    } finally {
+      if (prevSpend === undefined) delete process.env.NEAR_SPEND_GO;
+      else process.env.NEAR_SPEND_GO = prevSpend;
+    }
   });
 });

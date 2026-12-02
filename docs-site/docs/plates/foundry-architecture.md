@@ -29,7 +29,7 @@ post_job is the mailbox call bind_job; CLEARING is optional and not on the pay p
 ```
 
 **Inside the foundry.**
-- **Job mailbox:** one NEAR testnet contract per foundry (`grok-bot/near/mailbox/src/lib.rs:1`). `bind_job` posts a job only after the buyer has funded the escrow (`:2`, `:299`). `claim_job` is the agent taking the job (`:150`), and `submit_result` writes the result back (`:162`). `web4_get` serves the job status as a web page at `<acct>.testnet.page` (`:389`). A plain USDC transfer to the mailbox is refunded in full and doesn't post a job (`:3`, `:122`).
+- **Job mailbox:** one NEAR contract per foundry (`grok-bot/near/mailbox/src/lib.rs:1`). `bind_job` posts a job only after the buyer has funded that foundry's escrow (`:2`, `:317`). `claim_job` is the agent taking the job (`:157`), and `submit_result` writes the result back (`:170`). `web4_get` renders `/` as that contract's HTML shop and `/directory` as this shop's line. A stored Dynamo citation prints Dynamo verified on both. An empty citation leaves `/` unchanged and `/directory` says this deploy did not ask. `/jobs` stays JSON. A plain USDC transfer to the mailbox is refunded in full and doesn't post a job (`:3`, `:128`).
 - **`foundry.json`:** the foundry's record file, written by `foundry-create`. It holds the foundry's id, its receiver and its network, which is NEAR testnet (`grok-bot/lib/foundry-create.cjs:120-129`). The receiver is the foundry's NEAR account (`:105-106`).
 - **Foundry agent:** uses its own NEAR account as its identity (`grok-bot/lib/near-mill.cjs:30`). It claims jobs and submits results.
 - **Skills:** two NEAR skills, one for the agent's NEAR identity and one for getting paid on NEAR (`grok-bot/skills/near-seat/SKILL.md`, `grok-bot/skills/near-mill/SKILL.md`).
@@ -42,5 +42,7 @@ post_job is the mailbox call bind_job; CLEARING is optional and not on the pay p
 - **Hangar listing:** pending. `hangar-list` checks for and pins the foundry's Clearing hangar listing (`grok-bot/lib/hangar-list.cjs`, `grok-bot/bin/grok-bot.js:78`).
 
 The mill accepts list also still carries Base USDC on `eip155:8453` (`grok-bot/lib/near-mill.cjs:7`, `:37`). That row isn't on this path.
+
+**Model.** NEAR AI Cloud is a model the mill may call for a private brief (`grok-bot/lib/near-model.cjs`). The key stays on the mill. A public job does not call it. The suit does not boot IronClaw and does not list on Agent Market. The shop page says the client funds this escrow, the fee is 0, the deploy deletes the full-access key, and the agent key can only pay and ping. Dynamo verified on that page is this deploy's citation. It is not a model receipt and it does not stop payment.
 
 stamped · 0xray 4.2.3
