@@ -5,7 +5,7 @@
 //! `/` is this contract's shop page. `/directory` names this shop.
 //! A deploy may store one Dynamo citation. Empty means this deploy did not ask.
 //! When `new` is given a directory, it calls `register` there before the key is deleted.
-//! A short name and three https links may be set only in `new`. `get_card` returns them.
+//! A short name, one category, and three https links may be set only in `new`. `get_card` returns them.
 //! There is no admin method and no second shop.
 
 use near_sdk::json_types::{Base64VecU8, U128};
@@ -20,6 +20,7 @@ const GAS_ESCROW: Gas = Gas::from_tgas(40);
 const GAS_CONTINUE: Gas = Gas::from_tgas(80);
 const GAS_REGISTER: Gas = Gas::from_tgas(130);
 const MAX_NAME: usize = 48;
+const MAX_CATEGORY: usize = 32;
 const MAX_URL: usize = 160;
 
 #[near(serializers = [borsh])]
@@ -82,6 +83,8 @@ pub struct Mailbox {
     service_url: String,
     github_url: String,
     x_url: String,
+    /// Set only in `new`. Empty stays blank. There is no update method.
+    category: String,
 }
 
 // `ext_contract` turns this trait into `ext_escrow` calls. rustc does not count that as a use.
@@ -126,6 +129,8 @@ impl Mailbox {
         service_url: Option<String>,
         github_url: Option<String>,
         x_url: Option<String>,
+        // JSON key is required. Null or blank stays blank. There is no update method.
+        category: Option<String>,
     ) -> Self {
         let here = env::current_account_id().to_string();
         assert_init(
@@ -158,6 +163,10 @@ impl Mailbox {
             Ok(value) => value,
             Err(message) => env::panic_str(message),
         };
+        let category = match stored_category(category.as_deref()) {
+            Ok(value) => value,
+            Err(message) => env::panic_str(message),
+        };
         if let Some(directory) = directory_account {
             require!(directory != env::current_account_id(), "directory is this shop");
             let suffix_ok = if network == "mainnet" {
@@ -187,6 +196,7 @@ impl Mailbox {
             service_url,
             github_url,
             x_url,
+            category,
         }
     }
 
@@ -527,6 +537,7 @@ impl Mailbox {
             service: self.service_url.clone(),
             github: self.github_url.clone(),
             x: self.x_url.clone(),
+            category: self.category.clone(),
         }
     }
 }
@@ -539,6 +550,7 @@ pub struct ShopCard {
     pub service: String,
     pub github: String,
     pub x: String,
+    pub category: String,
 }
 
 fn parse_ns(text: &str) -> u64 {
@@ -754,6 +766,23 @@ fn stored_name(raw: Option<&str>) -> Result<String, &'static str> {
     }
     if text.chars().any(|ch| ch.is_control() || matches!(ch, '<' | '>' | '"' | '\'' | '\\')) {
         return Err("name has a mark this page will not print");
+    }
+    Ok(text.to_string())
+}
+
+fn stored_category(raw: Option<&str>) -> Result<String, &'static str> {
+    let Some(text) = raw else {
+        return Ok(String::new());
+    };
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(String::new());
+    }
+    if text.chars().count() > MAX_CATEGORY {
+        return Err("category is too long");
+    }
+    if text.chars().any(|ch| ch.is_control() || matches!(ch, '<' | '>' | '"' | '\'' | '\\')) {
+        return Err("category has a mark this page will not print");
     }
     Ok(text.to_string())
 }
