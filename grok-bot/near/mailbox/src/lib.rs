@@ -2,7 +2,9 @@
 //! A job is posted only by `bind_job`, after the buyer has funded that foundry's escrow.
 //! `ft_on_transfer` refunds the full amount and does not move tokens.
 //! The buyer refunds on the escrow. `refund_expired` records that refund here.
-//! `/` is this contract's shop page. There is no admin method and no second shop.
+//! `/` is this contract's shop page. `/directory` names this shop.
+//! A deploy may store one Dynamo citation. Empty means this deploy did not ask.
+//! There is no admin method and no second shop.
 
 use near_sdk::json_types::{Base64VecU8, U128};
 use near_sdk::store::Vector;
@@ -68,6 +70,8 @@ pub struct Mailbox {
     next_id: u64,
     jobs: Vector<Job>,
     deals: near_sdk::store::LookupMap<u64, u64>,
+    /// Empty when this deploy did not ask Dynamo. Otherwise 64 lowercase hex.
+    dynamo_citation: String,
 }
 
 // `ext_contract` turns this trait into `ext_escrow` calls. rustc does not count that as a use.
@@ -96,6 +100,8 @@ impl Mailbox {
         claim_window_ns: u64,
         submit_window_ns: u64,
         network: String,
+        // JSON key is required. Null or blank means this deploy did not ask Dynamo.
+        dynamo_citation: Option<String>,
     ) -> Self {
         let here = env::current_account_id().to_string();
         assert_init(
@@ -108,6 +114,10 @@ impl Mailbox {
         );
         require!(foundry_pk.len() == 64, "foundry key is required");
         require!(claim_window_ns > 0 && submit_window_ns > 0, "window is required");
+        let dynamo_citation = match citation_stored(dynamo_citation.as_deref()) {
+            Ok(value) => value,
+            Err(message) => env::panic_str(message),
+        };
         Self {
             escrow_account,
             token_id,
@@ -120,6 +130,7 @@ impl Mailbox {
             next_id: 1,
             jobs: Vector::new(Prefix::Jobs),
             deals: near_sdk::store::LookupMap::new(Prefix::Deals),
+            dynamo_citation,
         }
     }
 
@@ -415,6 +426,13 @@ impl Mailbox {
                 body: Base64VecU8::from(self.render_shop().into_bytes()),
             };
         }
+        if path == "/directory" {
+            return Web4Response {
+                content_type: "text/html; charset=utf-8".to_string(),
+                status: 200,
+                body: Base64VecU8::from(self.render_directory().into_bytes()),
+            };
+        }
         let body = if path == "/jobs" {
             let jobs = self.get_jobs(None, 0, MAX_PAGE);
             (200, near_sdk::serde_json::to_vec(&jobs).unwrap_or_default())
@@ -438,6 +456,11 @@ impl Mailbox {
 
     pub fn get_payee(&self) -> Option<AccountId> {
         self.payee.clone()
+    }
+
+    /// Empty when this deploy did not ask Dynamo.
+    pub fn get_dynamo(&self) -> String {
+        self.dynamo_citation.clone()
     }
 }
 
@@ -622,6 +645,25 @@ fn assert_init(
     }
 }
 
+/// None, blank, or whitespace is "did not ask". A value is 64 hex, optional 0x, not all zeros.
+fn citation_stored(raw: Option<&str>) -> Result<String, &'static str> {
+    let Some(text) = raw else {
+        return Ok(String::new());
+    };
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(String::new());
+    }
+    let text = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")).unwrap_or(text);
+    if text.len() != 64 || !text.chars().all(|ch| ch.is_ascii_hexdigit()) {
+        return Err("dynamo citation must be 64 hex");
+    }
+    if text.chars().all(|ch| ch == '0') {
+        return Err("dynamo citation must not be zero");
+    }
+    Ok(text.to_ascii_lowercase())
+}
+
 fn html_escape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for ch in text.chars() {
@@ -646,6 +688,7 @@ fn shop_page(
     claim_window_ns: u64,
     submit_window_ns: u64,
     jobs: &[Job],
+    citation: &str,
 ) -> String {
     let account = html_escape(account);
     let escrow = html_escape(escrow);
@@ -669,11 +712,20 @@ fn shop_page(
         }
         jobs_html.push_str("</ul>");
     }
+    let mark = if citation.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "<p>Dynamo verified. Citation {citation}.</p>",
+            citation = html_escape(citation)
+        )
+    };
     format!(
         "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>{account}</title></head><body>\
 <h1>{account}</h1>\
 <p>This contract is the shop. The escrow is {escrow}.</p>\
 <p>The client funds this escrow. The fee is 0. The deploy deletes the full-access key. The agent key can only pay and ping.</p>\
+{mark}\
 <p>Network {network}. Token {token}. Payee {payee}.</p>\
 <p>Claim window {claim} ns. Submit window {submit} ns.</p>\
 <h2>Jobs</h2>{jobs}\
@@ -692,6 +744,28 @@ fn shop_page(
         claim = claim_window_ns,
         submit = submit_window_ns,
         jobs = jobs_html,
+        mark = mark,
+    )
+}
+
+fn directory_page(account: &str, citation: &str) -> String {
+    let account = html_escape(account);
+    let mark = if citation.is_empty() {
+        "<p>This deploy did not ask Dynamo.</p>".to_string()
+    } else {
+        format!(
+            "<p>Dynamo verified. Citation {citation}.</p>",
+            citation = html_escape(citation)
+        )
+    };
+    format!(
+        "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Directory</title></head><body>\
+<h1>Directory</h1>\
+<p>Shop {account}.</p>\
+{mark}\
+</body></html>",
+        account = account,
+        mark = mark,
     )
 }
 
@@ -781,7 +855,12 @@ impl Mailbox {
             self.claim_window_ns,
             self.submit_window_ns,
             &jobs,
+            &self.dynamo_citation,
         )
+    }
+
+    fn render_directory(&self) -> String {
+        directory_page(env::current_account_id().as_str(), &self.dynamo_citation)
     }
 }
 
@@ -937,6 +1016,7 @@ mod tests {
             60,
             30,
             &[job("<script>")],
+            "",
         );
         assert!(page.contains("escrow.owner.near"));
         assert!(page.contains("The fee is 0"));
@@ -946,7 +1026,81 @@ mod tests {
         assert!(page.contains("bind_job"));
         assert!(page.contains("&lt;script&gt;"));
         assert!(!page.contains("<script>"));
+        assert!(!page.contains("Dynamo verified"));
         assert!(!page.contains("https:"));
         assert!(!page.contains("http:"));
+    }
+
+    #[test]
+    fn an_empty_citation_is_not_a_mark() {
+        assert_eq!(citation_stored(None).unwrap(), "");
+        assert_eq!(citation_stored(Some("")).unwrap(), "");
+        assert_eq!(citation_stored(Some("   ")).unwrap(), "");
+    }
+
+    #[test]
+    fn a_citation_is_64_lowercase_hex() {
+        let raw = "AB".repeat(32);
+        let stored = citation_stored(Some(&format!("0x{raw}"))).unwrap();
+        assert_eq!(stored, raw.to_ascii_lowercase());
+        assert_eq!(citation_stored(Some("abcd")).unwrap_err(), "dynamo citation must be 64 hex");
+        assert_eq!(
+            citation_stored(Some(&"0".repeat(64))).unwrap_err(),
+            "dynamo citation must not be zero"
+        );
+        assert_eq!(
+            citation_stored(Some(&format!("0x{}", "0".repeat(64)))).unwrap_err(),
+            "dynamo citation must not be zero"
+        );
+    }
+
+    #[test]
+    fn the_shop_page_names_dynamo_only_when_this_deploy_asked() {
+        let hex = "ab".repeat(32);
+        let marked = shop_page(
+            "mail.owner.testnet",
+            "escrow.owner.testnet",
+            USDC_TESTNET,
+            "testnet",
+            "the claimer",
+            60,
+            30,
+            &[],
+            &hex,
+        );
+        assert!(marked.contains(&format!("Dynamo verified. Citation {hex}.")));
+        assert!(!marked.contains("https:"));
+        assert!(!marked.contains("http:"));
+        let plain = shop_page(
+            "mail.owner.testnet",
+            "escrow.owner.testnet",
+            USDC_TESTNET,
+            "testnet",
+            "the claimer",
+            60,
+            30,
+            &[],
+            "",
+        );
+        assert!(!plain.contains("Dynamo verified"));
+        assert!(!plain.contains("did not ask"));
+    }
+
+    #[test]
+    fn the_directory_names_this_shop_and_the_mark() {
+        let hex = "cd".repeat(32);
+        let marked = directory_page("mail.owner.testnet", &hex);
+        assert!(marked.contains("<h1>Directory</h1>"));
+        assert!(marked.contains("Shop mail.owner.testnet."));
+        assert!(marked.contains(&format!("Dynamo verified. Citation {hex}.")));
+        assert!(!marked.contains("did not ask"));
+        assert!(!marked.contains("https:"));
+        assert!(!marked.contains("http:"));
+        let plain = directory_page("mail.owner.testnet", "");
+        assert!(plain.contains("This deploy did not ask Dynamo."));
+        assert!(!plain.contains("Dynamo verified"));
+        assert!(!plain.contains("https:"));
+        let escaped = directory_page("<shop>", "");
+        assert!(escaped.contains("Shop &lt;shop&gt;."));
     }
 }

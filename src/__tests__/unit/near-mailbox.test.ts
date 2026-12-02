@@ -28,7 +28,7 @@ const box = requireCjs(path.join(root, 'grok-bot/lib/near-mailbox.cjs')) as {
   releaseCall: (opts: { escrowId: string; creatorId: string; signerId: string; escrowDealId: string }) => { method: string; args: { deal_id: number } };
   releaseTimeout: (state: Mailbox, input: { id: number; now: bigint }) => { payee: string; method: string };
   submitResult: (state: Mailbox, input: { id: number; claimer: string; result: string; now: bigint }) => Job;
-  web4Response: (jobs: Array<Partial<Job> & { brief?: string; amount?: number }>, path: string, state?: { account?: string; escrowAccount?: string; network?: string; payee?: string | null; claimWindowNs?: bigint; submitWindowNs?: bigint; token?: string }) => { status: number; body: string; contentType: string };
+  web4Response: (jobs: Array<Partial<Job> & { brief?: string; amount?: number }>, path: string, state?: { account?: string; escrowAccount?: string; network?: string; payee?: string | null; claimWindowNs?: bigint; submitWindowNs?: bigint; token?: string; dynamoCitation?: string }) => { status: number; body: string; contentType: string };
   runNearMailboxCli: (argv: string[], io?: { stdout?: { write: (chunk: string) => void }; stderr?: { write: (chunk: string) => void } }) => Promise<number>;
 };
 const escrow = requireCjs(path.join(root, 'grok-bot/lib/near-escrow.cjs')) as {
@@ -334,7 +334,9 @@ describe('foundry job mailbox', () => {
     expect(html).toContain('bind_job');
     expect(html).toContain('&lt;script&gt;');
     expect(html).not.toContain('<script>');
+    expect(html).not.toContain('Dynamo verified');
     expect(html).not.toContain('https:');
+    expect(html).not.toContain('http:');
     expect(html).not.toContain('web4_setStaticUrl');
     const list = box.web4Response([{ id: 1, buyer: BUYER, status: 'posted' }], '/jobs');
     expect(list.contentType).toBe('application/json');
@@ -344,6 +346,36 @@ describe('foundry job mailbox', () => {
     expect(JSON.parse(Buffer.from(one.body, 'base64').toString('utf8')).id).toBe(4);
     expect(box.web4Response([], '/jobs/9').status).toBe(404);
     expect(box.web4Response([], '/other').status).toBe(404);
+    const hex = 'ab'.repeat(32);
+    const marked = box.web4Response([], '/', {
+      account: 'mail.owner.testnet',
+      escrowAccount: ESCROW,
+      dynamoCitation: `0x${'AB'.repeat(32)}`,
+    });
+    const markedHtml = Buffer.from(marked.body, 'base64').toString('utf8');
+    expect(markedHtml).toContain(`Dynamo verified. Citation ${hex}.`);
+    expect(markedHtml).toContain('The fee is 0');
+    expect(markedHtml).not.toContain('https:');
+    expect(markedHtml).not.toContain('http:');
+    const directory = box.web4Response([], '/directory', { account: 'mail.owner.testnet' });
+    expect(directory.status).toBe(200);
+    expect(directory.contentType).toBe('text/html; charset=utf-8');
+    const directoryHtml = Buffer.from(directory.body, 'base64').toString('utf8');
+    expect(directoryHtml).toContain('<h1>Directory</h1>');
+    expect(directoryHtml).toContain('Shop mail.owner.testnet.');
+    expect(directoryHtml).toContain('This deploy did not ask Dynamo.');
+    expect(directoryHtml).not.toContain('Dynamo verified');
+    expect(directoryHtml).not.toContain('https:');
+    expect(directoryHtml).not.toContain('http:');
+    const markedDirectory = Buffer.from(box.web4Response([], '/directory', {
+      account: 'mail.owner.testnet',
+      dynamoCitation: hex,
+    }).body, 'base64').toString('utf8');
+    expect(markedDirectory).toContain(`Dynamo verified. Citation ${hex}.`);
+    expect(markedDirectory).not.toContain('did not ask');
+    expect(markedDirectory).not.toContain('https:');
+    expect(() => box.web4Response([], '/', { dynamoCitation: 'abcd' })).toThrow('dynamo citation must be 64 hex');
+    expect(() => box.web4Response([], '/directory', { dynamoCitation: '0'.repeat(64) })).toThrow('dynamo citation must not be zero');
   });
 
   it('allows a mainnet mailbox only behind the spend gate and Circle USDC', async () => {
