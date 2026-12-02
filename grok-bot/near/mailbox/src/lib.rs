@@ -4,6 +4,7 @@
 //! The buyer refunds on the escrow. `refund_expired` records that refund here.
 //! `/` is this contract's shop page. `/directory` names this shop.
 //! A deploy may store one Dynamo citation. Empty means this deploy did not ask.
+//! When `new` is given a directory, it calls `register` there before the key is deleted.
 //! There is no admin method and no second shop.
 
 use near_sdk::json_types::{Base64VecU8, U128};
@@ -16,6 +17,7 @@ const USDC_TESTNET: &str = "3e2210e1184b45b64c8a434c0a7e7b23cc04ea7eb7a6c3c32520
 const USDC_MAINNET: &str = "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1";
 const GAS_ESCROW: Gas = Gas::from_tgas(40);
 const GAS_CONTINUE: Gas = Gas::from_tgas(80);
+const GAS_REGISTER: Gas = Gas::from_tgas(80);
 
 #[near(serializers = [borsh])]
 #[derive(BorshStorageKey)]
@@ -88,6 +90,13 @@ trait EscrowOps {
     fn get_pending(&self, account_id: AccountId) -> near_sdk::serde_json::Value;
 }
 
+// `new` calls this when a directory account is set. The directory then calls `get_dynamo`.
+#[allow(dead_code)]
+#[ext_contract(ext_directory)]
+trait DirectoryOps {
+    fn register(&mut self, mailbox: AccountId);
+}
+
 #[near]
 impl Mailbox {
     #[init]
@@ -102,6 +111,8 @@ impl Mailbox {
         network: String,
         // JSON key is required. Null or blank means this deploy did not ask Dynamo.
         dynamo_citation: Option<String>,
+        // JSON key is required. Null means this shop does not register.
+        directory_account: Option<AccountId>,
     ) -> Self {
         let here = env::current_account_id().to_string();
         assert_init(
@@ -118,6 +129,18 @@ impl Mailbox {
             Ok(value) => value,
             Err(message) => env::panic_str(message),
         };
+        if let Some(directory) = directory_account {
+            require!(directory != env::current_account_id(), "directory is this shop");
+            let suffix_ok = if network == "mainnet" {
+                directory.as_str().ends_with(".near")
+            } else {
+                directory.as_str().ends_with(".testnet")
+            };
+            require!(suffix_ok, "directory account has the wrong suffix");
+            let _registered = ext_directory::ext(directory)
+                .with_static_gas(GAS_REGISTER)
+                .register(env::current_account_id());
+        }
         Self {
             escrow_account,
             token_id,
