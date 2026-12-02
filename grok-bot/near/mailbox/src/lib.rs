@@ -5,6 +5,7 @@
 //! `/` is this contract's shop page. `/directory` names this shop.
 //! A deploy may store one Dynamo citation. Empty means this deploy did not ask.
 //! When `new` is given a directory, it calls `register` there before the key is deleted.
+//! A short name and three https links may be set only in `new`. `get_card` returns them.
 //! There is no admin method and no second shop.
 
 use near_sdk::json_types::{Base64VecU8, U128};
@@ -17,7 +18,9 @@ const USDC_TESTNET: &str = "3e2210e1184b45b64c8a434c0a7e7b23cc04ea7eb7a6c3c32520
 const USDC_MAINNET: &str = "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1";
 const GAS_ESCROW: Gas = Gas::from_tgas(40);
 const GAS_CONTINUE: Gas = Gas::from_tgas(80);
-const GAS_REGISTER: Gas = Gas::from_tgas(80);
+const GAS_REGISTER: Gas = Gas::from_tgas(130);
+const MAX_NAME: usize = 48;
+const MAX_URL: usize = 160;
 
 #[near(serializers = [borsh])]
 #[derive(BorshStorageKey)]
@@ -74,6 +77,11 @@ pub struct Mailbox {
     deals: near_sdk::store::LookupMap<u64, u64>,
     /// Empty when this deploy did not ask Dynamo. Otherwise 64 lowercase hex.
     dynamo_citation: String,
+    /// Set only in `new`. Empty stays blank. There is no update method.
+    display_name: String,
+    service_url: String,
+    github_url: String,
+    x_url: String,
 }
 
 // `ext_contract` turns this trait into `ext_escrow` calls. rustc does not count that as a use.
@@ -90,7 +98,7 @@ trait EscrowOps {
     fn get_pending(&self, account_id: AccountId) -> near_sdk::serde_json::Value;
 }
 
-// `new` calls this when a directory account is set. The directory then calls `get_dynamo`.
+// `new` calls this when a directory account is set. The directory then calls `get_card`.
 #[allow(dead_code)]
 #[ext_contract(ext_directory)]
 trait DirectoryOps {
@@ -113,6 +121,11 @@ impl Mailbox {
         dynamo_citation: Option<String>,
         // JSON key is required. Null means this shop does not register.
         directory_account: Option<AccountId>,
+        // JSON keys are required. Null or blank stays blank. There is no update method.
+        display_name: Option<String>,
+        service_url: Option<String>,
+        github_url: Option<String>,
+        x_url: Option<String>,
     ) -> Self {
         let here = env::current_account_id().to_string();
         assert_init(
@@ -126,6 +139,22 @@ impl Mailbox {
         require!(foundry_pk.len() == 64, "foundry key is required");
         require!(claim_window_ns > 0 && submit_window_ns > 0, "window is required");
         let dynamo_citation = match citation_stored(dynamo_citation.as_deref()) {
+            Ok(value) => value,
+            Err(message) => env::panic_str(message),
+        };
+        let display_name = match stored_name(display_name.as_deref()) {
+            Ok(value) => value,
+            Err(message) => env::panic_str(message),
+        };
+        let service_url = match stored_https(service_url.as_deref(), LinkSlot::Service) {
+            Ok(value) => value,
+            Err(message) => env::panic_str(message),
+        };
+        let github_url = match stored_https(github_url.as_deref(), LinkSlot::Github) {
+            Ok(value) => value,
+            Err(message) => env::panic_str(message),
+        };
+        let x_url = match stored_https(x_url.as_deref(), LinkSlot::X) {
             Ok(value) => value,
             Err(message) => env::panic_str(message),
         };
@@ -154,6 +183,10 @@ impl Mailbox {
             jobs: Vector::new(Prefix::Jobs),
             deals: near_sdk::store::LookupMap::new(Prefix::Deals),
             dynamo_citation,
+            display_name,
+            service_url,
+            github_url,
+            x_url,
         }
     }
 
@@ -485,6 +518,27 @@ impl Mailbox {
     pub fn get_dynamo(&self) -> String {
         self.dynamo_citation.clone()
     }
+
+    /// The directory copies this once, at register. Empty fields stay blank.
+    pub fn get_card(&self) -> ShopCard {
+        ShopCard {
+            citation: self.dynamo_citation.clone(),
+            name: self.display_name.clone(),
+            service: self.service_url.clone(),
+            github: self.github_url.clone(),
+            x: self.x_url.clone(),
+        }
+    }
+}
+
+#[near(serializers = [json])]
+#[derive(Clone)]
+pub struct ShopCard {
+    pub citation: String,
+    pub name: String,
+    pub service: String,
+    pub github: String,
+    pub x: String,
 }
 
 fn parse_ns(text: &str) -> u64 {
@@ -685,6 +739,79 @@ fn citation_stored(raw: Option<&str>) -> Result<String, &'static str> {
         return Err("dynamo citation must not be zero");
     }
     Ok(text.to_ascii_lowercase())
+}
+
+fn stored_name(raw: Option<&str>) -> Result<String, &'static str> {
+    let Some(text) = raw else {
+        return Ok(String::new());
+    };
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(String::new());
+    }
+    if text.chars().count() > MAX_NAME {
+        return Err("name is too long");
+    }
+    if text.chars().any(|ch| ch.is_control() || matches!(ch, '<' | '>' | '"' | '\'' | '\\')) {
+        return Err("name has a mark this page will not print");
+    }
+    Ok(text.to_string())
+}
+
+enum LinkSlot {
+    Service,
+    Github,
+    X,
+}
+
+fn stored_https(raw: Option<&str>, slot: LinkSlot) -> Result<String, &'static str> {
+    let Some(text) = raw else {
+        return Ok(String::new());
+    };
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(String::new());
+    }
+    if text.len() > MAX_URL || !text.is_ascii() {
+        return Err("link is too long");
+    }
+    let Some(rest) = text.strip_prefix("https://") else {
+        return Err("link must be https");
+    };
+    if rest.is_empty()
+        || rest.chars().any(|ch| ch.is_whitespace() || matches!(ch, '<' | '>' | '"' | '\'' | '\\' | '`'))
+    {
+        return Err("link must be https");
+    }
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    if host.is_empty()
+        || host.contains('@')
+        || host.contains(':')
+        || host.contains('%')
+        || !host.contains('.')
+        || host.starts_with('.')
+        || host.ends_with('.')
+        || host.contains("..")
+        || !host.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '.' || ch == '-')
+    {
+        return Err("link must be https");
+    }
+    let host_l = host.to_ascii_lowercase();
+    match slot {
+        LinkSlot::Service => {}
+        LinkSlot::Github => {
+            if host_l != "github.com" {
+                return Err("github link must be github.com");
+            }
+        }
+        LinkSlot::X => {
+            if host_l != "x.com" && host_l != "twitter.com" {
+                return Err("x link must be x.com");
+            }
+        }
+    }
+    let path = &rest[host.len()..];
+    Ok(format!("https://{host_l}{path}"))
 }
 
 fn html_escape(text: &str) -> String {
@@ -1125,5 +1252,37 @@ mod tests {
         assert!(!plain.contains("https:"));
         let escaped = directory_page("<shop>", "");
         assert!(escaped.contains("Shop &lt;shop&gt;."));
+    }
+
+    #[test]
+    fn a_card_keeps_https_links_and_rejects_the_rest() {
+        assert_eq!(stored_name(None).unwrap(), "");
+        assert_eq!(stored_name(Some("  Scout  ")).unwrap(), "Scout");
+        assert_eq!(stored_name(Some("<script>")).unwrap_err(), "name has a mark this page will not print");
+        assert_eq!(stored_name(Some(&"n".repeat(49))).unwrap_err(), "name is too long");
+        assert_eq!(
+            stored_https(Some("https://Example.com/work"), LinkSlot::Service).unwrap(),
+            "https://example.com/work"
+        );
+        assert_eq!(
+            stored_https(Some("https://GitHub.com/0xRayAI/xray"), LinkSlot::Github).unwrap(),
+            "https://github.com/0xRayAI/xray"
+        );
+        assert_eq!(stored_https(Some("https://x.com/Blaze0x1"), LinkSlot::X).unwrap(), "https://x.com/Blaze0x1");
+        assert_eq!(
+            stored_https(Some("https://twitter.com/Blaze0x1"), LinkSlot::X).unwrap(),
+            "https://twitter.com/Blaze0x1"
+        );
+        assert_eq!(stored_https(Some("http://example.com"), LinkSlot::Service).unwrap_err(), "link must be https");
+        assert_eq!(
+            stored_https(Some("https://user:pass@github.com/o"), LinkSlot::Github).unwrap_err(),
+            "link must be https"
+        );
+        assert_eq!(
+            stored_https(Some("https://evil.com/github.com"), LinkSlot::Github).unwrap_err(),
+            "github link must be github.com"
+        );
+        assert_eq!(stored_https(Some("https://evil.com/x"), LinkSlot::X).unwrap_err(), "x link must be x.com");
+        assert_eq!(stored_https(None, LinkSlot::Service).unwrap(), "");
     }
 }
