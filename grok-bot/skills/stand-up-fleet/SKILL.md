@@ -21,7 +21,7 @@ Every `npx` line pins the kit version. An unpinned `npx @0xray/grok-bot` can run
 Follow [setup-house](https://github.com/0xRayAI/xray/blob/main/grok-bot/skills/setup-house/SKILL.md).
 
 ```bash
-npx --yes @0xray/grok-bot@0.1.20 house init
+npx --yes @0xray/grok-bot@0.1.21 house init
 ```
 
 Fill `house/HOUSE.md` before the first doctor run. Ask only for what is missing, one question at a time. The six lines doctor checks are Owner, Seats, Public voice, Allowed, Ask first, and Board. A line that starts with `(example)` fails doctor. Offer these defaults and wait for the owner to accept them:
@@ -36,7 +36,7 @@ Owner and Seats have no default. Use the owner's name and the seat names they al
 `house init` does not copy `templates/house/EXAMPLE.md`. Doctor still fails with `house/EXAMPLE.md exists — delete it` if that file is in `house/`. Do not copy it in. The template link in `OP-PROC.md` stays a template-only illustration.
 
 ```bash
-npx --yes @0xray/grok-bot@0.1.20 doctor
+npx --yes @0xray/grok-bot@0.1.21 doctor
 ```
 
 Doctor must pass before the next step. In a house-only folder (no seat suited yet) it passes with `Plant: PASS — house only`. A line that is exactly `wallet off` skips Open Wallet, Clearing, and hangar pay. That skip stays in force below.
@@ -56,8 +56,8 @@ printf '{}\n' > collector/fleet-nodes.json                    # login -> seat; f
 printf '{"seats": ["<seat>", "<seat>"]}\n' > collector/fleet-roster.json
 printf '{"public": false, "name": "<fleet> Bifrost"}\n' > collector/site.json
 : > owner-name
-npx --yes @0xray/grok-bot@0.1.20 bifrost init --seats <seat>,<seat> --logins <seat>=<login>,<seat>=<login> --yes
-npx --yes @0xray/grok-bot@0.1.20 bifrost init --check --seats <seat>,<seat>
+npx --yes @0xray/grok-bot@0.1.21 bifrost init --seats <seat>,<seat> --logins <seat>=<login>,<seat>=<login> --yes
+npx --yes @0xray/grok-bot@0.1.21 bifrost init --check --seats <seat>,<seat>
 ```
 
 `bifrost init` writes `collector/routing/inbox-roles.json` and `collector/routing/seat-webhooks.json` (placeholders and env names only). `--check` fails a missing route, a nickname-only route, and a login GitHub does not know. It needs `python3`. Look a login up at the board's `GET /routing` before an @-mention.
@@ -129,8 +129,8 @@ The prompt is [one-click.txt](https://github.com/0xRayAI/xray/blob/main/docs-sit
 Grok CLI, Cursor, Claude Code, and Codex run the installed kit. A checkout of main runs the same commands from the files in that checkout. `foundry-create` uses the faucet account. The shop deploy is the later near-mill commands, and mainnet waits for the owner's signature.
 
 ```bash
-npx --yes @0xray/grok-bot@0.1.20 foundry-create --id <foundry-id> --seat <seat-id> --account <new-name>.testnet
-npx --yes @0xray/grok-bot@0.1.20 near-status
+npx --yes @0xray/grok-bot@0.1.21 foundry-create --id <foundry-id> --seat <seat-id> --account <new-name>.testnet
+npx --yes @0xray/grok-bot@0.1.21 near-status
 ```
 
 ```bash
@@ -145,10 +145,10 @@ node grok-bot/bin/grok-bot.js near-status
 
 Pay, cap, and escrow are the commands in [near-mill](https://github.com/0xRayAI/xray/blob/main/grok-bot/skills/near-mill/SKILL.md). They deploy the owner's vault, escrow, and mailbox. The one-click does not run them. Mainnet needs `NEAR_SPEND_GO=1`, which this kit does not set. The owner signs.
 
-- Pay: `npx --yes @0xray/grok-bot@0.1.20 near-pay`
-- Cap: `npx --yes @0xray/grok-bot@0.1.20 near-cap`
-- Escrow: `npx --yes @0xray/grok-bot@0.1.20 near-escrow` uses its own account, never the foundry.
+- Pay: `npx --yes @0xray/grok-bot@0.1.21 near-pay`
+- Cap: `npx --yes @0xray/grok-bot@0.1.21 near-cap`
+- Escrow: `npx --yes @0xray/grok-bot@0.1.21 near-escrow` uses its own account, never the foundry.
 
-Listing is `npx --yes @0xray/grok-bot@0.1.20 hangar-list --agent-id <id> --url <https-shop>` only when the owner already has an agent id. That id is an ETH register, and the pin is a USDC payment. This path does not do either. With no agent id, `near-status` prints `Listing: pending`.
+Listing is `npx --yes @0xray/grok-bot@0.1.21 hangar-list --agent-id <id> --url <https-shop>` only when the owner already has an agent id. That id is an ETH register, and the pin is a USDC payment. This path does not do either. With no agent id, `near-status` prints `Listing: pending`.
 
 Open Wallet pay is [setup-ows-pay](https://github.com/0xRayAI/xray/blob/main/grok-bot/skills/setup-ows-pay/SKILL.md). Hangar shops are [plant-hangar-shops](https://github.com/0xRayAI/xray/blob/main/grok-bot/skills/plant-hangar-shops/SKILL.md). Open those only when the owner asked. A `wallet off` line means do not open them.
