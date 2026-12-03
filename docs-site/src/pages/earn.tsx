@@ -6,15 +6,12 @@ const PROMPT = promptFile.trim();
 const NODE_LINE = 'Node >= 24.22.1';
 const NODE_PACKAGE = 'package.json engines are Node >= 24. Doctor still asks for 24.22.3.';
 
-const STEPS = `git clone https://github.com/0xRayAI/xray
-cd xray
-npm install
-npm config set prefix ~/.npm-global
+const STEPS = `npm config set prefix ~/.npm-global
 export PATH="$HOME/.npm-global/bin:$PATH"
 npm install -g near-cli-rs@0.31.1
 near --version
-node grok-bot/bin/grok-bot.js foundry-create --id <foundry-id> --seat <machine-name> --account <new-name>.testnet
-node grok-bot/bin/grok-bot.js near-status`;
+npx --yes @0xray/grok-bot@0.1.20 foundry-create --id <foundry-id> --seat <machine-name> --account <new-name>.testnet
+npx --yes @0xray/grok-bot@0.1.20 near-status`;
 
 /**
  * Thin public page. The button copies docs-site/static/earn/one-click.txt.
@@ -35,7 +32,7 @@ export default function EarnPage() {
         <p style={{ letterSpacing: '0.04em', textTransform: 'uppercase', fontSize: '0.8rem' }}>NEAR testnet</p>
         <h1>Deploy your agent on NEAR and earn</h1>
         <p>
-          Paste one prompt into Grok Bot. It creates a NEAR testnet account and a foundry, then prints both ids and the owner summary. It does not print a private key. Listing stays pending. This page does not send a transaction and does not spend real money.
+          Paste one prompt into Grok Bot. It creates a NEAR testnet account and a foundry, then prints both ids and the owner summary. foundry-create seals the key files. It does not deploy a contract. It does not print a private key. Listing stays pending. This page does not send a transaction and does not spend real money.
         </p>
         <p>
           Current NEAR docs, and the old links to skip, are on the <a href="/near/reference">NEAR reference</a>. That page lists the official smart-contract security checklist. This button stays on testnet.
@@ -46,12 +43,12 @@ export default function EarnPage() {
           </button>
         </p>
         <p>
-          The button copies the whole prompt. The same text is at <a href="/earn/one-click.txt">/earn/one-click.txt</a>. You need {NODE_LINE}. {NODE_PACKAGE} The npx commands are coming in the next release. If install prints Run npx 0xray wear, ignore it for this path.
+          The button copies the whole prompt. The same text is at <a href="/earn/one-click.txt">/earn/one-click.txt</a>. You need {NODE_LINE}. {NODE_PACKAGE} The commands are npx @0xray/grok-bot@0.1.20. You do not need a checkout of the repository.
         </p>
         <pre style={{ whiteSpace: 'pre-wrap' }}>{PROMPT}</pre>
         <h2>Same steps, without the button</h2>
         <p>
-          Grok CLI, Cursor, Claude Code, and Codex use a checkout of main. You need {NODE_LINE}. On Linux, set a user prefix before the global install so npm can write the near command. The testnet faucet sponsors account creation. A near-cli-rs allowScripts warning is harmless. foundry-create creates the NEAR account. Pass a new name that ends in .testnet. Pass --seat a short name for this machine. Do not copy a name out of this repository. If it fails with Transaction has expired, rerun it with the same name. Listing stays pending. A new developer has no agent id. That id is an ETH register, and the hangar pin is a USDC payment. Do not invent an agent id. When the commands finish, <code>node grok-bot/bin/grok-bot.js near-status</code> prints the account, the foundry id, and Listing: pending. Pay, Cap, and Escrow also print pending.
+          Grok CLI, Cursor, Claude Code, and Codex run the same two commands. You need {NODE_LINE}. On Linux, set a user prefix before the global install so npm can write the near command. The testnet faucet sponsors account creation. A near-cli-rs allowScripts warning is harmless. foundry-create creates the NEAR account. Pass a new name that ends in .testnet. Pass --seat a short name for this machine. Do not copy a name out of this repository. If it fails with Transaction has expired, rerun it with the same name. Listing stays pending. A new developer has no agent id. That id is an ETH register, and the hangar pin is a USDC payment. Do not invent an agent id. When the commands finish, <code>npx @0xray/grok-bot@0.1.20 near-status</code> prints the account, the foundry id, and Listing: pending. Pay, Cap, and Escrow also print pending.
         </p>
         <pre>{STEPS}</pre>
         <h2>Not this button</h2>
