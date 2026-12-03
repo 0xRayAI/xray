@@ -1,4 +1,4 @@
-Deploy your agent on NEAR and earn. Testnet only. Do not send a mainnet transaction. Do not spend real money. Do not print a private key or a seed phrase. Keep key files mode 0600.
+Deploy your agent on NEAR and earn. This paste creates the account and stops. It does not send a transaction and it does not set NEAR_SPEND_GO. The rest of this template deploys your escrow, vault, and mailbox when you sign. Do not print a private key or a seed phrase. Keep key files mode 0600.
 
 Node >= 24.22.1 is enough for this path. package.json engines are Node >= 24. Doctor still asks for 24.22.3. The npx commands are coming in the next release. Use a checkout of main:
 
@@ -18,11 +18,11 @@ node grok-bot/bin/grok-bot.js foundry-create --id <foundry-id> --seat <machine-n
 
 That creates the testnet account and the foundry record. If it fails with Transaction has expired, rerun that same command with the same name.
 
-2. Listing stays pending. A new developer has no agent id. That id is an ETH register, and the hangar pin is a USDC payment. This testnet path does not do either. Do not run hangar-list. Do not invent an agent id.
+2. Listing stays pending. A new developer has no agent id. That id is an ETH register, and the hangar pin is a USDC payment. This paste does not do either. Do not run hangar-list. Do not invent an agent id.
 
-3. near-pay, near-cap, and near-escrow are grok-bot commands on NEAR testnet. Do not run them in this pass. Do not send a mainnet transaction. near-pay sends testnet USDC with the quote memo. near-cap drives the spend vault. near-escrow uses its own account, never the foundry. This button stops before those commands.
+3. near-pay, near-cap, near-escrow, and near-mailbox are the shop deploy in the rest of this template. Do not run them in this paste. Do not set NEAR_SPEND_GO. You run them later and you sign. near-cap drives the spend vault. near-escrow uses its own account, never the foundry. near-mailbox is the shop. This paste stops before those commands.
 
 4. Run:
 node grok-bot/bin/grok-bot.js near-status
 
-5. Stop. Print the NEAR testnet account id, the foundry id, and Listing: pending. Pay, Cap, and Escrow also print pending. Also print the owner summary from near-status (transaction ids, explorer links, amounts, keys by permission, what is pending). Never print a private key or a seed phrase.
+5. Stop. Print the NEAR account id, the foundry id, and Listing: pending. Pay, Cap, and Escrow also print pending. Also print the owner summary from near-status (transaction ids, explorer links, amounts, keys by permission, what is pending). Never print a private key or a seed phrase.

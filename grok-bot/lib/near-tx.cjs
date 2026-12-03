@@ -258,7 +258,7 @@ function removeLegacyKey(installed) {
   fs.writeFileSync(installed.dest, installed.previous, { mode: 0o600 });
 }
 
-function nearCallArgv(action, network = 'testnet') {
+function nearCallArgv(action, network = 'testnet', cliNetwork) {
   return [
     'contract',
     'call-function',
@@ -274,7 +274,7 @@ function nearCallArgv(action, network = 'testnet') {
     'sign-as',
     action.signerId,
     'network-config',
-    network,
+    cliNetwork || network,
     'sign-with-legacy-keychain',
     'send',
   ];
@@ -324,7 +324,7 @@ function broadcastWithNear(action, opts) {
   const spawn = opts.spawn || spawnSync;
   const installed = installLegacyKey(opts.keyFile, action.signerId, network);
   try {
-    const result = spawn(opts.bin || 'near', nearCallArgv(action, network), {
+    const result = spawn(opts.bin || 'near', nearCallArgv(action, network, opts.cliNetwork), {
       encoding: 'utf8',
       env: process.env,
       stdio: ['ignore', 'pipe', 'pipe'],
