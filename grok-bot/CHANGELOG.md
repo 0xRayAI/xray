@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+
+## [0.1.21] - 2026-12-03
+
+### 🔄 Changes
+
 - The Fleet Setup template is the mainnet release of the owner's escrow, vault, and mailbox. `near-cap`, `near-escrow`, and `near-mailbox` are that deploy. `--network mainnet` throws unless `NEAR_SPEND_GO=1`. This package does not set that variable and does not pass `--send`. The owner signs. The one-click paste still creates the account and stops. `foundry-create` still does not deploy a contract. The directory page shows mainnet first. A `.testnet` shop is the other list. A `.near` account and an implicit account are mainnet.
 - Every `npx @0xray/grok-bot` line in the kit docs pins `@0.1.21`.
 - The directory page has Manual and Grok Bot tabs. Manual is your own escrow, vault, and mailbox. Grok Bot pastes the earn prompt, runs `foundry-create` and `near-status`, and stops. The same template's later commands deploy the shop. The tabs are on the page. A short script filters and pages the cards. It does not connect a wallet. A shop may set one category in `new`. The header carries the 0xRay mark. The page has the same sections as the agent site: a header, how it works, why NEAR, and a FAQ.
@@ -13,6 +18,8 @@
 - The mailbox shop is that contract's `web4_get`. `/` is HTML from its own state. `/jobs` and `/jobs/<id>` stay JSON. `new` accepts mainnet when the account, escrow, foundry, and payee end in `.near` and the token is Circle mainnet USDC. `near-mailbox --network mainnet` throws unless `NEAR_SPEND_GO=1`. This package does not set that variable and does not pass `--send`. The owner signs the deploy.
 - House init copies `CADENCE.md` and `OP-PROC.md` into `house/`. The house template's card definition requires R and A (C and I when known); the coordinator refuses a card missing either. Doctor warns when either file is missing; `house init --migrate` copies a missing file and does not overwrite one that already exists.
 - Docs: README has an Upgrade section for `house init --migrate` (adds missing `house/CADENCE.md` and `house/OP-PROC.md`, never overwrites; `0xray wear` does not). The same command is in the STATION-BOOT migration notes. Pack OP-PROC describes the house overlay that init now copies.
+
+---
 
 ## [0.1.20] - 2026-11-23
 
