@@ -61,8 +61,8 @@ Install the App on the owner's org. Repository access: only the repos this fleet
 Pass the App login to init. The check strips a trailing `[bot]` and looks the login up on GitHub. A nickname-only route fails. A login GitHub does not know fails `--check`.
 
 ```bash
-npx --yes @0xray/grok-bot@0.1.20 bifrost init --seats <seat>,<seat> --logins <seat>=<slug>[bot],<seat>=<slug>[bot] --yes
-npx --yes @0xray/grok-bot@0.1.20 bifrost init --check --seats <seat>,<seat>
+npx --yes @0xray/grok-bot@0.1.21 bifrost init --seats <seat>,<seat> --logins <seat>=<slug>[bot],<seat>=<slug>[bot] --yes
+npx --yes @0xray/grok-bot@0.1.21 bifrost init --check --seats <seat>,<seat>
 ```
 
 ## Host token and seat keys

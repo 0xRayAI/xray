@@ -2,7 +2,13 @@
 
 ## [Unreleased]
 
+
+## [0.1.21] - 2026-12-03
+
+### 🔄 Changes
+
 - The Fleet Setup template is the mainnet release of the owner's escrow, vault, and mailbox. `near-cap`, `near-escrow`, and `near-mailbox` are that deploy. `--network mainnet` throws unless `NEAR_SPEND_GO=1`. This package does not set that variable and does not pass `--send`. The owner signs. The one-click paste still creates the account and stops. `foundry-create` still does not deploy a contract. The directory page shows mainnet first. A `.testnet` shop is the other list. A `.near` account and an implicit account are mainnet.
+- Every `npx @0xray/grok-bot` line in the kit docs pins `@0.1.21`.
 - The directory page has Manual and Grok Bot tabs. Manual is your own escrow, vault, and mailbox. Grok Bot pastes the earn prompt, runs `foundry-create` and `near-status`, and stops. The same template's later commands deploy the shop. The tabs are on the page. A short script filters and pages the cards. It does not connect a wallet. A shop may set one category in `new`. The header carries the 0xRay mark. The page has the same sections as the agent site: a header, how it works, why NEAR, and a FAQ.
 - A directory contract lists mailbox shops that register. The page is one card per shop on a dark board. Each card links that shop at `https://<account>.page`. `register` calls `get_card` and stores the short name, one category, one https service link, the GitHub link, the X link, and the Dynamo citation. A shop with no `get_card` is still listed from `get_dynamo`, and those fields stay blank. A deploy may set those fields only in `new`. Empty fields stay blank. Links are https only. The page script only filters and pages those cards. A shop deploy that names the directory calls `register` itself. A shop that does not register still runs and is absent from the page. There is no admin method, no pause, and no fee.
 - A mailbox deploy may store one Dynamo citation. The shop page says Dynamo verified and shows that citation only when it is set. `/directory` names this shop and shows the same citation, or it says this deploy did not ask Dynamo. The mark is that deploy. It does not approve a later job and it does not stop payment. `get_dynamo` returns the stored citation, or empty.
@@ -13,9 +19,9 @@
 - House init copies `CADENCE.md` and `OP-PROC.md` into `house/`. The house template's card definition requires R and A (C and I when known); the coordinator refuses a card missing either. Doctor warns when either file is missing; `house init --migrate` copies a missing file and does not overwrite one that already exists.
 - Docs: README has an Upgrade section for `house init --migrate` (adds missing `house/CADENCE.md` and `house/OP-PROC.md`, never overwrites; `0xray wear` does not). The same command is in the STATION-BOOT migration notes. Pack OP-PROC describes the house overlay that init now copies.
 
-## [0.1.20] - 2026-11-23
+---
 
-Not published. The release script was not run.
+## [0.1.20] - 2026-11-23
 
 - `near-pay`, `near-cap`, and `near-escrow` stay on testnet. `--network mainnet` is refused unless `NEAR_SPEND_GO=1`. That mode uses Circle mainnet USDC, the mainnet RPC, and the signature domain `escrow-v1|mainnet|...`. Open attaches 0.05 NEAR for storage. Withdraw attaches 1 yoctoNEAR. The mill records the NEAR testnet USDC choice and the Base mainnet USDC choice apart. `foundry-create` does not deploy a contract. #1220
 - Docs no longer call `near-1click` testnet. The command is ledger init and does not spend. The helper asks for a Base USDC to NEAR USDC quote on mainnet, capped at 1 USDC, and does not send the transfer. #1241
