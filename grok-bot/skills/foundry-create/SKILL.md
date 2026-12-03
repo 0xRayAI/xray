@@ -15,7 +15,7 @@ The record is `.xray/state/foundry.json`:
 
 - `id` is the foundry id for this project
 - `receiver` is the near-seat account
-- `shop.near` is the NEAR testnet USDC choice and `shop.base` is the Base mainnet USDC choice. They are stored apart. This command does not deploy a contract and does not call `new`
+- `shop.near` is the NEAR testnet USDC choice and `shop.base` is the Base mainnet USDC choice. They are stored apart. This command does not deploy a contract and does not call `new`. The shop deploy is `near-cap`, `near-escrow`, and `near-mailbox`. The owner signs
 
 `grok-bot doctor` prints `Foundry: <id> — receiver <account>`.
 

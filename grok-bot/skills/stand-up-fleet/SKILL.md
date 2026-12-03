@@ -116,9 +116,9 @@ Owner prompts, acks, and cloud tags stay on those two pages. Do not restate them
 
 ## 7. NEAR path
 
-This is the path the 0xRay Fleet Setup listing shows. Testnet only. Do not send a mainnet transaction. Do not print a private key or a seed phrase. Do not spend real money. Do not post in public.
+This is the path the 0xRay Fleet Setup listing shows. It is the mainnet release of the owner's escrow, vault, and mailbox. The one-click paste creates the account and does not send. The deploy commands are in near-mill. `--network mainnet` runs only when the owner sets `NEAR_SPEND_GO=1`. The kit does not set that variable and does not pass `--send`. The owner signs. Do not print a private key or a seed phrase. Do not post in public.
 
-The Grok Bot one-click and the CLI run near-seat, then the foundry, then `near-status`. Pay, cap, and escrow are the later commands in near-mill. That one-click does not run them and does not pass amounts. The listing step is on the CLI when the owner already has an agent id. Otherwise `near-status` prints `Listing: pending`. That print is the NEAR account, the foundry id, the listing id, Pay, Cap, and Escrow, then the owner summary from `.xray/state/seats/<seat>/near/summary.json`. No private key and no seed phrase.
+The Grok Bot one-click and the CLI run near-seat, then the foundry, then `near-status`. Pay, cap, and escrow are the later commands in near-mill. Those commands are the shop deploy. The one-click does not run them and does not pass amounts. The listing step is on the CLI when the owner already has an agent id. Otherwise `near-status` prints `Listing: pending`. That print is the NEAR account, the foundry id, the listing id, Pay, Cap, and Escrow, then the owner summary from `.xray/state/seats/<seat>/near/summary.json`. No private key and no seed phrase.
 
 ### Grok Bot one-click
 
@@ -126,7 +126,7 @@ The prompt is [one-click.txt](https://github.com/0xRayAI/xray/blob/main/docs-sit
 
 ### CLI
 
-Grok CLI, Cursor, Claude Code, and Codex run the installed kit. A checkout of main runs the same commands from the files in that checkout. Testnet only.
+Grok CLI, Cursor, Claude Code, and Codex run the installed kit. A checkout of main runs the same commands from the files in that checkout. `foundry-create` uses the faucet account. The shop deploy is the later near-mill commands, and mainnet waits for the owner's signature.
 
 ```bash
 npx --yes @0xray/grok-bot@0.1.20 foundry-create --id <foundry-id> --seat <seat-id> --account <new-name>.testnet
@@ -143,7 +143,7 @@ node grok-bot/bin/grok-bot.js near-status
 
 `foundry-create` runs near-seat, then records the foundry. It prints an owner summary: account, foundry, seat, each transaction id with a testnet explorer link, the balance `view_account` returned, the function-call key allowance, gas and fees when the CLI printed them, keys by permission, what was verified, and Listing, Pay, Cap, and Escrow as pending. The same summary is written to `.xray/state/seats/<seat>/near/summary.json` at mode `0600`. `near-status` prints that record and overlays Listing, Pay, Cap, and Escrow from the foundry and `.xray/state/near-rail.json`. It does not print a private key or a seed phrase. After `foundry-create`, every file under `~/.near-credentials` is mode `0600` and every directory there is mode `0700`. Those CLI copies are not deleted unless the owner asks.
 
-Pay, cap, and escrow are the commands in [near-mill](https://github.com/0xRayAI/xray/blob/main/grok-bot/skills/near-mill/SKILL.md). The one-click does not run them.
+Pay, cap, and escrow are the commands in [near-mill](https://github.com/0xRayAI/xray/blob/main/grok-bot/skills/near-mill/SKILL.md). They deploy the owner's vault, escrow, and mailbox. The one-click does not run them. Mainnet needs `NEAR_SPEND_GO=1`, which this kit does not set. The owner signs.
 
 - Pay: `npx --yes @0xray/grok-bot@0.1.20 near-pay`
 - Cap: `npx --yes @0xray/grok-bot@0.1.20 near-cap`
