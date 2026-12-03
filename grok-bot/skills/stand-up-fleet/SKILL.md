@@ -122,23 +122,15 @@ The Grok Bot one-click and the CLI run near-seat, then the foundry, then `near-s
 
 ### Grok Bot one-click
 
-The prompt is [one-click.txt](https://github.com/0xRayAI/xray/blob/main/docs-site/static/earn/one-click.txt). The page is https://docs.0xray.dev/earn and the same text is at https://docs.0xray.dev/earn/one-click.txt. Paste it into Grok Bot. It checks out main, runs `foundry-create`, then `near-status`. It names pay, cap, and escrow and does not run them. A new user has no agent id, so the listing stays `pending`. Do not invent an agent id. Do not run `hangar-list` on that one-click. Pass `--seat` a short name for this machine. Do not copy a name out of this repository.
+The prompt is [one-click.txt](https://github.com/0xRayAI/xray/blob/main/docs-site/static/earn/one-click.txt). The page is https://docs.0xray.dev/earn and the same text is at https://docs.0xray.dev/earn/one-click.txt. Paste it into Grok Bot. It runs `npx --yes @0xray/grok-bot@0.1.20 foundry-create`, then `npx --yes @0xray/grok-bot@0.1.20 near-status`. It does not check out the repository. `foundry-create` seals the credential files and writes the owner summary. `near-status` prints that summary. It names pay, cap, and escrow and does not run them. A new user has no agent id, so the listing stays `pending`. Do not invent an agent id. Do not run `hangar-list` on that one-click. Pass `--seat` a short name for this machine. Do not copy a name out of this repository.
 
 ### CLI
 
-Grok CLI, Cursor, Claude Code, and Codex run the installed kit. A checkout of main runs the same commands from the files in that checkout. Testnet only.
+Grok CLI, Cursor, Claude Code, and Codex run the installed kit. Testnet only.
 
 ```bash
 npx --yes @0xray/grok-bot@0.1.20 foundry-create --id <foundry-id> --seat <seat-id> --account <new-name>.testnet
 npx --yes @0xray/grok-bot@0.1.20 near-status
-```
-
-```bash
-git clone https://github.com/0xRayAI/xray
-cd xray
-npm install
-node grok-bot/bin/grok-bot.js foundry-create --id <foundry-id> --seat <seat-id> --account <new-name>.testnet
-node grok-bot/bin/grok-bot.js near-status
 ```
 
 `foundry-create` runs near-seat, then records the foundry. It prints an owner summary: account, foundry, seat, each transaction id with a testnet explorer link, the balance `view_account` returned, the function-call key allowance, gas and fees when the CLI printed them, keys by permission, what was verified, and Listing, Pay, Cap, and Escrow as pending. The same summary is written to `.xray/state/seats/<seat>/near/summary.json` at mode `0600`. `near-status` prints that record and overlays Listing, Pay, Cap, and Escrow from the foundry and `.xray/state/near-rail.json`. It does not print a private key or a seed phrase. After `foundry-create`, every file under `~/.near-credentials` is mode `0600` and every directory there is mode `0700`. Those CLI copies are not deleted unless the owner asks.
