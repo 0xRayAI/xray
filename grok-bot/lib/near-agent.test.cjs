@@ -99,6 +99,62 @@ test('errors redact the partner key', async () => {
   assert.match(streams.err(), /\[partner-key\]/);
 });
 
+test('create saves the signable intent and does not print the key', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'near-agent-intent-'));
+  const previousGrant = process.env.NEAR_AGENT_GRANT_FILE;
+  const previousSpend = process.env.NEAR_SPEND_GO;
+  const previousKey = process.env.NEAR_AGENT_API_KEY;
+  process.env.NEAR_AGENT_GRANT_FILE = path.join(dir, 'grant');
+  process.env.NEAR_SPEND_GO = '1';
+  process.env.NEAR_AGENT_API_KEY = 'secret-partner-key';
+  const streams = io();
+  const payload = { message: 'sign this', nonce: 'abc' };
+  try {
+    const code = await agent.runNearAgentCli(['create', '--owner', '0xrayai.near', '--yes'], {
+      ...streams,
+      apiFactory: async () => ({
+        async generateIntent() {
+          return {
+            correlation_id: 'intent_test',
+            status: 'PENDING_SIGNATURE',
+            intent: { standard: 'nep366', payload },
+            note: 'secret-partner-key',
+          };
+        },
+      }),
+    });
+    assert.equal(code, 0);
+    assert.equal(streams.out().includes('secret-partner-key'), false);
+    const saved = JSON.parse(fs.readFileSync(path.join(dir, 'intent.json'), 'utf8'));
+    assert.equal(saved.intent.standard, 'nep366');
+    assert.deepEqual(saved.intent.payload, payload);
+    assert.equal(saved.note, '[partner-key]');
+    assert.equal(JSON.stringify(saved).includes('secret-partner-key'), false);
+    assert.equal(fs.statSync(path.join(dir, 'intent.json')).mode & 0o777, 0o600);
+  } finally {
+    if (previousGrant === undefined) delete process.env.NEAR_AGENT_GRANT_FILE;
+    else process.env.NEAR_AGENT_GRANT_FILE = previousGrant;
+    if (previousSpend === undefined) delete process.env.NEAR_SPEND_GO;
+    else process.env.NEAR_SPEND_GO = previousSpend;
+    if (previousKey === undefined) delete process.env.NEAR_AGENT_API_KEY;
+    else process.env.NEAR_AGENT_API_KEY = previousKey;
+  }
+});
+
+test('quote reads the data array and the price field', async () => {
+  const streams = io();
+  const fetchImpl = async () => ({
+    ok: true,
+    async text() {
+      return JSON.stringify({ data: [{ asset_id: agent.defaultPolicy().assets[0], price: '0.99' }] });
+    },
+  });
+  const code = await agent.runNearAgentCli(['quote'], { ...streams, fetch: fetchImpl });
+  assert.equal(code, 0);
+  assert.match(streams.out(), /0\.99 USD/);
+  assert.equal(streams.out().includes('No USDC price'), false);
+});
+
 test('grant file is mode 0600 outside the repo', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'near-agent-'));
   const file = path.join(dir, 'grant');

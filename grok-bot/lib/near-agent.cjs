@@ -121,8 +121,21 @@ async function publicGet(pathname, fetchImpl) {
   return JSON.parse(text);
 }
 
+function intentPath(env = process.env) {
+  return path.join(path.dirname(grantPath(env)), 'intent.json');
+}
+
+function saveIntent(result, file = intentPath()) {
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+  fs.writeFileSync(file, `${redact(JSON.stringify(result, null, 2))}\n`, { mode: 0o600 });
+  fs.chmodSync(file, 0o600);
+  return file;
+}
+
 function quoteLines(tokens) {
-  const rows = Array.isArray(tokens) ? tokens : [];
+  const rows = Array.isArray(tokens)
+    ? tokens
+    : (tokens && Array.isArray(tokens.data) ? tokens.data : []);
   const usdc = rows.filter((row) => {
     const id = String(row.asset_id || row.id || row.asset || '');
     return id.includes('17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1') || /usdc/i.test(id);
@@ -131,7 +144,7 @@ function quoteLines(tokens) {
   if (usdc.length === 0) lines.push('No USDC price was returned.');
   for (const row of usdc.slice(0, 3)) {
     const id = row.asset_id || row.id || row.asset;
-    const price = row.usd_price || row.price_usd || row.usd || 'unknown';
+    const price = row.price || row.usd_price || row.price_usd || row.usd || 'unknown';
     lines.push(`Asset ${id}: ${price} USD.`);
   }
   return lines.join('\n');
@@ -211,7 +224,10 @@ async function runNearAgentCli(argv, io = {}) {
       }
       const api = await apiFactory();
       const result = await api.generateIntent(createBody(flags.owner, flags.name, flags.publicKey));
-      stdout.write(`${JSON.stringify({ correlation_id: result.correlationId || result.correlation_id || null, standard: result.intent && result.intent.standard })}\n`);
+      const file = saveIntent(result);
+      const intent = result.intent || {};
+      const correlation = result.correlationId || result.correlation_id || null;
+      stdout.write(`${JSON.stringify({ correlation_id: correlation, standard: intent.standard || null, status: result.status || null, path: file })}\n`);
       return 0;
     }
     if (command === 'submit') {
@@ -282,5 +298,7 @@ module.exports = {
   saveGrant,
   grantReport,
   grantPath,
+  saveIntent,
+  intentPath,
   runNearAgentCli,
 };
