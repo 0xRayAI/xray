@@ -1,3 +1,9 @@
+# Packet: seat-wake command
+
+pattern: grok-bot/bin/grok-bot.js
+
+The bin directory holds one dispatcher. This line names that file so the inbox-wake command is added beside the existing command calls.
+
 # Packet: automatic reflections (#386)
 
 Cited on `main` `86e73d7a5521febd48f6457cca3beaee6cb0bcba` (2026-10-20). Line numbers are that tree, before the fix on this branch.

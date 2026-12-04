@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- `seat-wake <seat>` prints the kit inbox wake for `forge`, `critic`, `blinky`, `nibbler`, `herald`, or `arch1`. The board URL is `--board`, else `BOARD`, else `LIVE_URL`. The printout is the shell block in `templates/house/fleet/WAKE-ROUTINE.md` with `<seat>` replaced, the `SEAT_WEBHOOKS` entry `WAKE_KEY_<SEAT>`, and `GET <board>/healthz`. It does not print a key.
 
 ## [0.1.21] - 2026-12-03
 
