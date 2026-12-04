@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- `near-agent guide --owner <account>` writes `~/.near-agent/GUIDE.md`. The `near-agent-wallet` skill tells the bot to hand that file to the owner and stop. The owner signs `store_wallet_policy`. `submit --signature` does not send a NEP-366 delegate.
+- `near-agent guide --owner <account>` writes the owner steps, including a fresh create after an expired intent and the sign step for `store_wallet_policy`. There is no kit path yet for a NEP-366 `signed_delegate`. A `.testnet` owner is refused. The saved `0xrayai.near` intent expired at `2026-12-04T20:08:24Z` and is not the account to sign.
 
 
 ## [0.1.26] - 2026-12-04

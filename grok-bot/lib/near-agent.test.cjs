@@ -190,14 +190,52 @@ test('guide writes the owner file and does not call the API', async () => {
     assert.match(text, /signed_delegate/);
     assert.match(text, /PENDING_SIGNATURE/);
     assert.match(text, /0\.1\.26/);
+    assert.match(text, /mainnet account/);
+    assert.match(text, /no kit path yet/);
+    assert.match(text, /read -rs NEAR_AGENT_API_KEY/);
+    assert.equal(text.includes('bba09a999900d42cd0879b82709bb2401b59bf744d2d5cee7136abe6a275b438'), false);
     const skill = fs.readFileSync(path.join(__dirname, '../skills/near-agent-wallet/SKILL.md'), 'utf8');
-    for (const phrase of ['partners.near-intents.org', 'store_wallet_policy', 'signed_delegate', '0.1.26']) {
+    for (const phrase of ['partners.near-intents.org', 'store_wallet_policy', 'signed_delegate', '0.1.26', 'no kit path yet', '2026-12-04T20:08:24Z', '--out']) {
       assert.equal(skill.includes(phrase), true, phrase);
     }
   } finally {
     if (previous === undefined) delete process.env.NEAR_AGENT_API_KEY;
     else process.env.NEAR_AGENT_API_KEY = previous;
   }
+});
+
+test('guide names the expired 0xrayai intent and refuses a testnet owner', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'near-agent-guide-owner-'));
+  const file = path.join(dir, 'GUIDE.md');
+  const streams = io();
+  const code = await agent.runNearAgentCli(['guide', '--owner', '0xrayai.near', '--out', file], streams);
+  assert.equal(code, 0);
+  const text = fs.readFileSync(file, 'utf8');
+  assert.match(text, /2026-12-04T20:08:24Z/);
+  assert.match(text, /bba09a999900d42cd0879b82709bb2401b59bf744d2d5cee7136abe6a275b438/);
+  assert.match(text, /not on mainnet/);
+  const refused = io();
+  const testnet = await agent.runNearAgentCli(
+    ['guide', '--owner', 'foo.testnet', '--out', path.join(dir, 'nope.md')],
+    refused,
+  );
+  assert.equal(testnet, 2);
+  assert.equal(fs.existsSync(path.join(dir, 'nope.md')), false);
+  assert.match(refused.err(), /testnet/);
+});
+
+test('guide replaces a symlink instead of writing through it', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'near-agent-guide-link-'));
+  const target = path.join(dir, 'other.md');
+  const link = path.join(dir, 'GUIDE.md');
+  fs.writeFileSync(target, 'keep\n');
+  fs.symlinkSync(target, link);
+  const streams = io();
+  const code = await agent.runNearAgentCli(['guide', '--owner', 'foundry.near', '--out', link], streams);
+  assert.equal(code, 0);
+  assert.equal(fs.readFileSync(target, 'utf8'), 'keep\n');
+  assert.equal(fs.lstatSync(link).isSymbolicLink(), false);
+  assert.match(fs.readFileSync(link, 'utf8'), /Owner account: foundry\.near/);
 });
 
 test('guide refuses a missing owner and a partner key used as the account', async () => {

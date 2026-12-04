@@ -131,28 +131,44 @@ function guidePath(env = process.env) {
 }
 
 function nearAccount(accountId) {
-  return /^[a-z0-9][a-z0-9._-]{1,63}$/.test(String(accountId || ''));
+  const id = String(accountId || '');
+  if (!/^[a-z0-9][a-z0-9._-]{1,63}$/.test(id)) return false;
+  if (id.endsWith('.testnet')) return false;
+  return true;
+}
+
+function savedIntentNote(accountId) {
+  if (accountId !== '0xrayai.near') return '';
+  return [
+    '## Saved intent',
+    '',
+    'The file ~/.near-agent/intent.json for 0xrayai.near is still PENDING_SIGNATURE and expired at 2026-12-04T20:08:24Z. Do not sign it. The account it would have created, bba09a999900d42cd0879b82709bb2401b59bf744d2d5cee7136abe6a275b438, is not on mainnet. A fresh create writes a new intent and a different account. Run that create in the terminal where the partner key is set. A seat does not run it.',
+    '',
+  ].join('\n');
 }
 
 function guideText(accountId) {
-  const kit = 'npx --yes @0xray/grok-bot@0.1.26';
+  const kit = 'npx --yes @0xray/grok-bot@<version>';
   return [
     '# NEAR Intents wallet',
     '',
     `Owner account: ${accountId}`,
     '',
+    'The owner account has to be a mainnet account. A .testnet account is refused.',
+    '',
     'This wallet is a separate pocket on outlayer.near. The shop is still paid in Circle USDC through your escrow. The default policy can receive. It cannot swap, transfer, or withdraw. This file has no partner key and no private key.',
     '',
-    'Use kit 0.1.26 or later. 0.1.25 drops the signable payload.',
+    '`<version>` is the published kit that contains `near-agent guide`. That command is not in @0xray/grok-bot@0.1.26. `create` in 0.1.26 saves the payload. 0.1.25 drops it.',
     '',
     '## 1. Partner key',
     '',
-    'Open https://partners.near-intents.org. That page redirects to a WorkOS sign-in. Create a key. It is shown once, expires after 365 days, and the portal allows 10 live keys. A key from before this portal returns 401 api_key_retired.',
+    'Open https://partners.near-intents.org and create a key. It is shown once. The kit terms say it expires after 365 days.',
     '',
-    'In that same terminal:',
+    'In that same terminal, read the key so it does not land in shell history:',
     '',
     '```bash',
-    "export NEAR_AGENT_API_KEY='paste-the-key-here'",
+    'read -rs NEAR_AGENT_API_KEY',
+    'export NEAR_AGENT_API_KEY',
     `${kit} near-agent status`,
     '```',
     '',
@@ -191,11 +207,14 @@ function guideText(accountId) {
     `NEAR_SPEND_GO=1 ${kit} near-agent create --owner ${accountId} --yes`,
     '```',
     '',
-    'A successful line has correlation_id, standard nep366, status PENDING_SIGNATURE, and path ~/.near-agent/intent.json. The file mode is 0600. The payload is one function call. The receiver is outlayer.near. The method is store_wallet_policy. The deposit on the live intent was 16670000000000000000000 yoctoNEAR, about 0.01667 NEAR. Your account must cover the deposit named in the file. The partner key is not in the file. A seat does not run this command.',
+    'A successful line has correlation_id, standard nep366, status PENDING_SIGNATURE, and path ~/.near-agent/intent.json. The file mode is 0600. The payload is one function call. The receiver is outlayer.near. The method is store_wallet_policy. The intent file names the deposit. Your account must cover that deposit. The partner key is not in the file. A seat does not run this command. create does not create the account.',
     '',
+    'Check expires_at in that file before you sign. If that time has passed, do not sign the file. Run create again in the same terminal. The new file names a different account.',
+    '',
+    savedIntentNote(accountId),
     '## 6. Sign',
     '',
-    'Sign that call from your own NEAR wallet. The kit does not read the private key. The API asks for a NEP-366 signed_delegate. near-agent submit --signature only accepts a hex signature, so it cannot finish this intent. Status stays PENDING_SIGNATURE until a signed_delegate is submitted. Do not treat create as a finished wallet.',
+    'Sign store_wallet_policy on outlayer.near from your mainnet account. The kit does not read the private key. The API asks for a NEP-366 signed_delegate. No kit command submits that delegate. near-agent submit --signature only accepts a hex signature and cannot finish this intent. There is no kit path yet. Status stays PENDING_SIGNATURE until that signed call is accepted on mainnet. The new account exists only after that.',
     '',
     '## 7. Grant and deposit',
     '',
@@ -217,7 +236,7 @@ function guideText(accountId) {
 
 function writeGuide(accountId, file = guidePath()) {
   if (!nearAccount(accountId)) {
-    const error = new Error('Pass --owner <near-account>.');
+    const error = new Error('Pass --owner <mainnet-account>. A .testnet account is refused.');
     error.code = 2;
     throw error;
   }
@@ -228,7 +247,13 @@ function writeGuide(accountId, file = guidePath()) {
     throw error;
   }
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-  fs.writeFileSync(file, text, { mode: 0o644 });
+  try {
+    fs.lstatSync(file);
+    fs.unlinkSync(file);
+  } catch (err) {
+    if (err.code !== 'ENOENT') throw err;
+  }
+  fs.writeFileSync(file, text, { flag: 'wx', mode: 0o644 });
   return file;
 }
 
@@ -308,7 +333,7 @@ async function runNearAgentCli(argv, io = {}) {
   try {
     if (command === 'guide') {
       if (!nearAccount(flags.owner)) {
-        stderr.write('Pass --owner <near-account>.\n');
+        stderr.write('Pass --owner <mainnet-account>. A .testnet account is refused.\n');
         return 2;
       }
       const file = writeGuide(flags.owner, flags.out || guidePath());
