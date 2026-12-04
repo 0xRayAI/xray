@@ -17,6 +17,9 @@ if (args[0] === 'range') {
 } else if (args[0] === 'live-inbox' || args[0] === 'exit-gate' || args[0] === 'seat-keys') {
   const { runKitTool } = require('../lib/kit-tools.cjs');
   process.exitCode = runKitTool(args[0], args.slice(1));
+} else if (args[0] === 'seat-wake') {
+  const { runSeatWakeCli } = require('../lib/seat-wake.cjs');
+  process.exitCode = runSeatWakeCli(args.slice(1));
 } else if (args[0] === 'foundry-create') {
   const { runFoundryCreateCli } = require('../lib/foundry-create.cjs');
   runFoundryCreateCli(args.slice(1))
