@@ -70,6 +70,17 @@ if (args[0] === 'range') {
       process.stderr.write(`${message}\n`);
       process.exitCode = 1;
     });
+} else if (args[0] === 'near-agent') {
+  const { runNearAgentCli } = require('../lib/near-agent.cjs');
+  runNearAgentCli(args.slice(1))
+    .then((code) => {
+      process.exitCode = code;
+    })
+    .catch((err) => {
+      const message = err instanceof Error ? err.message : String(err);
+      process.stderr.write(`${message}\n`);
+      process.exitCode = 1;
+    });
 } else if (args[0] === 'near-escrow') {
   const { runNearEscrowCli } = require('../lib/near-escrow.cjs');
   runNearEscrowCli(args.slice(1))

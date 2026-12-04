@@ -27,6 +27,8 @@ fleet/activity.jsonl
 fleet/inbox/
 *.log
 *.out
+near-agent-grant
+.near-agent/
 rerun-*/
 rerun_*/
 0xray-*.tgz
