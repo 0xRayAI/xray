@@ -106,9 +106,9 @@ function buildNearSummary(input = {}) {
   const methods = typeof input.methodNames === 'string'
     ? input.methodNames.split(',').map((name) => name.trim()).filter(Boolean)
     : [];
-  return {
+  const summary = {
     version: 1,
-    network: 'testnet',
+    network: input.network === 'mainnet' ? 'mainnet' : 'testnet',
     accountId: typeof input.accountId === 'string' ? input.accountId : '',
     foundryId: typeof input.foundryId === 'string' && input.foundryId ? input.foundryId : null,
     seat: typeof input.seat === 'string' ? input.seat : '',
@@ -145,6 +145,9 @@ function buildNearSummary(input = {}) {
       ? { files: Number(input.credentials.files) || 0, dirs: Number(input.credentials.dirs) || 0 }
       : { files: 0, dirs: 0 },
   };
+  if (typeof input.keyFile === 'string' && input.keyFile) summary.keyFile = input.keyFile;
+  if (typeof input.recordPath === 'string' && input.recordPath) summary.recordPath = input.recordPath;
+  return summary;
 }
 
 function pendingLine(label, value) {
@@ -181,21 +184,35 @@ function formatNearSummary(summary) {
     for (const line of block.gas || []) gas.push(line);
     for (const line of block.fees || []) fees.push(line);
   }
+  const mainnet = summary.network === 'mainnet';
   const lines = [
     'NEAR summary',
     `Account: ${summary.accountId || 'pending'}`,
     `Foundry: ${summary.foundryId || 'pending'}`,
     `Seat: ${summary.seat || 'pending'}`,
-    'Network: testnet',
+    `Network: ${mainnet ? 'mainnet' : 'testnet'}`,
+  ];
+  if (typeof summary.recordPath === 'string' && summary.recordPath) lines.push(`Record: ${summary.recordPath}`);
+  if (typeof summary.keyFile === 'string' && summary.keyFile) lines.push(`Key file: ${summary.keyFile}`);
+  lines.push(
     '',
     'Transactions',
     ...txs.flatMap((block) => txLines(block)),
     '',
     'Amounts',
-    summary.balanceNear
-      ? `- Account balance after create: ${summary.balanceNear} NEAR (view_account)`
-      : '- Account balance after create: not reported',
-    '- Faucet funding: not itemized. The balance above is view_account after create, not a separate faucet line.',
+    mainnet
+      ? (summary.balanceNear
+        ? `- Account balance: ${summary.balanceNear} NEAR (view_account)`
+        : '- Account balance: not queried. This command did not call the network.')
+      : (summary.balanceNear
+        ? `- Account balance after create: ${summary.balanceNear} NEAR (view_account)`
+        : '- Account balance after create: not reported'),
+    mainnet
+      ? '- Faucet: not used. This command did not create the account.'
+      : '- Faucet funding: not itemized. The balance above is view_account after create, not a separate faucet line.',
+  );
+  if (mainnet) lines.push('- Payment: none. No gig was listed.');
+  lines.push(
     summary.allowance
       ? `- Function-call key allowance: ${summary.allowance}`
       : '- Function-call key allowance: not granted this run',
@@ -204,7 +221,7 @@ function formatNearSummary(summary) {
     '',
     'Keys',
     '- Full-access key: sealed in the seat state at mode 0600. Not printed.',
-  ];
+  );
   const calls = (Array.isArray(summary.keys) ? summary.keys : []).filter((key) => key && key.permission === 'FunctionCall');
   if (calls.length === 0) {
     lines.push('- Function-call key: none recorded this run. No key material printed.');

@@ -243,7 +243,8 @@ function probeNear(cwd) {
     const file = path.join(seats, name, 'near', 'account.json');
     const data = readJson(file);
     if (data && typeof data.account_id === 'string' && data.account_id.length > 0) {
-      return { present: true, accountId: data.account_id, file };
+      const network = data.network === 'mainnet' ? 'mainnet' : 'testnet';
+      return { present: true, accountId: data.account_id, network, file };
     }
   }
   return { present: false, accountId: null, file: null };
@@ -1136,7 +1137,7 @@ function formatDoctor(report) {
   if (report.near) {
     lines.push(
       report.near.present
-        ? `NEAR: ${report.near.accountId} (testnet)`
+        ? `NEAR: ${report.near.accountId} (${report.near.network === 'mainnet' ? 'mainnet' : 'testnet'})`
         : 'NEAR: miss — near-seat has not recorded an account',
     );
   }
