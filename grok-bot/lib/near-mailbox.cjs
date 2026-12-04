@@ -10,7 +10,9 @@ const { USDC, USDC_MAINNET, networkOf, usdcFor, readKeyFile, rememberRow, signHe
 // Accepted means the escrow released the deal and the foundry withdrew.
 // It does not prove the payee was paid. That transfer is a client step.
 
-const MAILBOX_USAGE = 'grok-bot near-mailbox <post|claim|submit|accept|refund|release|retry|jobs> --mailbox <account> --escrow <account> --signer <account> --key <cold.json> [--network testnet|mainnet]';
+const MAILBOX_USAGE = 'grok-bot near-mailbox <init|post|claim|submit|accept|refund|release|retry|jobs> --mailbox <account> --escrow <account> --signer <account> --key <cold.json> [--network testnet|mainnet]';
+const TESTNET_JUDGE = 'sc1203judge.testnet';
+const TESTNET_RECEIPT = 'sc1204final.testnet';
 const STEPS = ['escrow', 'withdraw', 'transfer'];
 
 function take(argv, index, flag) {
@@ -45,6 +47,10 @@ function parseNearMailboxArgs(argv) {
     signature: null,
     network: null,
     cwd: null,
+    foundry: null,
+    foundryPk: null,
+    judge: null,
+    receipt: null,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -56,7 +62,7 @@ function parseNearMailboxArgs(argv) {
       out.action = arg;
       continue;
     }
-    const flags = ['--mailbox', '--escrow', '--signer', '--key', '--payout-key', '--creator', '--buyer', '--brief', '--price', '--deal', '--job', '--result', '--payee', '--payload', '--nonce', '--signature', '--network', '--cwd'];
+    const flags = ['--mailbox', '--escrow', '--signer', '--key', '--payout-key', '--creator', '--buyer', '--brief', '--price', '--deal', '--job', '--result', '--payee', '--payload', '--nonce', '--signature', '--network', '--cwd', '--foundry', '--foundry-pk', '--judge', '--receipt'];
     if (flags.includes(arg)) {
       const value = take(argv, i, arg);
       if (arg === '--mailbox') out.mailbox = value;
@@ -76,6 +82,10 @@ function parseNearMailboxArgs(argv) {
       else if (arg === '--nonce') out.nonce = value;
       else if (arg === '--signature') out.signature = value;
       else if (arg === '--network') out.network = value;
+      else if (arg === '--foundry') out.foundry = value;
+      else if (arg === '--foundry-pk') out.foundryPk = value;
+      else if (arg === '--judge') out.judge = value;
+      else if (arg === '--receipt') out.receipt = value;
       else out.cwd = value;
       i += 1;
       continue;
@@ -85,6 +95,43 @@ function parseNearMailboxArgs(argv) {
     throw err;
   }
   return out;
+}
+
+function mailboxNewArgs(opts = {}) {
+  const network = networkOf({ network: opts.network || 'testnet' });
+  let judge = opts.judge || null;
+  let receipt = opts.receiptContract || opts.receipt || null;
+  if (!judge || !receipt) {
+    if (network !== 'testnet') throw new Error('mainnet mailbox needs a judge and a receipt contract');
+    judge = judge || TESTNET_JUDGE;
+    receipt = receipt || TESTNET_RECEIPT;
+  }
+  const mailbox = String(opts.mailbox || opts.mailboxId || '');
+  if (mailbox && (judge === mailbox || receipt === mailbox)) {
+    throw new Error('judge and receipt must differ from the mailbox');
+  }
+  if (!opts.escrow) throw new Error('escrow is required');
+  if (!opts.foundry) throw new Error('foundry is required');
+  if (!/^[0-9a-f]{64}$/.test(opts.foundryPk || '')) throw new Error('foundry_pk must be 64 hex chars');
+  return {
+    escrow_account: opts.escrow,
+    token_id: usdcFor(network),
+    payee: opts.payee || null,
+    foundry_id: opts.foundry,
+    foundry_pk: opts.foundryPk,
+    claim_window_ns: Number(opts.claimWindowNs || 86400000000000),
+    submit_window_ns: Number(opts.submitWindowNs || 86400000000000),
+    network,
+    dynamo_citation: opts.dynamoCitation || null,
+    directory_account: opts.directory || null,
+    display_name: opts.displayName || null,
+    service_url: opts.serviceUrl || null,
+    github_url: opts.githubUrl || null,
+    x_url: opts.xUrl || null,
+    category: opts.category || null,
+    judge,
+    receipt_contract: receipt,
+  };
 }
 
 function createMailbox(opts = {}) {
@@ -534,7 +581,7 @@ async function runNearMailbox(opts = {}) {
     receiverId: gated.mailboxId,
     method: call.method,
     args: call.args,
-    gas: gated.action === 'accept' || gated.action === 'release' || gated.action === 'retry' ? '250 Tgas' : gated.action === 'refund' ? '80 Tgas' : '50 Tgas',
+    gas: gated.action === 'accept' || gated.action === 'release' || gated.action === 'retry' ? '250 Tgas' : gated.action === 'submit' ? '120 Tgas' : gated.action === 'refund' ? '80 Tgas' : '50 Tgas',
     deposit: '0 NEAR',
   }, gated);
   rememberRow(gated.dest, 'mailbox', {
@@ -558,6 +605,25 @@ async function runNearMailboxCli(argv, io = {}) {
   if (parsed.help || !parsed.action) {
     stdout.write(`${MAILBOX_USAGE}\n`);
     return parsed.help ? 0 : 2;
+  }
+  if (parsed.action === 'init') {
+    try {
+      const args = mailboxNewArgs({
+        network: parsed.network || 'testnet',
+        mailbox: parsed.mailbox,
+        escrow: parsed.escrow,
+        foundry: parsed.foundry,
+        foundryPk: parsed.foundryPk,
+        judge: parsed.judge,
+        receipt: parsed.receipt,
+        payee: parsed.payee,
+      });
+      stdout.write(`${JSON.stringify(args)}\n`);
+      return 0;
+    } catch (err) {
+      stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
+      return 1;
+    }
   }
   if (!parsed.mailbox || !parsed.keyFile) {
     stderr.write(`${MAILBOX_USAGE}\n`);
@@ -603,6 +669,9 @@ module.exports = {
   USDC,
   USDC_MAINNET,
   MAILBOX_USAGE,
+  TESTNET_JUDGE,
+  TESTNET_RECEIPT,
+  mailboxNewArgs,
   STEPS,
   beginSettle,
   dealFunded,
