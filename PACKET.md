@@ -58,3 +58,7 @@ The writers are still in the tree. Nothing that is allowed to write is both flag
 - `docs-site/docs/plates/reflection-page.md` — automatic file, 25-commit cadence, synthesis and Confer stay off, pack exclusion.
 - `docs-site/docs/guides/memory-routing.md` — the same write lands in `feedbackDir`.
 - Committed annals under `docs/reflections/` stay the corpus `loadReflectionInferences` reads. They are not the automatic write.
+
+`grok-bot/bin/grok-bot.js` is the kit dispatcher and the only file in that directory. The pattern line names it so a kit command can be added there.
+
+pattern: grok-bot/bin/grok-bot.js

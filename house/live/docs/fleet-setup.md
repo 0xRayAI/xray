@@ -69,8 +69,8 @@ Precedence (`feed/live_collect.py`): `LIVE_NODE_MAP` env (JSON, set from this fi
 ## Seat keys and SEAT_KEYS
 
 Names only, never values.
-- Box: one key file per seat in `$SEAT_KEYS_DIR` (default `/srv/live/run/secrets/seat-keys/<seat>.key`), made by `feed/seat_keys.sh`; seats from `SEAT_KEYS_SEATS` or `SEATS_JSON` (ours: the roster).
-- Server: `SEAT_KEYS` env (JSON seat -> sha256 hash), published by `seat_keys.sh publish`.
+- Box: one key file per seat in `$SEAT_KEYS_DIR` (default `/srv/live/run/secrets/seat-keys/<seat>.key`), made by `npx --yes @0xray/grok-bot@<version> seat-keys mint` (this tree: `feed/seat_keys.sh`); seats from `SEAT_KEYS_SEATS` or `SEATS_JSON` (ours: the roster). `<version>` is the kit release that ships `seat-keys`.
+- Server: `SEAT_KEYS` env (JSON seat -> sha256 hash), published by `seat-keys publish`.
 - Kit default: the template seats.
 
 ## Emoji marks
