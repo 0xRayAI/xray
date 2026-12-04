@@ -2,8 +2,14 @@
 
 ## [Unreleased]
 
+
+## [0.1.27] - 2026-12-04
+
+### 🔄 Changes
+
 - `near-agent fund --from <account> --to <account> --amount <near> --yes` sends NEAR from the legacy keychain. `0.05` NEAR creates the deposit account. `near-agent submit --intent <file> --yes` posts a NEP-366 `signed_delegate`. It asks `near-cli` to display a meta-transaction and does not send the inner call. A direct `send` leaves the API `transaction_hash` null and the intent becomes `FAILED` `onboarding_expired`. `submit --signature` still cannot finish that intent.
 
+---
 
 ## [0.1.26] - 2026-12-04
 
