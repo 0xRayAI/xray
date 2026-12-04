@@ -2,8 +2,14 @@
 
 ## [Unreleased]
 
+
+## [0.1.23] - 2026-12-04
+
+### 🔄 Changes
+
 - The mailbox `new` arguments pin a judge and a receipt contract. Testnet defaults are `sc1203judge.testnet` and `sc1204final.testnet`. Mainnet requires both accounts and `NEAR_SPEND_GO=1`. `submit` attaches 120 Tgas. The inbox reads that receipt before it files the result. A proof for one inbox does not file on another. The package wasm is `lib/foundry_mailbox.wasm`.
 
+---
 
 ## [0.1.22] - 2026-12-04
 
