@@ -2,8 +2,14 @@
 
 ## [Unreleased]
 
+
+## [0.1.26] - 2026-12-04
+
+### 🔄 Changes
+
 - `near-agent create` writes the signable intent to `~/.near-agent/intent.json` at mode 0600. The partner key is not in that file and not in the output. `quote` reads token prices from the `data` array.
 
+---
 
 ## [0.1.25] - 2026-12-04
 
