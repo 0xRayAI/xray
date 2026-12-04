@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- `near-agent guide --owner <account>` writes `~/.near-agent/GUIDE.md`. The `near-agent-wallet` skill tells the bot to hand that file to the owner and stop. The owner signs `store_wallet_policy`. `submit --signature` does not send a NEP-366 delegate.
+
 
 ## [0.1.26] - 2026-12-04
 

@@ -9,6 +9,7 @@ const API_ORIGIN = 'https://api.agentsonintents.com';
 const NEAR_USDC = 'nep141:17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1';
 
 const USAGE = [
+  'grok-bot near-agent guide --owner <near-account> [--out <file>]',
   'grok-bot near-agent status',
   'grok-bot near-agent terms',
   'grok-bot near-agent quote',
@@ -125,6 +126,112 @@ function intentPath(env = process.env) {
   return path.join(path.dirname(grantPath(env)), 'intent.json');
 }
 
+function guidePath(env = process.env) {
+  return path.join(path.dirname(grantPath(env)), 'GUIDE.md');
+}
+
+function nearAccount(accountId) {
+  return /^[a-z0-9][a-z0-9._-]{1,63}$/.test(String(accountId || ''));
+}
+
+function guideText(accountId) {
+  const kit = 'npx --yes @0xray/grok-bot@0.1.26';
+  return [
+    '# NEAR Intents wallet',
+    '',
+    `Owner account: ${accountId}`,
+    '',
+    'This wallet is a separate pocket on outlayer.near. The shop is still paid in Circle USDC through your escrow. The default policy can receive. It cannot swap, transfer, or withdraw. This file has no partner key and no private key.',
+    '',
+    'Use kit 0.1.26 or later. 0.1.25 drops the signable payload.',
+    '',
+    '## 1. Partner key',
+    '',
+    'Open https://partners.near-intents.org. That page redirects to a WorkOS sign-in. Create a key. It is shown once, expires after 365 days, and the portal allows 10 live keys. A key from before this portal returns 401 api_key_retired.',
+    '',
+    'In that same terminal:',
+    '',
+    '```bash',
+    "export NEAR_AGENT_API_KEY='paste-the-key-here'",
+    `${kit} near-agent status`,
+    '```',
+    '',
+    '`Partner key: set` means the variable is present. Do not echo it. Do not paste it into chat. A seat does not see an export from your terminal.',
+    '',
+    '## 2. Terms',
+    '',
+    '```bash',
+    `${kit} near-agent terms`,
+    '```',
+    '',
+    'Read the lines. The default policy is receive only. The cap is 1000000 base units of NEAR USDC per transaction. The daily budget is 1 USD. Destinations are none.',
+    '',
+    '## 3. Public price',
+    '',
+    '```bash',
+    `${kit} near-agent quote`,
+    `${kit} near-agent read`,
+    '```',
+    '',
+    'These call GET /v1/tokens and send no key. From 0.1.26 the price is read from the data array. No swap is sent.',
+    '',
+    '## 4. Read-back',
+    '',
+    '```bash',
+    `${kit} near-agent create --owner ${accountId}`,
+    '```',
+    '',
+    'This exits 2. It prints the network, the signer, the owner wallet, whether the partner key is set, the policy, the amounts, and the grant path. It does not call the API. Read it before you continue.',
+    '',
+    '## 5. Create the intent',
+    '',
+    'Only after you accept the read-back, in the terminal where the key is set:',
+    '',
+    '```bash',
+    `NEAR_SPEND_GO=1 ${kit} near-agent create --owner ${accountId} --yes`,
+    '```',
+    '',
+    'A successful line has correlation_id, standard nep366, status PENDING_SIGNATURE, and path ~/.near-agent/intent.json. The file mode is 0600. The payload is one function call. The receiver is outlayer.near. The method is store_wallet_policy. The deposit on the live intent was 16670000000000000000000 yoctoNEAR, about 0.01667 NEAR. Your account must cover the deposit named in the file. The partner key is not in the file. A seat does not run this command.',
+    '',
+    '## 6. Sign',
+    '',
+    'Sign that call from your own NEAR wallet. The kit does not read the private key. The API asks for a NEP-366 signed_delegate. near-agent submit --signature only accepts a hex signature, so it cannot finish this intent. Status stays PENDING_SIGNATURE until a signed_delegate is submitted. Do not treat create as a finished wallet.',
+    '',
+    '## 7. Grant and deposit',
+    '',
+    'The grant file is ~/.near-agent/grant, mode 0600, outside the repo. A shared home, root, or a backup can still read it.',
+    '',
+    '```bash',
+    `${kit} near-agent grant`,
+    `${kit} near-agent deposit --agent <id>`,
+    '```',
+    '',
+    'grant prints present or absent and the mode. It does not print the token. deposit prints a deposit address. It needs the partner key. It does not send funds. No address exists until the wallet is created.',
+    '',
+    '## What stays put',
+    '',
+    'The escrow, the mailbox, and the job stay on the foundry account. This wallet does not fund them.',
+    '',
+  ].join('\n');
+}
+
+function writeGuide(accountId, file = guidePath()) {
+  if (!nearAccount(accountId)) {
+    const error = new Error('Pass --owner <near-account>.');
+    error.code = 2;
+    throw error;
+  }
+  const text = redact(guideText(accountId));
+  if (text.includes('[partner-key]')) {
+    const error = new Error('Owner account must not be the partner key.');
+    error.code = 2;
+    throw error;
+  }
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+  fs.writeFileSync(file, text, { mode: 0o644 });
+  return file;
+}
+
 function saveIntent(result, file = intentPath()) {
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
   fs.writeFileSync(file, `${redact(JSON.stringify(result, null, 2))}\n`, { mode: 0o600 });
@@ -174,6 +281,7 @@ function parseFlags(argv) {
     else if (arg === '--intent') out.intent = argv[++i];
     else if (arg === '--signature') out.signature = argv[++i];
     else if (arg === '--agent') out.agent = argv[++i];
+    else if (arg === '--out') out.out = argv[++i];
     else out._.push(arg);
   }
   return out;
@@ -198,6 +306,15 @@ async function runNearAgentCli(argv, io = {}) {
   const flags = parseFlags(argv);
   const command = flags._[0];
   try {
+    if (command === 'guide') {
+      if (!nearAccount(flags.owner)) {
+        stderr.write('Pass --owner <near-account>.\n');
+        return 2;
+      }
+      const file = writeGuide(flags.owner, flags.out || guidePath());
+      stdout.write(`Guide: ${file}\n`);
+      return 0;
+    }
     if (command === 'status') {
       stdout.write(`${statusText()}\n`);
       return 0;
@@ -300,5 +417,9 @@ module.exports = {
   grantPath,
   saveIntent,
   intentPath,
+  guidePath,
+  guideText,
+  writeGuide,
+  nearAccount,
   runNearAgentCli,
 };

@@ -155,6 +155,73 @@ test('quote reads the data array and the price field', async () => {
   assert.equal(streams.out().includes('No USDC price'), false);
 });
 
+test('guide writes the owner file and does not call the API', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'near-agent-guide-'));
+  const file = path.join(dir, 'GUIDE.md');
+  const previous = process.env.NEAR_AGENT_API_KEY;
+  process.env.NEAR_AGENT_API_KEY = 'secret-partner-key';
+  const streams = io();
+  let called = false;
+  try {
+    const code = await agent.runNearAgentCli(
+      ['guide', '--owner', 'foundry.near', '--out', file],
+      {
+        ...streams,
+        apiFactory: async () => {
+          called = true;
+          return {};
+        },
+        fetch: async () => {
+          called = true;
+          return { ok: true, async text() { return '{}'; } };
+        },
+      },
+    );
+    assert.equal(code, 0);
+    assert.equal(called, false);
+    assert.match(streams.out(), /Guide: /);
+    assert.equal(streams.out().includes('secret-partner-key'), false);
+    const text = fs.readFileSync(file, 'utf8');
+    assert.equal(text.includes('secret-partner-key'), false);
+    assert.match(text, /Owner account: foundry\.near/);
+    assert.match(text, /partners\.near-intents\.org/);
+    assert.match(text, /store_wallet_policy/);
+    assert.match(text, /outlayer\.near/);
+    assert.match(text, /signed_delegate/);
+    assert.match(text, /PENDING_SIGNATURE/);
+    assert.match(text, /0\.1\.26/);
+    const skill = fs.readFileSync(path.join(__dirname, '../skills/near-agent-wallet/SKILL.md'), 'utf8');
+    for (const phrase of ['partners.near-intents.org', 'store_wallet_policy', 'signed_delegate', '0.1.26']) {
+      assert.equal(skill.includes(phrase), true, phrase);
+    }
+  } finally {
+    if (previous === undefined) delete process.env.NEAR_AGENT_API_KEY;
+    else process.env.NEAR_AGENT_API_KEY = previous;
+  }
+});
+
+test('guide refuses a missing owner and a partner key used as the account', async () => {
+  const streams = io();
+  const missing = await agent.runNearAgentCli(['guide'], streams);
+  assert.equal(missing, 2);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'near-agent-guide-bad-'));
+  const previous = process.env.NEAR_AGENT_API_KEY;
+  process.env.NEAR_AGENT_API_KEY = 'not-a-near-account';
+  const bad = io();
+  try {
+    const code = await agent.runNearAgentCli(
+      ['guide', '--owner', 'not-a-near-account', '--out', path.join(dir, 'GUIDE.md')],
+      bad,
+    );
+    assert.equal(fs.existsSync(path.join(dir, 'GUIDE.md')), false);
+    assert.equal(code, 2);
+    assert.match(bad.err(), /near-account|partner key/);
+  } finally {
+    if (previous === undefined) delete process.env.NEAR_AGENT_API_KEY;
+    else process.env.NEAR_AGENT_API_KEY = previous;
+  }
+});
+
 test('grant file is mode 0600 outside the repo', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'near-agent-'));
   const file = path.join(dir, 'grant');
