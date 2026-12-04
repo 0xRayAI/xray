@@ -14,7 +14,7 @@ if (args[0] === 'range') {
 } else if (args[0] === 'bifrost') {
   const { runBifrostCli } = require('../lib/bifrost-cli.cjs');
   process.exitCode = runBifrostCli(args.slice(1));
-} else if (args[0] === 'live-inbox' || args[0] === 'exit-gate') {
+} else if (args[0] === 'live-inbox' || args[0] === 'exit-gate' || args[0] === 'seat-keys') {
   const { runKitTool } = require('../lib/kit-tools.cjs');
   process.exitCode = runKitTool(args[0], args.slice(1));
 } else if (args[0] === 'seat-wake') {
