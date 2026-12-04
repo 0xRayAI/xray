@@ -7,7 +7,7 @@ publish = false
 description = "Per-foundry NEAR job mailbox. USDC stays in that foundry's escrow."
 
 [dependencies]
-near-sdk = "=5.7.0"
+near-sdk = { version = "=5.7.0", features = ["unit-testing"] }
 serde_json = "1"
 
 [lib]

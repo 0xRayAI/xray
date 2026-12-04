@@ -17,6 +17,7 @@ const {
   usdcFor,
   viewFunction,
 } = require('../../lib/near-tx.cjs');
+const { mailboxNewArgs } = require('../../lib/near-mailbox.cjs');
 
 const PRICE = 1000000n;
 const WINDOW = 180000000000n;
@@ -951,23 +952,22 @@ async function buildWorld(network, state, wasm, deposit, file) {
     }
     if (!state.deployed[`${name}-mail`]) {
       const foundryPk = publicHexFromKey(readKeyFile(keyPath(network, shop.foundry)).private_key);
-      deployAndDelete(network, shop.mail, wasm.mailbox, {
-        escrow_account: shop.escrow,
-        token_id: token,
-        payee: null,
-        foundry_id: shop.foundry,
-        foundry_pk: foundryPk,
-        claim_window_ns: Number(WINDOW),
-        submit_window_ns: Number(WINDOW),
+      deployAndDelete(network, shop.mail, wasm.mailbox, mailboxNewArgs({
         network,
-        dynamo_citation: null,
-        directory_account: directory,
-        display_name: title,
-        service_url: 'https://docs.0xray.dev/near/reference',
-        github_url: 'https://github.com/0xRayAI/xray',
-        x_url: 'https://x.com/0xRayAI',
+        mailbox: shop.mail,
+        escrow: shop.escrow,
+        payee: null,
+        foundry: shop.foundry,
+        foundryPk,
+        claimWindowNs: Number(WINDOW),
+        submitWindowNs: Number(WINDOW),
+        directory,
+        displayName: title,
+        serviceUrl: 'https://docs.0xray.dev/near/reference',
+        githubUrl: 'https://github.com/0xRayAI/xray',
+        xUrl: 'https://x.com/0xRayAI',
         category,
-      }, '250 Tgas');
+      }), '250 Tgas');
       state.deployed[`${name}-mail`] = true;
       saveState(file, state);
     }

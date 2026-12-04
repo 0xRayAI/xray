@@ -10,6 +10,9 @@ const box = requireCjs(path.join(root, 'grok-bot/lib/near-mailbox.cjs')) as {
   USDC: string;
   USDC_MAINNET: string;
   MAILBOX_USAGE: string;
+  TESTNET_JUDGE: string;
+  TESTNET_RECEIPT: string;
+  mailboxNewArgs: (opts: { network?: string; mailbox?: string; escrow?: string; foundry?: string; foundryPk?: string; judge?: string; receipt?: string }) => { judge: string; receipt_contract: string; escrow_account: string };
   beginSettle: (state: Mailbox, input: { id: number; buyer: string }) => { job: Job; payee: string };
   dealFunded: (deal: { state?: string; price?: string; client?: string; token?: string; payee?: string }, ctx: { bound?: boolean; amount: string; buyer: string; token: string; payee: string }) => string;
   observeSettle: (state: Mailbox, id: number, escrowView: { state: string; balance: string; pending?: unknown }) => Job;
@@ -92,6 +95,35 @@ function funded(payee?: string) {
 }
 
 describe('foundry job mailbox', () => {
+  it('pins the testnet judge and receipt contract on init', () => {
+    const args = box.mailboxNewArgs({
+      network: 'testnet',
+      mailbox: 'mail.owner.testnet',
+      escrow: ESCROW,
+      foundry: FOUNDRY,
+      foundryPk: 'ab'.repeat(32),
+    });
+    expect(args.judge).toBe(box.TESTNET_JUDGE);
+    expect(args.receipt_contract).toBe(box.TESTNET_RECEIPT);
+    expect(args.judge).toBe('sc1203judge.testnet');
+    expect(args.receipt_contract).toBe('sc1204final.testnet');
+    expect(args.escrow_account).toBe(ESCROW);
+    const prev = process.env.NEAR_SPEND_GO;
+    process.env.NEAR_SPEND_GO = '1';
+    try {
+      expect(() => box.mailboxNewArgs({
+        network: 'mainnet',
+        mailbox: 'mail.owner.near',
+        escrow: 'escrow.owner.near',
+        foundry: 'foundry.owner.near',
+        foundryPk: 'ab'.repeat(32),
+      })).toThrow('mainnet mailbox needs a judge and a receipt contract');
+    } finally {
+      if (prev === undefined) delete process.env.NEAR_SPEND_GO;
+      else process.env.NEAR_SPEND_GO = prev;
+    }
+  });
+
   it('pays the claimer when no payee is set, and the configured payee when one is', () => {
     const open = funded();
     expect(open.state.payee).toBeNull();

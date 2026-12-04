@@ -18,6 +18,8 @@ const USDC_TESTNET: &str = "3e2210e1184b45b64c8a434c0a7e7b23cc04ea7eb7a6c3c32520
 const USDC_MAINNET: &str = "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1";
 const GAS_ESCROW: Gas = Gas::from_tgas(40);
 const GAS_CONTINUE: Gas = Gas::from_tgas(80);
+const GAS_RECEIPT: Gas = Gas::from_tgas(30);
+const GAS_ON_RECEIPT: Gas = Gas::from_tgas(40);
 const GAS_REGISTER: Gas = Gas::from_tgas(130);
 const MAX_NAME: usize = 48;
 const MAX_CATEGORY: usize = 32;
@@ -85,6 +87,9 @@ pub struct Mailbox {
     x_url: String,
     /// Set only in `new`. Empty stays blank. There is no update method.
     category: String,
+    /// The only account whose receipt this inbox will file.
+    judge: AccountId,
+    receipt_contract: AccountId,
 }
 
 // `ext_contract` turns this trait into `ext_escrow` calls. rustc does not count that as a use.
@@ -106,6 +111,22 @@ trait EscrowOps {
 #[ext_contract(ext_directory)]
 trait DirectoryOps {
     fn register(&mut self, mailbox: AccountId);
+}
+
+#[allow(dead_code)]
+#[ext_contract(ext_receipt)]
+trait ReceiptOps {
+    fn get_job_proof(&self, mailbox: AccountId, job_id: u64) -> Option<JobProofView>;
+}
+
+#[near(serializers = [json])]
+#[derive(Clone)]
+struct JobProofView {
+    container_id: String,
+    container_hash: String,
+    result_hash: String,
+    verdict: String,
+    creator: AccountId,
 }
 
 #[near]
@@ -131,6 +152,8 @@ impl Mailbox {
         x_url: Option<String>,
         // JSON key is required. Null or blank stays blank. There is no update method.
         category: Option<String>,
+        judge: AccountId,
+        receipt_contract: AccountId,
     ) -> Self {
         let here = env::current_account_id().to_string();
         assert_init(
@@ -167,6 +190,9 @@ impl Mailbox {
             Ok(value) => value,
             Err(message) => env::panic_str(message),
         };
+        require!(judge != receipt_contract, "judge is the receipt contract");
+        let judge = checked_party(&network, &here, &escrow_account, &judge);
+        let receipt_contract = checked_party(&network, &here, &escrow_account, &receipt_contract);
         if let Some(directory) = directory_account {
             require!(directory != env::current_account_id(), "directory is this shop");
             let suffix_ok = if network == "mainnet" {
@@ -197,6 +223,8 @@ impl Mailbox {
             github_url,
             x_url,
             category,
+            judge,
+            receipt_contract,
         }
     }
 
@@ -244,12 +272,42 @@ impl Mailbox {
         job.claim_deadline = now.saturating_add(window).to_string();
     }
 
-    pub fn submit_result(&mut self, id: u64, result: String) {
+    pub fn submit_result(&mut self, id: u64, result: String) -> Promise {
         require!(!result.is_empty() && result.len() <= MAX_TEXT, "bad result");
+        require!(result_cites_dynamo(&result), "dynamo was not called");
         let caller = env::predecessor_account_id();
         let job = self.job_mut(id);
         require!(job.status == "claimed", "job is not claimed");
         require!(job.claimer.as_ref() == Some(&caller), "only the claimer submits");
+        require!(env::block_timestamp() <= parse_ns(&job.claim_deadline), "submit window has passed");
+        let receipt = self.receipt_contract.clone();
+        ext_receipt::ext(receipt)
+            .with_static_gas(GAS_RECEIPT)
+            .get_job_proof(env::current_account_id(), id)
+            .then(
+                Self::ext(env::current_account_id())
+                    .with_static_gas(GAS_ON_RECEIPT)
+                    .on_receipt(id, result),
+            )
+    }
+
+    /// Files the result only when the pinned judge stored this exact text.
+    #[private]
+    pub fn on_receipt(&mut self, id: u64, result: String) {
+        let bytes = match env::promise_result(0) {
+            PromiseResult::Successful(bytes) => bytes,
+            _ => env::panic_str("receipt was not read"),
+        };
+        let row = near_sdk::serde_json::from_slice::<Option<JobProofView>>(&bytes)
+            .ok()
+            .flatten()
+            .unwrap_or_else(|| env::panic_str("receipt is missing"));
+        if let Err(message) = receipt_matches(&row, &result, &self.judge) {
+            env::panic_str(message);
+        }
+        let job = self.job_mut(id);
+        require!(job.status == "claimed", "job is not claimed");
+        require!(job.claimer.is_some(), "only the claimer submits");
         require!(env::block_timestamp() <= parse_ns(&job.claim_deadline), "submit window has passed");
         job.result = Some(result);
         job.status = "submitted".to_string();
@@ -524,6 +582,18 @@ impl Mailbox {
         self.payee.clone()
     }
 
+    pub fn get_escrow(&self) -> AccountId {
+        self.escrow_account.clone()
+    }
+
+    pub fn get_foundry(&self) -> AccountId {
+        self.foundry_id.clone()
+    }
+
+    pub fn get_network(&self) -> String {
+        self.network.clone()
+    }
+
     /// Empty when this deploy did not ask Dynamo.
     pub fn get_dynamo(&self) -> String {
         self.dynamo_citation.clone()
@@ -732,6 +802,63 @@ fn assert_init(
     if let Some(err) = init_error(network, here, escrow, foundry, token, payee) {
         env::panic_str(err);
     }
+}
+
+/// The stored result must end in `Dynamo <VERDICT>. Citation <64 lowercase hex>.`
+/// The chain records that line. It does not call Dynamo itself.
+fn checked_party(network: &str, here: &str, escrow: &AccountId, party: &AccountId) -> AccountId {
+    require!(party.as_str() != here, "party is this shop");
+    require!(party != escrow, "party is the escrow");
+    let suffix_ok = if network == "mainnet" {
+        party.as_str().ends_with(".near")
+    } else {
+        party.as_str().ends_with(".testnet")
+    };
+    require!(suffix_ok, "party account has the wrong suffix");
+    party.clone()
+}
+
+fn receipt_matches(row: &JobProofView, result: &str, judge: &AccountId) -> Result<(), &'static str> {
+    if &row.creator != judge {
+        return Err("writer is not pinned");
+    }
+    let stored_hash = row.result_hash.trim_start_matches("0x");
+    if stored_hash != hex_sha(result.as_bytes()) {
+        return Err("result hash does not match");
+    }
+    let bare = row.container_hash.trim_start_matches("0x");
+    let line = format!("Dynamo {}. Citation {}.", row.verdict, bare);
+    if !result.ends_with(&line) {
+        return Err("verdict does not match");
+    }
+    Ok(())
+}
+
+fn hex_sha(bytes: &[u8]) -> String {
+    env::sha256(bytes).iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+fn result_cites_dynamo(result: &str) -> bool {
+    let Some(start) = result.rfind("Dynamo ") else {
+        return false;
+    };
+    let line = result[start..].trim();
+    let Some(rest) = line.strip_prefix("Dynamo ") else {
+        return false;
+    };
+    let Some((verdict, cited)) = rest.split_once(". Citation ") else {
+        return false;
+    };
+    if verdict.is_empty() || !verdict.bytes().all(|byte| byte.is_ascii_uppercase() || byte == b'_') {
+        return false;
+    }
+    let Some(hex) = cited.strip_suffix('.') else {
+        return false;
+    };
+    if hex.len() != 64 || !hex.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')) {
+        return false;
+    }
+    hex.bytes().any(|byte| byte != b'0')
 }
 
 /// None, blank, or whitespace is "did not ask". A value is 64 hex, optional 0x, not all zeros.
@@ -1046,6 +1173,51 @@ impl Mailbox {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use near_sdk::test_utils::VMContextBuilder;
+    use near_sdk::testing_env;
+
+    fn row(result: &str, writer: &str, verdict: &str) -> JobProofView {
+        JobProofView {
+            creator: writer.parse().unwrap(),
+            result_hash: hex_sha(result.as_bytes()),
+            verdict: verdict.to_string(),
+            container_hash: format!("0x{}", "ab".repeat(32)),
+            container_id: format!("0x{}", "cd".repeat(32)),
+        }
+    }
+
+    #[test]
+    fn a_matching_receipt_is_accepted() {
+        let context = VMContextBuilder::new().build();
+        testing_env!(context);
+        let result = "Scout security report for expressjs/cors.\n\nDynamo REJECT. Citation abababababababababababababababababababababababababababababababab.";
+        let seen = row(result, "judge.testnet", "REJECT");
+        assert!(receipt_matches(&seen, result, &"judge.testnet".parse().unwrap()).is_ok());
+        let mut prefixed = seen.clone();
+        prefixed.result_hash = format!("0x{}", seen.result_hash);
+        assert!(receipt_matches(&prefixed, result, &"judge.testnet".parse().unwrap()).is_ok());
+    }
+
+    #[test]
+    fn a_copied_line_with_a_different_hash_is_rejected() {
+        let context = VMContextBuilder::new().build();
+        testing_env!(context);
+        let stored = "Scout security report for expressjs/cors.\n\nDynamo REJECT. Citation abababababababababababababababababababababababababababababababab.";
+        let pasted = "Scout security report for other/repo.\n\nDynamo REJECT. Citation abababababababababababababababababababababababababababababababab.";
+        let seen = row(stored, "judge.testnet", "REJECT");
+        let err = receipt_matches(&seen, pasted, &"judge.testnet".parse().unwrap()).unwrap_err();
+        assert_eq!(err, "result hash does not match");
+    }
+
+    #[test]
+    fn another_writer_is_rejected() {
+        let context = VMContextBuilder::new().build();
+        testing_env!(context);
+        let result = "Dynamo PASS. Citation abababababababababababababababababababababababababababababababab.";
+        let seen = row(result, "other.testnet", "PASS");
+        let err = receipt_matches(&seen, result, &"judge.testnet".parse().unwrap()).unwrap_err();
+        assert_eq!(err, "writer is not pinned");
+    }
 
     fn job(brief: &str) -> Job {
         Job {
@@ -1215,6 +1387,18 @@ mod tests {
         assert_eq!(citation_stored(None).unwrap(), "");
         assert_eq!(citation_stored(Some("")).unwrap(), "");
         assert_eq!(citation_stored(Some("   ")).unwrap(), "");
+    }
+
+    #[test]
+    fn a_result_must_carry_a_dynamo_citation() {
+        let hex = "ab".repeat(32);
+        let line = format!("Dynamo NEEDS_REVISION. Citation {hex}.");
+        assert!(result_cites_dynamo(&line));
+        assert!(result_cites_dynamo(&format!("6 files\n{line}")));
+        assert!(!result_cites_dynamo("6 files"));
+        assert!(!result_cites_dynamo(&format!("Dynamo PASS. Citation {}.", "0".repeat(64))));
+        assert!(!result_cites_dynamo(&format!("Dynamo pass. Citation {hex}.")));
+        assert!(!result_cites_dynamo(&format!("Dynamo PASS. Citation {hex}")));
     }
 
     #[test]
