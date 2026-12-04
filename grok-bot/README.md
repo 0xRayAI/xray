@@ -72,7 +72,15 @@ npx @0xray/grok-bot@0.1.21 foundry-create --id <id> --seat <seat> --account <new
 npx @0xray/grok-bot@0.1.21 near-status
 ```
 
-`foundry-create` creates the testnet account, seals the full-access key at mode 0600, seals every file under `~/.near-credentials` at mode 0600 (directories 0700), writes the foundry record, and prints an owner summary with no private key. `near-status` prints the account, the foundry id, the listing, Pay, Cap, and Escrow, then that summary. An absent value is `pending`.
+`foundry-create` defaults to testnet. That path creates the testnet account with the faucet, seals the full-access key at mode 0600, seals every file under `~/.near-credentials` at mode 0600 (directories 0700), writes the foundry record, and prints an owner summary with no private key. `near-status` prints the account, the foundry id, the listing, Pay, Cap, and Escrow, then that summary. An absent value is `pending`.
+
+Mainnet is `--network mainnet`. It throws unless `NEAR_SPEND_GO=1` is set on that command. This package does not set that variable and does not read it from a file. Mainnet has no faucet. The owner creates and funds the account, puts the JSON key file at `~/.near-credentials/mainnet/<account>.json`, and runs:
+
+```bash
+NEAR_SPEND_GO=1 npx @0xray/grok-bot@0.1.21 foundry-create --id <id> --seat <seat> --account <account>.near --network mainnet
+```
+
+That records the foundry from the existing account. It prints the account, the network, the key file path, the foundry record, and `Listing: pending`. It does not deploy a contract, send a payment, or list a gig.
 
 The Grok Bot one-click runs those two commands. It names pay, cap, and escrow and does not run them. It does not pass amounts, and it does not list a shop.
 

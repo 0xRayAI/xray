@@ -26,3 +26,11 @@ That creates the testnet account and the foundry record. If it fails with Transa
 node grok-bot/bin/grok-bot.js near-status
 
 5. Stop. Print the NEAR account id, the foundry id, and Listing: pending. Pay, Cap, and Escrow also print pending. Also print the owner summary from near-status (transaction ids, explorer links, amounts, keys by permission, what is pending). Never print a private key or a seed phrase.
+
+This paste is testnet. It does not pass --network mainnet and it does not set NEAR_SPEND_GO. Do not run the mainnet command from this paste.
+
+Mainnet is a different command the owner runs later. Create and fund the account yourself. Put the JSON key file at ~/.near-credentials/mainnet/<account>.json. Then run, with the variable set only on that command:
+
+NEAR_SPEND_GO=1 node grok-bot/bin/grok-bot.js foundry-create --id <foundry-id> --seat <machine-name> --account <account>.near --network mainnet
+
+That records the foundry from the existing account. It does not use the faucet, deploy a contract, send a payment, or list a gig. Listing stays pending.

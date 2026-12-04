@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- `foundry-create --network testnet|mainnet` defaults to testnet. Mainnet throws unless `NEAR_SPEND_GO=1` is set on that command. This package does not read that variable from a file, does not write it, and does not export it. Mainnet has no faucet. The owner creates and funds the account, puts the JSON key file at `~/.near-credentials/mainnet/<account>.json`, and reruns the command. The command records that account and prints the account, the network, the key file, the foundry record, and `Listing: pending`. It does not deploy a contract, send a payment, or list a gig.
 
 ## [0.1.21] - 2026-12-03
 

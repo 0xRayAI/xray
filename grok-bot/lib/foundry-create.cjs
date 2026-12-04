@@ -4,14 +4,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomBytes } = require('node:crypto');
 const { installNearMill } = require('./near-mill.cjs');
+const { requireMainnetAccount } = require('./near-seat.cjs');
 const { formatNearSummary, loadNearSummary, writeNearSummary } = require('./near-summary.cjs');
+const { networkOf } = require('./near-tx.cjs');
 
 // mintAfterWear only re-applies the mill plant overlay
 // (src/cli/commands/foundry-mint-wear.ts). This command records the foundry the
 // person earns with. The shop config and the NEAR receiver come from
 // near-mill, which seats the account through near-seat.
 // Plan: house/dist/mill/near-first-build-eval-2026-11.md (b) and section 3.3.
-const CREATE_USAGE = 'grok-bot foundry-create --id <id> --seat <seat> --account <account>';
+const CREATE_USAGE = 'grok-bot foundry-create --id <id> --seat <seat> --account <account> [--network testnet|mainnet]';
 
 function foundryRecordPath(dest) {
   return path.join(dest, '.xray', 'state', 'foundry.json');
@@ -35,8 +37,12 @@ function readFoundryFile(file) {
   }
 }
 
-function sameFoundry(data, foundryId, receiver) {
-  return data.id === foundryId && data.receiver === receiver;
+function recordedNetwork(data) {
+  return data && data.network === 'near:mainnet' ? 'mainnet' : 'testnet';
+}
+
+function sameFoundry(data, foundryId, receiver, network) {
+  return data.id === foundryId && data.receiver === receiver && recordedNetwork(data) === network;
 }
 
 function replaceError(existing) {
@@ -125,27 +131,39 @@ async function createFoundry(opts = {}) {
   if (!opts.dest) throw new Error('dest is required');
   if (!opts.seatId) throw new Error('seatId is required');
   if (!opts.accountId) throw new Error('accountId is required');
+  const network = networkOf({ network: opts.network || 'testnet' });
   const foundryPath = foundryRecordPath(opts.dest);
   const existing = readFoundryFile(foundryPath);
-  if (existing.kind === 'record' && sameFoundry(existing.data, foundryId, opts.accountId)) {
+  if (existing.kind === 'record' && sameFoundry(existing.data, foundryId, opts.accountId, network)) {
     emitFoundry(opts, existing.data);
     const keptSummary = loadNearSummary(opts.dest);
     if (keptSummary) emitSummary(opts, withFoundry(keptSummary, foundryId, opts.seatId));
     return keptResult(opts, foundryId, foundryPath, existing.data);
   }
   if (existing.kind !== 'absent' && !opts.force) throw replaceError(existing);
-  const installed = await installNearMill(opts);
+  if (network === 'mainnet') {
+    requireMainnetAccount({
+      accountId: opts.accountId,
+      credentialsHome: opts.credentialsHome,
+      seatHome: path.join(opts.dest, '.xray', 'state', 'seats', opts.seatId),
+    });
+  }
+  const installed = await installNearMill({ ...opts, network });
   const receiver = installed.seated && installed.seated.accountId;
   if (typeof receiver !== 'string' || receiver.length === 0) throw new Error('NEAR receiver missing');
   const summary = withFoundry(installed.seated && installed.seated.summary, foundryId, opts.seatId);
+  if (network === 'mainnet') {
+    summary.recordPath = foundryPath;
+    if (!summary.keyFile && installed.seated && installed.seated.coldPath) summary.keyFile = installed.seated.coldPath;
+  }
   if (installed.seatHome) writeNearSummary(installed.seatHome, summary, []);
   const again = readFoundryFile(foundryPath);
-  if (again.kind === 'record' && sameFoundry(again.data, foundryId, receiver) && !opts.force) {
+  if (again.kind === 'record' && sameFoundry(again.data, foundryId, receiver, network) && !opts.force) {
     emitFoundry(opts, again.data);
     emitSummary(opts, summary);
     return keptResult(opts, foundryId, foundryPath, again.data);
   }
-  if (again.kind !== 'absent' && !sameFoundry(again.data || {}, foundryId, receiver) && !opts.force) {
+  if (again.kind !== 'absent' && !sameFoundry(again.data || {}, foundryId, receiver, network) && !opts.force) {
     throw replaceError(again);
   }
   const kitRoot = opts.kitRoot || path.resolve(__dirname, '..');
@@ -156,7 +174,7 @@ async function createFoundry(opts = {}) {
   const record = {
     id: foundryId,
     receiver,
-    network: 'near:testnet',
+    network: `near:${network}`,
     shop: {
       hangar: installed.manifest.groover.hangar,
       steps: installed.manifest.groover.steps,
@@ -198,6 +216,7 @@ function parseFoundryCreateArgs(argv) {
     foundryId: null,
     seatId: null,
     accountId: null,
+    network: null,
     cwd: null,
   };
   for (let i = 0; i < argv.length; i += 1) {
@@ -210,12 +229,19 @@ function parseFoundryCreateArgs(argv) {
       out.force = true;
       continue;
     }
-    if (arg === '--id' || arg === '--seat' || arg === '--account' || arg === '--cwd') {
+    if (arg === '--id' || arg === '--seat' || arg === '--account' || arg === '--network' || arg === '--cwd') {
       const value = takeValue(argv, i, arg);
       if (arg === '--id') out.foundryId = value;
       else if (arg === '--seat') out.seatId = value;
       else if (arg === '--account') out.accountId = value;
-      else out.cwd = value;
+      else if (arg === '--network') {
+        if (value !== 'testnet' && value !== 'mainnet') {
+          const err = new Error(`--network must be testnet or mainnet\n${CREATE_USAGE}`);
+          err.code = 'USAGE';
+          throw err;
+        }
+        out.network = value;
+      } else out.cwd = value;
       i += 1;
       continue;
     }
@@ -246,12 +272,21 @@ async function runFoundryCreateCli(argv, io = {}) {
     stderr.write(`${CREATE_USAGE}\n`);
     return 2;
   }
+  const network = parsed.network || 'testnet';
+  try {
+    networkOf({ network });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    stderr.write(`${message}\n`);
+    return 1;
+  }
   try {
     await create({
       dest: parsed.cwd || io.cwd || process.cwd(),
       foundryId: parsed.foundryId,
       seatId: parsed.seatId,
       accountId: parsed.accountId,
+      network,
       force: parsed.force,
       credentialsHome: io.credentialsHome,
       kitRoot: io.kitRoot,

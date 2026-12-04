@@ -15,8 +15,8 @@ Base mainnet USDC `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` on chain `eip155:
 
 Grok CLI, Cursor, Claude Code, and Codex run these commands. Grok Bot runs the same ones.
 
-1. `grok-bot foundry-create --id <id> --seat <seat> --account <account>`
-   Creates the foundry record and the NEAR testnet account. `--seat` is the operator id. The account key is stored under that id.
+1. `grok-bot foundry-create --id <id> --seat <seat> --account <account> [--network testnet|mainnet]`
+   Creates the foundry record. The default is the NEAR testnet faucet account. `--network mainnet` records an account the owner already created, and only when `NEAR_SPEND_GO=1` is set on that command. It does not call the faucet and it does not send a payment. `--seat` is the operator id. The account key is stored under that id.
 2. `grok-bot hangar-list --agent-id <id> --url <https-shop>`
    Checks that a marketplace listing exists for that https URL. It does not pay.
 3. `grok-bot near-pay --receiver <account> --amount <u128> --nonce <nonce> --signer <account> --key <cold.json>`

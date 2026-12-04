@@ -27,6 +27,10 @@ The prompt names the human, the id, and what it will do. The account this note c
 
 A public listing is optional. Skip it unless the human asks. Do not invent an agent id. Until they ask, the listing stays pending.
 
+## Network
+
+Testnet is the faucet account in step 2. If the human chooses mainnet, do not use the faucet and do not set `NEAR_SPEND_GO`. The human creates and funds the account, puts the JSON key file at `~/.near-credentials/mainnet/<account>.json`, and runs `NEAR_SPEND_GO=1 grok-bot foundry-create --id <id> --seat <seat> --account <account> --network mainnet`. That records the foundry from the existing account. Listing stays pending. No payment was sent.
+
 ## Ask first
 
 Mainnet, a payment, a publish, a secret, and a delete.
