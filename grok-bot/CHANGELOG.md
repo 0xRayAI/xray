@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Kit install lines pin `@0xray/grok-bot@0.1.24`. `near-mailbox` usage includes `init`.
+
 
 ## [0.1.23] - 2026-12-04
 
