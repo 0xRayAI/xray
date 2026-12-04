@@ -2,8 +2,14 @@
 
 ## [Unreleased]
 
+
+## [0.1.25] - 2026-12-04
+
+### 🔄 Changes
+
 - `near-agent` sets up an owner's NEAR Intents wallet. The partner key is `NEAR_AGENT_API_KEY` and is never printed. `create` and `submit` refuse unless `NEAR_SPEND_GO=1` and `--yes`. The grant file is outside the repo, mode 0600.
 
+---
 
 ## [0.1.24] - 2026-12-04
 
