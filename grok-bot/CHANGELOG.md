@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- `near-agent guide --owner <account>` writes the owner steps, including a fresh create after an expired intent and the sign step for `store_wallet_policy`. There is no kit path yet for a NEP-366 `signed_delegate`. A `.testnet` owner is refused. The saved `0xrayai.near` intent expired at `2026-12-04T20:08:24Z` and is not the account to sign.
+- `near-agent fund --from <account> --to <account> --amount <near> --yes` sends NEAR from the legacy keychain. `0.05` NEAR creates the deposit account. `near-agent submit --intent <file> --yes` posts a NEP-366 `signed_delegate`. It asks `near-cli` to display a meta-transaction and does not send the inner call. A direct `send` leaves the API `transaction_hash` null and the intent becomes `FAILED` `onboarding_expired`. `submit --signature` still cannot finish that intent.
 
 
 ## [0.1.26] - 2026-12-04

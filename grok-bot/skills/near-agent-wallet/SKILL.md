@@ -82,13 +82,29 @@ The file `~/.near-agent/intent.json` for `0xrayai.near` is still `PENDING_SIGNAT
 
 ## 6. Sign
 
-The owner signs `store_wallet_policy` on `outlayer.near` from their mainnet account. For this owner that account is `0xrayai.near`. The kit does not read the private key. The API asks for a NEP-366 `signed_delegate`. No kit command submits that delegate. `near-agent submit --signature` only accepts a hex signature and cannot finish this intent. There is no kit path yet. Status stays `PENDING_SIGNATURE` until that signed call is accepted on mainnet. The new account exists only after that. Do not tell the owner the wallet exists after `create`.
+A direct `near ... send` of `store_wallet_policy` stores the policy on chain and leaves the API `transaction_hash` null. The API then marks the intent `FAILED` `onboarding_expired`, and `deposit` returns `409 agent_not_bound`. The account the API will fund exists only after a NEP-366 `signed_delegate` is accepted and the intent is `SUCCESS`.
+
+After a fresh `create`, before `expires_at`, in the same terminal:
+
+```bash
+NEAR_SPEND_GO=1 npx --yes @0xray/grok-bot@<version> near-agent submit --intent ~/.near-agent/intent.json --yes
+```
+
+That command asks `near-cli` to display a meta-transaction. It does not send the inner call. It posts `signed_data.standard` `nep366` and `signed_data.signed_delegate` to `/v1/submit-intent`. `submit --signature` still cannot finish this intent. The kit does not read the private key. The key stays in the legacy keychain. Do not tell the owner the wallet exists after `create`.
 
 ## 7. Grant and deposit
 
 The grant file is `~/.near-agent/grant`, mode 0600, outside the repo. A shared home, root, or a backup can still read it. `near-agent grant` prints present or absent and the mode. It does not print the token.
 
-`near-agent deposit --agent <id>` prints a deposit address. It needs the partner key. It does not send funds. No address exists until the wallet is created.
+`near-agent deposit --agent <id>` prints a deposit address. It needs the partner key. It does not send funds. No address exists until the intent is `SUCCESS`.
+
+Fund that address from the owner account. `0.05` NEAR creates the implicit account. About `0.00182` NEAR stays locked for storage.
+
+```bash
+NEAR_SPEND_GO=1 npx --yes @0xray/grok-bot@<version> near-agent fund --from <account> --to <deposit-address> --amount 0.05 --yes
+```
+
+The command uses the legacy keychain. It does not print the private key. For `0xrayai.near` the deposit account `7ea63d2be0d4b815979dc502b8a1dc36bfcae01419fb9ba95c91275e488cb258` received `0.05` NEAR in transaction `9TGw6gVXfP4S4S63gSBcZ2g9mXAMirFfhpTkKang7Kb7`. Do not send that transfer again.
 
 ## What stays put
 
