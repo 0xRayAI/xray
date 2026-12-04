@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- `grok-bot seat-keys mint|publish` ships `house/live/feed/seat_keys.sh`. prepack copies it to `lib/seat_keys.sh` and keeps that copy executable. A checkout still runs `house/live/feed/seat_keys.sh`. The command does not print a key. After the next release, an owner runs `npx --yes @0xray/grok-bot@<version> seat-keys mint` and `npx --yes @0xray/grok-bot@<version> seat-keys publish`, with `<version>` the published kit that contains this note.
 
 ## [0.1.21] - 2026-12-03
 
