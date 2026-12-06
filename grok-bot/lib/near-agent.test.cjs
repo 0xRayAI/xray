@@ -117,6 +117,7 @@ test('create saves the signable intent and does not print the key', async () => 
           return {
             correlation_id: 'intent_test',
             status: 'PENDING_SIGNATURE',
+            expires_at: '2099-01-01T00:10:00Z',
             intent: { standard: 'nep366', payload },
             note: 'secret-partner-key',
           };
@@ -131,6 +132,10 @@ test('create saves the signable intent and does not print the key', async () => 
     assert.equal(saved.note, '[partner-key]');
     assert.equal(JSON.stringify(saved).includes('secret-partner-key'), false);
     assert.equal(fs.statSync(path.join(dir, 'intent.json')).mode & 0o777, 0o600);
+    assert.match(streams.out(), /2099-01-01T00:10:00Z/);
+    assert.match(streams.err(), /10 minutes/);
+    assert.equal(streams.out().includes('ngt_'), false);
+    assert.equal(fs.statSync(path.join(dir, 'grant')).mode & 0o777, 0o600);
   } finally {
     if (previousGrant === undefined) delete process.env.NEAR_AGENT_GRANT_FILE;
     else process.env.NEAR_AGENT_GRANT_FILE = previousGrant;
@@ -196,9 +201,11 @@ test('guide writes the owner file and does not call the API', async () => {
     assert.match(text, /read -rs NEAR_AGENT_API_KEY/);
     assert.equal(text.includes('bba09a999900d42cd0879b82709bb2401b59bf744d2d5cee7136abe6a275b438'), false);
     const skill = fs.readFileSync(path.join(__dirname, '../skills/near-agent-wallet/SKILL.md'), 'utf8');
-    for (const phrase of ['partners.near-intents.org', 'store_wallet_policy', 'signed_delegate', '0.1.26', 'onboarding_expired', '2026-12-04T20:08:24Z', '--out']) {
+    for (const phrase of ['partners.near-intents.org', 'store_wallet_policy', 'signed_delegate', '0.1.26', 'onboarding_expired', '--out', '10 minutes']) {
       assert.equal(skill.includes(phrase), true, phrase);
     }
+    assert.equal(skill.includes('0xrayai.near'), false);
+    assert.equal(skill.includes('9TGw6gVXfP4S4S63gSBcZ2g9mXAMirFfhpTkKang7Kb7'), false);
   } finally {
     if (previous === undefined) delete process.env.NEAR_AGENT_API_KEY;
     else process.env.NEAR_AGENT_API_KEY = previous;
@@ -223,7 +230,7 @@ test('submit posts the nep366 delegate and does not send a hex signature', async
   try {
     const code = await agent.runNearAgentCli(['submit', '--intent', intentFile, '--yes'], {
       ...streams,
-      nearRunner() { return 'INFO noise\nAAAA' + 'b'.repeat(40); },
+      signer() { return 'AAAA' + 'b'.repeat(40); },
       apiFactory: async () => ({
         async submitIntent(sent) { body = sent; return { status: 'PROCESSING' }; },
       }),
@@ -310,16 +317,68 @@ test('fund reports the transaction id from the runner', async () => {
   }
 });
 
-test('guide names the expired 0xrayai intent and refuses a testnet owner', async () => {
+test('fund refuses near-cli 0.31', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'near-agent-bin-'));
+  const bin = path.join(dir, 'near');
+  fs.writeFileSync(bin, '#!/bin/sh\necho near-cli-rs 0.31.1\n');
+  fs.chmodSync(bin, 0o755);
+  assert.throws(() => agent.requireNear(bin), /0\.31/);
+});
+
+test('submit --signature is an error and does not call the API', async () => {
+  const streams = io();
+  let called = false;
+  const code = await agent.runNearAgentCli(['submit', '--signature', 'abcd', '--intent', 'missing', '--yes'], {
+    ...streams,
+    signer() { called = true; return ''; },
+    apiFactory: async () => { called = true; return {}; },
+  });
+  assert.equal(code, 2);
+  assert.equal(called, false);
+  assert.match(streams.err(), /--signature cannot finish/);
+});
+
+test('submit names the missing credentials file', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'near-agent-cred-'));
+  const intentFile = path.join(dir, 'intent.json');
+  fs.writeFileSync(intentFile, JSON.stringify({
+    correlation_id: 'intent_test',
+    type: 'agent_create',
+    status: 'PENDING_SIGNATURE',
+    expires_at: '2099-01-01T00:00:00Z',
+    signer: { account_id: 'owner.near' },
+    intent: { standard: 'nep366', payload: { receiverId: 'outlayer.near', actions: [{ params: { methodName: 'store_wallet_policy', args: {}, gas: '1', deposit: '1' } }] } },
+  }));
+  const previousSpend = process.env.NEAR_SPEND_GO;
+  const previousDir = process.env.NEAR_CREDENTIALS_DIR;
+  process.env.NEAR_SPEND_GO = '1';
+  process.env.NEAR_CREDENTIALS_DIR = dir;
+  const streams = io();
+  try {
+    const code = await agent.runNearAgentCli(['submit', '--intent', intentFile, '--yes'], streams);
+    assert.equal(code, 2);
+    assert.match(streams.err(), /Missing/);
+    assert.match(streams.err(), /private_key/);
+    assert.match(streams.err(), /chmod 600/);
+  } finally {
+    if (previousSpend === undefined) delete process.env.NEAR_SPEND_GO;
+    else process.env.NEAR_SPEND_GO = previousSpend;
+    if (previousDir === undefined) delete process.env.NEAR_CREDENTIALS_DIR;
+    else process.env.NEAR_CREDENTIALS_DIR = previousDir;
+  }
+});
+
+test('guide does not name one owner account and refuses a testnet owner', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'near-agent-guide-owner-'));
   const file = path.join(dir, 'GUIDE.md');
   const streams = io();
-  const code = await agent.runNearAgentCli(['guide', '--owner', '0xrayai.near', '--out', file], streams);
+  const code = await agent.runNearAgentCli(['guide', '--owner', 'owner.near', '--out', file], streams);
   assert.equal(code, 0);
   const text = fs.readFileSync(file, 'utf8');
-  assert.match(text, /2026-12-04T20:08:24Z/);
-  assert.match(text, /bba09a999900d42cd0879b82709bb2401b59bf744d2d5cee7136abe6a275b438/);
-  assert.match(text, /not on mainnet/);
+  assert.equal(text.includes('0xrayai.near'), false);
+  assert.equal(text.includes('9TGw6gVXfP4S4S63gSBcZ2g9mXAMirFfhpTkKang7Kb7'), false);
+  assert.match(text, /10 minutes/);
+  assert.match(text, /--signature is an error/);
   const refused = io();
   const testnet = await agent.runNearAgentCli(
     ['guide', '--owner', 'foo.testnet', '--out', path.join(dir, 'nope.md')],

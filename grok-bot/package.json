@@ -43,7 +43,8 @@
     "CHANGELOG.md"
   ],
   "dependencies": {
-    "@near-intents-agent-api/sdk": "0.9.8"
+    "@near-intents-agent-api/sdk": "0.9.8",
+    "near-api-js": "7.4.0"
   },
   "scripts": {
     "start": "node bin/grok-bot.js",

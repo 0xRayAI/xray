@@ -62,7 +62,7 @@ function termsText() {
     'Network: mainnet. The Agent API has no testnet.',
     'The owner wallet signs agent_create. A NEAR account can be that owner, including a foundry account.',
     'The signature does not turn the foundry key into the Intents wallet. The custody wallet is new, on outlayer.near.',
-    'This kit does not read the owner private key. It prints the payload. The owner signs it in their own wallet.',
+    'submit reads ~/.near-credentials/mainnet/<account>.json to sign the delegate. It does not print that key.',
     'Partner key: each owner creates their own at https://partners.near-intents.org. It expires after 365 days.',
     'Set NEAR_AGENT_API_KEY in the environment for one command. The kit never writes that key and never prints it.',
     'Policy: the agent can receive. It cannot swap, transfer, or withdraw.',
@@ -91,7 +91,7 @@ function readBack(accountId, name, publicKey) {
   const policy = defaultPolicy();
   return [
     'Network: mainnet',
-    'Signer: the owner NEAR wallet. This kit does not read its private key.',
+    'Signer: the owner NEAR wallet. submit reads the credentials file and does not print the key.',
     `Owner wallet: near ${accountId}`,
     publicKey ? 'Owner public key: set' : 'Owner public key: omitted',
     `Partner: ${partnerKey() ? 'key is set' : 'key is unset'}`,
@@ -137,16 +137,6 @@ function nearAccount(accountId) {
   if (!/^[a-z0-9][a-z0-9._-]{1,63}$/.test(id)) return false;
   if (id.endsWith('.testnet')) return false;
   return true;
-}
-
-function savedIntentNote(accountId) {
-  if (accountId !== '0xrayai.near') return '';
-  return [
-    '## Saved intent',
-    '',
-    'The intent intent_PPc7XAhTQgchtmJvn9PirvG_NuZLAdQ1u5pSMbtlK8Q is FAILED onboarding_expired. A direct near send stored the policy and left the API transaction_hash null. Do not submit that file. Run create again, then near-agent submit before expires_at. A seat does not run create. The earlier file expired at 2026-12-04T20:08:24Z. Its account bba09a999900d42cd0879b82709bb2401b59bf744d2d5cee7136abe6a275b438 is not on mainnet.',
-    '',
-  ].join('\n');
 }
 
 function guideText(accountId) {
@@ -211,9 +201,8 @@ function guideText(accountId) {
     '',
     'A successful line has correlation_id, standard nep366, status PENDING_SIGNATURE, and path ~/.near-agent/intent.json. The file mode is 0600. The payload is one function call. The receiver is outlayer.near. The method is store_wallet_policy. The intent file names the deposit. Your account must cover that deposit. The partner key is not in the file. A seat does not run this command. create does not create the account.',
     '',
-    'Check expires_at in that file before you sign. If that time has passed, do not sign the file. Run create again in the same terminal. The new file names a different account.',
+    'Check expires_at in that file before you sign. create prints that time. You have about 10 minutes. If that time has passed, do not sign the file. Run create again in the same terminal. The new file names a different account.',
     '',
-    savedIntentNote(accountId),
     '## 6. Sign',
     '',
     'Sign a NEP-366 signed_delegate and submit it before expires_at. A direct near send of store_wallet_policy stores the policy on chain and leaves the API transaction_hash null. The API then marks the intent FAILED onboarding_expired, and deposit returns 409 agent_not_bound. The new account the API will fund exists only after that delegate is accepted and the intent is SUCCESS.',
@@ -224,7 +213,7 @@ function guideText(accountId) {
     `NEAR_SPEND_GO=1 ${kit} near-agent submit --intent ~/.near-agent/intent.json --yes`,
     '```',
     '',
-    'That command asks near-cli to display a meta-transaction. It does not send the inner call. It posts signed_data.standard nep366 and signed_data.signed_delegate to /v1/submit-intent. submit --signature still cannot finish this intent. The kit does not read the private key. The key stays in the legacy keychain.',
+    'That command signs a NEP-366 delegate from ~/.near-credentials/mainnet/<account>.json and posts it. It does not broadcast the inner call. --signature is an error. The kit does not print the private key.',
     '',
     '## 7. Grant and deposit',
     '',
@@ -243,7 +232,7 @@ function guideText(accountId) {
     `NEAR_SPEND_GO=1 ${kit} near-agent fund --from <account> --to <deposit-address> --amount 0.05 --yes`,
     '```',
     '',
-    'The command uses the legacy keychain. It does not print the private key.',
+    'fund needs near-cli 0.20.x. The command uses the legacy keychain and does not print the private key.',
     '',
     '## What stays put',
     '',
@@ -383,75 +372,77 @@ function submitBody(saved, signedDelegate, now = Date.now()) {
   };
 }
 
+function credentialsFile(accountId, env = process.env) {
+  const root = env.NEAR_CREDENTIALS_DIR || path.join(os.homedir(), '.near-credentials');
+  return path.join(root, 'mainnet', `${accountId}.json`);
+}
+
+function readCredential(accountId, env = process.env) {
+  const file = credentialsFile(accountId, env);
+  if (!fs.existsSync(file)) {
+    throw refuse(`Missing ${file}. Save the owner key as JSON with account_id, public_key, and private_key, then chmod 600 that file.`);
+  }
+  let body;
+  try {
+    body = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    throw refuse(`Could not read ${file}. It must be JSON with account_id, public_key, and private_key, mode 0600.`);
+  }
+  const privateKey = body.private_key || body.secret_key;
+  if (!privateKey || !String(privateKey).startsWith('ed25519:')) {
+    throw refuse(`${file} has no ed25519 private_key. Replace it with the near credentials JSON and chmod 600.`);
+  }
+  return { privateKey: String(privateKey), file };
+}
+
+function requireNear(nearBin) {
+  const result = spawnSync(nearBin, ['--version'], { encoding: 'utf8' });
+  if (result.error || result.status !== 0) {
+    throw refuse(`near is not installed at ${nearBin}. Install near-cli 0.20.0 for fund. submit does not use near.`);
+  }
+  const version = (`${result.stdout || ''}\n${result.stderr || ''}`).match(/(\d+\.\d+\.\d+)/);
+  const found = version ? version[1] : '';
+  if (!found.startsWith('0.20.')) {
+    throw refuse(`near ${found || 'unknown'} is installed. fund needs near-cli 0.20.x. Do not upgrade to 0.31.`);
+  }
+  return found;
+}
+
 function fundNear(from, to, amount, nearBin = process.env.NEAR_BIN || path.join(os.homedir(), '.cargo/bin/near')) {
+  requireNear(nearBin);
+  readCredential(from);
   const result = spawnSync(nearBin, [
     'tokens', from, 'send-near', to, `${amount} NEAR`,
     'network-config', 'mainnet', 'sign-with-legacy-keychain', 'send',
   ], { encoding: 'utf8' });
-  if (result.error) throw refuse(`near-cli did not start: ${result.error.message}`);
+  if (result.error) throw refuse(`near did not start: ${result.error.code || result.error.message}`);
   const output = `${result.stdout || ''}\n${result.stderr || ''}`;
-  if (result.status !== 0) throw refuse(`near-cli send failed: ${redact(output).slice(0, 400)}`);
+  if (result.status !== 0) throw refuse(`near send failed: ${redact(output).slice(0, 400)}`);
   return output;
 }
 
-function metaHome() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'near-agent-home-'));
-  const configDir = path.join(dir, 'Library', 'Application Support', 'near-cli');
-  fs.mkdirSync(configDir, { recursive: true });
-  const credentials = path.join(os.homedir(), '.near-credentials');
-  const config = [
-    'version = "3"',
-    `credentials_home_dir = "${credentials}"`,
-    '',
-    '[network_connection.mainnet]',
-    'network_name = "mainnet"',
-    'rpc_url = "https://rpc.mainnet.fastnear.com/"',
-    'wallet_url = "https://app.mynearwallet.com/"',
-    'explorer_transaction_url = "https://explorer.near.org/transactions/"',
-    'meta_transaction_relayer_url = "https://example.com/near-meta-relay"',
-    'linkdrop_account_id = "near"',
-    '',
-  ].join('\n');
-  fs.writeFileSync(path.join(configDir, 'config.toml'), config, { mode: 0o600 });
-  return dir;
-}
-
-function delegateFromNear(saved, nearBin = process.env.NEAR_BIN || path.join(os.homedir(), '.cargo/bin/near')) {
+async function signDelegate(saved, env = process.env) {
   const ready = intentReady(saved);
-  const action = (ready.intent.payload.actions || [])[0];
-  const params = action && action.params;
-  const signer = (saved.signer && (saved.signer.account_id || saved.signer.accountId)) || '';
-  if (!params || !ready.intent.payload.receiverId || !signer) {
-    throw refuse('The intent is missing the call to sign.');
-  }
-  const argsFile = path.join(os.tmpdir(), `near-agent-args-${process.pid}.json`);
-  const home = metaHome();
-  fs.writeFileSync(argsFile, JSON.stringify(params.args), { mode: 0o600 });
-  const gasTgas = String(Math.round(Number(params.gas) / 1e12));
-  let result;
+  const signerId = (saved.signer && (saved.signer.account_id || saved.signer.accountId)) || '';
+  if (!signerId) throw refuse('The intent has no signer account.');
+  const call = (ready.intent.payload.actions || [])[0];
+  const params = call && call.params;
+  if (!params || !ready.intent.payload.receiverId) throw refuse('The intent is missing the call to sign.');
+  const { privateKey } = readCredential(signerId, env);
+  const { Account, JsonRpcProvider, actions, encodeSignedDelegate } = await import('near-api-js');
+  const account = new Account(signerId, new JsonRpcProvider({ url: 'https://rpc.mainnet.fastnear.com' }), privateKey);
+  let signedDelegate;
   try {
-    result = spawnSync(nearBin, [
-      'contract', 'call-function', 'as-transaction', ready.intent.payload.receiverId, params.methodName,
-      'file-args', argsFile,
-      'prepaid-gas', `${gasTgas} Tgas`,
-      'attached-deposit', `${params.deposit} yoctoNEAR`,
-      'sign-as', signer,
-      'network-config', 'mainnet',
-      'sign-with-legacy-keychain',
-      '--meta-transaction-valid-for', '1000',
-      'display',
-    ], { encoding: 'utf8', env: { ...process.env, HOME: home } });
-  } finally {
-    fs.rmSync(argsFile, { force: true });
-    fs.rmSync(home, { recursive: true, force: true });
+    ({ signedDelegate } = await account.createSignedMetaTransaction({
+      receiverId: ready.intent.payload.receiverId,
+      actions: [actions.functionCall(params.methodName, params.args, BigInt(params.gas), BigInt(params.deposit))],
+      blockHeightTtl: 600,
+    }));
+  } catch (err) {
+    const message = redact(err instanceof Error ? err.message : String(err)).split(privateKey).join('[owner-key]');
+    throw refuse(`Could not sign the delegate. ${message.slice(0, 240)}`);
   }
-  if (result.error) throw refuse(`near-cli did not start: ${result.error.message}`);
-  const output = `${result.stdout || ''}\n${result.stderr || ''}`;
-  if (result.status !== 0) throw refuse(`near-cli display failed: ${redact(output).slice(0, 400)}`);
-  if (!/delegating action was signed/i.test(output)) {
-    throw refuse('near-cli signed a transaction, not a NEP-366 delegate. Nothing was submitted.');
-  }
-  return output;
+  return Buffer.from(encodeSignedDelegate(signedDelegate)).toString('base64');
 }
 
 async function runNearAgentCli(argv, io = {}) {
@@ -496,33 +487,47 @@ async function runNearAgentCli(argv, io = {}) {
         return 2;
       }
       const api = await apiFactory();
-      const result = await api.generateIntent(createBody(flags.owner, flags.name, flags.publicKey));
+      const sdk = await import('@near-intents-agent-api/sdk');
+      const { token, commitment } = sdk.createGrantCredential();
+      const grantTerms = {
+        label: 'Owner agent',
+        credential: commitment,
+        expires_at: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+      };
+      const result = await api.generateIntent({ ...createBody(flags.owner, flags.name, flags.publicKey), grant: grantTerms });
+      if (result.preview) sdk.verifyAgentCreateIntent(result, { grant: grantTerms });
       const file = saveIntent(result);
+      const grantFile = saveGrant(token);
       const intent = result.intent || {};
       const correlation = result.correlationId || result.correlation_id || null;
-      stdout.write(`${JSON.stringify({ correlation_id: correlation, standard: intent.standard || null, status: result.status || null, path: file })}\n`);
+      const expires = result.expires_at || result.expiresAt || null;
+      stdout.write(`${JSON.stringify({ correlation_id: correlation, standard: intent.standard || null, status: result.status || null, path: file, expires_at: expires, grant_path: grantFile })}\n`);
+      if (expires) stderr.write(`Submit before ${expires}. You have about 10 minutes.\n`);
       return 0;
     }
     if (command === 'submit') {
-      stdout.write(`${readBack(flags.owner || 'owner-not-set', flags.name, flags.publicKey)}\n`);
+      if (flags.signature) {
+        stderr.write('--signature cannot finish a NEP-366 intent. Run submit --intent <file> --yes. The kit signs the delegate from the credentials file.\n');
+        return 2;
+      }
       if (!flags.yes || !spendGo() || !flags.intent) {
         stderr.write('Refused. Set NEAR_SPEND_GO=1 and pass --yes --intent.\n');
         return 2;
       }
       const saved = JSON.parse(fs.readFileSync(flags.intent, 'utf8'));
+      const owner = (saved.signer && (saved.signer.account_id || saved.signer.accountId)) || flags.owner || 'owner-not-set';
+      stdout.write(`${readBack(owner, flags.name, flags.publicKey)}\n`);
       intentReady(saved);
       const signed = flags.delegate
         ? fs.readFileSync(flags.delegate, 'utf8')
-        : (io.nearRunner ? io.nearRunner(saved) : delegateFromNear(saved));
+        : (io.signer ? await io.signer(saved) : await signDelegate(saved));
       const body = submitBody(saved, signed);
       const api = await apiFactory();
       const result = await api.submitIntent(body);
-      stdout.write(`${JSON.stringify({ correlation_id: body.correlation_id, status: result.status || null, failure_code: result.failure_code || result.failureCode || null })}\n`);
-      const token = result.grant_token || result.grantToken || (result.grant && result.grant.token);
-      if (token) {
-        const file = saveGrant(token);
-        stdout.write(`Grant saved.\nPath: ${file}\n`);
-      }
+      const agentId = result.agent_id || result.agentId || (result.details && result.details.agent_id) || null;
+      const grantInstall = (result.details && result.details.grant_install) || null;
+      stdout.write(`${JSON.stringify({ correlation_id: body.correlation_id, agent_id: agentId, status: result.status || null, failure_code: result.failure_code || result.failureCode || null, grant_install: grantInstall })}\n`);
+      if (fs.existsSync(grantPath())) stdout.write(`Grant saved.\nPath: ${grantPath()}\n`);
       return 0;
     }
     if (command === 'grant') {
@@ -563,6 +568,8 @@ async function runNearAgentCli(argv, io = {}) {
       }
       const body = JSON.parse(text);
       const address = body.address || body.account_id || body.deposit_address || '';
+      const agentId = body.agent_id || flags.agent;
+      stdout.write(`Deposit agent: ${agentId}\n`);
       stdout.write(`Deposit address: ${address || 'none'}\n`);
       return 0;
     }
@@ -596,5 +603,9 @@ module.exports = {
   nearAccount,
   submitBody,
   intentReady,
+  credentialsFile,
+  readCredential,
+  requireNear,
+  signDelegate,
   runNearAgentCli,
 };

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- `submit` signs the NEP-366 delegate from the credentials file. It does not call near-cli. `--signature` is an error.
+- `create` prints `expires_at` and says the owner has about 10 minutes. It saves the grant token and does not print it.
+- `deposit` prints the agent id and the address.
+- `fund` refuses any near-cli other than 0.20.x and names a missing credentials file.
 
 ## [0.1.27] - 2026-12-04
 
