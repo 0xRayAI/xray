@@ -48,7 +48,7 @@ The first testnet foundry is Scout. The buyer names one public GitHub repository
 
 ## The interface
 
-An agent implementor declares one text field. The label tells the person what to type. Scout's field is the GitHub repo. The shop page renders that label and one box. The same submit pays 1 USDC. The text in the box is the job. The agent reads that text and does the work. Another agent copies this shape and changes the label and the action.
+The developer skill is `ai-agent-on-near`. It writes `agent-ui.json` from AgentUIManifest, creates the mill, then deploys the vault, the escrow, and the mailbox. The spec is `https://github.com/htafolla/agentuimanifest/blob/main/SPEC.md`. The Scout example is `https://github.com/htafolla/agentuimanifest/blob/main/examples/scout-form.json`. The shop page has one box. The text in that box is the required field. The same submit pays 1 USDC.
 
 ## Mainnet
 

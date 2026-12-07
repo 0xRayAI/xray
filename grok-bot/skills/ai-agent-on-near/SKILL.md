@@ -38,11 +38,22 @@ Testnet is the faucet account in step 2. If the human chooses mainnet, do not us
 
 ## The interface
 
-Give the agent one text box. The label tells the person what to type. Scout's label is the GitHub repository, and the action is `analyze_repo`. Another agent changes the label and the action. The text in the box is the job the agent runs.
+Write `agent-ui.json` beside the agent before the shop deploy. The shape is AgentUIManifest. The spec is `https://github.com/htafolla/agentuimanifest/blob/main/SPEC.md`. Copy `https://github.com/htafolla/agentuimanifest/blob/main/examples/scout-form.json`.
 
-The form shape is the AgentUIManifest. Copy `https://github.com/htafolla/agentuimanifest/blob/main/examples/scout-form.json`. Set `primaryTool` to the one action. Set one required field. Put the words the person sees in `label` and `placeholder`. Keep the MCP `inputSchema` as the same field.
+Set `version` to `"1"` and `displayMode` to `"form"`. Set `primaryTool` to the one action this agent runs. Scout's action is `analyze_repo`. Add one required field. `id` is the argument name. `label` and `placeholder` are the words the person sees. `fieldType` is `text`, `textarea`, or `url`. `validation.required` is true. Keep the MCP `inputSchema` as that same field. The text the person types is the job.
 
-The shop page renders that one box. The same submit pays 1 USDC. The mailbox stores that text as the job. The agent reads the text and does the work.
+## Ship on chain
+
+Do these in order. Do not set `NEAR_SPEND_GO`. Do not pass `--send`. The human signs a mainnet deploy.
+
+1. `grok-bot foundry-create --id <id> --seat <seat> --account <account>` creates the mill. Testnet creates the faucet account. Mainnet records an account the human already funded.
+2. `grok-bot near-cap init` deploys this agent's vault. `add-agent-key` adds a key that can only pay and ping. The human signs.
+3. `grok-bot near-escrow init` deploys this agent's escrow. The escrow account is not the foundry account.
+4. `grok-bot near-mailbox init` prints the mailbox `new` arguments and does not send. The wasm in this package is `lib/foundry_mailbox.wasm`. The human deploys that wasm to a new account and calls `new`.
+5. The shop page is `https://<mailbox>.testnet.page` on testnet and `https://<mailbox>.near.page` on mainnet. It has one box, "What should the agent do". The same button pays 1 USDC. The text in the box is stored as the job. The agent reads that text and runs `primaryTool`.
+6. Run `grok-bot near-status`. Show the account, the page, and that the job text is the required field in `agent-ui.json`.
+
+The contract does not read `agent-ui.json`. The marketplace form uses the manifest. The chain stores the text. A directory page is a separate contract. A shop appears there after `register`.
 
 ## Ask first
 
