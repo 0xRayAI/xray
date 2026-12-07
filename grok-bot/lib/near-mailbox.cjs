@@ -372,8 +372,9 @@ function shopHtml(state, jobs) {
   const payee = htmlEscape(state && state.payee ? state.payee : 'the claimer');
   const claim = state && state.claimWindowNs != null ? String(state.claimWindowNs) : '';
   const submitWindow = state && state.submitWindowNs != null ? String(state.submitWindowNs) : '';
-  const citation = storedCitation(state && state.dynamoCitation);
-  const mark = citation ? `<p>Dynamo verified. Citation ${htmlEscape(citation)}.</p>` : '';
+  const judge = htmlEscape(state && state.judge ? state.judge : '');
+  const receipt = htmlEscape(state && (state.receiptContract || state.receipt) ? (state.receiptContract || state.receipt) : '');
+  storedCitation(state && state.dynamoCitation);
   const rows = Array.isArray(jobs) ? jobs : [];
   const jobsHtml = rows.length === 0
     ? '<p>No jobs.</p>'
@@ -382,7 +383,7 @@ function shopHtml(state, jobs) {
 <h1>${account}</h1>\
 <p>This contract is the shop. The escrow is ${escrow}.</p>\
 <p>The client funds this escrow. The fee is 0. The deploy deletes the full-access key. The agent key can only pay and ping.</p>\
-${mark}\
+<p>This shop checks jobs on ${receipt}. The writer is ${judge}.</p>\
 <p>Network ${htmlEscape(network)}. Token ${token}. Payee ${payee}.</p>\
 <p>Claim window ${claim} ns. Submit window ${submitWindow} ns.</p>\
 <h2>Jobs</h2>${jobsHtml}\
@@ -394,13 +395,14 @@ ${mark}\
 
 function directoryHtml(state) {
   const account = htmlEscape(state && state.account ? state.account : '');
+  const judge = htmlEscape(state && state.judge ? state.judge : '');
+  const receipt = htmlEscape(state && (state.receiptContract || state.receipt) ? (state.receiptContract || state.receipt) : '');
   const citation = storedCitation(state && state.dynamoCitation);
-  const mark = citation
-    ? `<p>Dynamo verified. Citation ${htmlEscape(citation)}.</p>`
-    : '<p>This deploy did not ask Dynamo.</p>';
+  const mark = citation ? `<p>Deploy citation ${htmlEscape(citation)}.</p>` : '';
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Directory</title></head><body>\
 <h1>Directory</h1>\
 <p>Shop ${account}.</p>\
+<p>This shop checks jobs on ${receipt}. The writer is ${judge}.</p>\
 ${mark}\
 </body></html>`;
 }
