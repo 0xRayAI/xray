@@ -38,8 +38,8 @@ Logins map to seats in the committed `feed/fleet-nodes.json`, which beats the `L
 
 Keys live only on the box: `$SEAT_KEYS_DIR/<seat>.key` (default `~/.burst/seat-keys`; dir 0700, files 0600). The
 server holds only their SHA-256 hashes, in the Railway variable `SEAT_KEYS` (JSON `{seat: sha256hex}`).
-Rotate: `npx --yes @0xray/grok-bot@<version> seat-keys mint` (writes new keys, never prints them) then `npx --yes @0xray/grok-bot@<version> seat-keys publish` (sets
-`SEAT_KEYS` on Railway) and deploy with `app/deploy.sh`. `<version>` is the kit release that ships `seat-keys`. This tree still runs the same script as `feed/seat_keys.sh`. Seat list: `SEAT_KEYS_SEATS` or `SEATS_JSON`. Service and deploy dir: `LIVE_RAILWAY_SERVICE`, `MESH_APP_DEPLOY_DIR`.
+Rotate: `npx --yes @0xray/grok-bot@0.1.29 seat-keys mint` (writes new keys, never prints them) then `npx --yes @0xray/grok-bot@0.1.29 seat-keys publish` (sets
+`SEAT_KEYS` on Railway) and deploy with `app/deploy.sh`. This tree still runs the same script as `feed/seat_keys.sh`. Seat list: `SEAT_KEYS_SEATS` or `SEATS_JSON`. Service and deploy dir: `LIVE_RAILWAY_SERVICE`, `MESH_APP_DEPLOY_DIR`.
 
 | builder-cloud | a per-seat key (file `seat-keys/builder-cloud`, no `.key` suffix), seat display `Builder-cloud`: the cloud Builder. `POST /activity` (as `Builder-cloud`, own board node), `GET /inbox/builder-cloud` = every Builder line (merge-ready, Reviewer PASS) mirrored server-side + nudges to Builder (`type: nudge`), `GET /cards?seat=builder-cloud` = Builder's cards. Helper: `tools/builder-cloud-setup.sh` (key from env `LIVE_KEY`) |
 | arch1 | a per-seat key (`seat-keys/arch1.key`): the Arch1 deep-review seat. `GET /inbox/arch1` = deep-review asks and Gate B runs (routed by needles in `feed/routing/inbox-roles.json` extra_seats); read with `tools/live-inbox arch1`, ack with the commands in the list below. Arch1 receives its key file from Blaze in a 1:1 chat, never in a room or repo |
