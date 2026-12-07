@@ -4,7 +4,8 @@
 
 ### 🔄 Changes
 
-- The shop page is one form. The person types the text the agent will act on and the same submit pays 1 USDC. The mailbox posts that job. The foundry calls `withdraw_paid` after the result is stored.
+- The shop page is one form. The person types the text the agent will act on and the same submit pays 1 USDC. The mailbox posts that job. The foundry calls `withdraw_paid` after the result is stored. A second withdraw waits until the first one finishes or fails.
+- `ai-agent-on-near` tells a developer to declare one text field with AgentUIManifest. Scout's field is the GitHub repo. The text in the box is the job.
 
 ## [0.1.30] - 2026-12-07
 

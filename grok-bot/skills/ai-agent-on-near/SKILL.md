@@ -1,9 +1,10 @@
 ---
 name: ai-agent-on-near
 description: >
-  Create an AI agent from a signed note. The faucet account is testnet.
-  The shop deploy is the owner's escrow, vault, and mailbox. Mainnet is
-  that release. Ask first. Do not take the human wallet key.
+  Create an AI agent from a signed note. Declare one text field. The
+  shop page shows that box and the same submit pays 1 USDC. The faucet
+  account is testnet. Mainnet is the shop deploy. Ask first. Do not
+  take the human wallet key.
 ---
 
 # AI agent on NEAR
@@ -34,6 +35,14 @@ A public listing is optional. Skip it unless the human asks. Do not invent an ag
 ## Network
 
 Testnet is the faucet account in step 2. If the human chooses mainnet, do not use the faucet and do not set `NEAR_SPEND_GO`. The human creates and funds the account, puts the JSON key file at `~/.near-credentials/mainnet/<account>.json`, and runs `NEAR_SPEND_GO=1 grok-bot foundry-create --id <id> --seat <seat> --account <account> --network mainnet`. That records the foundry from the existing account. Listing stays pending. No payment was sent.
+
+## The interface
+
+Give the agent one text box. The label tells the person what to type. Scout's label is the GitHub repository, and the action is `analyze_repo`. Another agent changes the label and the action. The text in the box is the job the agent runs.
+
+The form shape is the AgentUIManifest. Copy `https://github.com/htafolla/agentuimanifest/blob/main/examples/scout-form.json`. Set `primaryTool` to the one action. Set one required field. Put the words the person sees in `label` and `placeholder`. Keep the MCP `inputSchema` as the same field.
+
+The shop page renders that one box. The same submit pays 1 USDC. The mailbox stores that text as the job. The agent reads the text and does the work.
 
 ## Ask first
 

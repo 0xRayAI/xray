@@ -287,6 +287,7 @@ impl Mailbox {
         let job = self.job_mut(id);
         require!(job.escrow_id == 0, "this job pays through the escrow");
         require!(job.status == "submitted", "job is not ready to pay");
+        job.status = "paying".to_string();
         let amount = U128(job.amount);
         let receiver = self.payee.clone().unwrap_or_else(|| self.foundry_id.clone());
         ext_token::ext(self.token_id.clone())
@@ -302,12 +303,14 @@ impl Mailbox {
 
     #[private]
     pub fn on_paid(&mut self, id: u64) {
-        if !matches!(env::promise_result(0), PromiseResult::Successful(_)) {
-            return;
-        }
+        let failed = !matches!(env::promise_result(0), PromiseResult::Successful(_));
         let receiver = self.payee.clone().unwrap_or_else(|| self.foundry_id.clone());
         let job = self.job_mut(id);
-        if job.status != "submitted" || job.escrow_id != 0 {
+        if job.status != "paying" || job.escrow_id != 0 {
+            return;
+        }
+        if failed {
+            job.status = "submitted".to_string();
             return;
         }
         job.payout = Some(receiver);
