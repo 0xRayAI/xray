@@ -1,7 +1,7 @@
 {
-  "seats": ["blinky", "critic", "forge", "mill", "near", "herald", "magnet", "nibbler", "sound", "arch1"],
+  "seats": ["blinky", "critic", "forge", "mill", "near", "herald", "magnet", "nibbler", "sound", "arch1", "lookout", "rivet"],
   "board": ["blinky", "critic", "forge", "near", "nibbler", "mill"],
-  "outside": ["arch1"],
+  "outside": ["arch1", "lookout", "rivet"],
   "parked": ["herald", "magnet", "sound"],
   "roles": {
     "blinky": "chief of staff",
@@ -10,6 +10,8 @@
     "near": "near eco scout",
     "nibbler": "feed scout",
     "mill": "code mill",
-    "arch1": "outside party"
+    "arch1": "outside party",
+    "lookout": "outside X research",
+    "rivet": "outside template"
   }
 }

@@ -113,7 +113,7 @@ class FleetSeats(unittest.TestCase):
 
 class FleetRoster(unittest.TestCase):
     """burst-live roster is committed (fleet-roster.json + fleet-nodes.json, shipped by deploy.sh), never a hand-set var."""
-    ROSTER = ["blinky", "critic", "forge", "mill", "near", "herald", "magnet", "nibbler", "sound", "arch1"]
+    ROSTER = ["blinky", "critic", "forge", "mill", "near", "herald", "magnet", "nibbler", "sound", "arch1", "lookout", "rivet"]
 
     def test_roster_is_the_nine_seats_and_blaze_is_not_one(self):
         import live_fleet
@@ -121,7 +121,7 @@ class FleetRoster(unittest.TestCase):
         self.assertEqual(board, ["blinky", "critic", "forge", "near", "nibbler", "mill"])
         self.assertEqual(sorted(seats), sorted(self.ROSTER))
         raw = json.loads((FEED / "fleet-roster.json").read_text())
-        self.assertEqual(raw["outside"], ["arch1"])
+        self.assertEqual(raw["outside"], ["arch1", "lookout", "rivet"])
         self.assertEqual(raw["parked"], ["herald", "magnet", "sound"])
         self.assertNotIn("Blaze0x1", seats + board)
 
