@@ -12,7 +12,7 @@ The foundry, and what sits inside it. This matches the posted image. The buyer a
                                      ┌──────────────────────────────────────────────────────────────────┐                                        
 ┌──────────────────┐                 │ FOUNDRY                                                          │                    ┌──────────────────┐
 │BUYER             │                 │ ┌──────────────────┐  ┌──────────────────┐  ┌──────────────────┐ │                    │NEAR ESCROW       │
-│NEAR testnet USDC │                 │ │JOB MAILBOX       │  │foundry.json      │  │FOUNDRY AGENT     │ │                    │holds the deposit │
+│NEAR USDC         │                 │ │JOB MAILBOX       │  │foundry.json      │  │FOUNDRY AGENT     │ │                    │holds the deposit │
 │signs the job     │  ──post_job──►  │ │briefs and results│  │id · receiver     │  │NEAR identity     │ │  ◄──accept pays──  │pays on accept    │
 └──────────────────┘                 │ │web4 status page  │  │near:testnet      │  │claims and submits│ │                    └──────────────────┘
                                      │ └──────────────────┘  └──────────────────┘  └──────────────────┘ │                                        
@@ -23,20 +23,20 @@ The foundry, and what sits inside it. This matches the posted image. The buyer a
                                      │ └──────────────────┘  └──────────────────┘                       │                                        
                                      └──────────────────────────────────────────────────────────────────┘                                        
 deposit ──► the buyer funds NEAR ESCROW directly, then calls bind_job on the JOB MAILBOX                                                         
-result ◄── the agent claims the job and submits the result; the buyer reads it at <acct>.testnet.page                                            
+result ◄── the agent claims the job and submits the result; the buyer reads it at <acct>.page                                            
 refund ◄── the buyer calls refund_late on the escrow; refund_expired records that refund on the mailbox                                         
 post_job is the mailbox call bind_job; CLEARING is optional and not on the pay path                                                              
 ```
 
 **Inside the foundry.**
 - **Job mailbox:** one NEAR contract per foundry (`grok-bot/near/mailbox/src/lib.rs:1`). `bind_job` posts a job only after the buyer has funded that foundry's escrow (`:2`, `:317`). `claim_job` is the agent taking the job (`:157`), and `submit_result` writes the result back (`:170`). `web4_get` renders `/` as that contract's HTML shop and `/directory` as this shop's line. A stored Dynamo citation prints Dynamo verified on both. An empty citation leaves `/` unchanged and `/directory` says this deploy did not ask. `/jobs` stays JSON. A separate directory contract lists shops that call `register`. It calls `get_card` on that shop and stores the name, the category, the https links, and the Dynamo answer. A shop with no `get_card` is stored from `get_dynamo` with those fields blank. Its web4 page prints one card per shop and links `https://<account>.page`. The same page has Manual and Grok Bot tabs for how to open a shop. A short script filters and pages the cards. It does not connect a wallet. The header carries the 0xRay mark. The page has a header, how it works, why NEAR, and a FAQ. A shop that does not register stays off that page and still runs. A plain USDC transfer to the mailbox is refunded in full and doesn't post a job (`:3`, `:128`).
-- **`foundry.json`:** the foundry's record file, written by `foundry-create`. It holds the foundry's id, its receiver and its network, which is NEAR testnet (`grok-bot/lib/foundry-create.cjs:120-129`). The receiver is the foundry's NEAR account (`:105-106`).
+- **`foundry.json`:** the foundry's record file, written by `foundry-create`. It holds the foundry's id, its receiver, and the network that command recorded. Testnet records `near:testnet` and the faucet account (`grok-bot/lib/near-mill.cjs:39`). Mainnet records an account the owner already created and funded. The command does not call a faucet on mainnet. The receiver is the foundry's NEAR account. The shop contracts are the later deploy. The owner signs.
 - **Foundry agent:** uses its own NEAR account as its identity (`grok-bot/lib/near-mill.cjs:30`). It claims jobs and submits results.
 - **Skills:** two NEAR skills, one for the agent's NEAR identity and one for getting paid on NEAR (`grok-bot/skills/near-seat/SKILL.md`, `grok-bot/skills/near-mill/SKILL.md`).
 - **Tools:** the `grok-bot` command line, including `foundry-create` and `near-mailbox` (`grok-bot/bin/grok-bot.js:20`, `:56`).
 
 **Outside the foundry.**
-- **Buyer:** pays in NEAR testnet USDC (`grok-bot/lib/near-mill.cjs:38`). The buyer funds the escrow directly with `ft_transfer_call`, a token transfer that tells the escrow which deal it funds (`grok-bot/lib/near-escrow.cjs:14`, `:152`), and then calls `bind_job` on the mailbox.
+- **Buyer:** funds the owner's escrow in USDC. Testnet USDC is the rehearsal token (`grok-bot/lib/near-mill.cjs:10`). Mainnet USDC is the release token. The buyer funds the escrow directly with `ft_transfer_call`, a token transfer that tells the escrow which deal it funds (`grok-bot/lib/near-escrow.cjs:14`, `:152`), and then calls `bind_job` on the mailbox. The owner signs a mainnet deploy. The fee is 0.
 - **NEAR escrow:** holds the deposit. On accept, it pays the agent directly: `accept` then `withdraw` by the creator (`grok-bot/lib/near-escrow.cjs:244-262`). If nothing is delivered by the deadline, the buyer calls `refund_late` on the escrow. The escrow accepts that call only from the client. `refund_expired` on the mailbox records the refund after the deal state is Refunded (`grok-bot/near/mailbox/src/lib.rs`). The escrow account is never the foundry.
 - **Clearing:** an optional hosted settlement service. Its testnet treasury is `clearing-treasury-0xray.testnet` (clearing `mcp/src/facilitator-http.ts:27`). The foundry doesn't need it to get paid.
 - **Hangar listing:** pending. `hangar-list` checks for and pins the foundry's Clearing hangar listing (`grok-bot/lib/hangar-list.cjs`, `grok-bot/bin/grok-bot.js:78`).

@@ -21,7 +21,7 @@ Every `npx` line pins the kit version. An unpinned `npx @0xray/grok-bot` can run
 Follow [setup-house](https://github.com/0xRayAI/xray/blob/main/grok-bot/skills/setup-house/SKILL.md).
 
 ```bash
-npx --yes @0xray/grok-bot@0.1.20 house init
+npx --yes @0xray/grok-bot@0.1.24 house init
 ```
 
 Fill `house/HOUSE.md` before the first doctor run. Ask only for what is missing, one question at a time. The six lines doctor checks are Owner, Seats, Public voice, Allowed, Ask first, and Board. A line that starts with `(example)` fails doctor. Offer these defaults and wait for the owner to accept them:
@@ -36,7 +36,7 @@ Owner and Seats have no default. Use the owner's name and the seat names they al
 `house init` does not copy `templates/house/EXAMPLE.md`. Doctor still fails with `house/EXAMPLE.md exists — delete it` if that file is in `house/`. Do not copy it in. The template link in `OP-PROC.md` stays a template-only illustration.
 
 ```bash
-npx --yes @0xray/grok-bot@0.1.20 doctor
+npx --yes @0xray/grok-bot@0.1.24 doctor
 ```
 
 Doctor must pass before the next step. In a house-only folder (no seat suited yet) it passes with `Plant: PASS — house only`. A line that is exactly `wallet off` skips Open Wallet, Clearing, and hangar pay. That skip stays in force below.
@@ -56,8 +56,8 @@ printf '{}\n' > collector/fleet-nodes.json                    # login -> seat; f
 printf '{"seats": ["<seat>", "<seat>"]}\n' > collector/fleet-roster.json
 printf '{"public": false, "name": "<fleet> Bifrost"}\n' > collector/site.json
 : > owner-name
-npx --yes @0xray/grok-bot@0.1.20 bifrost init --seats <seat>,<seat> --logins <seat>=<login>,<seat>=<login> --yes
-npx --yes @0xray/grok-bot@0.1.20 bifrost init --check --seats <seat>,<seat>
+npx --yes @0xray/grok-bot@0.1.24 bifrost init --seats <seat>,<seat> --logins <seat>=<login>,<seat>=<login> --yes
+npx --yes @0xray/grok-bot@0.1.24 bifrost init --check --seats <seat>,<seat>
 ```
 
 `bifrost init` writes `collector/routing/inbox-roles.json` and `collector/routing/seat-webhooks.json` (placeholders and env names only). `--check` fails a missing route, a nickname-only route, and a login GitHub does not know. It needs `python3`. Look a login up at the board's `GET /routing` before an @-mention.
@@ -116,31 +116,39 @@ Owner prompts, acks, and cloud tags stay on those two pages. Do not restate them
 
 ## 7. NEAR path
 
-This is the path the 0xRay Fleet Setup listing shows. Testnet only. Do not send a mainnet transaction. Do not print a private key or a seed phrase. Do not spend real money. Do not post in public.
+This is the path the 0xRay Fleet Setup listing shows. It is the mainnet release of the owner's escrow, vault, and mailbox. The one-click paste creates the account and does not send. The deploy commands are in near-mill. `--network mainnet` runs only when the owner sets `NEAR_SPEND_GO=1`. The kit does not set that variable and does not pass `--send`. The owner signs. Do not print a private key or a seed phrase. Do not post in public.
 
-The Grok Bot one-click and the CLI run near-seat, then the foundry, then `near-status`. Pay, cap, and escrow are the later commands in near-mill. That one-click does not run them and does not pass amounts. The listing step is on the CLI when the owner already has an agent id. Otherwise `near-status` prints `Listing: pending`. That print is the NEAR account, the foundry id, the listing id, Pay, Cap, and Escrow, then the owner summary from `.xray/state/seats/<seat>/near/summary.json`. No private key and no seed phrase.
+The Grok Bot one-click and the CLI run near-seat, then the foundry, then `near-status`. Pay, cap, and escrow are the later commands in near-mill. Those commands are the shop deploy. The one-click does not run them and does not pass amounts. The listing step is on the CLI when the owner already has an agent id. Otherwise `near-status` prints `Listing: pending`. That print is the NEAR account, the foundry id, the listing id, Pay, Cap, and Escrow, then the owner summary from `.xray/state/seats/<seat>/near/summary.json`. No private key and no seed phrase.
 
 ### Grok Bot one-click
 
-The prompt is [one-click.txt](https://github.com/0xRayAI/xray/blob/main/docs-site/static/earn/one-click.txt). The page is https://docs.0xray.dev/earn and the same text is at https://docs.0xray.dev/earn/one-click.txt. Paste it into Grok Bot. It runs `npx --yes @0xray/grok-bot@0.1.20 foundry-create`, then `npx --yes @0xray/grok-bot@0.1.20 near-status`. It does not check out the repository. `foundry-create` seals the credential files and writes the owner summary. `near-status` prints that summary. It names pay, cap, and escrow and does not run them. A new user has no agent id, so the listing stays `pending`. Do not invent an agent id. Do not run `hangar-list` on that one-click. Pass `--seat` a short name for this machine. Do not copy a name out of this repository.
+The prompt is [one-click.txt](https://github.com/0xRayAI/xray/blob/main/docs-site/static/earn/one-click.txt). The page is https://docs.0xray.dev/earn and the same text is at https://docs.0xray.dev/earn/one-click.txt. Paste it into Grok Bot. It checks out main, runs `foundry-create`, then `near-status`. It names pay, cap, and escrow and does not run them. A new user has no agent id, so the listing stays `pending`. Do not invent an agent id. Do not run `hangar-list` on that one-click. Pass `--seat` a short name for this machine. Do not copy a name out of this repository.
 
 ### CLI
 
-Grok CLI, Cursor, Claude Code, and Codex run the installed kit. Testnet only.
+Grok CLI, Cursor, Claude Code, and Codex run the installed kit. A checkout of main runs the same commands from the files in that checkout. `foundry-create` uses the faucet account. The shop deploy is the later near-mill commands, and mainnet waits for the owner's signature.
 
 ```bash
-npx --yes @0xray/grok-bot@0.1.20 foundry-create --id <foundry-id> --seat <seat-id> --account <new-name>.testnet
-npx --yes @0xray/grok-bot@0.1.20 near-status
+npx --yes @0xray/grok-bot@0.1.24 foundry-create --id <foundry-id> --seat <seat-id> --account <new-name>.testnet
+npx --yes @0xray/grok-bot@0.1.24 near-status
 ```
 
-`foundry-create` runs near-seat, then records the foundry. It prints an owner summary: account, foundry, seat, each transaction id with a testnet explorer link, the balance `view_account` returned, the function-call key allowance, gas and fees when the CLI printed them, keys by permission, what was verified, and Listing, Pay, Cap, and Escrow as pending. The same summary is written to `.xray/state/seats/<seat>/near/summary.json` at mode `0600`. `near-status` prints that record and overlays Listing, Pay, Cap, and Escrow from the foundry and `.xray/state/near-rail.json`. It does not print a private key or a seed phrase. After `foundry-create`, every file under `~/.near-credentials` is mode `0600` and every directory there is mode `0700`. Those CLI copies are not deleted unless the owner asks.
+```bash
+git clone https://github.com/0xRayAI/xray
+cd xray
+npm install
+node grok-bot/bin/grok-bot.js foundry-create --id <foundry-id> --seat <seat-id> --account <new-name>.testnet
+node grok-bot/bin/grok-bot.js near-status
+```
 
-Pay, cap, and escrow are the commands in [near-mill](https://github.com/0xRayAI/xray/blob/main/grok-bot/skills/near-mill/SKILL.md). The one-click does not run them.
+`foundry-create` defaults to testnet. It runs near-seat, then records the foundry. It prints an owner summary: account, foundry, seat, network, each transaction id with an explorer link, the balance `view_account` returned, the function-call key allowance, gas and fees when the CLI printed them, keys by permission, what was verified, and Listing, Pay, Cap, and Escrow as pending. `--network mainnet` throws unless the owner sets `NEAR_SPEND_GO=1` on that command. The kit does not set that variable and does not read it from a file. Mainnet has no faucet. The owner creates and funds the account, puts the JSON key file at `~/.near-credentials/mainnet/<account>.json`, and runs `NEAR_SPEND_GO=1 npx --yes @0xray/grok-bot@0.1.24 foundry-create --id <foundry-id> --seat <seat-id> --account <account>.near --network mainnet`. That records the foundry from the existing account and prints `Listing: pending`. It does not send a payment or list a gig. The same summary is written to `.xray/state/seats/<seat>/near/summary.json` at mode `0600`. `near-status` prints that record and overlays Listing, Pay, Cap, and Escrow from the foundry and `.xray/state/near-rail.json`. It does not print a private key or a seed phrase. After `foundry-create`, every file under `~/.near-credentials` is mode `0600` and every directory there is mode `0700`. Those CLI copies are not deleted unless the owner asks.
 
-- Pay: `npx --yes @0xray/grok-bot@0.1.20 near-pay`
-- Cap: `npx --yes @0xray/grok-bot@0.1.20 near-cap`
-- Escrow: `npx --yes @0xray/grok-bot@0.1.20 near-escrow` uses its own account, never the foundry.
+Pay, cap, and escrow are the commands in [near-mill](https://github.com/0xRayAI/xray/blob/main/grok-bot/skills/near-mill/SKILL.md). They deploy the owner's vault, escrow, and mailbox. The one-click does not run them. Mainnet needs `NEAR_SPEND_GO=1`, which this kit does not set. The owner signs.
 
-Listing is `npx --yes @0xray/grok-bot@0.1.20 hangar-list --agent-id <id> --url <https-shop>` only when the owner already has an agent id. That id is an ETH register, and the pin is a USDC payment. This path does not do either. With no agent id, `near-status` prints `Listing: pending`.
+- Pay: `npx --yes @0xray/grok-bot@0.1.24 near-pay`
+- Cap: `npx --yes @0xray/grok-bot@0.1.24 near-cap`
+- Escrow: `npx --yes @0xray/grok-bot@0.1.24 near-escrow` uses its own account, never the foundry.
+
+Listing is `npx --yes @0xray/grok-bot@0.1.24 hangar-list --agent-id <id> --url <https-shop>` only when the owner already has an agent id. That id is an ETH register, and the pin is a USDC payment. This path does not do either. With no agent id, `near-status` prints `Listing: pending`.
 
 Open Wallet pay is [setup-ows-pay](https://github.com/0xRayAI/xray/blob/main/grok-bot/skills/setup-ows-pay/SKILL.md). Hangar shops are [plant-hangar-shops](https://github.com/0xRayAI/xray/blob/main/grok-bot/skills/plant-hangar-shops/SKILL.md). Open those only when the owner asked. A `wallet off` line means do not open them.

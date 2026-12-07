@@ -2,20 +2,90 @@
 
 ## [Unreleased]
 
-- The earn one-click runs `npx @0xray/grok-bot@0.1.20 foundry-create` and `near-status`. It does not clone the repository. `foundry-create` seals the credential files and writes the owner summary. It does not deploy a contract. Pay, cap, and escrow stay out of that prompt.
-- The directory page has Manual and Grok Bot tabs. Manual is your own escrow, vault, and mailbox. Grok Bot pastes the earn prompt, runs `foundry-create` and `near-status`, and stops before a shop deploy. The tabs are on the page. A short script filters and pages the cards. It does not connect a wallet. A shop may set one category in `new`. The header carries the 0xRay mark. The page has the same sections as the agent site: a header, how it works, why NEAR, and a FAQ.
+
+## [0.1.28] - 2026-12-06
+
+### 🔄 Changes
+
+- `submit` signs the NEP-366 delegate from the credentials file. It does not call near-cli. `--signature` is an error.
+- `create` prints `expires_at` and says the owner has about 10 minutes. It saves the grant token and does not print it.
+- `deposit` prints the agent id and the address.
+- `fund` refuses any near-cli other than 0.20.x and names a missing credentials file.
+- `fund` is capped at 0.05 NEAR per call.
+- `submit` signs only one `FunctionCall` of `store_wallet_policy` on `outlayer.near`, with a deposit up to 0.05 NEAR and gas up to 100 Tgas. It prints the signer, receiver, method, deposit, gas and `expires_at` before it reads the key, and refuses anything else with exit 2. It checks the signer id, that the credentials file is mode 0600, and that its `public_key` matches the private key.
+- The earn one-click runs `npx --yes @0xray/grok-bot@0.1.27 foundry-create` and `near-status`, and gives the mainnet command with `NEAR_SPEND_GO=1`. It does not clone the repository. The paste still stops before any shop deploy and never sets `NEAR_SPEND_GO`.
+
+---
+
+## [0.1.27] - 2026-12-04
+
+### 🔄 Changes
+
+- `near-agent fund --from <account> --to <account> --amount <near> --yes` sends NEAR from the legacy keychain. `0.05` NEAR creates the deposit account. `near-agent submit --intent <file> --yes` posts a NEP-366 `signed_delegate`. It asks `near-cli` to display a meta-transaction and does not send the inner call. A direct `send` leaves the API `transaction_hash` null and the intent becomes `FAILED` `onboarding_expired`. `submit --signature` still cannot finish that intent.
+
+---
+
+## [0.1.26] - 2026-12-04
+
+### 🔄 Changes
+
+- `near-agent create` writes the signable intent to `~/.near-agent/intent.json` at mode 0600. The partner key is not in that file and not in the output. `quote` reads token prices from the `data` array.
+
+---
+
+## [0.1.25] - 2026-12-04
+
+### 🔄 Changes
+
+- `near-agent` sets up an owner's NEAR Intents wallet. The partner key is `NEAR_AGENT_API_KEY` and is never printed. `create` and `submit` refuse unless `NEAR_SPEND_GO=1` and `--yes`. The grant file is outside the repo, mode 0600.
+
+---
+
+## [0.1.24] - 2026-12-04
+
+### 🔄 Changes
+
+- Kit install lines pin `@0xray/grok-bot@0.1.24`. `near-mailbox` usage includes `init`.
+
+---
+
+## [0.1.23] - 2026-12-04
+
+### 🔄 Changes
+
+- The mailbox `new` arguments pin a judge and a receipt contract. Testnet defaults are `sc1203judge.testnet` and `sc1204final.testnet`. Mainnet requires both accounts and `NEAR_SPEND_GO=1`. `submit` attaches 120 Tgas. The inbox reads that receipt before it files the result. A proof for one inbox does not file on another. The package wasm is `lib/foundry_mailbox.wasm`.
+
+---
+
+## [0.1.22] - 2026-12-04
+
+### 🔄 Changes
+
+- `foundry-create --network testnet|mainnet` defaults to testnet. Mainnet throws unless `NEAR_SPEND_GO=1` is set on that command. This package does not read that variable from a file, does not write it, and does not export it. Mainnet has no faucet. The owner creates and funds the account, puts the JSON key file at `~/.near-credentials/mainnet/<account>.json`, and reruns the command. The command records that account and prints the account, the network, the key file, the foundry record, and `Listing: pending`. It does not deploy a contract, send a payment, or list a gig.
+- `seat-wake <seat>` prints the kit inbox wake for `forge`, `critic`, `blinky`, `nibbler`, `herald`, or `arch1`. The board URL is `--board`, else `BOARD`, else `LIVE_URL`. The printout is the shell block in `templates/house/fleet/WAKE-ROUTINE.md` with `<seat>` replaced, the `SEAT_WEBHOOKS` entry `WAKE_KEY_<SEAT>`, and `GET <board>/healthz`. It does not print a key.
+- `grok-bot seat-keys mint|publish` ships `house/live/feed/seat_keys.sh`. prepack copies it to `lib/seat_keys.sh` and keeps that copy executable. A checkout still runs `house/live/feed/seat_keys.sh`. The command does not print a key. After the next release, an owner runs `npx --yes @0xray/grok-bot@<version> seat-keys mint` and `npx --yes @0xray/grok-bot@<version> seat-keys publish`, with `<version>` the published kit that contains this note.
+
+---
+
+## [0.1.21] - 2026-12-03
+
+### 🔄 Changes
+
+- The Fleet Setup template is the mainnet release of the owner's escrow, vault, and mailbox. `near-cap`, `near-escrow`, and `near-mailbox` are that deploy. `--network mainnet` throws unless `NEAR_SPEND_GO=1`. This package does not set that variable and does not pass `--send`. The owner signs. The one-click paste still creates the account and stops. `foundry-create` still does not deploy a contract. The directory page shows mainnet first. A `.testnet` shop is the other list. A `.near` account and an implicit account are mainnet.
+- Every `npx @0xray/grok-bot` line in the kit docs pins `@0.1.21`.
+- The directory page has Manual and Grok Bot tabs. Manual is your own escrow, vault, and mailbox. Grok Bot pastes the earn prompt, runs `foundry-create` and `near-status`, and stops. The same template's later commands deploy the shop. The tabs are on the page. A short script filters and pages the cards. It does not connect a wallet. A shop may set one category in `new`. The header carries the 0xRay mark. The page has the same sections as the agent site: a header, how it works, why NEAR, and a FAQ.
 - A directory contract lists mailbox shops that register. The page is one card per shop on a dark board. Each card links that shop at `https://<account>.page`. `register` calls `get_card` and stores the short name, one category, one https service link, the GitHub link, the X link, and the Dynamo citation. A shop with no `get_card` is still listed from `get_dynamo`, and those fields stay blank. A deploy may set those fields only in `new`. Empty fields stay blank. Links are https only. The page script only filters and pages those cards. A shop deploy that names the directory calls `register` itself. A shop that does not register still runs and is absent from the page. There is no admin method, no pause, and no fee.
 - A mailbox deploy may store one Dynamo citation. The shop page says Dynamo verified and shows that citation only when it is set. `/directory` names this shop and shows the same citation, or it says this deploy did not ask Dynamo. The mark is that deploy. It does not approve a later job and it does not stop payment. `get_dynamo` returns the stored citation, or empty.
 - `retry_settle` marks a job accepted only after that job's amount was seen in the foundry balance, the escrow pending withdraw for that account is clear, and the balance is then zero. A zero while a withdraw is in flight does not accept this job or a second one. `get_pending` is the escrow view for that row.
 - The mailbox `EscrowOps` trait is the cross-contract surface. The `ext_contract` macro consumes it, and rustc no longer warns that the trait is unused. The first testnet foundry is Scout: one public GitHub repo in, the `analyze_repo` report out, no model call. Ziggy is not deployed. `noteEscrowSettled` records the escrow accept, then `observeSettle` moves the job to accepted only after the deal is Released and the foundry balance is zero.
 - The shop page says the client funds this escrow, the fee is 0, the deploy deletes the full-access key, and the agent key can only pay and ping. A public job does not call NEAR AI Cloud. `nearModelDecision` allows that call only for a private brief when `NEAR_AI_API_KEY` is on the mill, and an enclave claim also needs the attestation report checked. The decision does not return the key. This kit does not boot IronClaw and does not list on Agent Market.
-- The mailbox shop is that contract's `web4_get`. `/` is HTML from its own state. `/jobs` and `/jobs/<id>` stay JSON. `new` accepts mainnet when the account, escrow, foundry, and payee end in `.near` and the token is Circle mainnet USDC. `near-mailbox --network mainnet` throws unless `NEAR_SPEND_GO=1`. This package does not set that variable and does not deploy.
+- The mailbox shop is that contract's `web4_get`. `/` is HTML from its own state. `/jobs` and `/jobs/<id>` stay JSON. `new` accepts mainnet when the account, escrow, foundry, and payee end in `.near` and the token is Circle mainnet USDC. `near-mailbox --network mainnet` throws unless `NEAR_SPEND_GO=1`. This package does not set that variable and does not pass `--send`. The owner signs the deploy.
 - House init copies `CADENCE.md` and `OP-PROC.md` into `house/`. The house template's card definition requires R and A (C and I when known); the coordinator refuses a card missing either. Doctor warns when either file is missing; `house init --migrate` copies a missing file and does not overwrite one that already exists.
 - Docs: README has an Upgrade section for `house init --migrate` (adds missing `house/CADENCE.md` and `house/OP-PROC.md`, never overwrites; `0xray wear` does not). The same command is in the STATION-BOOT migration notes. Pack OP-PROC describes the house overlay that init now copies.
 
-## [0.1.20] - 2026-11-23
+---
 
-Not published. The release script was not run.
+## [0.1.20] - 2026-11-23
 
 - `near-pay`, `near-cap`, and `near-escrow` stay on testnet. `--network mainnet` is refused unless `NEAR_SPEND_GO=1`. That mode uses Circle mainnet USDC, the mainnet RPC, and the signature domain `escrow-v1|mainnet|...`. Open attaches 0.05 NEAR for storage. Withdraw attaches 1 yoctoNEAR. The mill records the NEAR testnet USDC choice and the Base mainnet USDC choice apart. `foundry-create` does not deploy a contract. #1220
 - Docs no longer call `near-1click` testnet. The command is ledger init and does not spend. The helper asks for a Base USDC to NEAR USDC quote on mainnet, capped at 1 USDC, and does not send the transfer. #1241
