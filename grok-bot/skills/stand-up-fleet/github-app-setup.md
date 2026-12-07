@@ -61,8 +61,8 @@ Install the App on the owner's org. Repository access: only the repos this fleet
 Pass the App login to init. The check strips a trailing `[bot]` and looks the login up on GitHub. A nickname-only route fails. A login GitHub does not know fails `--check`.
 
 ```bash
-npx --yes @0xray/grok-bot@0.1.20 bifrost init --seats <seat>,<seat> --logins <seat>=<slug>[bot],<seat>=<slug>[bot] --yes
-npx --yes @0xray/grok-bot@0.1.20 bifrost init --check --seats <seat>,<seat>
+npx --yes @0xray/grok-bot@0.1.24 bifrost init --seats <seat>,<seat> --logins <seat>=<slug>[bot],<seat>=<slug>[bot] --yes
+npx --yes @0xray/grok-bot@0.1.24 bifrost init --check --seats <seat>,<seat>
 ```
 
 ## Host token and seat keys
@@ -73,7 +73,14 @@ npx --yes @0xray/grok-bot@0.1.20 bifrost init --check --seats <seat>,<seat>
 2. Repository access: only the watched repos. A repo the token cannot see does not finish backfill.
 3. Read-only: Contents, Pull requests, Issues, Actions, Commit statuses. Metadata is included. Fine-grained tokens have no Checks permission. The collector uses Actions runs and commit statuses.
 
-Mint seat keys with `house/live/feed/seat_keys.sh mint`. `seat_keys.sh publish` sets `SEAT_KEYS` to the hashes. The key files stay off the host at mode `0600`. Do not print them.
+Mint seat keys from the published kit. `<version>` is the `@0xray/grok-bot` release that ships `seat-keys` (the Unreleased note in `CHANGELOG.md` until that publish).
+
+```bash
+npx --yes @0xray/grok-bot@<version> seat-keys mint
+npx --yes @0xray/grok-bot@<version> seat-keys publish
+```
+
+`seat-keys publish` sets `SEAT_KEYS` to the hashes. The key files stay off the host at mode `0600`. Do not print them. A checkout of this repo still runs the same script at `house/live/feed/seat_keys.sh`. Set `SEAT_KEYS_SEATS` or `SEATS_JSON`. Publish also needs `LIVE_RAILWAY_SERVICE` and `MESH_APP_DEPLOY_DIR`.
 
 `LIVE_GH_SEATS` example shape, with fake ids:
 

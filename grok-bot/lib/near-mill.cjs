@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { prepareNearSeat } = require('./near-seat.cjs');
+const { networkOf, usdcFor } = require('./near-tx.cjs');
 
 // Two payment choices. They are not one accepts list.
 // Circle testnet id from the mill plan (ft_metadata symbol USDC, decimals 6).
@@ -13,6 +14,7 @@ async function installNearMill(opts = {}) {
   if (!opts.dest) throw new Error('dest is required');
   if (!opts.seatId) throw new Error('seatId is required');
   if (!opts.accountId) throw new Error('accountId is required');
+  const network = networkOf({ network: opts.network || 'testnet' });
   const kitRoot = opts.kitRoot || path.resolve(__dirname, '..');
   const dest = opts.dest;
   const runSeat = opts.prepareNearSeat || prepareNearSeat;
@@ -33,7 +35,11 @@ async function installNearMill(opts = {}) {
       steps: ['register', 'mint_suit', 'pin'],
       hangar: 'npx groover-hangar',
     },
-    near: { network: 'near:testnet', asset: NEAR_TESTNET_USDC, symbol: 'USDC' },
+    near: {
+      network: `near:${network}`,
+      asset: network === 'mainnet' ? usdcFor('mainnet') : NEAR_TESTNET_USDC,
+      symbol: 'USDC',
+    },
     base: { network: 'eip155:8453', asset: BASE_USDC, symbol: 'USDC' },
   };
   const manifestPath = path.join(dest, 'near-mill.json');
@@ -47,6 +53,7 @@ async function installNearMill(opts = {}) {
     log: opts.log,
     stdout: opts.stdout,
     credentialsHome: opts.credentialsHome,
+    network,
     fetch: opts.fetch,
     sleep: opts.sleep,
     viewAccessKeys: opts.viewAccessKeys,

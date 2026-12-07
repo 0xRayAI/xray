@@ -2,6 +2,7 @@
 # Per-seat keys for the live board (never printed).
 #   mint     create missing keys
 #   publish  set SEAT_KEYS (sha256 hashes only) on Railway
+# Kit command (same file, copied into @0xray/grok-bot at pack): grok-bot seat-keys mint|publish
 # Seats: SEAT_KEYS_SEATS (space-separated tokens) or SEATS_JSON (a JSON list, or {"seats":[...]}
 # of strings or objects with id / plate.seat). Unset keeps the example seat list.
 # Service: LIVE_RAILWAY_SERVICE (required for publish, no default; ours is burst-live, #1047). Deploy dir: MESH_APP_DEPLOY_DIR (default /srv/live/deploy).

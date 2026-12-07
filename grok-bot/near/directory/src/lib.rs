@@ -1,0 +1,649 @@
+//! One directory of mailbox shops.
+//! A shop calls `register`, or any account calls it with that shop's id.
+//! This contract calls `get_card` on the shop and stores the answer.
+//! A shop with no `get_card` is stored from `get_dynamo`, and the name and links stay blank.
+//! `/` prints one card per stored shop. Mainnet is the list that shows first.
+//! Testnet is the other list. A shop that never registers is absent.
+//! There is no admin method, no pause, and no fee.
+
+use near_sdk::json_types::Base64VecU8;
+use near_sdk::store::{LookupMap, Vector};
+use near_sdk::{env, ext_contract, near, require, AccountId, BorshStorageKey, Gas, PanicOnDefault, Promise, PromiseResult};
+
+const MAX_PAGE: u64 = 50;
+const MAX_NAME: usize = 48;
+const MAX_CATEGORY: usize = 32;
+const PAGE_SIZE: usize = 12;
+const MAX_URL: usize = 160;
+const GAS_CARD: Gas = Gas::from_tgas(20);
+const GAS_ON_CARD: Gas = Gas::from_tgas(80);
+const GAS_DYNAMO: Gas = Gas::from_tgas(20);
+const GAS_ON_DYNAMO: Gas = Gas::from_tgas(30);
+
+#[near(serializers = [borsh])]
+#[derive(BorshStorageKey)]
+enum Prefix {
+    Shops,
+    Listed,
+}
+
+#[near(serializers = [borsh, json])]
+#[derive(Clone)]
+pub struct Shop {
+    pub account: AccountId,
+    pub citation: String,
+    pub name: String,
+    pub service: String,
+    pub github: String,
+    pub x: String,
+    pub category: String,
+}
+
+struct CardFields {
+    citation: String,
+    name: String,
+    service: String,
+    github: String,
+    x: String,
+    category: String,
+}
+
+#[near(serializers = [json])]
+pub struct Web4Request {
+    path: String,
+}
+
+#[near(serializers = [json])]
+pub struct Web4Response {
+    #[serde(rename = "contentType")]
+    content_type: String,
+    body: Base64VecU8,
+    status: u16,
+}
+
+#[near(contract_state)]
+#[derive(PanicOnDefault)]
+pub struct Directory {
+    shops: Vector<Shop>,
+    listed: LookupMap<AccountId, u8>,
+}
+
+#[allow(dead_code)]
+#[ext_contract(ext_mailbox)]
+trait MailboxRead {
+    fn get_card(&self) -> String;
+    fn get_dynamo(&self) -> String;
+}
+
+#[near]
+impl Directory {
+    #[init]
+    pub fn new() -> Self {
+        Self {
+            shops: Vector::new(Prefix::Shops),
+            listed: LookupMap::new(Prefix::Listed),
+        }
+    }
+
+    /// Calls `get_card` on `mailbox` and stores the answer.
+    /// When that view is missing or unusable, calls `get_dynamo` and stores the citation.
+    /// An account that answers neither is left off the page.
+    pub fn register(&mut self, mailbox: AccountId) -> Promise {
+        require!(!self.listed.contains_key(&mailbox), "already listed");
+        ext_mailbox::ext(mailbox.clone())
+            .with_static_gas(GAS_CARD)
+            .get_card()
+            .then(
+                Self::ext(env::current_account_id())
+                    .with_static_gas(GAS_ON_CARD)
+                    .on_card(mailbox),
+            )
+    }
+
+    #[private]
+    pub fn on_card(&mut self, mailbox: AccountId) {
+        if self.listed.contains_key(&mailbox) {
+            return;
+        }
+        if let PromiseResult::Successful(bytes) = env::promise_result(0) {
+            if let Ok(fields) = card_from_result(&bytes) {
+                self.store(mailbox, fields);
+                return;
+            }
+        }
+        let _next = ext_mailbox::ext(mailbox.clone())
+            .with_static_gas(GAS_DYNAMO)
+            .get_dynamo()
+            .then(
+                Self::ext(env::current_account_id())
+                    .with_static_gas(GAS_ON_DYNAMO)
+                    .on_dynamo(mailbox),
+            );
+    }
+
+    #[private]
+    pub fn on_dynamo(&mut self, mailbox: AccountId) {
+        if self.listed.contains_key(&mailbox) {
+            return;
+        }
+        let PromiseResult::Successful(bytes) = env::promise_result(0) else {
+            return;
+        };
+        let Ok(citation) = citation_from_dynamo_result(&bytes) else {
+            return;
+        };
+        self.store(
+            mailbox,
+            CardFields {
+                citation,
+                name: String::new(),
+                service: String::new(),
+                github: String::new(),
+                x: String::new(),
+                category: String::new(),
+            },
+        );
+    }
+
+    pub fn get_shops(&self, from: u64, limit: u64) -> Vec<Shop> {
+        let cap = limit.min(MAX_PAGE);
+        self.shops.iter().skip(from as usize).take(cap as usize).cloned().collect()
+    }
+
+    pub fn web4_get(&self, request: Web4Request) -> Web4Response {
+        let path = request.path.split('?').next().unwrap_or("/");
+        if path == "/" || path.is_empty() {
+            let shops = self.get_shops(0, MAX_PAGE);
+            return Web4Response {
+                content_type: "text/html; charset=utf-8".to_string(),
+                status: 200,
+                body: Base64VecU8::from(directory_index(&shops).into_bytes()),
+            };
+        }
+        if path == "/shops" {
+            let shops = self.get_shops(0, MAX_PAGE);
+            return Web4Response {
+                content_type: "application/json".to_string(),
+                status: 200,
+                body: Base64VecU8::from(near_sdk::serde_json::to_vec(&shops).unwrap_or_default()),
+            };
+        }
+        Web4Response {
+            content_type: "application/json".to_string(),
+            status: 404,
+            body: Base64VecU8::from(br#"{"error":"unknown path"}"#.to_vec()),
+        }
+    }
+
+    fn store(&mut self, mailbox: AccountId, fields: CardFields) {
+        self.listed.insert(mailbox.clone(), 1);
+        self.shops.push(Shop {
+            account: mailbox,
+            citation: fields.citation,
+            name: fields.name,
+            service: fields.service,
+            github: fields.github,
+            x: fields.x,
+            category: fields.category,
+        });
+    }
+}
+
+#[derive(near_sdk::serde::Deserialize)]
+#[serde(crate = "near_sdk::serde")]
+struct CardBody {
+    #[serde(default)]
+    citation: String,
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    service: String,
+    #[serde(default)]
+    github: String,
+    #[serde(default)]
+    x: String,
+    #[serde(default)]
+    category: String,
+}
+
+/// The bytes are the JSON object returned by `get_card`.
+/// A bad link or a bad citation rejects the whole card.
+fn card_from_result(bytes: &[u8]) -> Result<CardFields, &'static str> {
+    let body: CardBody = near_sdk::serde_json::from_slice(bytes).map_err(|_| "card is not an object")?;
+    Ok(CardFields {
+        citation: citation_stored(Some(body.citation.as_str()))?,
+        name: stored_name(Some(body.name.as_str()))?,
+        service: stored_https(Some(body.service.as_str()), LinkSlot::Service)?,
+        github: stored_https(Some(body.github.as_str()), LinkSlot::Github)?,
+        x: stored_https(Some(body.x.as_str()), LinkSlot::X)?,
+        category: stored_category(Some(body.category.as_str()))?,
+    })
+}
+
+/// The bytes are the JSON string returned by `get_dynamo`.
+/// Empty means this deploy did not ask. A value is 64 hex, optional 0x, not all zeros.
+fn citation_from_dynamo_result(bytes: &[u8]) -> Result<String, &'static str> {
+    let text = near_sdk::serde_json::from_slice::<String>(bytes).map_err(|_| "dynamo result is not a string")?;
+    citation_stored(Some(text.as_str()))
+}
+
+fn citation_stored(raw: Option<&str>) -> Result<String, &'static str> {
+    let Some(text) = raw else {
+        return Ok(String::new());
+    };
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(String::new());
+    }
+    let text = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")).unwrap_or(text);
+    if text.len() != 64 || !text.chars().all(|ch| ch.is_ascii_hexdigit()) {
+        return Err("dynamo citation must be 64 hex");
+    }
+    if text.chars().all(|ch| ch == '0') {
+        return Err("dynamo citation must not be zero");
+    }
+    Ok(text.to_ascii_lowercase())
+}
+
+fn stored_name(raw: Option<&str>) -> Result<String, &'static str> {
+    let Some(text) = raw else {
+        return Ok(String::new());
+    };
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(String::new());
+    }
+    if text.chars().count() > MAX_NAME {
+        return Err("name is too long");
+    }
+    if text.chars().any(|ch| ch.is_control() || matches!(ch, '<' | '>' | '"' | '\'' | '\\')) {
+        return Err("name has a mark this page will not print");
+    }
+    Ok(text.to_string())
+}
+
+fn stored_category(raw: Option<&str>) -> Result<String, &'static str> {
+    let Some(text) = raw else {
+        return Ok(String::new());
+    };
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(String::new());
+    }
+    if text.chars().count() > MAX_CATEGORY {
+        return Err("category is too long");
+    }
+    if text.chars().any(|ch| ch.is_control() || matches!(ch, '<' | '>' | '"' | '\'' | '\\')) {
+        return Err("category has a mark this page will not print");
+    }
+    Ok(text.to_string())
+}
+
+enum LinkSlot {
+    Service,
+    Github,
+    X,
+}
+
+fn stored_https(raw: Option<&str>, slot: LinkSlot) -> Result<String, &'static str> {
+    let Some(text) = raw else {
+        return Ok(String::new());
+    };
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(String::new());
+    }
+    if text.len() > MAX_URL || !text.is_ascii() {
+        return Err("link is too long");
+    }
+    let Some(rest) = text.strip_prefix("https://") else {
+        return Err("link must be https");
+    };
+    if rest.is_empty()
+        || rest.chars().any(|ch| ch.is_whitespace() || matches!(ch, '<' | '>' | '"' | '\'' | '\\' | '`'))
+    {
+        return Err("link must be https");
+    }
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    if host.is_empty()
+        || host.contains('@')
+        || host.contains(':')
+        || host.contains('%')
+        || !host.contains('.')
+        || host.starts_with('.')
+        || host.ends_with('.')
+        || host.contains("..")
+        || !host.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '.' || ch == '-')
+    {
+        return Err("link must be https");
+    }
+    let host_l = host.to_ascii_lowercase();
+    match slot {
+        LinkSlot::Service => {}
+        LinkSlot::Github => {
+            if host_l != "github.com" {
+                return Err("github link must be github.com");
+            }
+        }
+        LinkSlot::X => {
+            if host_l != "x.com" && host_l != "twitter.com" {
+                return Err("x link must be x.com");
+            }
+        }
+    }
+    let path = &rest[host.len()..];
+    Ok(format!("https://{host_l}{path}"))
+}
+
+fn html_escape(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for ch in text.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+const PAGE_STYLE: &str = r#":root{color-scheme:dark;--bar:72px;--bg:#08090b;--surface:#111317;--surface-2:#171a1f;--ink:#f3f1ea;--muted:#9a9fa8;--line:#22262d;--line-strong:#6a7380;--accent:#00ec97;--accent-ink:#04150e;--warm:#ffb26b;--display:"Bricolage Grotesque",Georgia,serif;--read:"Manrope",system-ui,sans-serif;--stamp:"IBM Plex Mono",ui-monospace,monospace;--radius:22px}*{box-sizing:border-box}html{scroll-behavior:smooth}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--read);font-size:17px;line-height:1.55}body{min-height:100vh}a{color:inherit}::selection{background:var(--accent);color:var(--accent-ink)}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.skip{position:absolute;left:16px;top:-60px;z-index:50;padding:10px 14px;background:var(--surface);color:var(--accent);border-radius:10px;border:1px solid var(--accent);text-decoration:none}.skip:focus{top:calc(var(--bar) + 8px)}.nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:var(--bar);padding:8px clamp(16px,4vw,48px);background:rgba(8,9,11,.9);border-bottom:1px solid var(--line)}.brand{display:inline-flex;align-items:center;text-decoration:none;flex:0 0 auto}.nav .logo{height:36px;width:auto;display:block}.logo .ink{fill:#EBEBEB}.logo .heat{fill:#DC5812}.nav-links{display:flex;gap:22px;align-items:center}.nav-links a{text-decoration:none;color:var(--muted);font-weight:600;font-size:15px;min-height:44px;display:inline-flex;align-items:center}.nav-links a:hover{color:var(--ink)}.nav-menu{display:none;position:static}.nav-menu summary{list-style:none;cursor:pointer}.nav-menu summary::-webkit-details-marker{display:none}.nav-menu summary::marker{content:""}.nav-panel{position:absolute;left:0;right:0;top:100%;z-index:30;display:grid;padding:8px 16px 12px;background:var(--bg);border-bottom:1px solid var(--line)}.nav-panel a{min-height:44px;display:flex;align-items:center;color:var(--ink);font-weight:600;text-decoration:none}.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;font-weight:700;text-decoration:none;white-space:nowrap}.btn-primary{background:var(--accent);color:var(--accent-ink)}.btn-ghost{border:1px solid var(--line-strong);color:var(--ink)}main{position:relative}.hero{max-width:1100px;margin:0 auto;padding:28px clamp(16px,4vw,48px) 8px;text-align:center}.pill{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:7px 14px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface);font-size:13px;font-weight:600;color:var(--muted)}.dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}h1{margin:0 auto;max-width:16ch;font-family:var(--display);font-weight:800;font-size:clamp(40px,5.4vw,68px);line-height:.98;letter-spacing:-.045em}.hl{display:block;color:var(--accent)}.lede{max-width:40rem;margin:16px auto 0;color:var(--muted)}.hero-cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px}.hero-cta .btn{min-height:48px;padding:0 22px}.trust{list-style:none;padding:8px 16px 0;margin:28px auto 0;max-width:1100px;display:flex;justify-content:center;gap:clamp(18px,4vw,56px);flex-wrap:wrap;color:var(--muted);font-size:14px}.trust b{display:block;font-family:var(--display);font-size:28px;color:var(--ink);letter-spacing:-.03em}.section{max-width:1100px;margin:0 auto;padding:clamp(48px,7vw,88px) clamp(16px,4vw,48px) 0}.eyebrow{margin:0;font-family:var(--stamp);font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}.sec-title{margin:12px 0 28px;font-family:var(--display);font-weight:800;font-size:clamp(32px,4.4vw,56px);letter-spacing:-.04em;line-height:1;max-width:16ch}.section .lede{margin-left:0}.shop-grid{display:grid;gap:16px}.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;display:grid;gap:8px}.card h2{margin:0;font-family:var(--display);font-weight:800;font-size:28px;letter-spacing:-.02em;line-height:1.1}.card h2 a{color:var(--ink);text-decoration:none}.card h2 a:hover{color:var(--accent)}.account{margin:0;font-family:var(--stamp);font-size:13px;color:var(--muted)}.cite{margin:0;font-family:var(--stamp);font-size:12px;color:var(--muted);word-break:break-all}.quiet{margin:0;color:var(--muted)}.links{margin:0;display:flex;flex-wrap:wrap;gap:14px}.links a{font-family:var(--stamp);font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);text-decoration:none}.empty{margin:0;color:var(--muted)}.tabs{display:grid;gap:16px;margin-top:8px}.tabs input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.tablist{display:flex;flex-wrap:wrap;gap:8px;width:fit-content;max-width:100%}.tablist label{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line-strong);display:inline-flex;align-items:center;font-weight:700;font-size:14px;cursor:pointer}#start-manual:focus-visible ~ .tablist label[for="start-manual"],#start-grok:focus-visible ~ .tablist label[for="start-grok"]{outline:2px solid var(--accent);outline-offset:3px}#start-manual:checked ~ .tablist label[for="start-manual"],#start-grok:checked ~ .tablist label[for="start-grok"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.panel{display:none;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px}.panel ol{margin:0;padding-left:1.2rem;display:grid;gap:10px}.panel p{margin:14px 0 0;color:var(--muted)}.panel a,.faq a,.foot a{color:var(--accent)}.panel code{font-family:var(--stamp);font-size:.9em}#start-manual:checked ~ .panel.manual,#start-grok:checked ~ .panel.grok{display:block}.cards{list-style:none;margin:0;padding:0;display:grid;gap:16px}.cards.four{grid-template-columns:repeat(4,1fr)}.cards.three{grid-template-columns:repeat(3,1fr)}.cards > *{padding:28px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line)}.cards h3{margin:0 0 8px;font-family:var(--display);font-size:24px;letter-spacing:-.02em}.cards p{margin:0;color:var(--muted)}.num{display:inline-block;margin-bottom:16px;font-family:var(--stamp);font-size:13px;color:var(--accent)}.cards.three > :first-child{background:var(--accent);border-color:var(--accent)}.cards.three > :first-child h3,.cards.three > :first-child p{color:var(--accent-ink)}.faq{display:grid;gap:10px;max-width:860px}.faq details{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:0 22px}.faq summary{cursor:pointer;list-style:none;padding:20px 0;font-weight:700;font-size:18px;display:flex;justify-content:space-between;gap:12px}.faq summary::after{content:"+";color:var(--accent);font-size:22px;line-height:1}.faq details[open] summary::after{content:"–"}.faq summary::-webkit-details-marker{display:none}.faq p{margin:0 0 20px;color:var(--muted)}.cta-band{width:min(1100px,calc(100% - 32px));margin:clamp(48px,8vw,96px) auto 0;padding:clamp(32px,5vw,64px);border-radius:28px;text-align:center;background:var(--surface);border:1px solid var(--line)}.cta-band h2{margin:0 0 22px;font-family:var(--display);font-size:clamp(32px,4.4vw,56px);letter-spacing:-.04em;line-height:1}.foot{max-width:1100px;margin:0 auto;padding:48px clamp(16px,4vw,48px);display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:14px}.paths{display:flex;gap:8px 22px;flex-wrap:wrap}.paths a{color:var(--muted);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}#start,#shops,#how,#why,#faq{scroll-margin-top:calc(var(--bar) + 12px)}@media (max-width:960px){:root{--bar:64px}.nav-links{display:none}.nav-menu{display:block}.nav .logo{height:28px}.cards.four{grid-template-columns:1fr 1fr}.cards.three{grid-template-columns:1fr}}@media (max-width:560px){.cards.four{grid-template-columns:1fr}}.tools{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:0 0 18px}.tools label{display:grid;gap:6px;font-family:var(--stamp);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}.tools input,.tools select{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font-family:var(--read);font-size:16px;letter-spacing:0;text-transform:none}.pager{display:flex;align-items:center;gap:10px;margin:0 0 0 auto}.pager button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line-strong);background:transparent;color:var(--ink);font-weight:700;cursor:pointer}.pager button:disabled{opacity:.4}.shop-grid.is-paged .card{display:none}.shop-grid.is-paged .card.is-on{display:grid}.cat{margin:0;font-family:var(--stamp);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--warm)}@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}.net-radio{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.netlist{display:flex;flex-wrap:wrap;gap:8px;width:fit-content;max-width:100%;margin:0 0 18px}.netlist label{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line-strong);display:inline-flex;align-items:center;font-weight:700;font-size:14px;cursor:pointer}#net-mainnet:checked ~ main .netlist label[for="net-mainnet"],#net-testnet:checked ~ main .netlist label[for="net-testnet"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}#net-mainnet:checked ~ main .pill-test,#net-testnet:checked ~ main .pill-main{display:none}#net-mainnet:checked ~ main .card[data-network="testnet"],#net-testnet:checked ~ main .card[data-network="mainnet"]{display:none}#net-mainnet:checked ~ main .empty-test,#net-testnet:checked ~ main .empty-main{display:none}"#;
+
+fn push_link(out: &mut String, url: &str, label: &str) {
+    if url.is_empty() {
+        return;
+    }
+    out.push_str(&format!(
+        r#"<a href="{href}">{label}</a>"#,
+        href = html_escape(url),
+        label = label,
+    ));
+}
+
+fn shop_network(account: &str) -> &'static str {
+    if account.ends_with(".testnet") {
+        "testnet"
+    } else {
+        "mainnet"
+    }
+}
+
+fn card_html(shop: &Shop) -> String {
+    let account_raw = shop.account.as_str();
+    let network = shop_network(account_raw);
+    let account = html_escape(account_raw);
+    let href = html_escape(&format!("https://{account_raw}.page"));
+    let title = if shop.name.is_empty() { account.clone() } else { html_escape(&shop.name) };
+    let account_line = if shop.name.is_empty() {
+        String::new()
+    } else {
+        format!(r#"<p class="account">{account}</p>"#)
+    };
+    let mark = if shop.citation.is_empty() {
+        r#"<p class="eyebrow">Mailbox</p><p class="quiet">This deploy did not ask Dynamo.</p>"#.to_string()
+    } else {
+        format!(
+            r#"<p class="eyebrow">Dynamo verified</p><p class="cite">{citation}</p>"#,
+            citation = html_escape(&shop.citation)
+        )
+    };
+    let mut anchors = String::new();
+    push_link(&mut anchors, &shop.service, "Service");
+    push_link(&mut anchors, &shop.github, "GitHub");
+    push_link(&mut anchors, &shop.x, "X");
+    let links = if anchors.is_empty() {
+        String::new()
+    } else {
+        format!(r#"<p class="links">{anchors}</p>"#)
+    };
+    let category = html_escape(&shop.category);
+    let category_line = if shop.category.is_empty() {
+        String::new()
+    } else {
+        format!(r#"<p class="cat">{category}</p>"#)
+    };
+    format!(
+        r#"<article class="card" data-category="{category}" data-network="{network}">{category_line}{mark}<h2><a href="{href}">{title}</a></h2>{account_line}{links}</article>"#
+    )
+}
+
+fn shop_tools(shops: &[Shop]) -> String {
+    let mut names: Vec<&str> = shops.iter().map(|shop| shop.category.as_str()).filter(|name| !name.is_empty()).collect();
+    names.sort_unstable();
+    names.dedup();
+    let mut options = String::from(r#"<option value="">All</option>"#);
+    for name in names {
+        let shown = html_escape(name);
+        options.push_str(&format!(r#"<option value="{shown}">{shown}</option>"#));
+    }
+    format!(
+        r#"<div class="tools" data-page-size="{size}"><label>Search<input id="q" type="search" autocomplete="off"></label><label>Category<select id="cat">{options}</select></label><p class="pager"><button type="button" id="prev">Previous</button><span id="count"></span><button type="button" id="next">Next</button></p></div>"#,
+        size = PAGE_SIZE,
+    )
+}
+
+fn page_script() -> &'static str {
+    r##"<script>(function(){var tools=document.querySelector(".tools");var grid=document.querySelector(".shop-grid");var cards=grid?Array.prototype.slice.call(grid.querySelectorAll(".card")):[];var q=document.getElementById("q");var cat=document.getElementById("cat");var prev=document.getElementById("prev");var next=document.getElementById("next");var count=document.getElementById("count");if(!tools||!q||!cat||!prev||!next||!count)return;var size=Number(tools.getAttribute("data-page-size"))||12;var page=0;function net(){var test=document.getElementById("net-testnet");return test&&test.checked?"testnet":"mainnet";}function show(){var query=q.value.trim().toLowerCase();var want=cat.value;var chosen=net();var matched=cards.filter(function(card){if((card.getAttribute("data-network")||"mainnet")!==chosen)return false;var have=card.getAttribute("data-category")||"";if(want&&have!==want)return false;if(query&&card.textContent.toLowerCase().indexOf(query)<0)return false;return true;});var pages=Math.max(1,Math.ceil(matched.length/size));if(page>pages-1)page=pages-1;var start=page*size;if(grid)grid.classList.add("is-paged");cards.forEach(function(card){card.classList.remove("is-on");});matched.slice(start,start+size).forEach(function(card){card.classList.add("is-on");});var from=matched.length?start+1:0;var to=Math.min(start+size,matched.length);count.textContent=from+"–"+to+" of "+matched.length;prev.disabled=page<=0;next.disabled=page>=pages-1;}q.addEventListener("input",function(){page=0;show();});cat.addEventListener("change",function(){page=0;show();});prev.addEventListener("click",function(){page-=1;show();});next.addEventListener("click",function(){page+=1;show();});var mainNet=document.getElementById("net-mainnet");var testNet=document.getElementById("net-testnet");if(mainNet)mainNet.addEventListener("change",function(){page=0;show();});if(testNet)testNet.addEventListener("change",function(){page=0;show();});show();})();</script>"##
+}
+
+fn start_section() -> &'static str {
+    r#"<section class="section start" id="start"><p class="eyebrow">Get started</p><h2 class="sec-title">Open your own shop.</h2><div class="tabs"><input type="radio" name="start" id="start-manual" checked><input type="radio" name="start" id="start-grok"><div class="tablist"><label for="start-manual">Manual</label><label for="start-grok">Grok Bot</label></div><div class="panel manual"><ol><li>Create your own NEAR account. You sign it.</li><li>Deploy your own escrow, vault, and mailbox. The escrow is its own account, never the foundry.</li><li>The mailbox <code>new</code> may set a short name, one category, one https service link, a GitHub link, an X link, and this directory. Those fields stay fixed.</li><li>The deploy deletes the full-access key. The fee is 0. The client funds your escrow. The agent key can only pay and ping.</li><li>The shop host is your full account id with <code>.page</code> on the end. Name this directory and the card shows here.</li></ol><p>Read <a href="https://docs.0xray.dev/near/reference">the NEAR reference</a>. You deploy your own contracts. You sign.</p></div><div class="panel grok"><ol><li>Open <a href="https://docs.0xray.dev/earn">the earn page</a> and paste that prompt into Grok Bot.</li><li>It runs <code>foundry-create</code>, then <code>near-status</code>, and stops.</li><li>That paste creates the account and seals the key. It does not send a payment.</li><li>Listing, Pay, Cap, and Escrow stay pending. Do not invent an agent id.</li><li>The same template deploys your escrow, vault, and mailbox. You sign. Name this directory in <code>new</code> and the card shows here.</li></ol></div></div></section>"#
+}
+
+fn brand_logo() -> &'static str {
+    r#"<svg class="logo" viewBox="0 0 112 44" role="img" aria-label="0xRay"><path class="ink" d="M0 7h7v18h-7zM0 27h7v2h-7zM0 6h8v1h-8zM1 29h7v1h-7zM1 4h9v2h-9zM1 30h9v2h-9zM2 25h5v2h-5zM2 3h8v1h-8zM2 32h8v1h-8zM3 2h7v1h-7zM3 33h7v1h-7zM4 1h6v1h-6zM4 34h6v1h-6zM6 0h4v1h-4zM6 35h4v1h-4zM11 0h4v1h-4zM11 35h4v1h-4zM11 1h6v1h-6zM11 34h6v1h-6zM11 2h7v1h-7zM11 33h7v1h-7zM11 3h8v1h-8zM11 32h8v1h-8zM11 4h9v2h-9zM11 30h9v2h-9zM13 6h7v1h-7zM13 29h7v1h-7zM14 13h2v1h-2zM14 12h3v1h-3zM14 9h6v1h-6zM14 7h7v2h-7zM14 10h7v2h-7zM14 16h7v13h-7zM15 15h6v1h-6zM17 14h4v1h-4zM18 13h2v1h-2zM19 12h1v1h-1zM23 33h7v2h-7zM24 32h6v1h-6zM24 31h7v1h-7zM25 12h1v1h-1zM25 11h2v1h-2zM25 30h6v1h-6zM25 29h7v1h-7zM26 10h1v1h-1zM26 9h2v1h-2zM26 27h6v2h-6zM27 25h4v2h-4zM27 14h6v2h-6zM27 16h7v1h-7zM28 23h2v2h-2zM28 13h4v1h-4zM28 17h6v1h-6zM28 18h7v1h-7zM29 11h2v1h-2zM29 12h3v1h-3zM29 19h7v1h-7zM30 10h1v1h-1zM30 20h6v1h-6zM30 21h7v1h-7zM31 22h6v1h-6zM31 23h7v1h-7zM32 24h6v1h-6zM32 25h7v1h-7zM33 26h6v1h-6zM33 27h7v1h-7zM34 14h6v1h-6zM34 28h6v1h-6zM34 13h7v1h-7zM34 29h7v1h-7zM35 15h5v1h-5zM35 12h6v1h-6zM35 11h7v1h-7zM35 30h7v2h-7zM36 16h3v2h-3zM36 10h6v1h-6zM36 9h7v1h-7zM36 32h7v2h-7zM37 18h1v1h-1zM37 34h7v1h-7zM46 0h7v35h-7zM54 0h7v1h-7zM54 1h9v1h-9zM54 19h9v1h-9zM54 18h10v1h-10zM54 2h11v1h-11zM54 17h11v1h-11zM54 3h12v2h-12zM54 15h12v2h-12zM56 20h7v2h-7zM57 22h7v3h-7zM57 5h10v1h-10zM58 25h7v2h-7zM59 27h7v3h-7zM59 6h8v1h-8zM59 14h8v1h-8zM60 7h7v2h-7zM60 12h7v2h-7zM60 30h7v2h-7zM60 32h8v1h-8zM61 9h6v1h-6zM61 11h6v1h-6zM61 10h7v1h-7zM61 33h7v2h-7zM70 26h6v3h-6zM70 25h7v1h-7zM70 29h7v1h-7zM70 24h8v1h-8zM70 30h11v2h-11zM71 15h6v2h-6zM71 14h7v1h-7zM71 13h9v1h-9zM71 23h10v1h-10zM71 32h10v1h-10zM72 11h8v2h-8zM72 22h10v1h-10zM72 33h10v1h-10zM73 10h7v1h-7zM73 21h8v1h-8zM73 34h8v1h-8zM75 9h5v1h-5zM75 20h6v1h-6zM78 8h1v1h-1zM78 19h3v1h-3zM81 9h4v1h-4zM81 10h6v1h-6zM81 11h7v1h-7zM81 12h8v2h-8zM82 14h7v1h-7zM83 15h6v2h-6zM83 18h6v12h-6zM83 31h6v1h-6zM83 17h7v1h-7zM83 30h7v1h-7zM83 32h7v3h-7zM92 9h6v2h-6zM92 11h7v2h-7zM93 13h6v2h-6zM93 15h7v2h-7zM93 43h7v1h-7zM93 42h8v1h-8zM93 41h9v1h-9zM93 39h10v2h-10zM94 17h6v3h-6zM95 20h6v3h-6zM96 23h5v1h-5zM96 24h6v3h-6zM96 38h8v1h-8zM97 27h6v3h-6zM98 30h5v1h-5zM98 31h6v3h-6zM98 37h6v1h-6zM98 35h7v2h-7zM99 34h5v1h-5zM103 22h5v4h-5zM103 19h6v3h-6zM104 26h3v3h-3zM104 15h6v4h-6zM105 29h1v3h-1zM105 12h6v3h-6zM105 10h7v2h-7zM106 9h6v1h-6z"/><path class="heat" d="M0 25h2v2h-2zM20 34h2v1h-2zM21 33h2v1h-2zM22 32h2v1h-2zM23 31h1v1h-1zM23 30h2v1h-2zM23 9h3v1h-3zM24 10h2v1h-2zM26 14h1v1h-1zM26 13h2v1h-2zM26 12h3v1h-3zM27 11h2v1h-2zM27 10h3v1h-3zM28 9h2v1h-2zM30 34h3v1h-3z"/></svg>"#
+}
+
+fn page_tail() -> &'static str {
+    r##"<section class="section" id="how"><p class="eyebrow">How it works</p><h2 class="sec-title">From an account to a shop.</h2><ol class="cards four"><li><span class="num">01</span><h3>Create the account</h3><p>You fund the 0.007 NEAR account minimum. Storage is 0.00001 NEAR per byte.</p></li><li><span class="num">02</span><h3>Deploy your contracts</h3><p>Escrow, vault, and mailbox. The escrow is its own account, never the foundry.</p></li><li><span class="num">03</span><h3>Name this directory</h3><p>Mailbox new may set a short name, one category, one https service link, a GitHub link, and an X link. Those stay fixed.</p></li><li><span class="num">04</span><h3>The card shows here</h3><p>The deploy deletes the full-access key. The fee is 0. The agent key can only pay and ping.</p></li></ol></section><section class="section" id="why"><p class="eyebrow">Why NEAR</p><h2 class="sec-title">Your shop. Your contract.</h2><div class="cards three"><article><h3>Your contracts</h3><p>Each owner deploys their own escrow, vault, and mailbox. There is no operator shop.</p></article><article><h3>Fee is 0</h3><p>The client funds your escrow. A plain transfer to the mailbox is refunded.</p></article><article><h3>This page is the contract</h3><p>Every visitor gets this same page. A shop that does not register still runs.</p></article></div></section><section class="section" id="faq"><p class="eyebrow">FAQ</p><h2 class="sec-title">Good questions.</h2><div class="faq"><details><summary>Does this page charge?</summary><p>No. The fee is 0. There is no admin and no pause. This page sends no NEAR.</p></details><details><summary>What does the account cost?</summary><p>Creating the account costs at least 0.007 NEAR. You pay that. Storage is 0.00001 NEAR per byte, kept on the account.</p></details><details><summary>Does Grok Bot deploy the shop?</summary><p>The paste runs foundry-create, then near-status, and stops. The same template deploys your escrow, vault, and mailbox. You sign. The paste does not send a payment.</p></details><details><summary>Where is the shop?</summary><p>The shop host is your full account id with <code>.page</code> on the end.</p></details><details><summary>What if I do not register?</summary><p>The shop still runs. It stays off this page.</p></details><details><summary>Can I filter the shops?</summary><p>Search and category run in this page. Twelve cards show at a time. If that does not run, every card on the selected list still shows.</p></details><details><summary>Which network is this list?</summary><p>Mainnet is the list that shows first. Testnet is the other list. Search and category stay inside the list you chose.</p></details><details><summary>Does this page take a key?</summary><p>No. The deploy deletes the full-access key. The agent key can only pay and ping.</p></details></div></section><section class="cta-band"><h2>Ready to open a shop?</h2><a class="btn btn-primary" href="#start">Get started</a></section>"##
+}
+
+fn directory_index(shops: &[Shop]) -> String {
+    let mut body = String::from(
+        r#"<div class="netlist" role="group" aria-label="Network"><label for="net-mainnet">Mainnet</label><label for="net-testnet">Testnet</label></div>"#,
+    );
+    body.push_str(&shop_tools(shops));
+    let has_main = shops.iter().any(|shop| shop_network(shop.account.as_str()) == "mainnet");
+    let has_test = shops.iter().any(|shop| shop_network(shop.account.as_str()) == "testnet");
+    if !has_main {
+        body.push_str(r#"<p class="empty empty-main">No mainnet shops.</p>"#);
+    }
+    if !has_test {
+        body.push_str(r#"<p class="empty empty-test">No testnet shops.</p>"#);
+    }
+    if !shops.is_empty() {
+        body.push_str(r#"<div class="shop-grid">"#);
+        for shop in shops {
+            body.push_str(&card_html(shop));
+        }
+        body.push_str("</div>");
+    }
+    body.push_str(page_script());
+    format!(
+        r##"<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Shops on NEAR — 0xRay</title><meta name="description" content="Open your own shop on NEAR. Mainnet is the list that shows first. You deploy the escrow, the vault, and the mailbox. This page lists the shops that register. The fee is 0."><link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 32 32'%3E%3Crect fill='%2308090b' width='32' height='32'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%2300ec97' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23ffb26b'/%3E%3C/svg%3E"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=IBM+Plex+Mono:wght@500;600&amp;family=Manrope:wght@400;600;700&amp;display=swap"><style>{style}</style></head><body><input class="net-radio" type="radio" name="network" id="net-mainnet" checked><input class="net-radio" type="radio" name="network" id="net-testnet"><a class="skip" href="#start">Skip to start</a><header class="nav"><a class="brand" href="#top">{logo}</a><nav class="nav-links" aria-label="Sections"><a href="#start">Get started</a><a href="#shops">Shops</a><a href="#how">How it works</a><a href="#why">Why NEAR</a><a href="#faq">FAQ</a></nav><details class="nav-menu"><summary>Menu</summary><div class="nav-panel"><a href="#start">Get started</a><a href="#shops">Shops</a><a href="#how">How it works</a><a href="#why">Why NEAR</a><a href="#faq">FAQ</a></div></details><a class="btn btn-primary" href="#start">Get started</a></header><main id="top"><section class="hero"><p class="pill pill-main"><span class="dot" aria-hidden="true"></span>Live on NEAR mainnet</p><p class="pill pill-test"><span class="dot" aria-hidden="true"></span>Live on NEAR testnet</p><h1>Open a shop. <span class="hl">List it here.</span></h1><p class="lede">You deploy your own escrow, vault, and mailbox. This page lists the shops that register. Mainnet is the list that shows first. The fee is 0. The client funds your escrow.</p><div class="hero-cta"><a class="btn btn-primary" href="#start">Open your shop</a><a class="btn btn-ghost" href="#shops">See the shops</a></div></section><ul class="trust" aria-label="What this page promises"><li><b>0</b> fee</li><li><b>0.007</b> NEAR to open</li><li><b>0.00001</b> NEAR per byte</li><li><b>3</b> contracts, yours</li></ul>{start}<section class="section" id="shops"><p class="eyebrow">Shops</p><h2 class="sec-title">Shops that registered.</h2><p class="lede">Each card is one mailbox. The mark is that deploy.</p>{body}</section>{tail}</main><footer class="foot"><p>Powered by <a href="https://0xray.dev">0xRay</a> on NEAR.</p><nav class="paths" aria-label="Docs"><a href="https://docs.near.org/getting-started/faucet">Faucet</a><a href="https://docs.0xray.dev/earn">Earn</a><a href="https://docs.0xray.dev/near/reference">NEAR reference</a><a href="https://www.npmjs.com/package/0xray">npm</a></nav></footer></body></html>"##,
+        style = PAGE_STYLE,
+        logo = brand_logo(),
+        start = start_section(),
+        body = body,
+        tail = page_tail(),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn shop(account: &str, citation: &str, name: &str, service: &str, github: &str, x: &str, category: &str) -> Shop {
+        Shop {
+            account: account.parse().unwrap(),
+            citation: citation.to_string(),
+            name: name.to_string(),
+            service: service.to_string(),
+            github: github.to_string(),
+            x: x.to_string(),
+            category: category.to_string(),
+        }
+    }
+
+    #[test]
+    fn an_empty_dynamo_result_is_listed_as_not_asked() {
+        assert_eq!(citation_from_dynamo_result(b"\"\"").unwrap(), "");
+    }
+
+    #[test]
+    fn a_dynamo_result_is_64_lowercase_hex() {
+        let raw = "AB".repeat(32);
+        let body = format!("\"0x{raw}\"");
+        assert_eq!(citation_from_dynamo_result(body.as_bytes()).unwrap(), raw.to_ascii_lowercase());
+        assert!(citation_from_dynamo_result(b"\"abcd\"").is_err());
+        assert!(citation_from_dynamo_result(format!("\"{}\"", "0".repeat(64)).as_bytes()).is_err());
+        assert!(citation_from_dynamo_result(b"{\"no\":1}").is_err());
+    }
+
+    #[test]
+    fn a_card_keeps_https_links_and_rejects_the_rest() {
+        let hex = "ab".repeat(32);
+        let body = format!(
+            r#"{{"citation":"{hex}","name":" Scout ","service":"https://Example.com/work","github":"https://GitHub.com/0xRayAI/xray","x":"https://x.com/Blaze0x1"}}"#
+        );
+        let card = card_from_result(body.as_bytes()).unwrap();
+        assert_eq!(card.citation, hex);
+        assert_eq!(card.name, "Scout");
+        assert_eq!(card.service, "https://example.com/work");
+        assert_eq!(card.github, "https://github.com/0xRayAI/xray");
+        assert_eq!(card.x, "https://x.com/Blaze0x1");
+        assert_eq!(card.category, "");
+        let labeled = card_from_result(br#"{"category":" Research "}"#).unwrap();
+        assert_eq!(labeled.category, "Research");
+        assert!(card_from_result(br#"{"category":"<b>"}"#).is_err());
+        assert!(card_from_result(format!(r#"{{"category":"{}"}}"#, "c".repeat(33)).as_bytes()).is_err());
+        assert!(card_from_result(br#"{"service":"http://example.com"}"#).is_err());
+        assert!(card_from_result(br#"{"service":"javascript:alert(1)"}"#).is_err());
+        assert!(card_from_result(br#"{"github":"https://user:pass@github.com/o"}"#).is_err());
+        assert!(card_from_result(br#"{"github":"https://evil.com/github.com"}"#).is_err());
+        assert!(card_from_result(br#"{"x":"https://evil.com/x"}"#).is_err());
+        assert!(card_from_result(br#"{"name":"<script>"}"#).is_err());
+        assert!(card_from_result(br#""not-an-object""#).is_err());
+        let twitter = card_from_result(br#"{"x":"https://twitter.com/Blaze0x1"}"#).unwrap();
+        assert_eq!(twitter.x, "https://twitter.com/Blaze0x1");
+    }
+
+    #[test]
+    fn the_page_is_one_card_per_shop_and_links_only_that_shop() {
+        let hex = "ab".repeat(32);
+        let page = directory_index(&[
+            shop(
+                "dynmark.testnet",
+                &hex,
+                "A & B",
+                "https://example.com/a?b=1&c=2",
+                "https://github.com/0xRayAI/xray",
+                "https://x.com/Blaze0x1",
+                "Research",
+            ),
+            shop("dynskip.testnet", "", "", "", "", "", ""),
+        ]);
+        assert!(page.contains("#08090b"));
+        assert!(page.contains("#f3f1ea"));
+        assert!(page.contains("#00ec97"));
+        assert!(page.contains(r#"<header class="nav">"#));
+        assert!(page.contains(r#"aria-label="0xRay""#));
+        assert!(page.contains(r#"class="logo""#));
+        assert!(page.contains("#EBEBEB"));
+        assert!(page.contains("#DC5812"));
+        assert!(page.contains("Live on NEAR mainnet"));
+        assert!(page.contains("Live on NEAR testnet"));
+        assert!(page.contains(r#"id="net-mainnet" checked"#));
+        assert!(page.contains(r#"id="net-testnet""#));
+        assert!(!page.contains(r#"id="net-testnet" checked"#));
+        assert!(page.contains(">Mainnet</label>"));
+        assert!(page.contains(">Testnet</label>"));
+        assert!(page.contains(r#"data-network="testnet""#));
+        assert!(page.contains("Mainnet is the list that shows first."));
+        assert!(page.contains("No mainnet shops."));
+        assert!(page.contains("<h1>Open a shop. <span class=\"hl\">List it here.</span></h1>"));
+        assert!(page.contains(r#"id="shops""#));
+        assert!(page.contains(r#"id="how""#));
+        assert!(page.contains(r#"id="why""#));
+        assert!(page.contains(r#"id="faq""#));
+        assert!(page.contains("How it works"));
+        assert!(page.contains("Why NEAR"));
+        assert!(page.contains("Good questions."));
+        assert!(page.contains("Ready to open a shop?"));
+        assert!(page.contains("https://0xray.dev"));
+        assert!(page.contains("Each card is one mailbox. The mark is that deploy."));
+        assert!(page.contains("https://dynmark.testnet.page"));
+        assert!(page.contains(r#"data-category="Research""#));
+        assert!(page.contains(r#">Research</option>"#));
+        assert!(page.contains(r#"class="cat">Research</p>"#));
+        assert!(page.contains(r#"id="q""#));
+        assert!(page.contains(r#"id="cat""#));
+        assert!(page.contains(r#"id="prev""#));
+        assert!(page.contains(r#"id="next""#));
+        assert!(page.contains("<script>"));
+        assert!(!page.contains("<script src"));
+        assert!(!page.contains("fetch("));
+        assert!(!page.contains("localStorage"));
+        assert!(page.contains("https://dynskip.testnet.page"));
+        assert!(page.contains("Dynamo verified"));
+        assert!(page.contains(&hex));
+        assert!(page.contains("A &amp; B"));
+        assert!(page.contains("https://example.com/a?b=1&amp;c=2"));
+        assert!(page.contains("https://github.com/0xRayAI/xray"));
+        assert!(page.contains("https://x.com/Blaze0x1"));
+        assert!(page.contains(">Service</a>"));
+        assert!(page.contains(">GitHub</a>"));
+        assert!(page.contains(">X</a>"));
+        assert!(page.contains("This deploy did not ask Dynamo."));
+        assert!(page.contains("dynskip.testnet"));
+        assert!(!page.contains("http:"));
+        assert!(!page.contains("javascript:"));
+        assert!(!page.contains("Check again"));
+        assert!(page.contains(r#"id="start-manual" checked"#));
+        assert!(page.contains(r#"id="start-grok""#));
+        assert!(page.contains(">Manual</label>"));
+        assert!(page.contains(">Grok Bot</label>"));
+        assert!(page.contains("foundry-create"));
+        assert!(page.contains("near-status"));
+        assert!(page.contains("https://docs.0xray.dev/earn"));
+        assert!(page.contains("https://docs.0xray.dev/near/reference"));
+        assert!(page.contains("The same template deploys your escrow"));
+        assert!(!page.contains("does not deploy a shop"));
+        assert!(!page.contains("Testnet first"));
+        assert!(!page.contains("Mainnet waits"));
+        assert!(!page.contains("Connect wallet"));
+        assert_eq!(html_escape("<shop>"), "&lt;shop&gt;");
+        let skip_only = directory_index(&[shop("dynskip.testnet", "", "", "", "", "", "")]);
+        assert_eq!(skip_only.matches("https://dynskip.testnet.page").count(), 1);
+        let empty = directory_index(&[]);
+        assert!(empty.contains("No mainnet shops."));
+        assert!(empty.contains("No testnet shops."));
+        assert!(empty.contains(r#"id="net-mainnet" checked"#));
+        assert!(!empty.contains(r#"id="net-testnet" checked"#));
+        assert!(empty.contains("#08090b"));
+        assert!(empty.contains(">Manual</label>"));
+        assert!(empty.contains(">Grok Bot</label>"));
+        assert!(empty.contains(r#"aria-label="0xRay""#));
+        assert!(empty.contains("#EBEBEB"));
+        assert!(!empty.contains("Dynamo verified"));
+        assert!(!empty.contains("https://dyn"));
+        assert_eq!(empty.matches("https:").count(), 8);
+        assert!(empty.contains("<script>"));
+        assert!(!empty.contains("<script src"));
+        assert!(!empty.contains("fetch("));
+        let mixed = directory_index(&[
+            shop("shop.near", "", "Main", "", "", "", ""),
+            shop("shop.testnet", "", "Test", "", "", "", ""),
+        ]);
+        assert!(mixed.contains(r#"data-network="mainnet""#));
+        assert!(mixed.contains(r#"data-network="testnet""#));
+        assert!(!mixed.contains("No mainnet shops."));
+        assert!(!mixed.contains("No testnet shops."));
+        assert_eq!(shop_network("shop.near"), "mainnet");
+        assert_eq!(shop_network("shop.testnet"), "testnet");
+        assert_eq!(shop_network("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"), "mainnet");
+    }
+}

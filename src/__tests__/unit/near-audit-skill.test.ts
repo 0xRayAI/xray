@@ -17,6 +17,12 @@ describe('near-audit skill', () => {
     expect(skill).toContain('Do not invent an NS id.');
     expect(skill).toContain('Do not write an exploit scenario, a proof-of-concept, or an attack transaction.');
     expect(skill).toContain('Do not deploy. Do not transfer. Do not print a key, seed, or mnemonic.');
+    expect(skill).toContain('grok-bot/near/AUDIT.md');
+    const record = readFileSync(path.join(root, 'grok-bot/near/AUDIT.md'), 'utf8');
+    expect(record).toContain('Verdict: CLEAR');
+    expect(record).toContain('55017caf3093e66811d8d6643bb9352bdd92b688');
+    expect(record).toContain('does not cover `grok-bot/near` on `main`');
+    expect(record).not.toContain('exploit');
     expect(skill).toContain('https://docs.near.org/smart-contracts/security/checklist');
     expect(skill).toContain('https://docs.near.org/smart-contracts/security/one_yocto');
     expect(skill).toContain('https://docs.near.org/smart-contracts/security/cross-contract-calls/reentrancy');
