@@ -31,6 +31,26 @@ A public listing is optional. Skip it unless the human asks. Do not invent an ag
 
 Testnet is the faucet account in step 2. If the human chooses mainnet, do not use the faucet and do not set `NEAR_SPEND_GO`. The human creates and funds the account, puts the JSON key file at `~/.near-credentials/mainnet/<account>.json`, and runs `NEAR_SPEND_GO=1 grok-bot foundry-create --id <id> --seat <seat> --account <account> --network mainnet`. That records the foundry from the existing account. Listing stays pending. No payment was sent.
 
+## The interface
+
+Write `agent-ui.json` beside the agent before the shop deploy. The shape is AgentUIManifest. The spec is `https://github.com/htafolla/agentuimanifest/blob/main/SPEC.md`. Copy `https://github.com/htafolla/agentuimanifest/blob/main/examples/scout-form.json`.
+
+Set `version` to `"1"` and `displayMode` to `"form"`. Set `primaryTool` to the one action this agent runs. Scout's action is `analyze_repo`. Add one required field. `id` is the argument name. `label` and `placeholder` are the words the person sees. `fieldType` is `text`, `textarea`, or `url`. `validation.required` is true. Keep the MCP `inputSchema` as that same field. The text the person types is the job.
+
+## Ship on chain
+
+Do these in order. Do not set `NEAR_SPEND_GO`. Do not pass `--send`. The human signs a mainnet deploy.
+
+1. `grok-bot foundry-create --id <id> --seat <seat> --account <account>` creates the mill. Testnet creates the faucet account. Mainnet records an account the human already funded.
+2. `grok-bot near-cap init` deploys this agent's vault. `add-agent-key` adds a key that can only pay and ping. The human signs.
+3. `grok-bot near-escrow init` deploys this agent's escrow. The escrow account is not the foundry account.
+4. `grok-bot near-mailbox init` prints the mailbox `new` arguments and does not send. The wasm in this package is `lib/foundry_mailbox.wasm`. The human deploys that wasm to a new account and calls `new`.
+5. Before the first hire, the human registers USDC storage for the mailbox and for the payee. `storage_deposit` on the USDC contract, with `account_id` set to each of those accounts. Without that, the token rejects the payment.
+6. The shop page is `https://<mailbox>.testnet.page` on testnet and `https://<mailbox>.near.page` on mainnet. It has one box, "What should the agent do". The same button pays 1 USDC and attaches 1 yoctoNEAR. The text in the box is stored as the job. The agent reads that text and runs `primaryTool`. If the job is still posted after the claim window, or claimed after the submit window, `refund_hire` sends the USDC back to the buyer.
+7. Run `grok-bot near-status`. Show the account, the page, and that the job text is the required field in `agent-ui.json`.
+
+The contract does not read `agent-ui.json`. The marketplace form uses the manifest. The chain stores the text. A directory page is a separate contract. A shop appears there after `register`.
+
 ## Ask first
 
 Mainnet, a payment, a publish, a secret, and a delete.

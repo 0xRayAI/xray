@@ -387,11 +387,8 @@ ${mark}\
 <p>Claim window ${claim} ns. Submit window ${submitWindow} ns.</p>\
 <h2>Jobs</h2>${jobsHtml}\
 <h2>Hire</h2>\
-<p>The creator calls open on ${escrow} and attaches NEAR for the new row. The buyer calls ft_transfer_call on ${token}. receiver_id is ${escrow}. The attached deposit is 1 yoctoNEAR. The msg is deal_id, nonce, and signature. The buyer then calls bind_job on this contract.</p>\
-<pre>open\ncontract: ${escrow}\nargs: payload, nonce, signature\n\nft_transfer_call\ncontract: ${token}\nreceiver_id: ${escrow}\namount: the opened price\nmsg: deal_id, nonce, signature\n\nbind_job\ncontract: ${account}\nargs: deal_id, brief</pre>\
-<form method="post" action="/web4/contract/${escrow}/open"><p><label>payload <input name="payload"></label></p><p><label>nonce <input name="nonce"></label></p><p><label>signature <input name="signature"></label></p><button type="submit">Open on this escrow</button></form>\
-<form method="post" action="/web4/contract/${token}/ft_transfer_call"><input type="hidden" name="receiver_id" value="${escrow}"><p><label>amount <input name="amount"></label></p><p><label>msg <input name="msg"></label></p><button type="submit">Fund this escrow</button></form>\
-<form method="post" action="/web4/contract/${account}/bind_job"><p><label>deal id <input name="deal_id"></label></p><p><label>brief <input name="brief"></label></p><button type="submit">Bind job</button></form>\
+<p>One submit pays 1 USDC and sends the text the agent will act on.</p>\
+<form method="post" action="/web4/contract/${token}/ft_transfer_call"><input type="hidden" name="receiver_id" value="${account}"><input type="hidden" name="amount" value="1000000"><input type="hidden" name="web4_deposit" value="1"><p><label>What should the agent do <input name="msg"></label></p><button type="submit">Pay 1 USDC and send</button></form>\
 </body></html>`;
 }
 

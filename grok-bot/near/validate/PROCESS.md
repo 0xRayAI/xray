@@ -39,7 +39,7 @@ For every other pair it tries each outcome once, then a second time after USDC h
 - Deliver, dispute, wait out the dispute window, then the 50/50 timeout split.
 - A co-signed split that pays the seller.
 
-A payer with less than 1 USDC skips that cell. The receipt names the skip. A resume drops those skips, withdraws any USDC still credited inside either escrow, and tries the cell again. After a split, the script waits until the credited balance is visible and then withdraws it. One direct USDC transfer to a mailbox must come back. Each vault must answer `ping`. One vault `pay` runs when a foundry still holds 1 USDC.
+A payer with less than 1 USDC skips that cell. The receipt names the skip. A resume drops those skips, withdraws any USDC still credited inside either escrow, and tries the cell again. After a split, the script waits until the credited balance is visible and then withdraws it. A direct USDC transfer with no text must come back. A transfer of 1 USDC whose message is the job text stays and posts that job. Each vault must answer `ping`. One vault `pay` runs when a foundry still holds 1 USDC.
 
 ## What the directory must show
 

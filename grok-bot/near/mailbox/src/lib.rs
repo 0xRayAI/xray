@@ -1,6 +1,6 @@
 //! One foundry's job mailbox on NEAR.
-//! A job is posted only by `bind_job`, after the buyer has funded that foundry's escrow.
-//! `ft_on_transfer` refunds the full amount and does not move tokens.
+//! A job is posted by `bind_job` after an escrow deal is funded, or by one USDC transfer whose message is the text.
+//! `ft_on_transfer` keeps 1 USDC or more when the message is that text. Anything else is refunded.
 //! The buyer refunds on the escrow. `refund_expired` records that refund here.
 //! `/` is this contract's shop page. `/directory` names this shop.
 //! A deploy may store one Dynamo citation. Empty means this deploy did not ask.
@@ -10,9 +10,10 @@
 
 use near_sdk::json_types::{Base64VecU8, U128};
 use near_sdk::store::Vector;
-use near_sdk::{env, ext_contract, near, require, AccountId, BorshStorageKey, Gas, PanicOnDefault, Promise, PromiseOrValue, PromiseResult};
+use near_sdk::{env, ext_contract, near, require, AccountId, BorshStorageKey, Gas, NearToken, PanicOnDefault, Promise, PromiseOrValue, PromiseResult};
 
 const MAX_TEXT: usize = 280;
+const MIN_USDC: u128 = 1_000_000;
 const MAX_PAGE: u64 = 50;
 const USDC_TESTNET: &str = "3e2210e1184b45b64c8a434c0a7e7b23cc04ea7eb7a6c3c32520d03d4afcb8af";
 const USDC_MAINNET: &str = "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1";
@@ -120,6 +121,29 @@ trait DirectoryOps {
 #[ext_contract(ext_receipt)]
 trait ReceiptOps {
     fn get_job_proof(&self, mailbox: AccountId, job_id: u64) -> Option<JobProofView>;
+}
+
+#[allow(dead_code)]
+#[ext_contract(ext_token)]
+trait TokenOps {
+    fn ft_transfer(&mut self, receiver_id: AccountId, amount: U128, memo: Option<String>);
+}
+
+/// 1 USDC or more, and a non-empty text no longer than 280 characters, is a hire.
+fn hire_text(amount: u128, msg: &str) -> Option<&str> {
+    if amount < MIN_USDC || msg.is_empty() || msg.len() > MAX_TEXT {
+        return None;
+    }
+    Some(msg)
+}
+
+/// A direct hire refunds to the buyer after its window. A submitted job pays the foundry instead.
+fn hire_can_refund(status: &str, now: u64, expires_at: u64, claim_deadline: u64) -> bool {
+    match status {
+        "posted" => expires_at > 0 && now > expires_at,
+        "claimed" => claim_deadline > 0 && now > claim_deadline,
+        _ => false,
+    }
 }
 
 #[near(serializers = [json])]
@@ -231,8 +255,8 @@ impl Mailbox {
         }
     }
 
-    /// A direct USDC transfer is not a post. Refund the full amount.
-    /// The buyer funds the escrow, then calls `bind_job`.
+    /// One transfer pays and posts. The message is the text the agent acts on.
+    /// A short payment or an empty message is refunded in full.
     pub fn ft_on_transfer(
         &mut self,
         sender_id: AccountId,
@@ -240,8 +264,108 @@ impl Mailbox {
         msg: String,
     ) -> PromiseOrValue<U128> {
         require!(env::predecessor_account_id() == self.token_id, "only the token");
-        let _keep = (sender_id, msg);
-        PromiseOrValue::Value(amount)
+        if hire_text(amount.0, &msg).is_none() {
+            return PromiseOrValue::Value(amount);
+        }
+        let id = self.next_id;
+        self.next_id += 1;
+        let expires = env::block_timestamp().saturating_add(self.claim_window_ns);
+        self.jobs.push(Job {
+            id,
+            buyer: sender_id,
+            brief: msg,
+            escrow_id: 0,
+            status: "posted".to_string(),
+            claimer: None,
+            result: None,
+            checked_verdict: String::new(),
+            checked_citation: String::new(),
+            expires_at: expires.to_string(),
+            claim_deadline: "0".to_string(),
+            settle_step: String::new(),
+            payout: None,
+            amount: amount.0,
+            saw_credit: false,
+        });
+        PromiseOrValue::Value(U128(0))
+    }
+
+    /// The foundry takes the USDC after the result is stored. Escrow jobs still pay through the escrow.
+    pub fn withdraw_paid(&mut self, id: u64) -> Promise {
+        require!(env::predecessor_account_id() == self.foundry_id, "only the foundry");
+        let job = self.job_mut(id);
+        require!(job.escrow_id == 0, "this job pays through the escrow");
+        require!(job.status == "submitted", "job is not ready to pay");
+        job.status = "paying".to_string();
+        let amount = U128(job.amount);
+        let receiver = self.payee.clone().unwrap_or_else(|| self.foundry_id.clone());
+        ext_token::ext(self.token_id.clone())
+            .with_attached_deposit(NearToken::from_yoctonear(1))
+            .with_static_gas(Gas::from_tgas(15))
+            .ft_transfer(receiver, amount, None)
+            .then(
+                Self::ext(env::current_account_id())
+                    .with_static_gas(Gas::from_tgas(10))
+                    .on_paid(id),
+            )
+    }
+
+    #[private]
+    pub fn on_paid(&mut self, id: u64) {
+        let failed = !matches!(env::promise_result(0), PromiseResult::Successful(_));
+        let receiver = self.payee.clone().unwrap_or_else(|| self.foundry_id.clone());
+        let job = self.job_mut(id);
+        if job.status != "paying" || job.escrow_id != 0 {
+            return;
+        }
+        if failed {
+            job.status = "submitted".to_string();
+            return;
+        }
+        job.payout = Some(receiver);
+        job.status = "accepted".to_string();
+    }
+
+    /// Send a direct hire back to the buyer after the claim window, or after the submit window.
+    pub fn refund_hire(&mut self, id: u64) -> Promise {
+        let now = env::block_timestamp();
+        let job = self.job_mut(id);
+        require!(job.escrow_id == 0, "this job pays through the escrow");
+        let expires = job.expires_at.parse::<u64>().unwrap_or(0);
+        let deadline = job.claim_deadline.parse::<u64>().unwrap_or(0);
+        require!(
+            hire_can_refund(&job.status, now, expires, deadline),
+            "job is not ready to refund"
+        );
+        let buyer = job.buyer.clone();
+        let amount = U128(job.amount);
+        job.settle_step = job.status.clone();
+        job.status = "refunding".to_string();
+        ext_token::ext(self.token_id.clone())
+            .with_attached_deposit(NearToken::from_yoctonear(1))
+            .with_static_gas(Gas::from_tgas(15))
+            .ft_transfer(buyer, amount, None)
+            .then(
+                Self::ext(env::current_account_id())
+                    .with_static_gas(Gas::from_tgas(10))
+                    .on_refund(id),
+            )
+    }
+
+    #[private]
+    pub fn on_refund(&mut self, id: u64) {
+        let failed = !matches!(env::promise_result(0), PromiseResult::Successful(_));
+        let job = self.job_mut(id);
+        if job.status != "refunding" {
+            return;
+        }
+        if failed {
+            job.status = job.settle_step.clone();
+            job.settle_step.clear();
+            return;
+        }
+        job.payout = Some(job.buyer.clone());
+        job.status = "refunded".to_string();
     }
 
     pub fn get_jobs(&self, status: Option<String>, from: u64, limit: u64) -> Vec<Job> {
@@ -1060,11 +1184,8 @@ fn shop_page(
 <p>Claim window {claim} ns. Submit window {submit} ns.</p>\
 <h2>Jobs</h2>{jobs}\
 <h2>Hire</h2>\
-<p>The creator calls open on {escrow} and attaches NEAR for the new row. The buyer calls ft_transfer_call on {token}. receiver_id is {escrow}. The attached deposit is 1 yoctoNEAR. The msg is deal_id, nonce, and signature. The buyer then calls bind_job on this contract.</p>\
-<pre>open\ncontract: {escrow}\nargs: payload, nonce, signature\n\nft_transfer_call\ncontract: {token}\nreceiver_id: {escrow}\namount: the opened price\nmsg: deal_id, nonce, signature\n\nbind_job\ncontract: {account}\nargs: deal_id, brief</pre>\
-<form method=\"post\" action=\"/web4/contract/{escrow}/open\"><p><label>payload <input name=\"payload\"></label></p><p><label>nonce <input name=\"nonce\"></label></p><p><label>signature <input name=\"signature\"></label></p><button type=\"submit\">Open on this escrow</button></form>\
-<form method=\"post\" action=\"/web4/contract/{token}/ft_transfer_call\"><input type=\"hidden\" name=\"receiver_id\" value=\"{escrow}\"><p><label>amount <input name=\"amount\"></label></p><p><label>msg <input name=\"msg\"></label></p><button type=\"submit\">Fund this escrow</button></form>\
-<form method=\"post\" action=\"/web4/contract/{account}/bind_job\"><p><label>deal id <input name=\"deal_id\"></label></p><p><label>brief <input name=\"brief\"></label></p><button type=\"submit\">Bind job</button></form>\
+<p>One submit pays 1 USDC and sends the text the agent will act on.</p>\
+<form method=\"post\" action=\"/web4/contract/{token}/ft_transfer_call\"><input type=\"hidden\" name=\"receiver_id\" value=\"{account}\"><input type=\"hidden\" name=\"amount\" value=\"1000000\"><input type=\"hidden\" name=\"web4_deposit\" value=\"1\"><p><label>What should the agent do <input name=\"msg\"></label></p><button type=\"submit\">Pay 1 USDC and send</button></form>\
 </body></html>",
         account = account,
         escrow = escrow,
@@ -1423,8 +1544,13 @@ mod tests {
         assert!(page.contains("The fee is 0"));
         assert!(page.contains("pay and ping"));
         assert!(page.contains("ft_transfer_call"));
-        assert!(page.contains("/web4/contract/escrow.owner.near/open"));
-        assert!(page.contains("bind_job"));
+        assert!(page.contains("/web4/contract/17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1/ft_transfer_call"));
+        assert!(page.contains("name=\"receiver_id\" value=\"mail.owner.near\""));
+        assert!(page.contains("value=\"1000000\""));
+        assert!(page.contains("name=\"web4_deposit\" value=\"1\""));
+        assert!(page.contains("What should the agent do"));
+        assert!(page.contains("Pay 1 USDC and send"));
+        assert!(!page.contains("Bind job"));
         assert!(page.contains("&lt;script&gt;"));
         assert!(!page.contains("<script>"));
         assert!(page.contains("This shop checks jobs on receipt.owner.near."));
@@ -1452,6 +1578,20 @@ mod tests {
         assert!(!result_cites_dynamo(&format!("Dynamo PASS. Citation {}.", "0".repeat(64))));
         assert!(!result_cites_dynamo(&format!("Dynamo pass. Citation {hex}.")));
         assert!(!result_cites_dynamo(&format!("Dynamo PASS. Citation {hex}")));
+    }
+
+    #[test]
+    fn a_hire_needs_one_usdc_and_text() {
+        assert_eq!(hire_text(999_999, "expressjs/cors"), None);
+        assert_eq!(hire_text(1_000_000, ""), None);
+        assert_eq!(hire_text(1_000_000, "expressjs/cors"), Some("expressjs/cors"));
+        assert_eq!(hire_text(1_000_000, &"a".repeat(281)), None);
+        assert!(hire_can_refund("posted", 11, 10, 0));
+        assert!(!hire_can_refund("posted", 10, 10, 0));
+        assert!(hire_can_refund("claimed", 21, 10, 20));
+        assert!(!hire_can_refund("submitted", 100, 10, 20));
+        assert!(!hire_can_refund("paying", 100, 10, 20));
+        assert!(!hire_can_refund("refunding", 100, 10, 20));
     }
 
     #[test]
