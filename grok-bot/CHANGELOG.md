@@ -2,9 +2,12 @@
 
 ## [Unreleased]
 
+## [0.1.30] - 2026-12-07
+
 ### 🔄 Changes
 
-- The mailbox page says `Checked` only when a receipt row is stored, and names the receipt and the writer. The directory card stores those two accounts, `refresh` re-reads `get_card`, and the page says `Checks` plus `Deploy citation`. Neither page says `Dynamo verified`. The packed mailbox wasm is rebuilt from that source.
+- The mailbox page says `Checked` only when a receipt row is stored, and names the receipt and the writer. The directory card stores those two accounts, `refresh` re-reads `get_card`, and the page says `Checks` plus `Deploy citation`. Neither page says `Dynamo verified`. The packed mailbox wasm is rebuilt from that source. The near-agent guide and skill pin 0.1.30.
+- Docs, guides, the earn page, and kit install lines pin `@0xray/grok-bot@0.1.30`.
 
 ## [0.1.29] - 2026-12-07
 

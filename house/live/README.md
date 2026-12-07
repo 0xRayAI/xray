@@ -35,7 +35,7 @@ Setup: [SETUP.md](SETUP.md). Operating rules: [PLAYBOOK.md](PLAYBOOK.md). Hostin
 | `site/public/` | our install's page overlay (9 seats, Lens nodes, avatars, favicon, footer), copied over `public/` by `app/deploy.sh`; another install has no `site/` and keeps the kit page |
 | `feed/live-config.js`, `app/public/` | the page: `docs-site/static/live` plus this overlay (seats, nodes, polling, card panel) |
 | `feed/routing/`, `feed/inbox_pass.py`, `feed/nudges.py` | seat inbox routing, nudge delivery |
-| `feed/seat_keys.sh` | mint per-seat keys; publish only their sha256 hashes as `SEAT_KEYS`. The kit command is `npx --yes @0xray/grok-bot@<version> seat-keys mint|publish` |
+| `feed/seat_keys.sh` | mint per-seat keys; publish only their sha256 hashes as `SEAT_KEYS`. The kit command is `npx --yes @0xray/grok-bot@0.1.30 seat-keys mint|publish` |
 | `tools/live-inbox`, `tools/live-cards`, `tools/paste-block.sh` | seat helpers (read inbox / ack, list cards, paste block for an off-box seat) |
 | `feed/tools/verify_counts.py` | feed vs GitHub count table |
 | `tests/` | `run_tests.sh`: python unittest + node --test |
