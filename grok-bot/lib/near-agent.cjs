@@ -140,7 +140,7 @@ function nearAccount(accountId) {
 }
 
 function guideText(accountId) {
-  const kit = 'npx --yes @0xray/grok-bot@<version>';
+  const kit = 'npx --yes @0xray/grok-bot@0.1.28';
   return [
     '# NEAR Intents wallet',
     '',
@@ -150,7 +150,7 @@ function guideText(accountId) {
     '',
     'This wallet is a separate pocket on outlayer.near. The shop is still paid in Circle USDC through your escrow. The default policy can receive. It cannot swap, transfer, or withdraw. This file has no partner key and no private key.',
     '',
-    '`<version>` is the published kit that contains `near-agent guide`. That command is not in @0xray/grok-bot@0.1.26. `create` in 0.1.26 saves the payload. 0.1.25 drops it.',
+    'These commands are in `@0xray/grok-bot@0.1.28`. `create` saves the payload. `0.1.25` drops it.',
     '',
     '## 1. Partner key',
     '',
@@ -181,7 +181,7 @@ function guideText(accountId) {
     `${kit} near-agent read`,
     '```',
     '',
-    'These call GET /v1/tokens and send no key. From 0.1.26 the price is read from the data array. No swap is sent.',
+    'These call GET /v1/tokens and send no key. The price is read from the data array. No swap is sent.',
     '',
     '## 4. Read-back',
     '',
@@ -232,7 +232,7 @@ function guideText(accountId) {
     `NEAR_SPEND_GO=1 ${kit} near-agent fund --from <account> --to <deposit-address> --amount 0.05 --yes`,
     '```',
     '',
-    'fund needs near-cli 0.20.x. The command uses the legacy keychain and does not print the private key.',
+    'fund needs near-cli 0.31.1, the same line as the testnet path. The command uses the legacy keychain and does not print the private key.',
     '',
     '## What stays put',
     '',
@@ -455,12 +455,12 @@ function readCredential(accountId, env = process.env) {
 function requireNear(nearBin) {
   const result = spawnSync(nearBin, ['--version'], { encoding: 'utf8' });
   if (result.error || result.status !== 0) {
-    throw refuse(`near is not installed at ${nearBin}. Install near-cli 0.20.0 for fund. submit does not use near.`);
+    throw refuse(`near is not installed at ${nearBin}. Install near-cli-rs 0.31.1 for fund. submit does not use near.`);
   }
   const version = (`${result.stdout || ''}\n${result.stderr || ''}`).match(/(\d+\.\d+\.\d+)/);
   const found = version ? version[1] : '';
-  if (!found.startsWith('0.20.')) {
-    throw refuse(`near ${found || 'unknown'} is installed. fund needs near-cli 0.20.x. Do not upgrade to 0.31.`);
+  if (!found.startsWith('0.31.')) {
+    throw refuse(`near ${found || 'unknown'} is installed. fund needs near-cli-rs 0.31.1, the same line as the testnet path.`);
   }
   return found;
 }

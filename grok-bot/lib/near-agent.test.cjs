@@ -194,14 +194,14 @@ test('guide writes the owner file and does not call the API', async () => {
     assert.match(text, /outlayer\.near/);
     assert.match(text, /signed_delegate/);
     assert.match(text, /PENDING_SIGNATURE/);
-    assert.match(text, /0\.1\.26/);
+    assert.match(text, /0\.1\.28/);
     assert.match(text, /mainnet account/);
     assert.match(text, /onboarding_expired/);
     assert.match(text, /near-agent submit/);
     assert.match(text, /read -rs NEAR_AGENT_API_KEY/);
     assert.equal(text.includes('bba09a999900d42cd0879b82709bb2401b59bf744d2d5cee7136abe6a275b438'), false);
     const skill = fs.readFileSync(path.join(__dirname, '../skills/near-agent-wallet/SKILL.md'), 'utf8');
-    for (const phrase of ['partners.near-intents.org', 'store_wallet_policy', 'signed_delegate', '0.1.26', 'onboarding_expired', '--out', '10 minutes']) {
+    for (const phrase of ['partners.near-intents.org', 'store_wallet_policy', 'signed_delegate', '0.1.28', 'onboarding_expired', '--out', '10 minutes']) {
       assert.equal(skill.includes(phrase), true, phrase);
     }
     assert.equal(skill.includes('0xrayai.near'), false);
@@ -337,12 +337,14 @@ test('fund refuses an amount above the 0.05 NEAR cap', async () => {
   }
 });
 
-test('fund refuses near-cli 0.31', () => {
+test('fund accepts near-cli 0.31.1 and refuses 0.20', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'near-agent-bin-'));
   const bin = path.join(dir, 'near');
   fs.writeFileSync(bin, '#!/bin/sh\necho near-cli-rs 0.31.1\n');
   fs.chmodSync(bin, 0o755);
-  assert.throws(() => agent.requireNear(bin), /0\.31/);
+  assert.equal(agent.requireNear(bin), '0.31.1');
+  fs.writeFileSync(bin, '#!/bin/sh\necho near-cli-rs 0.20.0\n');
+  assert.throws(() => agent.requireNear(bin), /0\.20\.0/);
 });
 
 test('submit --signature is an error and does not call the API', async () => {
