@@ -368,6 +368,52 @@ class RetryOnFivexx(unittest.TestCase):
         self.assertIn("HTTP 400", r.stderr)
 
 
+class SubagentCommand(unittest.TestCase):
+    def setUp(self):
+        Inbox.posts = []
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), Inbox)
+        self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
+        self.thread.start()
+        self.keys = Path(self.id().replace(".", "_") + "-keys")
+        self.keys.mkdir(exist_ok=True)
+        (self.keys / "forge.key").write_text("seat-key-forge\n")
+        self.env = {**os.environ, "LIVE_URL": f"http://127.0.0.1:{self.httpd.server_address[1]}",
+                    "SEAT_KEYS_DIR": str(self.keys), "LIVE_CURSORS": str(self.keys / "cursors")}
+
+    def tearDown(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+        shutil.rmtree(self.keys, ignore_errors=True)
+
+    def test_subagent_start_and_end_post_activity(self):
+        start = subprocess.run([str(TOOL), "forge", "--subagent", "start", "--tag", "worker"],
+                               env=self.env, capture_output=True, text=True)
+        self.assertEqual(start.returncode, 0, start.stderr)
+        self.assertEqual(len(Inbox.posts), 1)
+        self.assertEqual(Inbox.posts[0]["path"], "/activity")
+        self.assertEqual(Inbox.posts[0]["auth"], "Bearer seat-key-forge")
+        self.assertEqual(Inbox.posts[0]["body"]["kind"], "subagent")
+        self.assertEqual(Inbox.posts[0]["body"]["action"], "start")
+        self.assertEqual(Inbox.posts[0]["body"]["tag"], "worker")
+        self.assertIn("t_ct", Inbox.posts[0]["body"])
+        self.assertNotIn("seat-key-forge", start.stdout + start.stderr)
+        Inbox.posts = []
+        end = subprocess.run([str(TOOL), "forge", "--subagent", "end", "--tag", "worker"],
+                             env=self.env, capture_output=True, text=True)
+        self.assertEqual(end.returncode, 0, end.stderr)
+        self.assertEqual(Inbox.posts[0]["body"]["kind"], "subagent")
+        self.assertEqual(Inbox.posts[0]["body"]["action"], "end")
+
+    def test_subagent_refuses_a_bad_action_or_turn_mix(self):
+        before = len(Inbox.posts)
+        bad = subprocess.run([str(TOOL), "forge", "--subagent", "middle"],
+                             env=self.env, capture_output=True, text=True)
+        self.assertNotEqual(bad.returncode, 0)
+        mixed = subprocess.run([str(TOOL), "forge", "--subagent", "start", "--turn", "start"],
+                               env=self.env, capture_output=True, text=True)
+        self.assertNotEqual(mixed.returncode, 0)
+        self.assertEqual(len(Inbox.posts), before)
+
 
 if __name__ == "__main__":
     unittest.main()

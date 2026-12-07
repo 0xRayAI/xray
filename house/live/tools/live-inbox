@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""live-inbox <seat> [--peek] [--watch] | live-inbox <seat> --ack <id|all|stale> [--apply] [--review <url>] | live-inbox <seat> --pop <id|all> | live-inbox <seat> --upto <id> | live-inbox <seat> --turn start|end [--tag <tag>] | live-inbox <seat> --prompt [--to <seat>] [--from <name>] [--room <name>] [--note <line>] [--at <ISO>]
+"""live-inbox <seat> [--peek] [--watch] | live-inbox <seat> --ack <id|all|stale> [--apply] [--review <url>] | live-inbox <seat> --pop <id|all> | live-inbox <seat> --upto <id> | live-inbox <seat> --turn start|end [--tag <tag>] | live-inbox <seat> --subagent start|end [--tag <tag>] | live-inbox <seat> --prompt [--to <seat>] [--from <name>] [--room <name>] [--note <line>] [--at <ISO>]
 live-inbox <seat> --handoff <to> --pr <owner/repo#n> --kind <ready|critic_fail|live_pass|merge|ci_fail> --sha <head>
 live-inbox <seat> --card <owner/repo#n> --start-after <ISO>
 
@@ -24,6 +24,7 @@ The cursor folder rule is grok-bot/OP-PROC.md#cursor-folder.
 `--remember --pr <owner/repo#n> --sha <head> --kind <kind>` adds that key. `--repeat` with the same flags exits 0
 when the key is already there and exits 1 for a new head. The claim is not this record.
 --turn start|end posts {kind:turn, action, t_ct, tag?} to POST /activity.
+--subagent start|end [--tag <tag>] posts {kind:subagent, action, t_ct, tag?} to POST /activity. The seat is the bearer.
 --turn start without tag wake writes one token at $HOME/.burst/inbox-wake/<seat>. The watcher reprints the one head once for that token. Tag wake does not write it.
 A turn inside a cloud agent posts that same kind:turn line and does not post cloud_agent launch.
 --cloud launch|reply|finished|cancel --agent <agent-id> [--tag <owner/repo#n|xray#n>] posts {kind:cloud_agent, action, agent, t_ct, tag?} to POST /activity. The seat is the bearer. The body has no seat. xray#n is stored as 0xRayAI/xray#n so the board rebinds that card. Run it beside --turn, as its own command. It does not take the turn claim. The cloud agent does not post this line.
@@ -325,6 +326,7 @@ USAGE = ("usage: live-inbox <seat> [--peek] [--watch] | live-inbox <seat> --ack 
          "live-inbox <seat> --upto <id> | live-inbox <seat> --release | "
          "live-inbox <seat> --remember|--repeat --pr <owner/repo#n> --sha <head> --kind <kind> | "
          "live-inbox <seat> --turn start|end [--tag <tag>] | "
+         "live-inbox <seat> --subagent start|end [--tag <tag>] | "
          "live-inbox <seat> --cloud launch|reply|finished|cancel --agent <agent-id> [--tag <owner/repo#n|xray#n>] | "
          "live-inbox <seat> --prompt [--to <seat>] [--from <name>] [--room <name>] [--note <line>] [--at <ISO>] | "
          "live-inbox <seat> --station | "
@@ -333,6 +335,7 @@ USAGE = ("usage: live-inbox <seat> [--peek] [--watch] | live-inbox <seat> --ack 
          "live-inbox --migrate-cursors")
 TAG = re.compile(r"[A-Za-z0-9 ._:@#+/-]{1,40}")
 CLOUD_ACTIONS = ("launch", "reply", "finished", "cancel")
+SUBAGENT_ACTIONS = ("start", "end")
 AGENT_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{2,40}$")
 # Same owner/repo shape as house/live/app/worktrack.mjs CARD_REF.
 GH_OWNER = r"(?![A-Za-z0-9-]{40})[A-Za-z0-9](?:-[A-Za-z0-9]|[A-Za-z0-9]){0,38}"
@@ -382,6 +385,7 @@ sha = take("--sha")
 card_raw = take("--card")
 start_after = take("--start-after")
 turn = take("--turn")
+subagent = take("--subagent")
 cloud = take("--cloud")
 agent = take("--agent")
 tag = take("--tag")
@@ -415,7 +419,7 @@ if any(a.startswith("--") for a in argv):
 args = [a for a in argv if not a.startswith("--")]
 if len(args) != 1 or not re.fullmatch(r"[a-z0-9-]{2,16}", args[0]):
     sys.exit(USAGE)
-if tag is not None and turn is None and cloud is None:
+if tag is not None and turn is None and cloud is None and subagent is None:
     sys.exit(USAGE)
 if agent is not None and cloud is None:
     sys.exit(USAGE)
@@ -424,9 +428,11 @@ if apply and ack != "stale":
     sys.exit(USAGE)
 if upto is not None and ack is not None:
     sys.exit(USAGE)
-if turn is not None and (busy or turn not in ("start", "end") or cloud is not None):
+if turn is not None and (busy or turn not in ("start", "end") or cloud is not None or subagent is not None):
     sys.exit(USAGE)
-if cloud is not None and (busy or peek or cloud not in CLOUD_ACTIONS):
+if cloud is not None and (busy or peek or cloud not in CLOUD_ACTIONS or subagent is not None):
+    sys.exit(USAGE)
+if subagent is not None and (busy or peek or subagent not in SUBAGENT_ACTIONS or turn is not None or cloud is not None):
     sys.exit(USAGE)
 if prompt and (ack is not None or handoff_to is not None or card_raw is not None or release or handled_lookup):
     sys.exit(USAGE)
@@ -975,6 +981,12 @@ def load_cloud_line():
     return None
 
 
+if subagent is not None:
+    body = {"kind": "subagent", "action": subagent, "t_ct": ct_now()}
+    if tag is not None:
+        body["tag"] = tag
+    print(json.dumps(call("POST", "/activity", body)))
+    sys.exit(0)
 if turn is not None:
     # Turn end posts the activity line only. WAKE-ROUTINE step 7 asks
     # "anything new without a card?" and files each card (From, Waiting on, Owner)
