@@ -213,7 +213,7 @@ function guideText(accountId) {
     `NEAR_SPEND_GO=1 ${kit} near-agent submit --intent ~/.near-agent/intent.json --yes`,
     '```',
     '',
-    'That command signs a NEP-366 delegate from ~/.near-credentials/mainnet/<account>.json and posts it. It does not broadcast the inner call. --signature is an error. The kit does not print the private key.',
+    'That command signs a NEP-366 delegate from ~/.near-credentials/mainnet/<account>.json and posts it. It does not broadcast the inner call. --signature is an error. The kit does not print the private key. It prints the signer, receiver, method, deposit, gas and expires_at first, and refuses anything but one store_wallet_policy call on outlayer.near with a deposit up to 0.05 NEAR and gas up to 100 Tgas.',
     '',
     '## 7. Grant and deposit',
     '',
@@ -357,6 +357,60 @@ function intentReady(saved, now = Date.now()) {
   return { intent, correlation, type: saved.type || 'agent_create' };
 }
 
+// submit signs with the owner's full-access key, so the kit enforces what the
+// owner would have read in their wallet: one outlayer.near store_wallet_policy
+// call with a small deposit. The live intent named 0.01667 NEAR (storage for the
+// encrypted policy); 0.05 NEAR is 3x that and matches the fund cap. Gas is paid
+// by the relayer; 100 Tgas is above a policy write and well under the 300 Tgas
+// transaction limit.
+const SUBMIT_RECEIVER = 'outlayer.near';
+const SUBMIT_METHOD = 'store_wallet_policy';
+const SUBMIT_MAX_DEPOSIT_YOCTO = 50000000000000000000000n;
+const SUBMIT_MAX_GAS = 100000000000000n;
+
+function yocto(value, label) {
+  const text = String(value === undefined || value === null ? '' : value);
+  if (!/^\d+$/.test(text)) throw refuse(`The intent ${label} is not a whole number.`);
+  return BigInt(text);
+}
+
+function nearAmount(yoctoValue) {
+  const whole = yoctoValue / 10n ** 24n;
+  const frac = (yoctoValue % 10n ** 24n).toString().padStart(24, '0').replace(/0+$/, '');
+  return frac ? `${whole}.${frac}` : `${whole}`;
+}
+
+function signableCall(saved, now = Date.now()) {
+  const ready = intentReady(saved, now);
+  const signerId = (saved.signer && (saved.signer.account_id || saved.signer.accountId)) || '';
+  if (!nearAccount(signerId)) throw refuse('The intent signer is not a valid mainnet account.');
+  const payload = ready.intent.payload;
+  const list = Array.isArray(payload.actions) ? payload.actions : [];
+  if (list.length !== 1) throw refuse(`Refused. The intent has ${list.length} actions. submit signs exactly one.`);
+  const action = list[0];
+  if (!action || action.type !== 'FunctionCall' || !action.params) throw refuse('Refused. The only action must be a FunctionCall.');
+  if (payload.receiverId !== SUBMIT_RECEIVER) throw refuse(`Refused. The receiver is ${String(payload.receiverId).slice(0, 64)}. submit signs only ${SUBMIT_RECEIVER}.`);
+  const params = action.params;
+  if (params.methodName !== SUBMIT_METHOD) throw refuse(`Refused. The method is ${String(params.methodName).slice(0, 64)}. submit signs only ${SUBMIT_METHOD}.`);
+  const deposit = yocto(params.deposit, 'deposit');
+  const gas = yocto(params.gas, 'gas');
+  if (deposit > SUBMIT_MAX_DEPOSIT_YOCTO) throw refuse(`Refused. The deposit is ${nearAmount(deposit)} NEAR. submit signs at most ${nearAmount(SUBMIT_MAX_DEPOSIT_YOCTO)} NEAR.`);
+  if (gas > SUBMIT_MAX_GAS) throw refuse(`Refused. The gas is ${gas} (${gas / 10n ** 12n} Tgas). submit signs at most ${SUBMIT_MAX_GAS / 10n ** 12n} Tgas.`);
+  return { ready, signerId, receiverId: payload.receiverId, methodName: params.methodName, args: params.args, deposit, gas };
+}
+
+function signReadBack(call, saved) {
+  return [
+    'Signing with the owner key:',
+    `Signer: ${call.signerId}`,
+    `Receiver: ${call.receiverId}`,
+    `Method: ${call.methodName}`,
+    `Deposit: ${nearAmount(call.deposit)} NEAR (${call.deposit} yoctoNEAR)`,
+    `Gas: ${call.gas / 10n ** 12n} Tgas`,
+    `Expires at: ${saved.expires_at || saved.expiresAt || 'not set'}`,
+  ].join('\n');
+}
+
 function submitBody(saved, signedDelegate, now = Date.now()) {
   const ready = intentReady(saved, now);
   const delegate = String(signedDelegate || '').trim().split(/\s+/).filter((line) => /^[A-Za-z0-9+/=]{40,}$/.test(line)).sort((a, b) => b.length - a.length)[0];
@@ -382,6 +436,9 @@ function readCredential(accountId, env = process.env) {
   if (!fs.existsSync(file)) {
     throw refuse(`Missing ${file}. Save the owner key as JSON with account_id, public_key, and private_key, then chmod 600 that file.`);
   }
+  if ((fs.statSync(file).mode & 0o077) !== 0) {
+    throw refuse(`${file} is readable by other users. Run chmod 600 on it.`);
+  }
   let body;
   try {
     body = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -392,7 +449,7 @@ function readCredential(accountId, env = process.env) {
   if (!privateKey || !String(privateKey).startsWith('ed25519:')) {
     throw refuse(`${file} has no ed25519 private_key. Replace it with the near credentials JSON and chmod 600.`);
   }
-  return { privateKey: String(privateKey), file };
+  return { privateKey: String(privateKey), publicKey: body.public_key ? String(body.public_key) : '', file };
 }
 
 function requireNear(nearBin) {
@@ -424,20 +481,18 @@ function fundNear(from, to, amount, nearBin = process.env.NEAR_BIN || path.join(
 }
 
 async function signDelegate(saved, env = process.env) {
-  const ready = intentReady(saved);
-  const signerId = (saved.signer && (saved.signer.account_id || saved.signer.accountId)) || '';
-  if (!signerId) throw refuse('The intent has no signer account.');
-  const call = (ready.intent.payload.actions || [])[0];
-  const params = call && call.params;
-  if (!params || !ready.intent.payload.receiverId) throw refuse('The intent is missing the call to sign.');
-  const { privateKey } = readCredential(signerId, env);
-  const { Account, JsonRpcProvider, actions, encodeSignedDelegate } = await import('near-api-js');
-  const account = new Account(signerId, new JsonRpcProvider({ url: 'https://rpc.mainnet.fastnear.com' }), privateKey);
+  const call = signableCall(saved);
+  const { privateKey, publicKey } = readCredential(call.signerId, env);
+  const { Account, JsonRpcProvider, KeyPair, actions, encodeSignedDelegate } = await import('near-api-js');
+  if (publicKey && KeyPair.fromString(privateKey).getPublicKey().toString() !== publicKey) {
+    throw refuse('The credentials file public_key does not match its private_key.');
+  }
+  const account = new Account(call.signerId, new JsonRpcProvider({ url: 'https://rpc.mainnet.fastnear.com' }), privateKey);
   let signedDelegate;
   try {
     ({ signedDelegate } = await account.createSignedMetaTransaction({
-      receiverId: ready.intent.payload.receiverId,
-      actions: [actions.functionCall(params.methodName, params.args, BigInt(params.gas), BigInt(params.deposit))],
+      receiverId: call.receiverId,
+      actions: [actions.functionCall(call.methodName, call.args, call.gas, call.deposit)],
       blockHeightTtl: 600,
     }));
   } catch (err) {
@@ -518,8 +573,9 @@ async function runNearAgentCli(argv, io = {}) {
       }
       const saved = JSON.parse(fs.readFileSync(flags.intent, 'utf8'));
       const owner = (saved.signer && (saved.signer.account_id || saved.signer.accountId)) || flags.owner || 'owner-not-set';
+      const call = signableCall(saved);
       stdout.write(`${readBack(owner, flags.name, flags.publicKey)}\n`);
-      intentReady(saved);
+      stdout.write(`${signReadBack(call, saved)}\n`);
       const signed = flags.delegate
         ? fs.readFileSync(flags.delegate, 'utf8')
         : (io.signer ? await io.signer(saved) : await signDelegate(saved));
@@ -612,6 +668,9 @@ module.exports = {
   credentialsFile,
   readCredential,
   requireNear,
+  signableCall,
+  SUBMIT_MAX_DEPOSIT_YOCTO,
+  SUBMIT_MAX_GAS,
   signDelegate,
   runNearAgentCli,
 };

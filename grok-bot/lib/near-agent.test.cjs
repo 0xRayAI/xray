@@ -221,6 +221,7 @@ test('submit posts the nep366 delegate and does not send a hex signature', async
     type: 'agent_create',
     status: 'PENDING_SIGNATURE',
     expires_at: '2099-01-01T00:00:00Z',
+    signer: { account_id: 'owner.near' },
     intent: { standard: 'nep366', payload },
   }));
   const previousSpend = process.env.NEAR_SPEND_GO;
@@ -366,7 +367,7 @@ test('submit names the missing credentials file', async () => {
     status: 'PENDING_SIGNATURE',
     expires_at: '2099-01-01T00:00:00Z',
     signer: { account_id: 'owner.near' },
-    intent: { standard: 'nep366', payload: { receiverId: 'outlayer.near', actions: [{ params: { methodName: 'store_wallet_policy', args: {}, gas: '1', deposit: '1' } }] } },
+    intent: { standard: 'nep366', payload: { receiverId: 'outlayer.near', actions: [{ type: 'FunctionCall', params: { methodName: 'store_wallet_policy', args: {}, gas: '1', deposit: '1' } }] } },
   }));
   const previousSpend = process.env.NEAR_SPEND_GO;
   const previousDir = process.env.NEAR_CREDENTIALS_DIR;
@@ -463,4 +464,158 @@ test('grant file is mode 0600 outside the repo', () => {
     if (previous === undefined) delete process.env.NEAR_AGENT_GRANT_FILE;
     else process.env.NEAR_AGENT_GRANT_FILE = previous;
   }
+});
+
+// Real signDelegate path: a throwaway ed25519 key in a temp credentials dir and a
+// mocked JSON-RPC (global fetch). No injected io.signer, no network, no spend.
+async function signingFixture(overrides = {}) {
+  const { KeyPair } = await import('near-api-js');
+  const pair = KeyPair.fromRandom('ed25519');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'near-agent-sign-'));
+  const credDir = path.join(dir, 'creds');
+  fs.mkdirSync(path.join(credDir, 'mainnet'), { recursive: true });
+  const credFile = path.join(credDir, 'mainnet', 'owner.near.json');
+  fs.writeFileSync(credFile, JSON.stringify({
+    account_id: 'owner.near',
+    public_key: overrides.publicKey || pair.getPublicKey().toString(),
+    private_key: pair.toString(),
+  }), { mode: 0o600 });
+  fs.chmodSync(credFile, overrides.mode === undefined ? 0o600 : overrides.mode);
+  const action = {
+    type: 'FunctionCall',
+    params: { methodName: 'store_wallet_policy', args: { version: 1 }, gas: '30000000000000', deposit: '16670000000000000000000', ...(overrides.params || {}) },
+  };
+  const payload = { receiverId: 'outlayer.near', actions: overrides.actions || [action] };
+  if (overrides.receiverId) payload.receiverId = overrides.receiverId;
+  const intentFile = path.join(dir, 'intent.json');
+  const saved = {
+    correlation_id: 'intent_sign',
+    type: 'agent_create',
+    status: 'PENDING_SIGNATURE',
+    expires_at: '2099-01-01T00:00:00Z',
+    signer: { account_id: overrides.signer || 'owner.near' },
+    intent: { standard: 'nep366', payload },
+  };
+  fs.writeFileSync(intentFile, JSON.stringify(saved));
+  return { pair, credDir, intentFile, saved, payload };
+}
+
+function mockRpc(pair) {
+  const real = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    const req = JSON.parse(String(init && init.body));
+    calls.push(req.method);
+    const reply = (result) => new Response(JSON.stringify({ jsonrpc: '2.0', id: req.id, result }));
+    if (req.method === 'query') {
+      return reply({ nonce: 1000, permission: 'FullAccess', block_height: 50000, block_hash: '11111111111111111111111111111111' });
+    }
+    return reply({ header: { height: 50000, hash: '11111111111111111111111111111111' } });
+  };
+  return { calls, restore() { globalThis.fetch = real; } };
+}
+
+async function withSigning(fixture, argv, run) {
+  const prevSpend = process.env.NEAR_SPEND_GO;
+  const prevDir = process.env.NEAR_CREDENTIALS_DIR;
+  process.env.NEAR_SPEND_GO = '1';
+  process.env.NEAR_CREDENTIALS_DIR = fixture.credDir;
+  const rpc = mockRpc(fixture.pair);
+  const streams = io();
+  let body = null;
+  let posted = 0;
+  try {
+    const code = await agent.runNearAgentCli(argv || ['submit', '--intent', fixture.intentFile, '--yes'], {
+      ...streams,
+      apiFactory: async () => ({ async submitIntent(sent) { posted += 1; body = sent; return { status: 'PROCESSING' }; } }),
+    });
+    return { code, streams, body, posted, rpc };
+  } finally {
+    rpc.restore();
+    if (prevSpend === undefined) delete process.env.NEAR_SPEND_GO;
+    else process.env.NEAR_SPEND_GO = prevSpend;
+    if (prevDir === undefined) delete process.env.NEAR_CREDENTIALS_DIR;
+    else process.env.NEAR_CREDENTIALS_DIR = prevDir;
+    if (run) run();
+  }
+}
+
+test('submit signs an allowed intent with the real signer, shows the call, and posts one action', async () => {
+  const fx = await signingFixture();
+  const result = await withSigning(fx);
+  assert.equal(result.code, 0, result.streams.err());
+  assert.equal(result.posted, 1);
+  const out = result.streams.out();
+  assert.match(out, /Receiver: outlayer\.near/);
+  assert.match(out, /Method: store_wallet_policy/);
+  assert.match(out, /Deposit: 0\.01667 NEAR/);
+  assert.match(out, /Gas: 30 Tgas/);
+  assert.match(out, /Expires at: 2099-01-01T00:00:00Z/);
+  assert.equal(result.body.signed_data.payload.actions.length, 1);
+  const delegate = result.body.signed_data.signed_delegate;
+  assert.match(delegate, /^[A-Za-z0-9+/=]{40,}$/);
+  // the real key never reaches stdout, stderr, or the posted body
+  const secret = fx.pair.toString();
+  assert.equal(out.includes(secret) || result.streams.err().includes(secret) || JSON.stringify(result.body).includes(secret), false);
+  // the signed bytes carry the receiver and method
+  const raw = Buffer.from(delegate, 'base64');
+  assert.equal(raw.includes(Buffer.from('outlayer.near')), true);
+  assert.equal(raw.includes(Buffer.from('store_wallet_policy')), true);
+});
+
+for (const [name, overrides, message] of [
+  ['a wrong receiver', { receiverId: 'evil.near' }, /receiver is evil\.near/],
+  ['a wrong method', { params: { methodName: 'ft_transfer' } }, /method is ft_transfer/],
+  ['an over-cap deposit', { params: { deposit: '50000000000000000000001' } }, /deposit is 0\.050000000000000000000001 NEAR/],
+  ['an over-cap gas', { params: { gas: '100000000000001' } }, /gas is/],
+  ['a non-numeric deposit', { params: { deposit: '1e30' } }, /deposit is not a whole number/],
+  ['a non-FunctionCall action', { actions: [{ type: 'Transfer', params: { deposit: '1' } }] }, /must be a FunctionCall/],
+  ['a signer id that climbs out of the credentials dir', { signer: '../owner.near' }, /not a valid mainnet account/],
+]) {
+  test(`submit refuses ${name} before it reads the key or posts`, async () => {
+    const fx = await signingFixture(overrides);
+    const result = await withSigning(fx);
+    assert.equal(result.code, 2);
+    assert.match(result.streams.err(), message);
+    assert.equal(result.posted, 0);
+    assert.equal(result.rpc.calls.length, 0);
+    assert.equal(result.streams.out().includes('Signing with the owner key'), false);
+  });
+}
+
+test('submit refuses two actions before it signs', async () => {
+  const one = { type: 'FunctionCall', params: { methodName: 'store_wallet_policy', args: {}, gas: '1', deposit: '1' } };
+  const fx = await signingFixture({ actions: [one, { ...one, params: { ...one.params, deposit: '1000000000000000000000000' } }] });
+  const result = await withSigning(fx);
+  assert.equal(result.code, 2);
+  assert.match(result.streams.err(), /2 actions/);
+  assert.equal(result.posted, 0);
+  assert.equal(result.rpc.calls.length, 0);
+});
+
+test('submit refuses a pre-signed delegate file when the intent is not allowed', async () => {
+  const fx = await signingFixture({ receiverId: 'evil.near' });
+  const delegateFile = path.join(path.dirname(fx.intentFile), 'delegate.txt');
+  fs.writeFileSync(delegateFile, 'A'.repeat(60));
+  const result = await withSigning(fx, ['submit', '--intent', fx.intentFile, '--delegate', delegateFile, '--yes']);
+  assert.equal(result.code, 2);
+  assert.equal(result.posted, 0);
+});
+
+test('submit refuses a credentials file that others can read', async () => {
+  const fx = await signingFixture({ mode: 0o644 });
+  const result = await withSigning(fx);
+  assert.equal(result.code, 2);
+  assert.match(result.streams.err(), /chmod 600/);
+  assert.equal(result.posted, 0);
+  assert.equal(result.rpc.calls.length, 0);
+});
+
+test('submit refuses a credentials file whose public_key does not match the private key', async () => {
+  const { KeyPair } = await import('near-api-js');
+  const fx = await signingFixture({ publicKey: KeyPair.fromRandom('ed25519').getPublicKey().toString() });
+  const result = await withSigning(fx);
+  assert.equal(result.code, 2);
+  assert.match(result.streams.err(), /does not match/);
+  assert.equal(result.posted, 0);
 });
