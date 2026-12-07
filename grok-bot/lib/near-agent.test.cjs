@@ -194,7 +194,7 @@ test('guide writes the owner file and does not call the API', async () => {
     assert.match(text, /outlayer\.near/);
     assert.match(text, /signed_delegate/);
     assert.match(text, /PENDING_SIGNATURE/);
-    assert.match(text, /0\.1\.28/);
+    assert.match(text, /0\.1\.29/);
     assert.match(text, /mainnet account/);
     assert.match(text, /onboarding_expired/);
     assert.match(text, /near-agent submit/);
