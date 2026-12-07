@@ -408,6 +408,8 @@ function requireNear(nearBin) {
   return found;
 }
 
+const FUND_MAX_NEAR = 0.05;
+
 function fundNear(from, to, amount, nearBin = process.env.NEAR_BIN || path.join(os.homedir(), '.cargo/bin/near')) {
   requireNear(nearBin);
   readCredential(from);
@@ -538,6 +540,10 @@ async function runNearAgentCli(argv, io = {}) {
       stdout.write(`${readBack(flags.from || flags.owner || 'owner-not-set', flags.name, flags.publicKey)}\n`);
       if (!flags.yes || !spendGo() || !nearAccount(flags.from) || !nearAccount(flags.to) || !/^\d+(\.\d+)?$/.test(String(flags.amount || ''))) {
         stderr.write('Refused. Set NEAR_SPEND_GO=1 and pass --yes --from <mainnet> --to <mainnet> --amount <near>.\n');
+        return 2;
+      }
+      if (Number(flags.amount) > FUND_MAX_NEAR) {
+        stderr.write(`Refused. fund is capped at ${FUND_MAX_NEAR} NEAR per call.\n`);
         return 2;
       }
       const output = io.nearRunner

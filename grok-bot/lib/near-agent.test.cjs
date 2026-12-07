@@ -317,6 +317,25 @@ test('fund reports the transaction id from the runner', async () => {
   }
 });
 
+test('fund refuses an amount above the 0.05 NEAR cap', async () => {
+  const previous = process.env.NEAR_SPEND_GO;
+  process.env.NEAR_SPEND_GO = '1';
+  const streams = io();
+  let sent = null;
+  try {
+    const code = await agent.runNearAgentCli(
+      ['fund', '--from', '0xrayai.near', '--to', 'foundry.near', '--amount', '5', '--yes'],
+      { ...streams, nearRunner(args) { sent = args; return ''; } },
+    );
+    assert.equal(code, 2);
+    assert.equal(sent, null);
+    assert.match(streams.err(), /capped at 0.05 NEAR/);
+  } finally {
+    if (previous === undefined) delete process.env.NEAR_SPEND_GO;
+    else process.env.NEAR_SPEND_GO = previous;
+  }
+});
+
 test('fund refuses near-cli 0.31', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'near-agent-bin-'));
   const bin = path.join(dir, 'near');
