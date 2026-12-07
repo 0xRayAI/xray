@@ -9,12 +9,13 @@
 
 - `submit` signs the NEP-366 delegate from the credentials file. It does not call near-cli. `--signature` is an error.
 - `create` prints `expires_at` and says the owner has about 10 minutes. It saves the grant token and does not print it.
+- `house init --migrate` seeds an empty `fleet/activity.jsonl` with one `house-init` line, the same as a fresh `house init`. A log that already has lines is left alone.
 - `deposit` prints the agent id and the address.
 - `fund` refuses any near-cli other than 0.20.x and names a missing credentials file.
 - `fund` is capped at 0.05 NEAR per call.
 - `submit` signs only one `FunctionCall` of `store_wallet_policy` on `outlayer.near`, with a deposit up to 0.05 NEAR and gas up to 100 Tgas. It prints the signer, receiver, method, deposit, gas and `expires_at` before it reads the key, and refuses anything else with exit 2. It checks the signer id, that the credentials file is mode 0600, and that its `public_key` matches the private key.
 - Doctor warns when `.xray/state/STATION.md` has no `Working:` line, the same way it already warns for a missing `Skills:` or `Keys:` line. An untimed `Working:` line is left alone. The station template includes the line.
-- `house init --migrate` seeds an empty `fleet/activity.jsonl` with one `house-init` line, the same as a fresh `house init`. A log that already has lines is left alone.
+- `live-inbox` retries `429`, `502`, `503`, and `504` up to three times with a short backoff before it fails a board call. Other HTTP errors are not retried.
 
 ---
 
