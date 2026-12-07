@@ -4,6 +4,8 @@ Complete reference of capabilities through **0xRay 4.2**. 0xRay is a three-subsy
 
 ## Unreleased
 
+- **Foundry create.** `foundry-create --network testnet|mainnet` defaults to testnet. Mainnet reuses the `NEAR_SPEND_GO=1` gate, skips the faucet, and records an existing account. The print stays at `Listing: pending`.
+
 These notes are on main and are not stamped yet. The board server deploys on its own. The npm package ships the suit, `live-inbox`, `exit-gate.mjs`, and `inbox-watch.sh`.
 
 - **Cite.** An implementation edit waits until this session has read the file. A new file beside other code names the pattern in `PACKET.md`. A test file is not that gate. A shell redirect that writes a source file is the same gate.

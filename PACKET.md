@@ -1,3 +1,9 @@
+# Packet: seat-wake command
+
+pattern: grok-bot/bin/grok-bot.js
+
+The bin directory holds one dispatcher. This line names that file so the inbox-wake command is added beside the existing command calls.
+
 # Packet: automatic reflections (#386)
 
 Cited on `main` `86e73d7a5521febd48f6457cca3beaee6cb0bcba` (2026-10-20). Line numbers are that tree, before the fix on this branch.
@@ -58,3 +64,7 @@ The writers are still in the tree. Nothing that is allowed to write is both flag
 - `docs-site/docs/plates/reflection-page.md` — automatic file, 25-commit cadence, synthesis and Confer stay off, pack exclusion.
 - `docs-site/docs/guides/memory-routing.md` — the same write lands in `feedbackDir`.
 - Committed annals under `docs/reflections/` stay the corpus `loadReflectionInferences` reads. They are not the automatic write.
+
+`grok-bot/bin/grok-bot.js` is the kit dispatcher and the only file in that directory. The pattern line names it so a kit command can be added there.
+
+pattern: grok-bot/bin/grok-bot.js
