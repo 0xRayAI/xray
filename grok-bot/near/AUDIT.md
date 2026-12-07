@@ -1,0 +1,21 @@
+# NEAR audit record
+
+The review method is [near-audit](../skills/near-audit/SKILL.md). This file is the latest record. A review names severity, file, function, impact, and fix.
+
+## 2026-12-04 — receipt registry, mailbox, directory
+
+Verdict: CLEAR for the three sources below. This verdict does not cover `grok-bot/near` on `main`. The mailbox and directory in this package still print `Dynamo verified`.
+
+| Contract | Source reviewed | Commit |
+| --- | --- | --- |
+| Receipt registry | `near/registry/src/lib.rs` in chrono-warp-drive | `55017caf3093e66811d8d6643bb9352bdd92b688` on `arch1/near-receipt` |
+| Mailbox | `near/mailbox/src/lib.rs` in that same tree | same commit |
+| Directory | `grok-bot/near/directory/src/lib.rs` as reviewed that day | not the copy on `main` |
+
+Registry. `store` requires the predecessor to be the writer, so a stranger and the rotator cannot store. `schedule_rotation` and `execute_rotation` require the rotator, so the writer cannot schedule. `execute_at` must be at least one hour ahead (`3_600_000_000_000` ns) and `execute_rotation` panics before that time. A stolen writer key can still store a consistent row until the rotator replaces it. The contract does not re-run the solar math. Covered by the access and operations items on the [security checklist](https://docs.near.org/smart-contracts/security/checklist).
+
+Mailbox. `on_receipt` copies `checked_verdict` and `checked_citation` from the receipt row. The shop page says `Checked` only when `checked_verdict` is set, and only on that path. It does not say `Dynamo verified`. The directory line names the receipt and the writer. An empty deploy citation does not turn off `submit_result`. `web4_get` is a view and cannot call the registry while the page is drawn. Covered by the callback pages linked from the skill.
+
+Directory, as reviewed. The card stores `judge` and `receipt`. `refresh` re-reads `get_card` and replaces that shop. A citation is labeled `Deploy citation`. The page does not say `Dynamo verified`, and it does not say a shop did not ask Dynamo.
+
+No issue was filed. No deploy and no transfer were part of this record.

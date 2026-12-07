@@ -68,6 +68,8 @@ Follow [callbacks can fail](https://docs.near.org/smart-contracts/security/cross
 
 For each issue record severity, file, function, what the code does, impact, and the fix. Name the page above that covers it. Do not write an exploit scenario, a proof-of-concept, or an attack transaction.
 
+Commit the report at [grok-bot/near/AUDIT.md](../../near/AUDIT.md). That file is the latest record.
+
 ## Stops
 
 Do not deploy. Do not transfer. Do not print a key, seed, or mnemonic.

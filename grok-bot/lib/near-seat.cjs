@@ -5,6 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { buildNearSummary, writeNearSummary } = require('./near-summary.cjs');
+const { networkOf } = require('./near-tx.cjs');
 
 // Rust `File::create` opens with mode 0o666 and the process umask.
 // near-cli-rs saves the key that way (`File::create` in
@@ -181,11 +182,11 @@ function writeCreatedFile(dest, body) {
   return fs.statSync(dest).mode & 0o777;
 }
 
-function publicRecord(key) {
+function publicRecord(key, network = 'testnet') {
   return {
     account_id: key.account_id,
     public_key: key.public_key,
-    network: 'testnet',
+    network: network === 'mainnet' ? 'mainnet' : 'testnet',
   };
 }
 
@@ -445,9 +446,115 @@ function cliBlob(result) {
   return `${result && result.stdout ? result.stdout : ''}\n${result && result.stderr ? result.stderr : ''}`;
 }
 
+function seatColdKey(opts) {
+  if (!opts || !opts.seatHome || !opts.accountId) return '';
+  return path.join(opts.seatHome, 'near-cold', `${opts.accountId}.json`);
+}
+
+function locateAccountKey(opts, network) {
+  const cold = seatColdKey(opts);
+  if (cold && fs.existsSync(cold)) return cold;
+  const legacy = legacyKeyPath(credentialsHome(opts), network, opts.accountId);
+  if (fs.existsSync(legacy)) return legacy;
+  return '';
+}
+
+function readAccountKey(file, accountId) {
+  try {
+    return readLegacyKey(file, accountId);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (message.startsWith('legacy keychain')) throw err;
+    throw new Error(`JSON key file cannot be read: ${file}`);
+  }
+}
+
+// Mainnet has no faucet. The owner creates and funds the account, then puts
+// the JSON key file in the legacy keychain. This reads that file. It does
+// not create an account and it does not send a transaction.
+function requireMainnetAccount(opts) {
+  networkOf({ network: 'mainnet' });
+  if (!opts || !opts.accountId) throw new Error('accountId is required');
+  const file = locateAccountKey(opts, 'mainnet');
+  if (!file) {
+    const expected = legacyKeyPath(credentialsHome(opts), 'mainnet', opts.accountId);
+    throw new Error(
+      `mainnet has no faucet. Create and fund ${opts.accountId} yourself, put the JSON key file at ${expected}, and rerun this command with NEAR_SPEND_GO=1 set on that command. This command then records the foundry from that account. It does not create the account, deploy a contract, send a payment, or list a gig.`,
+    );
+  }
+  return { key: readAccountKey(file, opts.accountId), file };
+}
+
+async function seatExistingMainnet(opts, secrets) {
+  const found = requireMainnetAccount(opts);
+  const key = found.key;
+  rememberSecrets(secrets, key);
+  const coldPath = path.join(opts.seatHome, 'near-cold', `${opts.accountId}.json`);
+  const mode = writeCreatedFile(coldPath, `${JSON.stringify(key, null, 2)}\n`);
+  const publicPath = path.join(opts.seatHome, 'near', 'account.json');
+  writeCreatedFile(publicPath, `${JSON.stringify({
+    ...publicRecord(key, 'mainnet'),
+    cold: path.relative(opts.seatHome, coldPath),
+  }, null, 2)}\n`);
+  emit(opts, secrets, `near-seat: account ${opts.accountId}`);
+  emit(opts, secrets, 'near-seat: network mainnet');
+  emit(opts, secrets, `near-seat: full-access key sealed ${coldPath}`);
+  emit(opts, secrets, 'near-seat: faucet not used');
+  let balanceYocto = null;
+  if (typeof opts.viewAccount === 'function') {
+    try {
+      const seen = await opts.viewAccount(opts.accountId, opts);
+      if (seen && seen.amount != null) balanceYocto = String(seen.amount);
+    } catch {
+      balanceYocto = null;
+    }
+  }
+  let credentials = { files: 0, dirs: 0 };
+  try {
+    credentials = sealCredentialsTree(credentialsHome(opts));
+  } catch (err) {
+    const code = err && err.code ? err.code : 'error';
+    emit(opts, secrets, `near-seat: credentials seal failed (${code})`);
+  }
+  const verified = [
+    'existing account key file was on disk',
+    'faucet was not called',
+    'no payment was sent',
+    'no gig was listed',
+  ];
+  if (balanceYocto != null) verified.push('view_account returned a balance');
+  const summary = buildNearSummary({
+    secrets,
+    accountId: opts.accountId,
+    seat: typeof opts.seatId === 'string' && opts.seatId ? opts.seatId : path.basename(opts.seatHome),
+    network: 'mainnet',
+    keyFile: coldPath,
+    balanceYocto,
+    createdThisRun: false,
+    addedKey: false,
+    contractId: opts.contractId || opts.accountId,
+    methodNames: opts.methodNames || 'ping',
+    verified,
+    credentials,
+  });
+  const summaryPath = writeNearSummary(opts.seatHome, summary, secrets);
+  return {
+    accountId: opts.accountId,
+    coldPath,
+    publicPath,
+    mode,
+    grantArgv: null,
+    addedKey: false,
+    summary,
+    summaryPath,
+    credentials,
+  };
+}
+
 async function prepareNearSeat(opts) {
   if (!opts || !opts.accountId) throw new Error('accountId is required');
   if (!opts.seatHome) throw new Error('seatHome is required');
+  const network = networkOf({ network: opts.network || 'testnet' });
   const secrets = [];
   const runners = opts.runners || {};
   const prev = process.umask(SEAT_UMASK);
@@ -459,6 +566,7 @@ async function prepareNearSeat(opts) {
     if (account && account.amount != null) balanceYocto = String(account.amount);
   };
   try {
+    if (network === 'mainnet') return await seatExistingMainnet(opts, secrets);
     let kept = await accountAlreadyThere(opts);
     let key = kept;
     if (!key) {
@@ -610,6 +718,7 @@ module.exports = {
   rpcTimeoutMs,
   hasFunctionCallKey,
   prepareNearSeat,
+  requireMainnetAccount,
   viewAccessKeyList,
   redact,
   viewAccount,

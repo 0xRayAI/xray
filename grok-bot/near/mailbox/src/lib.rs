@@ -1,7 +1,12 @@
-//! One foundry's job mailbox on NEAR testnet.
-//! A job is posted only by `bind_job`, after the buyer has funded the Clearing escrow.
+//! One foundry's job mailbox on NEAR.
+//! A job is posted only by `bind_job`, after the buyer has funded that foundry's escrow.
 //! `ft_on_transfer` refunds the full amount and does not move tokens.
 //! The buyer refunds on the escrow. `refund_expired` records that refund here.
+//! `/` is this contract's shop page. `/directory` names this shop.
+//! A deploy may store one Dynamo citation. Empty means this deploy did not ask.
+//! When `new` is given a directory, it calls `register` there before the key is deleted.
+//! A short name, one category, and three https links may be set only in `new`. `get_card` returns them.
+//! There is no admin method and no second shop.
 
 use near_sdk::json_types::{Base64VecU8, U128};
 use near_sdk::store::Vector;
@@ -9,9 +14,16 @@ use near_sdk::{env, ext_contract, near, require, AccountId, BorshStorageKey, Gas
 
 const MAX_TEXT: usize = 280;
 const MAX_PAGE: u64 = 50;
-const USDC: &str = "3e2210e1184b45b64c8a434c0a7e7b23cc04ea7eb7a6c3c32520d03d4afcb8af";
+const USDC_TESTNET: &str = "3e2210e1184b45b64c8a434c0a7e7b23cc04ea7eb7a6c3c32520d03d4afcb8af";
+const USDC_MAINNET: &str = "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1";
 const GAS_ESCROW: Gas = Gas::from_tgas(40);
 const GAS_CONTINUE: Gas = Gas::from_tgas(80);
+const GAS_RECEIPT: Gas = Gas::from_tgas(30);
+const GAS_ON_RECEIPT: Gas = Gas::from_tgas(40);
+const GAS_REGISTER: Gas = Gas::from_tgas(130);
+const MAX_NAME: usize = 48;
+const MAX_CATEGORY: usize = 32;
+const MAX_URL: usize = 160;
 
 #[near(serializers = [borsh])]
 #[derive(BorshStorageKey)]
@@ -35,6 +47,8 @@ pub struct Job {
     pub settle_step: String,
     pub payout: Option<AccountId>,
     pub amount: u128,
+    /// True after this job's amount was seen in the foundry balance.
+    pub saw_credit: bool,
 }
 
 #[near(serializers = [json])]
@@ -64,8 +78,22 @@ pub struct Mailbox {
     next_id: u64,
     jobs: Vector<Job>,
     deals: near_sdk::store::LookupMap<u64, u64>,
+    /// Empty when this deploy did not ask Dynamo. Otherwise 64 lowercase hex.
+    dynamo_citation: String,
+    /// Set only in `new`. Empty stays blank. There is no update method.
+    display_name: String,
+    service_url: String,
+    github_url: String,
+    x_url: String,
+    /// Set only in `new`. Empty stays blank. There is no update method.
+    category: String,
+    /// The only account whose receipt this inbox will file.
+    judge: AccountId,
+    receipt_contract: AccountId,
 }
 
+// `ext_contract` turns this trait into `ext_escrow` calls. rustc does not count that as a use.
+#[allow(dead_code)]
 #[ext_contract(ext_escrow)]
 trait EscrowOps {
     fn accept(&mut self, deal_id: u64, nonce: String, signature: String);
@@ -75,6 +103,30 @@ trait EscrowOps {
     fn get_token_id(&self) -> AccountId;
     fn get_creator_pk(&self) -> String;
     fn get_balance(&self, account_id: AccountId) -> U128;
+    fn get_pending(&self, account_id: AccountId) -> near_sdk::serde_json::Value;
+}
+
+// `new` calls this when a directory account is set. The directory then calls `get_card`.
+#[allow(dead_code)]
+#[ext_contract(ext_directory)]
+trait DirectoryOps {
+    fn register(&mut self, mailbox: AccountId);
+}
+
+#[allow(dead_code)]
+#[ext_contract(ext_receipt)]
+trait ReceiptOps {
+    fn get_job_proof(&self, mailbox: AccountId, job_id: u64) -> Option<JobProofView>;
+}
+
+#[near(serializers = [json])]
+#[derive(Clone)]
+struct JobProofView {
+    container_id: String,
+    container_hash: String,
+    result_hash: String,
+    verdict: String,
+    creator: AccountId,
 }
 
 #[near]
@@ -89,19 +141,70 @@ impl Mailbox {
         claim_window_ns: u64,
         submit_window_ns: u64,
         network: String,
+        // JSON key is required. Null or blank means this deploy did not ask Dynamo.
+        dynamo_citation: Option<String>,
+        // JSON key is required. Null means this shop does not register.
+        directory_account: Option<AccountId>,
+        // JSON keys are required. Null or blank stays blank. There is no update method.
+        display_name: Option<String>,
+        service_url: Option<String>,
+        github_url: Option<String>,
+        x_url: Option<String>,
+        // JSON key is required. Null or blank stays blank. There is no update method.
+        category: Option<String>,
+        judge: AccountId,
+        receipt_contract: AccountId,
     ) -> Self {
-        require!(network == "testnet", "network must be testnet");
         let here = env::current_account_id().to_string();
-        require!(here.ends_with(".testnet"), "mailbox is testnet only");
-        require!(escrow_account.as_str().ends_with(".testnet"), "escrow is testnet only");
-        require!(foundry_id.as_str().ends_with(".testnet"), "foundry is testnet only");
+        assert_init(
+            &network,
+            &here,
+            escrow_account.as_str(),
+            foundry_id.as_str(),
+            token_id.as_str(),
+            payee.as_ref().map(|id| id.as_str()),
+        );
         require!(foundry_pk.len() == 64, "foundry key is required");
-        require!(token_id.as_str() == USDC, "token must be testnet USDC");
-        if let Some(payee) = &payee {
-            require!(payee.as_str().ends_with(".testnet"), "payee is testnet only");
-            require!(payee != &escrow_account, "escrow account and payee must differ");
-        }
         require!(claim_window_ns > 0 && submit_window_ns > 0, "window is required");
+        let dynamo_citation = match citation_stored(dynamo_citation.as_deref()) {
+            Ok(value) => value,
+            Err(message) => env::panic_str(message),
+        };
+        let display_name = match stored_name(display_name.as_deref()) {
+            Ok(value) => value,
+            Err(message) => env::panic_str(message),
+        };
+        let service_url = match stored_https(service_url.as_deref(), LinkSlot::Service) {
+            Ok(value) => value,
+            Err(message) => env::panic_str(message),
+        };
+        let github_url = match stored_https(github_url.as_deref(), LinkSlot::Github) {
+            Ok(value) => value,
+            Err(message) => env::panic_str(message),
+        };
+        let x_url = match stored_https(x_url.as_deref(), LinkSlot::X) {
+            Ok(value) => value,
+            Err(message) => env::panic_str(message),
+        };
+        let category = match stored_category(category.as_deref()) {
+            Ok(value) => value,
+            Err(message) => env::panic_str(message),
+        };
+        require!(judge != receipt_contract, "judge is the receipt contract");
+        let judge = checked_party(&network, &here, &escrow_account, &judge);
+        let receipt_contract = checked_party(&network, &here, &escrow_account, &receipt_contract);
+        if let Some(directory) = directory_account {
+            require!(directory != env::current_account_id(), "directory is this shop");
+            let suffix_ok = if network == "mainnet" {
+                directory.as_str().ends_with(".near")
+            } else {
+                directory.as_str().ends_with(".testnet")
+            };
+            require!(suffix_ok, "directory account has the wrong suffix");
+            let _registered = ext_directory::ext(directory)
+                .with_static_gas(GAS_REGISTER)
+                .register(env::current_account_id());
+        }
         Self {
             escrow_account,
             token_id,
@@ -114,6 +217,14 @@ impl Mailbox {
             next_id: 1,
             jobs: Vector::new(Prefix::Jobs),
             deals: near_sdk::store::LookupMap::new(Prefix::Deals),
+            dynamo_citation,
+            display_name,
+            service_url,
+            github_url,
+            x_url,
+            category,
+            judge,
+            receipt_contract,
         }
     }
 
@@ -161,12 +272,42 @@ impl Mailbox {
         job.claim_deadline = now.saturating_add(window).to_string();
     }
 
-    pub fn submit_result(&mut self, id: u64, result: String) {
+    pub fn submit_result(&mut self, id: u64, result: String) -> Promise {
         require!(!result.is_empty() && result.len() <= MAX_TEXT, "bad result");
+        require!(result_cites_dynamo(&result), "dynamo was not called");
         let caller = env::predecessor_account_id();
         let job = self.job_mut(id);
         require!(job.status == "claimed", "job is not claimed");
         require!(job.claimer.as_ref() == Some(&caller), "only the claimer submits");
+        require!(env::block_timestamp() <= parse_ns(&job.claim_deadline), "submit window has passed");
+        let receipt = self.receipt_contract.clone();
+        ext_receipt::ext(receipt)
+            .with_static_gas(GAS_RECEIPT)
+            .get_job_proof(env::current_account_id(), id)
+            .then(
+                Self::ext(env::current_account_id())
+                    .with_static_gas(GAS_ON_RECEIPT)
+                    .on_receipt(id, result),
+            )
+    }
+
+    /// Files the result only when the pinned judge stored this exact text.
+    #[private]
+    pub fn on_receipt(&mut self, id: u64, result: String) {
+        let bytes = match env::promise_result(0) {
+            PromiseResult::Successful(bytes) => bytes,
+            _ => env::panic_str("receipt was not read"),
+        };
+        let row = near_sdk::serde_json::from_slice::<Option<JobProofView>>(&bytes)
+            .ok()
+            .flatten()
+            .unwrap_or_else(|| env::panic_str("receipt is missing"));
+        if let Err(message) = receipt_matches(&row, &result, &self.judge) {
+            env::panic_str(message);
+        }
+        let job = self.job_mut(id);
+        require!(job.status == "claimed", "job is not claimed");
+        require!(job.claimer.is_some(), "only the claimer submits");
         require!(env::block_timestamp() <= parse_ns(&job.claim_deadline), "submit window has passed");
         job.result = Some(result);
         job.status = "submitted".to_string();
@@ -244,11 +385,10 @@ impl Mailbox {
             )
     }
 
-    /// Read the escrow deal and the foundry's withdrawable balance.
-    /// Move from withdraw to transfer only when the deal is Released.
-    /// Mark the job accepted only when it is Released and that balance is zero.
-    /// Accepted means the escrow released the funds and the foundry withdrew.
-    /// It does not prove the payee or treasury was paid. That transfer is a client step.
+    /// Read this deal, the foundry balance, and that account's one pending withdraw.
+    /// Accepted means this job's credit was seen, then the pending withdraw cleared
+    /// and the balance was zero. A global zero while a withdraw is in flight is not
+    /// accepted. A second job needs its own sight of the credit.
     pub fn retry_settle(&mut self, id: u64) -> Promise {
         let (deal_id, status) = {
             let job = self.job_mut(id);
@@ -262,7 +402,12 @@ impl Mailbox {
             .and(
                 ext_escrow::ext(self.escrow_account.clone())
                     .with_static_gas(Gas::from_tgas(15))
-                    .get_balance(foundry),
+                    .get_balance(foundry.clone()),
+            )
+            .and(
+                ext_escrow::ext(self.escrow_account.clone())
+                    .with_static_gas(Gas::from_tgas(10))
+                    .get_pending(foundry),
             )
             .then(
                 Self::ext(env::current_account_id())
@@ -274,29 +419,32 @@ impl Mailbox {
     #[private]
     pub fn on_retry_checked(&mut self, id: u64) {
         let released = match env::promise_result(0) {
-            PromiseResult::Successful(bytes) => {
-                near_sdk::serde_json::from_slice::<near_sdk::serde_json::Value>(&bytes)
-                    .ok()
-                    .and_then(|value| value.get("state").and_then(|item| item.as_str()).map(|s| s.to_string()))
-                    .unwrap_or_default()
-                    == "Released"
-            }
+            PromiseResult::Successful(bytes) => deal_state_is(&bytes, "Released"),
             _ => false,
         };
         let balance = match env::promise_result(1) {
             PromiseResult::Successful(bytes) => parse_u128(&bytes).unwrap_or(u128::MAX),
             _ => u128::MAX,
         };
+        let pending_clear = match env::promise_result(2) {
+            PromiseResult::Successful(bytes) => pending_in_flight(&bytes) == Some(false),
+            _ => false,
+        };
         let job = self.job_mut(id);
         if job.status != "settling" {
             return;
         }
-        if job.settle_step == "withdraw" && released {
-            job.settle_step = "transfer".to_string();
-            return;
-        }
-        if job.settle_step == "transfer" && released && balance == 0 {
-            job.settle_step = "done".to_string();
+        let moved = next_settle(
+            &job.settle_step,
+            released,
+            balance,
+            pending_clear,
+            job.amount,
+            job.saw_credit,
+        );
+        job.settle_step = moved.step;
+        job.saw_credit = moved.saw_credit;
+        if moved.accepted {
             job.status = "accepted".to_string();
         }
     }
@@ -375,12 +523,14 @@ impl Mailbox {
             settle_step: String::new(),
             payout: None,
             amount: price,
+            saw_credit: false,
         });
     }
 
     /// The escrow call succeeded, so record the withdraw step.
-    /// `retry_settle` marks the job accepted only after the foundry's escrow
-    /// balance is zero. Accepted does not prove the payee was paid.
+    /// `retry_settle` marks the job accepted only after this amount was seen,
+    /// the pending withdraw is clear, and the balance is then zero.
+    /// Accepted does not prove the payee was paid.
     #[private]
     pub fn on_settle_step(&mut self, id: u64) {
         if !matches!(env::promise_result(0), PromiseResult::Successful(_)) {
@@ -393,7 +543,24 @@ impl Mailbox {
 
     pub fn web4_get(&self, request: Web4Request) -> Web4Response {
         let path = request.path.split('?').next().unwrap_or("/");
-        let body = if let Some(id_text) = path.strip_prefix("/jobs/") {
+        if path == "/" || path.is_empty() {
+            return Web4Response {
+                content_type: "text/html; charset=utf-8".to_string(),
+                status: 200,
+                body: Base64VecU8::from(self.render_shop().into_bytes()),
+            };
+        }
+        if path == "/directory" {
+            return Web4Response {
+                content_type: "text/html; charset=utf-8".to_string(),
+                status: 200,
+                body: Base64VecU8::from(self.render_directory().into_bytes()),
+            };
+        }
+        let body = if path == "/jobs" {
+            let jobs = self.get_jobs(None, 0, MAX_PAGE);
+            (200, near_sdk::serde_json::to_vec(&jobs).unwrap_or_default())
+        } else if let Some(id_text) = path.strip_prefix("/jobs/") {
             match id_text.parse::<u64>() {
                 Ok(id) => match self.find(id) {
                     Some(job) => (200, near_sdk::serde_json::to_vec(job).unwrap_or_default()),
@@ -402,8 +569,7 @@ impl Mailbox {
                 Err(_) => (404, br#"{"error":"unknown job"}"#.to_vec()),
             }
         } else {
-            let jobs = self.get_jobs(None, 0, MAX_PAGE);
-            (200, near_sdk::serde_json::to_vec(&jobs).unwrap_or_default())
+            (404, br#"{"error":"unknown path"}"#.to_vec())
         };
         Web4Response {
             content_type: "application/json".to_string(),
@@ -415,10 +581,110 @@ impl Mailbox {
     pub fn get_payee(&self) -> Option<AccountId> {
         self.payee.clone()
     }
+
+    pub fn get_escrow(&self) -> AccountId {
+        self.escrow_account.clone()
+    }
+
+    pub fn get_foundry(&self) -> AccountId {
+        self.foundry_id.clone()
+    }
+
+    pub fn get_network(&self) -> String {
+        self.network.clone()
+    }
+
+    /// Empty when this deploy did not ask Dynamo.
+    pub fn get_dynamo(&self) -> String {
+        self.dynamo_citation.clone()
+    }
+
+    /// The directory copies this once, at register. Empty fields stay blank.
+    pub fn get_card(&self) -> ShopCard {
+        ShopCard {
+            citation: self.dynamo_citation.clone(),
+            name: self.display_name.clone(),
+            service: self.service_url.clone(),
+            github: self.github_url.clone(),
+            x: self.x_url.clone(),
+            category: self.category.clone(),
+        }
+    }
+}
+
+#[near(serializers = [json])]
+#[derive(Clone)]
+pub struct ShopCard {
+    pub citation: String,
+    pub name: String,
+    pub service: String,
+    pub github: String,
+    pub x: String,
+    pub category: String,
 }
 
 fn parse_ns(text: &str) -> u64 {
     text.parse().unwrap_or_else(|_| env::panic_str("bad expires_at"))
+}
+
+struct SettleMove {
+    step: String,
+    accepted: bool,
+    saw_credit: bool,
+}
+
+/// One job moves forward only from its own amount.
+/// `withdraw` becomes `transfer` when the deal is Released, no withdraw is
+/// pending, and the foundry balance still holds this amount.
+/// `transfer` becomes accepted only after that sight, when the pending row is
+/// clear and the balance is zero. A zero caused by an in-flight withdraw stays put.
+fn next_settle(
+    step: &str,
+    released: bool,
+    balance: u128,
+    pending_clear: bool,
+    amount: u128,
+    saw_credit: bool,
+) -> SettleMove {
+    if released && step == "withdraw" && pending_clear && amount > 0 && balance >= amount {
+        return SettleMove {
+            step: "transfer".to_string(),
+            accepted: false,
+            saw_credit: true,
+        };
+    }
+    if released && step == "transfer" && pending_clear && saw_credit && balance == 0 {
+        return SettleMove {
+            step: "done".to_string(),
+            accepted: true,
+            saw_credit: true,
+        };
+    }
+    SettleMove {
+        step: step.to_string(),
+        accepted: false,
+        saw_credit,
+    }
+}
+
+fn deal_state_is(bytes: &[u8], state: &str) -> bool {
+    near_sdk::serde_json::from_slice::<near_sdk::serde_json::Value>(bytes)
+        .ok()
+        .and_then(|value| value.get("state").and_then(|item| item.as_str()).map(|text| text.to_string()))
+        .unwrap_or_default()
+        == state
+}
+
+/// `None` means the body was not a pending view. `Some(false)` is JSON null.
+fn pending_in_flight(bytes: &[u8]) -> Option<bool> {
+    let value = near_sdk::serde_json::from_slice::<near_sdk::serde_json::Value>(bytes).ok()?;
+    if value.is_null() {
+        return Some(false);
+    }
+    if value.get("account").is_some() || value.get("amount").is_some() {
+        return Some(true);
+    }
+    None
 }
 
 fn parse_u128(bytes: &[u8]) -> Option<u128> {
@@ -466,6 +732,347 @@ fn deal_funded(
         && client == buyer
         && token == want_token
         && creator_pk == want_pk
+}
+
+fn init_error(
+    network: &str,
+    here: &str,
+    escrow: &str,
+    foundry: &str,
+    token: &str,
+    payee: Option<&str>,
+) -> Option<&'static str> {
+    if network == "mainnet" {
+        if !here.ends_with(".near") {
+            return Some("mailbox account must end in .near");
+        }
+        if !escrow.ends_with(".near") {
+            return Some("escrow account must end in .near");
+        }
+        if !foundry.ends_with(".near") {
+            return Some("foundry account must end in .near");
+        }
+        if token != USDC_MAINNET {
+            return Some("token must be mainnet USDC");
+        }
+        if let Some(payee) = payee {
+            if !payee.ends_with(".near") {
+                return Some("payee account must end in .near");
+            }
+            if payee == escrow {
+                return Some("escrow account and payee must differ");
+            }
+        }
+        return None;
+    }
+    if network != "testnet" {
+        return Some("network must be testnet");
+    }
+    if !here.ends_with(".testnet") {
+        return Some("mailbox is testnet only");
+    }
+    if !escrow.ends_with(".testnet") {
+        return Some("escrow is testnet only");
+    }
+    if !foundry.ends_with(".testnet") {
+        return Some("foundry is testnet only");
+    }
+    if token != USDC_TESTNET {
+        return Some("token must be testnet USDC");
+    }
+    if let Some(payee) = payee {
+        if !payee.ends_with(".testnet") {
+            return Some("payee is testnet only");
+        }
+        if payee == escrow {
+            return Some("escrow account and payee must differ");
+        }
+    }
+    None
+}
+
+fn assert_init(
+    network: &str,
+    here: &str,
+    escrow: &str,
+    foundry: &str,
+    token: &str,
+    payee: Option<&str>,
+) {
+    if let Some(err) = init_error(network, here, escrow, foundry, token, payee) {
+        env::panic_str(err);
+    }
+}
+
+/// The stored result must end in `Dynamo <VERDICT>. Citation <64 lowercase hex>.`
+/// The chain records that line. It does not call Dynamo itself.
+fn checked_party(network: &str, here: &str, escrow: &AccountId, party: &AccountId) -> AccountId {
+    require!(party.as_str() != here, "party is this shop");
+    require!(party != escrow, "party is the escrow");
+    let suffix_ok = if network == "mainnet" {
+        party.as_str().ends_with(".near")
+    } else {
+        party.as_str().ends_with(".testnet")
+    };
+    require!(suffix_ok, "party account has the wrong suffix");
+    party.clone()
+}
+
+fn receipt_matches(row: &JobProofView, result: &str, judge: &AccountId) -> Result<(), &'static str> {
+    if &row.creator != judge {
+        return Err("writer is not pinned");
+    }
+    let stored_hash = row.result_hash.trim_start_matches("0x");
+    if stored_hash != hex_sha(result.as_bytes()) {
+        return Err("result hash does not match");
+    }
+    let bare = row.container_hash.trim_start_matches("0x");
+    let line = format!("Dynamo {}. Citation {}.", row.verdict, bare);
+    if !result.ends_with(&line) {
+        return Err("verdict does not match");
+    }
+    Ok(())
+}
+
+fn hex_sha(bytes: &[u8]) -> String {
+    env::sha256(bytes).iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+fn result_cites_dynamo(result: &str) -> bool {
+    let Some(start) = result.rfind("Dynamo ") else {
+        return false;
+    };
+    let line = result[start..].trim();
+    let Some(rest) = line.strip_prefix("Dynamo ") else {
+        return false;
+    };
+    let Some((verdict, cited)) = rest.split_once(". Citation ") else {
+        return false;
+    };
+    if verdict.is_empty() || !verdict.bytes().all(|byte| byte.is_ascii_uppercase() || byte == b'_') {
+        return false;
+    }
+    let Some(hex) = cited.strip_suffix('.') else {
+        return false;
+    };
+    if hex.len() != 64 || !hex.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')) {
+        return false;
+    }
+    hex.bytes().any(|byte| byte != b'0')
+}
+
+/// None, blank, or whitespace is "did not ask". A value is 64 hex, optional 0x, not all zeros.
+fn citation_stored(raw: Option<&str>) -> Result<String, &'static str> {
+    let Some(text) = raw else {
+        return Ok(String::new());
+    };
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(String::new());
+    }
+    let text = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")).unwrap_or(text);
+    if text.len() != 64 || !text.chars().all(|ch| ch.is_ascii_hexdigit()) {
+        return Err("dynamo citation must be 64 hex");
+    }
+    if text.chars().all(|ch| ch == '0') {
+        return Err("dynamo citation must not be zero");
+    }
+    Ok(text.to_ascii_lowercase())
+}
+
+fn stored_name(raw: Option<&str>) -> Result<String, &'static str> {
+    let Some(text) = raw else {
+        return Ok(String::new());
+    };
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(String::new());
+    }
+    if text.chars().count() > MAX_NAME {
+        return Err("name is too long");
+    }
+    if text.chars().any(|ch| ch.is_control() || matches!(ch, '<' | '>' | '"' | '\'' | '\\')) {
+        return Err("name has a mark this page will not print");
+    }
+    Ok(text.to_string())
+}
+
+fn stored_category(raw: Option<&str>) -> Result<String, &'static str> {
+    let Some(text) = raw else {
+        return Ok(String::new());
+    };
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(String::new());
+    }
+    if text.chars().count() > MAX_CATEGORY {
+        return Err("category is too long");
+    }
+    if text.chars().any(|ch| ch.is_control() || matches!(ch, '<' | '>' | '"' | '\'' | '\\')) {
+        return Err("category has a mark this page will not print");
+    }
+    Ok(text.to_string())
+}
+
+enum LinkSlot {
+    Service,
+    Github,
+    X,
+}
+
+fn stored_https(raw: Option<&str>, slot: LinkSlot) -> Result<String, &'static str> {
+    let Some(text) = raw else {
+        return Ok(String::new());
+    };
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(String::new());
+    }
+    if text.len() > MAX_URL || !text.is_ascii() {
+        return Err("link is too long");
+    }
+    let Some(rest) = text.strip_prefix("https://") else {
+        return Err("link must be https");
+    };
+    if rest.is_empty()
+        || rest.chars().any(|ch| ch.is_whitespace() || matches!(ch, '<' | '>' | '"' | '\'' | '\\' | '`'))
+    {
+        return Err("link must be https");
+    }
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    if host.is_empty()
+        || host.contains('@')
+        || host.contains(':')
+        || host.contains('%')
+        || !host.contains('.')
+        || host.starts_with('.')
+        || host.ends_with('.')
+        || host.contains("..")
+        || !host.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '.' || ch == '-')
+    {
+        return Err("link must be https");
+    }
+    let host_l = host.to_ascii_lowercase();
+    match slot {
+        LinkSlot::Service => {}
+        LinkSlot::Github => {
+            if host_l != "github.com" {
+                return Err("github link must be github.com");
+            }
+        }
+        LinkSlot::X => {
+            if host_l != "x.com" && host_l != "twitter.com" {
+                return Err("x link must be x.com");
+            }
+        }
+    }
+    let path = &rest[host.len()..];
+    Ok(format!("https://{host_l}{path}"))
+}
+
+fn html_escape(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for ch in text.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+fn shop_page(
+    account: &str,
+    escrow: &str,
+    token: &str,
+    network: &str,
+    payee: &str,
+    claim_window_ns: u64,
+    submit_window_ns: u64,
+    jobs: &[Job],
+    citation: &str,
+) -> String {
+    let account = html_escape(account);
+    let escrow = html_escape(escrow);
+    let token = html_escape(token);
+    let network = html_escape(network);
+    let payee = html_escape(payee);
+    let mut jobs_html = String::new();
+    if jobs.is_empty() {
+        jobs_html.push_str("<p>No jobs.</p>");
+    } else {
+        jobs_html.push_str("<ul>");
+        for job in jobs {
+            jobs_html.push_str(&format!(
+                "<li>#{id} {status} {amount} {buyer} {brief}</li>",
+                id = job.id,
+                status = html_escape(&job.status),
+                amount = job.amount,
+                buyer = html_escape(job.buyer.as_str()),
+                brief = html_escape(&job.brief),
+            ));
+        }
+        jobs_html.push_str("</ul>");
+    }
+    let mark = if citation.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "<p>Dynamo verified. Citation {citation}.</p>",
+            citation = html_escape(citation)
+        )
+    };
+    format!(
+        "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>{account}</title></head><body>\
+<h1>{account}</h1>\
+<p>This contract is the shop. The escrow is {escrow}.</p>\
+<p>The client funds this escrow. The fee is 0. The deploy deletes the full-access key. The agent key can only pay and ping.</p>\
+{mark}\
+<p>Network {network}. Token {token}. Payee {payee}.</p>\
+<p>Claim window {claim} ns. Submit window {submit} ns.</p>\
+<h2>Jobs</h2>{jobs}\
+<h2>Hire</h2>\
+<p>The creator calls open on {escrow} and attaches NEAR for the new row. The buyer calls ft_transfer_call on {token}. receiver_id is {escrow}. The attached deposit is 1 yoctoNEAR. The msg is deal_id, nonce, and signature. The buyer then calls bind_job on this contract.</p>\
+<pre>open\ncontract: {escrow}\nargs: payload, nonce, signature\n\nft_transfer_call\ncontract: {token}\nreceiver_id: {escrow}\namount: the opened price\nmsg: deal_id, nonce, signature\n\nbind_job\ncontract: {account}\nargs: deal_id, brief</pre>\
+<form method=\"post\" action=\"/web4/contract/{escrow}/open\"><p><label>payload <input name=\"payload\"></label></p><p><label>nonce <input name=\"nonce\"></label></p><p><label>signature <input name=\"signature\"></label></p><button type=\"submit\">Open on this escrow</button></form>\
+<form method=\"post\" action=\"/web4/contract/{token}/ft_transfer_call\"><input type=\"hidden\" name=\"receiver_id\" value=\"{escrow}\"><p><label>amount <input name=\"amount\"></label></p><p><label>msg <input name=\"msg\"></label></p><button type=\"submit\">Fund this escrow</button></form>\
+<form method=\"post\" action=\"/web4/contract/{account}/bind_job\"><p><label>deal id <input name=\"deal_id\"></label></p><p><label>brief <input name=\"brief\"></label></p><button type=\"submit\">Bind job</button></form>\
+</body></html>",
+        account = account,
+        escrow = escrow,
+        token = token,
+        network = network,
+        payee = payee,
+        claim = claim_window_ns,
+        submit = submit_window_ns,
+        jobs = jobs_html,
+        mark = mark,
+    )
+}
+
+fn directory_page(account: &str, citation: &str) -> String {
+    let account = html_escape(account);
+    let mark = if citation.is_empty() {
+        "<p>This deploy did not ask Dynamo.</p>".to_string()
+    } else {
+        format!(
+            "<p>Dynamo verified. Citation {citation}.</p>",
+            citation = html_escape(citation)
+        )
+    };
+    format!(
+        "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Directory</title></head><body>\
+<h1>Directory</h1>\
+<p>Shop {account}.</p>\
+{mark}\
+</body></html>",
+        account = account,
+        mark = mark,
+    )
 }
 
 impl Mailbox {
@@ -532,4 +1139,363 @@ impl Mailbox {
         }
     }
 
+    fn render_shop(&self) -> String {
+        let mut jobs = Vec::new();
+        for job in self.jobs.iter() {
+            jobs.push(job.clone());
+            if jobs.len() as u64 >= MAX_PAGE {
+                break;
+            }
+        }
+        let payee = self
+            .payee
+            .as_ref()
+            .map(|id| id.to_string())
+            .unwrap_or_else(|| "the claimer".to_string());
+        shop_page(
+            env::current_account_id().as_str(),
+            self.escrow_account.as_str(),
+            self.token_id.as_str(),
+            &self.network,
+            &payee,
+            self.claim_window_ns,
+            self.submit_window_ns,
+            &jobs,
+            &self.dynamo_citation,
+        )
+    }
+
+    fn render_directory(&self) -> String {
+        directory_page(env::current_account_id().as_str(), &self.dynamo_citation)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use near_sdk::test_utils::VMContextBuilder;
+    use near_sdk::testing_env;
+
+    fn row(result: &str, writer: &str, verdict: &str) -> JobProofView {
+        JobProofView {
+            creator: writer.parse().unwrap(),
+            result_hash: hex_sha(result.as_bytes()),
+            verdict: verdict.to_string(),
+            container_hash: format!("0x{}", "ab".repeat(32)),
+            container_id: format!("0x{}", "cd".repeat(32)),
+        }
+    }
+
+    #[test]
+    fn a_matching_receipt_is_accepted() {
+        let context = VMContextBuilder::new().build();
+        testing_env!(context);
+        let result = "Scout security report for expressjs/cors.\n\nDynamo REJECT. Citation abababababababababababababababababababababababababababababababab.";
+        let seen = row(result, "judge.testnet", "REJECT");
+        assert!(receipt_matches(&seen, result, &"judge.testnet".parse().unwrap()).is_ok());
+        let mut prefixed = seen.clone();
+        prefixed.result_hash = format!("0x{}", seen.result_hash);
+        assert!(receipt_matches(&prefixed, result, &"judge.testnet".parse().unwrap()).is_ok());
+    }
+
+    #[test]
+    fn a_copied_line_with_a_different_hash_is_rejected() {
+        let context = VMContextBuilder::new().build();
+        testing_env!(context);
+        let stored = "Scout security report for expressjs/cors.\n\nDynamo REJECT. Citation abababababababababababababababababababababababababababababababab.";
+        let pasted = "Scout security report for other/repo.\n\nDynamo REJECT. Citation abababababababababababababababababababababababababababababababab.";
+        let seen = row(stored, "judge.testnet", "REJECT");
+        let err = receipt_matches(&seen, pasted, &"judge.testnet".parse().unwrap()).unwrap_err();
+        assert_eq!(err, "result hash does not match");
+    }
+
+    #[test]
+    fn another_writer_is_rejected() {
+        let context = VMContextBuilder::new().build();
+        testing_env!(context);
+        let result = "Dynamo PASS. Citation abababababababababababababababababababababababababababababababab.";
+        let seen = row(result, "other.testnet", "PASS");
+        let err = receipt_matches(&seen, result, &"judge.testnet".parse().unwrap()).unwrap_err();
+        assert_eq!(err, "writer is not pinned");
+    }
+
+    fn job(brief: &str) -> Job {
+        Job {
+            id: 1,
+            buyer: "buyer.owner.near".parse().unwrap(),
+            brief: brief.to_string(),
+            escrow_id: 7,
+            status: "posted".to_string(),
+            claimer: None,
+            result: None,
+            expires_at: "1".to_string(),
+            claim_deadline: String::new(),
+            settle_step: String::new(),
+            payout: None,
+            amount: 1_000_000,
+            saw_credit: false,
+        }
+    }
+
+    #[test]
+    fn two_jobs_wait_for_their_own_credit_and_a_clear_pending() {
+        let price = 1_000_000u128;
+        let mut first = next_settle("withdraw", true, price * 2, true, price, false);
+        let mut second = next_settle("withdraw", true, price * 2, true, price, false);
+        assert_eq!(first.step, "transfer");
+        assert!(first.saw_credit);
+        assert!(!first.accepted);
+        assert_eq!(second.step, "transfer");
+        assert!(second.saw_credit);
+        first = next_settle("transfer", true, 0, false, price, first.saw_credit);
+        second = next_settle("transfer", true, 0, false, price, second.saw_credit);
+        assert_eq!(first.step, "transfer");
+        assert!(!first.accepted);
+        assert!(!second.accepted);
+        let restored = next_settle("transfer", true, price * 2, true, price, true);
+        assert_eq!(restored.step, "transfer");
+        assert!(!restored.accepted);
+        let paid = next_settle("transfer", true, 0, true, price, true);
+        assert!(paid.accepted);
+        assert_eq!(paid.step, "done");
+        let unseen = next_settle("transfer", true, 0, true, price, false);
+        assert!(!unseen.accepted);
+        assert_eq!(unseen.step, "transfer");
+    }
+
+    #[test]
+    fn a_pending_body_is_in_flight_and_null_is_clear() {
+        assert_eq!(pending_in_flight(b"null"), Some(false));
+        assert_eq!(
+            pending_in_flight(br#"{"account":"foundry.owner.testnet","amount":"1000000","stage":"Outgoing"}"#),
+            Some(true)
+        );
+        assert_eq!(pending_in_flight(b"not-json"), None);
+    }
+
+    #[test]
+    fn testnet_init_accepts_the_testnet_token() {
+        assert_eq!(
+            init_error(
+                "testnet",
+                "mail.owner.testnet",
+                "escrow.owner.testnet",
+                "foundry.owner.testnet",
+                USDC_TESTNET,
+                Some("payee.owner.testnet"),
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn mainnet_init_accepts_circle_usdc_on_near_accounts() {
+        assert_eq!(
+            init_error(
+                "mainnet",
+                "mail.owner.near",
+                "escrow.owner.near",
+                "foundry.owner.near",
+                USDC_MAINNET,
+                Some("payee.owner.near"),
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn mainnet_refuses_a_token_that_is_not_circle_usdc() {
+        assert_eq!(
+            init_error(
+                "mainnet",
+                "mail.owner.near",
+                "escrow.owner.near",
+                "foundry.owner.near",
+                USDC_TESTNET,
+                None,
+            ),
+            Some("token must be mainnet USDC")
+        );
+    }
+
+    #[test]
+    fn mainnet_refuses_a_testnet_account() {
+        assert_eq!(
+            init_error(
+                "mainnet",
+                "mail.owner.testnet",
+                "escrow.owner.near",
+                "foundry.owner.near",
+                USDC_MAINNET,
+                None,
+            ),
+            Some("mailbox account must end in .near")
+        );
+    }
+
+    #[test]
+    fn testnet_refuses_mainnet_usdc() {
+        assert_eq!(
+            init_error(
+                "testnet",
+                "mail.owner.testnet",
+                "escrow.owner.testnet",
+                "foundry.owner.testnet",
+                USDC_MAINNET,
+                None,
+            ),
+            Some("token must be testnet USDC")
+        );
+    }
+
+    #[test]
+    fn other_networks_stay_refused() {
+        assert_eq!(
+            init_error("betanet", "mail.owner.testnet", "escrow.owner.testnet", "foundry.owner.testnet", USDC_TESTNET, None),
+            Some("network must be testnet")
+        );
+    }
+
+    #[test]
+    fn the_shop_page_names_this_escrow_and_no_other_site() {
+        let page = shop_page(
+            "mail.owner.near",
+            "escrow.owner.near",
+            USDC_MAINNET,
+            "mainnet",
+            "the claimer",
+            60,
+            30,
+            &[job("<script>")],
+            "",
+        );
+        assert!(page.contains("escrow.owner.near"));
+        assert!(page.contains("The fee is 0"));
+        assert!(page.contains("pay and ping"));
+        assert!(page.contains("ft_transfer_call"));
+        assert!(page.contains("/web4/contract/escrow.owner.near/open"));
+        assert!(page.contains("bind_job"));
+        assert!(page.contains("&lt;script&gt;"));
+        assert!(!page.contains("<script>"));
+        assert!(!page.contains("Dynamo verified"));
+        assert!(!page.contains("https:"));
+        assert!(!page.contains("http:"));
+    }
+
+    #[test]
+    fn an_empty_citation_is_not_a_mark() {
+        assert_eq!(citation_stored(None).unwrap(), "");
+        assert_eq!(citation_stored(Some("")).unwrap(), "");
+        assert_eq!(citation_stored(Some("   ")).unwrap(), "");
+    }
+
+    #[test]
+    fn a_result_must_carry_a_dynamo_citation() {
+        let hex = "ab".repeat(32);
+        let line = format!("Dynamo NEEDS_REVISION. Citation {hex}.");
+        assert!(result_cites_dynamo(&line));
+        assert!(result_cites_dynamo(&format!("6 files\n{line}")));
+        assert!(!result_cites_dynamo("6 files"));
+        assert!(!result_cites_dynamo(&format!("Dynamo PASS. Citation {}.", "0".repeat(64))));
+        assert!(!result_cites_dynamo(&format!("Dynamo pass. Citation {hex}.")));
+        assert!(!result_cites_dynamo(&format!("Dynamo PASS. Citation {hex}")));
+    }
+
+    #[test]
+    fn a_citation_is_64_lowercase_hex() {
+        let raw = "AB".repeat(32);
+        let stored = citation_stored(Some(&format!("0x{raw}"))).unwrap();
+        assert_eq!(stored, raw.to_ascii_lowercase());
+        assert_eq!(citation_stored(Some("abcd")).unwrap_err(), "dynamo citation must be 64 hex");
+        assert_eq!(
+            citation_stored(Some(&"0".repeat(64))).unwrap_err(),
+            "dynamo citation must not be zero"
+        );
+        assert_eq!(
+            citation_stored(Some(&format!("0x{}", "0".repeat(64)))).unwrap_err(),
+            "dynamo citation must not be zero"
+        );
+    }
+
+    #[test]
+    fn the_shop_page_names_dynamo_only_when_this_deploy_asked() {
+        let hex = "ab".repeat(32);
+        let marked = shop_page(
+            "mail.owner.testnet",
+            "escrow.owner.testnet",
+            USDC_TESTNET,
+            "testnet",
+            "the claimer",
+            60,
+            30,
+            &[],
+            &hex,
+        );
+        assert!(marked.contains(&format!("Dynamo verified. Citation {hex}.")));
+        assert!(!marked.contains("https:"));
+        assert!(!marked.contains("http:"));
+        let plain = shop_page(
+            "mail.owner.testnet",
+            "escrow.owner.testnet",
+            USDC_TESTNET,
+            "testnet",
+            "the claimer",
+            60,
+            30,
+            &[],
+            "",
+        );
+        assert!(!plain.contains("Dynamo verified"));
+        assert!(!plain.contains("did not ask"));
+    }
+
+    #[test]
+    fn the_directory_names_this_shop_and_the_mark() {
+        let hex = "cd".repeat(32);
+        let marked = directory_page("mail.owner.testnet", &hex);
+        assert!(marked.contains("<h1>Directory</h1>"));
+        assert!(marked.contains("Shop mail.owner.testnet."));
+        assert!(marked.contains(&format!("Dynamo verified. Citation {hex}.")));
+        assert!(!marked.contains("did not ask"));
+        assert!(!marked.contains("https:"));
+        assert!(!marked.contains("http:"));
+        let plain = directory_page("mail.owner.testnet", "");
+        assert!(plain.contains("This deploy did not ask Dynamo."));
+        assert!(!plain.contains("Dynamo verified"));
+        assert!(!plain.contains("https:"));
+        let escaped = directory_page("<shop>", "");
+        assert!(escaped.contains("Shop &lt;shop&gt;."));
+    }
+
+    #[test]
+    fn a_card_keeps_https_links_and_rejects_the_rest() {
+        assert_eq!(stored_name(None).unwrap(), "");
+        assert_eq!(stored_name(Some("  Scout  ")).unwrap(), "Scout");
+        assert_eq!(stored_name(Some("<script>")).unwrap_err(), "name has a mark this page will not print");
+        assert_eq!(stored_name(Some(&"n".repeat(49))).unwrap_err(), "name is too long");
+        assert_eq!(
+            stored_https(Some("https://Example.com/work"), LinkSlot::Service).unwrap(),
+            "https://example.com/work"
+        );
+        assert_eq!(
+            stored_https(Some("https://GitHub.com/0xRayAI/xray"), LinkSlot::Github).unwrap(),
+            "https://github.com/0xRayAI/xray"
+        );
+        assert_eq!(stored_https(Some("https://x.com/Blaze0x1"), LinkSlot::X).unwrap(), "https://x.com/Blaze0x1");
+        assert_eq!(
+            stored_https(Some("https://twitter.com/Blaze0x1"), LinkSlot::X).unwrap(),
+            "https://twitter.com/Blaze0x1"
+        );
+        assert_eq!(stored_https(Some("http://example.com"), LinkSlot::Service).unwrap_err(), "link must be https");
+        assert_eq!(
+            stored_https(Some("https://user:pass@github.com/o"), LinkSlot::Github).unwrap_err(),
+            "link must be https"
+        );
+        assert_eq!(
+            stored_https(Some("https://evil.com/github.com"), LinkSlot::Github).unwrap_err(),
+            "github link must be github.com"
+        );
+        assert_eq!(stored_https(Some("https://evil.com/x"), LinkSlot::X).unwrap_err(), "x link must be x.com");
+        assert_eq!(stored_https(None, LinkSlot::Service).unwrap(), "");
+    }
 }
