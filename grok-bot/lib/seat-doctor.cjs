@@ -498,6 +498,7 @@ function chicagoMs(stamp) {
 }
 
 function workingWarnings(card, notesFile, now) {
+  if (!/^Working:/m.test(card)) return ['STATION.md has no Working: line'];
   const working = /^Working:\s*(\d{4}-\d{2}-\d{2} \d{2}:\d{2})/m.exec(card);
   if (!working) return [];
   const warnings = [];
