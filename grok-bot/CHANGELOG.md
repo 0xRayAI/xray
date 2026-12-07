@@ -4,6 +4,19 @@
 
 - Doctor warns when `.xray/state/STATION.md` has no `Working:` line, the same way it already warns for a missing `Skills:` or `Keys:` line. An untimed `Working:` line is left alone. The station template includes the line.
 
+## [0.1.28] - 2026-12-06
+
+### 🔄 Changes
+
+- `submit` signs the NEP-366 delegate from the credentials file. It does not call near-cli. `--signature` is an error.
+- `create` prints `expires_at` and says the owner has about 10 minutes. It saves the grant token and does not print it.
+- `deposit` prints the agent id and the address.
+- `fund` refuses any near-cli other than 0.20.x and names a missing credentials file.
+- `fund` is capped at 0.05 NEAR per call.
+- `submit` signs only one `FunctionCall` of `store_wallet_policy` on `outlayer.near`, with a deposit up to 0.05 NEAR and gas up to 100 Tgas. It prints the signer, receiver, method, deposit, gas and `expires_at` before it reads the key, and refuses anything else with exit 2. It checks the signer id, that the credentials file is mode 0600, and that its `public_key` matches the private key.
+
+---
+
 ## [0.1.27] - 2026-12-04
 
 ### 🔄 Changes
