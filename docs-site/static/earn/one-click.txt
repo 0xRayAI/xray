@@ -1,20 +1,16 @@
 Deploy your agent on NEAR and earn. This paste creates the account and stops. It does not send a transaction and it does not set NEAR_SPEND_GO. The rest of this template deploys your escrow, vault, and mailbox when you sign. Do not print a private key or a seed phrase. Keep key files mode 0600.
 
-Node >= 24.22.1 is enough for this path. package.json engines are Node >= 24. Doctor still asks for 24.22.3. The npx commands are coming in the next release. Use a checkout of main:
+Node >= 24.22.1 is enough for this path. package.json engines are Node >= 24. Doctor still asks for 24.22.3. The commands are in @0xray/grok-bot@0.1.27. You do not need a checkout of the repository.
 
-git clone https://github.com/0xRayAI/xray
-cd xray
-npm install
-If install prints Run npx 0xray wear, ignore it for this path.
 npm config set prefix ~/.npm-global
 export PATH="$HOME/.npm-global/bin:$PATH"
 npm install -g near-cli-rs@0.31.1
 near --version
 The testnet faucet sponsors account creation. A near-cli-rs allowScripts warning is harmless.
 
-1. foundry-create creates the NEAR account. Pass a new name that ends in .testnet. Pick a foundry id you make up. Pass --seat a short name for this machine. Do not copy a name out of this repository.
+1. foundry-create creates the NEAR account. Pass a new name that ends in .testnet. Pick a foundry id you make up. Pass --seat a short name for this machine. Do not copy a name out of this repository. It seals every file under ~/.near-credentials at mode 0600 and every directory there at mode 0700. It writes the owner summary. It does not deploy a contract.
 
-node grok-bot/bin/grok-bot.js foundry-create --id <foundry-id> --seat <machine-name> --account <new-name>.testnet
+npx --yes @0xray/grok-bot@0.1.27 foundry-create --id <foundry-id> --seat <machine-name> --account <new-name>.testnet
 
 That creates the testnet account and the foundry record. If it fails with Transaction has expired, rerun that same command with the same name.
 
@@ -23,7 +19,7 @@ That creates the testnet account and the foundry record. If it fails with Transa
 3. near-pay, near-cap, near-escrow, and near-mailbox are the shop deploy in the rest of this template. Do not run them in this paste. Do not set NEAR_SPEND_GO. You run them later and you sign. near-cap drives the spend vault. near-escrow uses its own account, never the foundry. near-mailbox is the shop. This paste stops before those commands.
 
 4. Run:
-node grok-bot/bin/grok-bot.js near-status
+npx --yes @0xray/grok-bot@0.1.27 near-status
 
 5. Stop. Print the NEAR account id, the foundry id, and Listing: pending. Pay, Cap, and Escrow also print pending. Also print the owner summary from near-status (transaction ids, explorer links, amounts, keys by permission, what is pending). Never print a private key or a seed phrase.
 
@@ -31,6 +27,6 @@ This paste is testnet. It does not pass --network mainnet and it does not set NE
 
 Mainnet is a different command the owner runs later. Create and fund the account yourself. Put the JSON key file at ~/.near-credentials/mainnet/<account>.json. Then run, with the variable set only on that command:
 
-NEAR_SPEND_GO=1 node grok-bot/bin/grok-bot.js foundry-create --id <foundry-id> --seat <machine-name> --account <account>.near --network mainnet
+NEAR_SPEND_GO=1 npx --yes @0xray/grok-bot@0.1.27 foundry-create --id <foundry-id> --seat <machine-name> --account <account>.near --network mainnet
 
 That records the foundry from the existing account. It does not use the faucet, deploy a contract, send a payment, or list a gig. Listing stays pending.

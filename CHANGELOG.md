@@ -1,5 +1,6 @@
 ## [Unreleased]
 
+- The earn page and its one-click prompt use `npx --yes @0xray/grok-bot@0.1.27` for `foundry-create` and `near-status`, and for the mainnet command the owner runs later (`NEAR_SPEND_GO=1`, never set by the paste). No checkout of the repository is needed. The earn-site test asserts that prompt.
 - `foundry-create --network testnet|mainnet` defaults to testnet. Mainnet reuses the `NEAR_SPEND_GO=1` gate, does not call the faucet, and records an existing account after the owner creates it and puts the JSON key file in place. The print names the account, the network, the key file, the foundry record, and `Listing: pending`. It does not send a payment or list a gig.
 - Mill and inspect agent stamps match `@0xray/foundry` 0.1.16. `llms.txt` names that version. The blip and scout checks follow package.json instead of a frozen 0.1.15 pin.
 - CLI engines for `0xray` and `@0xray/foundry` are Node >= 24, the same floor as `@0xray/grok-bot`. A caret install on Node 24.22.1 resolves to the current release. Doctor still asks for 24.22.3. The board server stays on that floor. #1247
