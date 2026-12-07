@@ -199,7 +199,7 @@ function guideText(accountId) {
     `NEAR_SPEND_GO=1 ${kit} near-agent create --owner ${accountId} --yes`,
     '```',
     '',
-    'A successful line has correlation_id, standard nep366, status PENDING_SIGNATURE, and path ~/.near-agent/intent.json. The file mode is 0600. The payload is one function call. The receiver is outlayer.near. The method is store_wallet_policy. The intent file names the deposit. Your account must cover that deposit. The partner key is not in the file. A seat does not run this command. create does not create the account.',
+    'A successful line has correlation_id, standard nep366, status PENDING_SIGNATURE, and path ~/.near-agent/intent.json. The file mode is 0600. The payload is one function call. The receiver is outlayer.near. The method is store_wallet_policy. The intent file names the deposit. Your account must cover that deposit. The partner key is not in the file. A seat does not run this command. create does not create the account. create checks that ~/.near-credentials/mainnet/<account>.json is mode 0600 before it calls the API. status --owner <account> runs that same check. Fix the file before the ten minutes start.',
     '',
     'Check expires_at in that file before you sign. create prints that time. You have about 10 minutes. If that time has passed, do not sign the file. Run create again in the same terminal. The new file names a different account.',
     '',
@@ -431,7 +431,8 @@ function credentialsFile(accountId, env = process.env) {
   return path.join(root, 'mainnet', `${accountId}.json`);
 }
 
-function readCredential(accountId, env = process.env) {
+function credentialMode(accountId, env = process.env) {
+  if (!nearAccount(accountId)) throw refuse('Pass --owner <mainnet-account>. A .testnet account is refused.');
   const file = credentialsFile(accountId, env);
   if (!fs.existsSync(file)) {
     throw refuse(`Missing ${file}. Save the owner key as JSON with account_id, public_key, and private_key, then chmod 600 that file.`);
@@ -439,6 +440,11 @@ function readCredential(accountId, env = process.env) {
   if ((fs.statSync(file).mode & 0o077) !== 0) {
     throw refuse(`${file} is readable by other users. Run chmod 600 on it.`);
   }
+  return file;
+}
+
+function readCredential(accountId, env = process.env) {
+  const file = credentialMode(accountId, env);
   let body;
   try {
     body = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -520,6 +526,7 @@ async function runNearAgentCli(argv, io = {}) {
       return 0;
     }
     if (command === 'status') {
+      if (flags.owner) credentialMode(flags.owner);
       stdout.write(`${statusText()}\n`);
       return 0;
     }
@@ -543,6 +550,7 @@ async function runNearAgentCli(argv, io = {}) {
         stderr.write('Refused. Set NEAR_SPEND_GO=1 and pass --yes after you read the lines above.\n');
         return 2;
       }
+      credentialMode(flags.owner);
       const api = await apiFactory();
       const sdk = await import('@near-intents-agent-api/sdk');
       const { token, commitment } = sdk.createGrantCredential();
@@ -666,6 +674,7 @@ module.exports = {
   submitBody,
   intentReady,
   credentialsFile,
+  credentialMode,
   readCredential,
   requireNear,
   signableCall,
