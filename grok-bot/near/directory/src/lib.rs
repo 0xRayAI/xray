@@ -1,7 +1,8 @@
 //! One directory of mailbox shops.
 //! A shop calls `register`, or any account calls it with that shop's id.
-//! This contract calls `get_card` on the shop and stores the answer.
-//! A shop with no `get_card` is stored from `get_dynamo`, and the name and links stay blank.
+//! This contract calls `get_card` on the shop and stores the answer, including the receipt and the writer.
+//! `refresh` reads `get_card` again and replaces that shop.
+//! A shop with no `get_card` is stored from `get_dynamo`, and the name, links, receipt, and writer stay blank.
 //! `/` prints one card per stored shop. Mainnet is the list that shows first.
 //! Testnet is the other list. A shop that never registers is absent.
 //! There is no admin method, no pause, and no fee.
@@ -37,6 +38,8 @@ pub struct Shop {
     pub github: String,
     pub x: String,
     pub category: String,
+    pub judge: String,
+    pub receipt: String,
 }
 
 struct CardFields {
@@ -46,6 +49,8 @@ struct CardFields {
     github: String,
     x: String,
     category: String,
+    judge: String,
+    receipt: String,
 }
 
 #[near(serializers = [json])]
@@ -141,8 +146,34 @@ impl Directory {
                 github: String::new(),
                 x: String::new(),
                 category: String::new(),
+                judge: String::new(),
+                receipt: String::new(),
             },
         );
+    }
+
+    /// Re-reads `get_card` and replaces the stored shop.
+    pub fn refresh(&mut self, mailbox: AccountId) -> Promise {
+        require!(self.listed.contains_key(&mailbox), "not listed");
+        ext_mailbox::ext(mailbox.clone())
+            .with_static_gas(GAS_CARD)
+            .get_card()
+            .then(
+                Self::ext(env::current_account_id())
+                    .with_static_gas(GAS_ON_CARD)
+                    .on_refresh(mailbox),
+            )
+    }
+
+    #[private]
+    pub fn on_refresh(&mut self, mailbox: AccountId) {
+        let PromiseResult::Successful(bytes) = env::promise_result(0) else {
+            return;
+        };
+        let Ok(fields) = card_from_result(&bytes) else {
+            return;
+        };
+        self.replace(mailbox, fields);
     }
 
     pub fn get_shops(&self, from: u64, limit: u64) -> Vec<Shop> {
@@ -185,7 +216,27 @@ impl Directory {
             github: fields.github,
             x: fields.x,
             category: fields.category,
+            judge: fields.judge,
+            receipt: fields.receipt,
         });
+    }
+
+    fn replace(&mut self, mailbox: AccountId, fields: CardFields) {
+        let Some(index) = self.shops.iter().position(|shop| shop.account == mailbox) else {
+            return;
+        };
+        let index = u32::try_from(index).unwrap_or_else(|_| env::panic_str("shop index"));
+        let Some(shop) = self.shops.get_mut(index) else {
+            return;
+        };
+        shop.citation = fields.citation;
+        shop.name = fields.name;
+        shop.service = fields.service;
+        shop.github = fields.github;
+        shop.x = fields.x;
+        shop.category = fields.category;
+        shop.judge = fields.judge;
+        shop.receipt = fields.receipt;
     }
 }
 
@@ -204,6 +255,10 @@ struct CardBody {
     x: String,
     #[serde(default)]
     category: String,
+    #[serde(default)]
+    judge: String,
+    #[serde(default)]
+    receipt: String,
 }
 
 /// The bytes are the JSON object returned by `get_card`.
@@ -217,7 +272,23 @@ fn card_from_result(bytes: &[u8]) -> Result<CardFields, &'static str> {
         github: stored_https(Some(body.github.as_str()), LinkSlot::Github)?,
         x: stored_https(Some(body.x.as_str()), LinkSlot::X)?,
         category: stored_category(Some(body.category.as_str()))?,
+        judge: stored_account(Some(body.judge.as_str()))?,
+        receipt: stored_account(Some(body.receipt.as_str()))?,
     })
+}
+
+fn stored_account(raw: Option<&str>) -> Result<String, &'static str> {
+    let Some(text) = raw else {
+        return Ok(String::new());
+    };
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(String::new());
+    }
+    if text.len() > 64 || text.contains(char::is_whitespace) {
+        return Err("account id is too long");
+    }
+    Ok(text.to_string())
 }
 
 /// The bytes are the JSON string returned by `get_dynamo`.
@@ -382,14 +453,20 @@ fn card_html(shop: &Shop) -> String {
     } else {
         format!(r#"<p class="account">{account}</p>"#)
     };
-    let mark = if shop.citation.is_empty() {
-        r#"<p class="eyebrow">Mailbox</p><p class="quiet">This deploy did not ask Dynamo.</p>"#.to_string()
-    } else {
-        format!(
-            r#"<p class="eyebrow">Dynamo verified</p><p class="cite">{citation}</p>"#,
+    let mut mark = String::new();
+    if !shop.receipt.is_empty() || !shop.judge.is_empty() {
+        mark.push_str(&format!(
+            r#"<p class="eyebrow">Checks {receipt}. Writer {judge}.</p>"#,
+            receipt = html_escape(&shop.receipt),
+            judge = html_escape(&shop.judge),
+        ));
+    }
+    if !shop.citation.is_empty() {
+        mark.push_str(&format!(
+            r#"<p class="cite">Deploy citation {citation}</p>"#,
             citation = html_escape(&shop.citation)
-        )
-    };
+        ));
+    }
     let mut anchors = String::new();
     push_link(&mut anchors, &shop.service, "Service");
     push_link(&mut anchors, &shop.github, "GitHub");
@@ -476,7 +553,17 @@ fn directory_index(shops: &[Shop]) -> String {
 mod tests {
     use super::*;
 
-    fn shop(account: &str, citation: &str, name: &str, service: &str, github: &str, x: &str, category: &str) -> Shop {
+    fn shop(
+        account: &str,
+        citation: &str,
+        name: &str,
+        service: &str,
+        github: &str,
+        x: &str,
+        category: &str,
+        judge: &str,
+        receipt: &str,
+    ) -> Shop {
         Shop {
             account: account.parse().unwrap(),
             citation: citation.to_string(),
@@ -485,6 +572,8 @@ mod tests {
             github: github.to_string(),
             x: x.to_string(),
             category: category.to_string(),
+            judge: judge.to_string(),
+            receipt: receipt.to_string(),
         }
     }
 
@@ -529,6 +618,15 @@ mod tests {
         assert!(card_from_result(br#""not-an-object""#).is_err());
         let twitter = card_from_result(br#"{"x":"https://twitter.com/Blaze0x1"}"#).unwrap();
         assert_eq!(twitter.x, "https://twitter.com/Blaze0x1");
+        let marked = card_from_result(
+            format!(r#"{{"judge":" judge.near ","receipt":"reg.near","citation":"{hex}"}}"#).as_bytes(),
+        )
+        .unwrap();
+        assert_eq!(marked.judge, "judge.near");
+        assert_eq!(marked.receipt, "reg.near");
+        assert_eq!(marked.citation, hex);
+        assert!(card_from_result(br#"{"judge":"bad id"}"#).is_err());
+        assert!(card_from_result(format!(r#"{{"receipt":"{}"}}"#, "a".repeat(65)).as_bytes()).is_err());
     }
 
     #[test]
@@ -543,8 +641,10 @@ mod tests {
                 "https://github.com/0xRayAI/xray",
                 "https://x.com/Blaze0x1",
                 "Research",
+                "judge.near",
+                "reg.near",
             ),
-            shop("dynskip.testnet", "", "", "", "", "", ""),
+            shop("dynskip.testnet", "", "", "", "", "", "", "", ""),
         ]);
         assert!(page.contains("#08090b"));
         assert!(page.contains("#f3f1ea"));
@@ -588,7 +688,10 @@ mod tests {
         assert!(!page.contains("fetch("));
         assert!(!page.contains("localStorage"));
         assert!(page.contains("https://dynskip.testnet.page"));
-        assert!(page.contains("Dynamo verified"));
+        assert!(page.contains("Checks reg.near. Writer judge.near."));
+        assert!(page.contains(&format!("Deploy citation {hex}")));
+        assert!(!page.contains("Dynamo verified"));
+        assert!(!page.contains("This deploy did not ask Dynamo."));
         assert!(page.contains(&hex));
         assert!(page.contains("A &amp; B"));
         assert!(page.contains("https://example.com/a?b=1&amp;c=2"));
@@ -597,7 +700,7 @@ mod tests {
         assert!(page.contains(">Service</a>"));
         assert!(page.contains(">GitHub</a>"));
         assert!(page.contains(">X</a>"));
-        assert!(page.contains("This deploy did not ask Dynamo."));
+        assert!(!page.contains("This deploy did not ask Dynamo."));
         assert!(page.contains("dynskip.testnet"));
         assert!(!page.contains("http:"));
         assert!(!page.contains("javascript:"));
@@ -616,7 +719,7 @@ mod tests {
         assert!(!page.contains("Mainnet waits"));
         assert!(!page.contains("Connect wallet"));
         assert_eq!(html_escape("<shop>"), "&lt;shop&gt;");
-        let skip_only = directory_index(&[shop("dynskip.testnet", "", "", "", "", "", "")]);
+        let skip_only = directory_index(&[shop("dynskip.testnet", "", "", "", "", "", "", "", "")]);
         assert_eq!(skip_only.matches("https://dynskip.testnet.page").count(), 1);
         let empty = directory_index(&[]);
         assert!(empty.contains("No mainnet shops."));
@@ -635,8 +738,8 @@ mod tests {
         assert!(!empty.contains("<script src"));
         assert!(!empty.contains("fetch("));
         let mixed = directory_index(&[
-            shop("shop.near", "", "Main", "", "", "", ""),
-            shop("shop.testnet", "", "Test", "", "", "", ""),
+            shop("shop.near", "", "Main", "", "", "", "", "", ""),
+            shop("shop.testnet", "", "Test", "", "", "", "", "", ""),
         ]);
         assert!(mixed.contains(r#"data-network="mainnet""#));
         assert!(mixed.contains(r#"data-network="testnet""#));

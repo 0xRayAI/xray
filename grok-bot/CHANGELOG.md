@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### 🔄 Changes
+
+- The mailbox page says `Checked` only when a receipt row is stored, and names the receipt and the writer. The directory card stores those two accounts, `refresh` re-reads `get_card`, and the page says `Checks` plus `Deploy citation`. Neither page says `Dynamo verified`. The packed mailbox wasm is rebuilt from that source.
 
 ## [0.1.28] - 2026-12-06
 

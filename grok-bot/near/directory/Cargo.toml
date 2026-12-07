@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 license = "MIT"
 publish = false
-description = "Web4 list of mailbox shops. A shop registers. This contract reads get_dynamo and stores the answer."
+description = "Web4 list of mailbox shops. Register and refresh copy get_card, including the receipt and the writer."
 
 [dependencies]
 near-sdk = "=5.7.0"

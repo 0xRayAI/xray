@@ -42,6 +42,9 @@ pub struct Job {
     pub status: String,
     pub claimer: Option<AccountId>,
     pub result: Option<String>,
+    /// Set only after the receipt row matches. Empty means this job is not checked.
+    pub checked_verdict: String,
+    pub checked_citation: String,
     pub expires_at: String,
     pub claim_deadline: String,
     pub settle_step: String,
@@ -309,6 +312,8 @@ impl Mailbox {
         require!(job.status == "claimed", "job is not claimed");
         require!(job.claimer.is_some(), "only the claimer submits");
         require!(env::block_timestamp() <= parse_ns(&job.claim_deadline), "submit window has passed");
+        job.checked_verdict = row.verdict.clone();
+        job.checked_citation = row.container_hash.trim_start_matches("0x").to_string();
         job.result = Some(result);
         job.status = "submitted".to_string();
     }
@@ -518,6 +523,8 @@ impl Mailbox {
             status: "posted".to_string(),
             claimer: None,
             result: None,
+            checked_verdict: String::new(),
+            checked_citation: String::new(),
             expires_at: expires.to_string(),
             claim_deadline: String::new(),
             settle_step: String::new(),
@@ -590,6 +597,14 @@ impl Mailbox {
         self.foundry_id.clone()
     }
 
+    pub fn get_judge(&self) -> AccountId {
+        self.judge.clone()
+    }
+
+    pub fn get_receipt(&self) -> AccountId {
+        self.receipt_contract.clone()
+    }
+
     pub fn get_network(&self) -> String {
         self.network.clone()
     }
@@ -608,6 +623,8 @@ impl Mailbox {
             github: self.github_url.clone(),
             x: self.x_url.clone(),
             category: self.category.clone(),
+            judge: self.judge.to_string(),
+            receipt: self.receipt_contract.to_string(),
         }
     }
 }
@@ -621,6 +638,8 @@ pub struct ShopCard {
     pub github: String,
     pub x: String,
     pub category: String,
+    pub judge: String,
+    pub receipt: String,
 }
 
 fn parse_ns(text: &str) -> u64 {
@@ -994,7 +1013,8 @@ fn shop_page(
     claim_window_ns: u64,
     submit_window_ns: u64,
     jobs: &[Job],
-    citation: &str,
+    judge: &str,
+    receipt: &str,
 ) -> String {
     let account = html_escape(account);
     let escrow = html_escape(escrow);
@@ -1007,31 +1027,35 @@ fn shop_page(
     } else {
         jobs_html.push_str("<ul>");
         for job in jobs {
+            let check = if job.checked_verdict.is_empty() {
+                "Not checked.".to_string()
+            } else {
+                format!(
+                    "Checked. {verdict}. Citation {citation}.",
+                    verdict = html_escape(&job.checked_verdict),
+                    citation = html_escape(&job.checked_citation),
+                )
+            };
             jobs_html.push_str(&format!(
-                "<li>#{id} {status} {amount} {buyer} {brief}</li>",
+                "<li>#{id} {status} {amount} {buyer} {brief} {check}</li>",
                 id = job.id,
                 status = html_escape(&job.status),
                 amount = job.amount,
                 buyer = html_escape(job.buyer.as_str()),
                 brief = html_escape(&job.brief),
+                check = check,
             ));
         }
         jobs_html.push_str("</ul>");
     }
-    let mark = if citation.is_empty() {
-        String::new()
-    } else {
-        format!(
-            "<p>Dynamo verified. Citation {citation}.</p>",
-            citation = html_escape(citation)
-        )
-    };
+    let judge = html_escape(judge);
+    let receipt = html_escape(receipt);
     format!(
         "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>{account}</title></head><body>\
 <h1>{account}</h1>\
 <p>This contract is the shop. The escrow is {escrow}.</p>\
 <p>The client funds this escrow. The fee is 0. The deploy deletes the full-access key. The agent key can only pay and ping.</p>\
-{mark}\
+<p>This shop checks jobs on {receipt}. The writer is {judge}.</p>\
 <p>Network {network}. Token {token}. Payee {payee}.</p>\
 <p>Claim window {claim} ns. Submit window {submit} ns.</p>\
 <h2>Jobs</h2>{jobs}\
@@ -1050,17 +1074,20 @@ fn shop_page(
         claim = claim_window_ns,
         submit = submit_window_ns,
         jobs = jobs_html,
-        mark = mark,
+        judge = judge,
+        receipt = receipt,
     )
 }
 
-fn directory_page(account: &str, citation: &str) -> String {
+fn directory_page(account: &str, citation: &str, judge: &str, receipt: &str) -> String {
     let account = html_escape(account);
+    let judge = html_escape(judge);
+    let receipt = html_escape(receipt);
     let mark = if citation.is_empty() {
-        "<p>This deploy did not ask Dynamo.</p>".to_string()
+        String::new()
     } else {
         format!(
-            "<p>Dynamo verified. Citation {citation}.</p>",
+            "<p>Deploy citation {citation}.</p>",
             citation = html_escape(citation)
         )
     };
@@ -1068,9 +1095,12 @@ fn directory_page(account: &str, citation: &str) -> String {
         "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Directory</title></head><body>\
 <h1>Directory</h1>\
 <p>Shop {account}.</p>\
+<p>This shop checks jobs on {receipt}. The writer is {judge}.</p>\
 {mark}\
 </body></html>",
         account = account,
+        receipt = receipt,
+        judge = judge,
         mark = mark,
     )
 }
@@ -1161,12 +1191,18 @@ impl Mailbox {
             self.claim_window_ns,
             self.submit_window_ns,
             &jobs,
-            &self.dynamo_citation,
+            self.judge.as_str(),
+            self.receipt_contract.as_str(),
         )
     }
 
     fn render_directory(&self) -> String {
-        directory_page(env::current_account_id().as_str(), &self.dynamo_citation)
+        directory_page(
+            env::current_account_id().as_str(),
+            &self.dynamo_citation,
+            self.judge.as_str(),
+            self.receipt_contract.as_str(),
+        )
     }
 }
 
@@ -1210,6 +1246,17 @@ mod tests {
     }
 
     #[test]
+    fn a_pass_line_on_a_reject_row_is_rejected() {
+        let context = VMContextBuilder::new().build();
+        testing_env!(context);
+        let stored = "Scout report.\n\nDynamo REJECT. Citation abababababababababababababababababababababababababababababababab.";
+        let seen = row(stored, "judge.testnet", "REJECT");
+        let pasted = stored.replace("REJECT", "PASS");
+        let err = receipt_matches(&seen, &pasted, &"judge.testnet".parse().unwrap()).unwrap_err();
+        assert_eq!(err, "result hash does not match");
+    }
+
+    #[test]
     fn another_writer_is_rejected() {
         let context = VMContextBuilder::new().build();
         testing_env!(context);
@@ -1228,6 +1275,8 @@ mod tests {
             status: "posted".to_string(),
             claimer: None,
             result: None,
+            checked_verdict: String::new(),
+            checked_citation: String::new(),
             expires_at: "1".to_string(),
             claim_deadline: String::new(),
             settle_step: String::new(),
@@ -1367,7 +1416,8 @@ mod tests {
             60,
             30,
             &[job("<script>")],
-            "",
+            "judge.owner.near",
+            "receipt.owner.near",
         );
         assert!(page.contains("escrow.owner.near"));
         assert!(page.contains("The fee is 0"));
@@ -1377,6 +1427,9 @@ mod tests {
         assert!(page.contains("bind_job"));
         assert!(page.contains("&lt;script&gt;"));
         assert!(!page.contains("<script>"));
+        assert!(page.contains("This shop checks jobs on receipt.owner.near."));
+        assert!(page.contains("The writer is judge.owner.near."));
+        assert!(page.contains("Not checked."));
         assert!(!page.contains("Dynamo verified"));
         assert!(!page.contains("https:"));
         assert!(!page.contains("http:"));
@@ -1418,9 +1471,15 @@ mod tests {
     }
 
     #[test]
-    fn the_shop_page_names_dynamo_only_when_this_deploy_asked() {
-        let hex = "ab".repeat(32);
-        let marked = shop_page(
+    fn the_shop_page_says_checked_only_when_a_result_is_stored() {
+        let mut filed = job("expressjs/cors");
+        filed.result = Some(
+            "Scout report.\n\nDynamo PASS. Citation abababababababababababababababababababababababababababababababab."
+                .to_string(),
+        );
+        filed.checked_verdict = "PASS".to_string();
+        filed.checked_citation = "ab".repeat(32);
+        let page = shop_page(
             "mail.owner.testnet",
             "escrow.owner.testnet",
             USDC_TESTNET,
@@ -1428,13 +1487,15 @@ mod tests {
             "the claimer",
             60,
             30,
-            &[],
-            &hex,
+            &[filed],
+            "judge.owner.testnet",
+            "receipt.owner.testnet",
         );
-        assert!(marked.contains(&format!("Dynamo verified. Citation {hex}.")));
-        assert!(!marked.contains("https:"));
-        assert!(!marked.contains("http:"));
-        let plain = shop_page(
+        assert!(page.contains(&format!("Checked. PASS. Citation {}.", "ab".repeat(32))));
+        assert!(!page.contains("Dynamo verified"));
+        assert!(!page.contains("https:"));
+        assert!(!page.contains("http:"));
+        let open = shop_page(
             "mail.owner.testnet",
             "escrow.owner.testnet",
             USDC_TESTNET,
@@ -1442,28 +1503,51 @@ mod tests {
             "the claimer",
             60,
             30,
-            &[],
-            "",
+            &[job("expressjs/cors")],
+            "judge.owner.testnet",
+            "receipt.owner.testnet",
         );
-        assert!(!plain.contains("Dynamo verified"));
-        assert!(!plain.contains("did not ask"));
+        assert!(open.contains("Not checked."));
+        assert!(!open.contains("Checked."));
+        assert!(!open.contains("Dynamo verified"));
+        let mut blank = job("expressjs/cors");
+        blank.result = Some(String::new());
+        let empty = shop_page(
+            "mail.owner.testnet",
+            "escrow.owner.testnet",
+            USDC_TESTNET,
+            "testnet",
+            "the claimer",
+            60,
+            30,
+            &[blank],
+            "judge.owner.testnet",
+            "receipt.owner.testnet",
+        );
+        assert!(empty.contains("Not checked."));
+        assert!(!empty.contains("Checked."));
     }
 
     #[test]
     fn the_directory_names_this_shop_and_the_mark() {
         let hex = "cd".repeat(32);
-        let marked = directory_page("mail.owner.testnet", &hex);
+        let marked = directory_page("mail.owner.testnet", &hex, "judge.owner.testnet", "receipt.owner.testnet");
         assert!(marked.contains("<h1>Directory</h1>"));
         assert!(marked.contains("Shop mail.owner.testnet."));
-        assert!(marked.contains(&format!("Dynamo verified. Citation {hex}.")));
+        assert!(marked.contains("This shop checks jobs on receipt.owner.testnet."));
+        assert!(marked.contains("The writer is judge.owner.testnet."));
+        assert!(marked.contains(&format!("Deploy citation {hex}.")));
+        assert!(!marked.contains("Dynamo verified"));
         assert!(!marked.contains("did not ask"));
         assert!(!marked.contains("https:"));
         assert!(!marked.contains("http:"));
-        let plain = directory_page("mail.owner.testnet", "");
-        assert!(plain.contains("This deploy did not ask Dynamo."));
+        let plain = directory_page("mail.owner.testnet", "", "judge.owner.testnet", "receipt.owner.testnet");
+        assert!(plain.contains("This shop checks jobs on receipt.owner.testnet."));
+        assert!(!plain.contains("This deploy did not ask Dynamo."));
+        assert!(!plain.contains("Deploy citation"));
         assert!(!plain.contains("Dynamo verified"));
         assert!(!plain.contains("https:"));
-        let escaped = directory_page("<shop>", "");
+        let escaped = directory_page("<shop>", "", "judge.owner.testnet", "receipt.owner.testnet");
         assert!(escaped.contains("Shop &lt;shop&gt;."));
     }
 
