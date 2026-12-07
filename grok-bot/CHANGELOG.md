@@ -7,6 +7,7 @@
 - The shop page is one form. The person types the text the agent will act on and the same submit pays 1 USDC. The mailbox posts that job. The foundry calls `withdraw_paid` after the result is stored. A second withdraw waits until the first one finishes or fails.
 - `ai-agent-on-near` walks a developer through `agent-ui.json`, the mill, and the vault, escrow, and mailbox deploy. The form spec is AgentUIManifest. Scout's example is `examples/scout-form.json`. The text in the shop box is the job.
 - The kit preview and the near-mill skill name the receipt and the writer. A stored citation is labeled Deploy citation. The mailbox source pin is the sha256 of `grok-bot/near/mailbox/src/lib.rs`. The near crates pin rustc 1.100.0.
+- `near-agent create` checks that the owner credentials file is mode 0600 before it calls the API. `status --owner` runs the same check. `submit` still refuses a loose file.
 
 ## [0.1.30] - 2026-12-07
 

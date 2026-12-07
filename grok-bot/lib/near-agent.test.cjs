@@ -99,14 +99,25 @@ test('errors redact the partner key', async () => {
   assert.match(streams.err(), /\[partner-key\]/);
 });
 
+function writeOwnerCredential(dir, accountId, mode) {
+  const credDir = path.join(dir, 'creds');
+  fs.mkdirSync(path.join(credDir, 'mainnet'), { recursive: true });
+  const file = path.join(credDir, 'mainnet', `${accountId}.json`);
+  fs.writeFileSync(file, `{"account_id":"${accountId}"}\n`, { mode: 0o600 });
+  fs.chmodSync(file, mode);
+  return credDir;
+}
+
 test('create saves the signable intent and does not print the key', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'near-agent-intent-'));
   const previousGrant = process.env.NEAR_AGENT_GRANT_FILE;
   const previousSpend = process.env.NEAR_SPEND_GO;
   const previousKey = process.env.NEAR_AGENT_API_KEY;
+  const previousCred = process.env.NEAR_CREDENTIALS_DIR;
   process.env.NEAR_AGENT_GRANT_FILE = path.join(dir, 'grant');
   process.env.NEAR_SPEND_GO = '1';
   process.env.NEAR_AGENT_API_KEY = 'secret-partner-key';
+  process.env.NEAR_CREDENTIALS_DIR = writeOwnerCredential(dir, '0xrayai.near', 0o600);
   const streams = io();
   const payload = { message: 'sign this', nonce: 'abc' };
   try {
@@ -143,6 +154,50 @@ test('create saves the signable intent and does not print the key', async () => 
     else process.env.NEAR_SPEND_GO = previousSpend;
     if (previousKey === undefined) delete process.env.NEAR_AGENT_API_KEY;
     else process.env.NEAR_AGENT_API_KEY = previousKey;
+    if (previousCred === undefined) delete process.env.NEAR_CREDENTIALS_DIR;
+    else process.env.NEAR_CREDENTIALS_DIR = previousCred;
+  }
+});
+
+test('create refuses a credentials file others can read before it calls the API', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'near-agent-cred-'));
+  const previousSpend = process.env.NEAR_SPEND_GO;
+  const previousCred = process.env.NEAR_CREDENTIALS_DIR;
+  process.env.NEAR_SPEND_GO = '1';
+  process.env.NEAR_CREDENTIALS_DIR = writeOwnerCredential(dir, '0xrayai.near', 0o644);
+  const streams = io();
+  let called = false;
+  try {
+    const code = await agent.runNearAgentCli(['create', '--owner', '0xrayai.near', '--yes'], {
+      ...streams,
+      apiFactory: async () => {
+        called = true;
+        return {};
+      },
+    });
+    assert.equal(code, 2);
+    assert.equal(called, false);
+    assert.match(streams.err(), /chmod 600/);
+  } finally {
+    if (previousSpend === undefined) delete process.env.NEAR_SPEND_GO;
+    else process.env.NEAR_SPEND_GO = previousSpend;
+    if (previousCred === undefined) delete process.env.NEAR_CREDENTIALS_DIR;
+    else process.env.NEAR_CREDENTIALS_DIR = previousCred;
+  }
+});
+
+test('status --owner refuses a credentials file others can read', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'near-agent-status-'));
+  const previousCred = process.env.NEAR_CREDENTIALS_DIR;
+  process.env.NEAR_CREDENTIALS_DIR = writeOwnerCredential(dir, '0xrayai.near', 0o644);
+  const streams = io();
+  try {
+    const code = await agent.runNearAgentCli(['status', '--owner', '0xrayai.near'], streams);
+    assert.equal(code, 2);
+    assert.match(streams.err(), /chmod 600/);
+  } finally {
+    if (previousCred === undefined) delete process.env.NEAR_CREDENTIALS_DIR;
+    else process.env.NEAR_CREDENTIALS_DIR = previousCred;
   }
 });
 
