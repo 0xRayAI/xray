@@ -2,12 +2,15 @@
 
 ## [Unreleased]
 
+### 🔄 Changes
+
+- The mailbox page says `Checked` only when a receipt row is stored, and names the receipt and the writer. The directory card stores those two accounts, `refresh` re-reads `get_card`, and the page says `Checks` plus `Deploy citation`. Neither page says `Dynamo verified`. The packed mailbox wasm is rebuilt from that source.
+
 ## [0.1.29] - 2026-12-07
 
 ### 🔄 Changes
 
 - `fund` accepts near-cli-rs 0.31.x, the same line the testnet path names, and names a missing credentials file. A 0.20 binary is refused. The guide and skill pin 0.1.29.
-
 
 ## [0.1.28] - 2026-12-06
 

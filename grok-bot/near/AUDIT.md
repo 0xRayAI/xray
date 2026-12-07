@@ -2,6 +2,18 @@
 
 The review method is [near-audit](../skills/near-audit/SKILL.md). This file is the latest record. A review names severity, file, function, impact, and fix.
 
+## 2026-12-07 — package mailbox and directory
+
+Verdict: CLEAR for `grok-bot/near/mailbox/src/lib.rs` and `grok-bot/near/directory/src/lib.rs` in this package. The 2026-12-04 section below is the earlier review of the chrono sources. That section still records that it does not cover `grok-bot/near` on `main` as those files stood that day.
+
+Mailbox. The package file matches chrono-warp-drive `near/mailbox/src/lib.rs` at `55017caf3093e66811d8d6643bb9352bdd92b688`. `on_receipt` copies `checked_verdict` and `checked_citation`. The shop page says `Checked` only when `checked_verdict` is set. It does not say `Dynamo verified`. The line on that page names the receipt and the writer. `cargo test --lib` passed 19. The packed wasm `grok-bot/near/mailbox/foundry_mailbox.wasm` is a release build of this file. It contains `Checked.` and `This shop checks jobs`. It does not contain `Dynamo verified`.
+
+Directory. `register` reads `get_card` and stores `judge` and `receipt`. A missing or unusable card falls back to `get_dynamo`, and those two fields stay blank. `refresh` reads `get_card` again and replaces that shop. `on_card`, `on_dynamo`, and `on_refresh` are `#[private]`. A failed promise returns before a store or a replace. The page says `Checks {receipt}. Writer {judge}.` when either account is stored, and `Deploy citation` when a citation is stored. It does not say `Dynamo verified`, and it does not say a shop did not ask Dynamo. `cargo test --lib` passed 4.
+
+`register` still does not require an attached deposit. The directory account pays for the new row. That is the same shape as the copy reviewed on 2026-12-04. The [storage](https://docs.near.org/smart-contracts/security/storage) page covers it. This port does not change that.
+
+No deploy and no transfer were part of this record.
+
 ## 2026-12-04 — receipt registry, mailbox, directory
 
 Verdict: CLEAR for the three sources below. This verdict does not cover `grok-bot/near` on `main`. The mailbox and directory in this package still print `Dynamo verified`.
