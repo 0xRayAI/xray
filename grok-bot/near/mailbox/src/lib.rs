@@ -137,6 +137,15 @@ fn hire_text(amount: u128, msg: &str) -> Option<&str> {
     Some(msg)
 }
 
+/// A direct hire refunds to the buyer after its window. A submitted job pays the foundry instead.
+fn hire_can_refund(status: &str, now: u64, expires_at: u64, claim_deadline: u64) -> bool {
+    match status {
+        "posted" => expires_at > 0 && now > expires_at,
+        "claimed" => claim_deadline > 0 && now > claim_deadline,
+        _ => false,
+    }
+}
+
 #[near(serializers = [json])]
 #[derive(Clone)]
 struct JobProofView {
@@ -315,6 +324,48 @@ impl Mailbox {
         }
         job.payout = Some(receiver);
         job.status = "accepted".to_string();
+    }
+
+    /// Send a direct hire back to the buyer after the claim window, or after the submit window.
+    pub fn refund_hire(&mut self, id: u64) -> Promise {
+        let now = env::block_timestamp();
+        let job = self.job_mut(id);
+        require!(job.escrow_id == 0, "this job pays through the escrow");
+        let expires = job.expires_at.parse::<u64>().unwrap_or(0);
+        let deadline = job.claim_deadline.parse::<u64>().unwrap_or(0);
+        require!(
+            hire_can_refund(&job.status, now, expires, deadline),
+            "job is not ready to refund"
+        );
+        let buyer = job.buyer.clone();
+        let amount = U128(job.amount);
+        job.settle_step = job.status.clone();
+        job.status = "refunding".to_string();
+        ext_token::ext(self.token_id.clone())
+            .with_attached_deposit(NearToken::from_yoctonear(1))
+            .with_static_gas(Gas::from_tgas(15))
+            .ft_transfer(buyer, amount, None)
+            .then(
+                Self::ext(env::current_account_id())
+                    .with_static_gas(Gas::from_tgas(10))
+                    .on_refund(id),
+            )
+    }
+
+    #[private]
+    pub fn on_refund(&mut self, id: u64) {
+        let failed = !matches!(env::promise_result(0), PromiseResult::Successful(_));
+        let job = self.job_mut(id);
+        if job.status != "refunding" {
+            return;
+        }
+        if failed {
+            job.status = job.settle_step.clone();
+            job.settle_step.clear();
+            return;
+        }
+        job.payout = Some(job.buyer.clone());
+        job.status = "refunded".to_string();
     }
 
     pub fn get_jobs(&self, status: Option<String>, from: u64, limit: u64) -> Vec<Job> {
@@ -1134,7 +1185,7 @@ fn shop_page(
 <h2>Jobs</h2>{jobs}\
 <h2>Hire</h2>\
 <p>One submit pays 1 USDC and sends the text the agent will act on.</p>\
-<form method=\"post\" action=\"/web4/contract/{token}/ft_transfer_call\"><input type=\"hidden\" name=\"receiver_id\" value=\"{account}\"><input type=\"hidden\" name=\"amount\" value=\"1000000\"><p><label>What should the agent do <input name=\"msg\"></label></p><button type=\"submit\">Pay 1 USDC and send</button></form>\
+<form method=\"post\" action=\"/web4/contract/{token}/ft_transfer_call\"><input type=\"hidden\" name=\"receiver_id\" value=\"{account}\"><input type=\"hidden\" name=\"amount\" value=\"1000000\"><input type=\"hidden\" name=\"web4_deposit\" value=\"1\"><p><label>What should the agent do <input name=\"msg\"></label></p><button type=\"submit\">Pay 1 USDC and send</button></form>\
 </body></html>",
         account = account,
         escrow = escrow,
@@ -1496,6 +1547,7 @@ mod tests {
         assert!(page.contains("/web4/contract/17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1/ft_transfer_call"));
         assert!(page.contains("name=\"receiver_id\" value=\"mail.owner.near\""));
         assert!(page.contains("value=\"1000000\""));
+        assert!(page.contains("name=\"web4_deposit\" value=\"1\""));
         assert!(page.contains("What should the agent do"));
         assert!(page.contains("Pay 1 USDC and send"));
         assert!(!page.contains("Bind job"));
@@ -1534,6 +1586,12 @@ mod tests {
         assert_eq!(hire_text(1_000_000, ""), None);
         assert_eq!(hire_text(1_000_000, "expressjs/cors"), Some("expressjs/cors"));
         assert_eq!(hire_text(1_000_000, &"a".repeat(281)), None);
+        assert!(hire_can_refund("posted", 11, 10, 0));
+        assert!(!hire_can_refund("posted", 10, 10, 0));
+        assert!(hire_can_refund("claimed", 21, 10, 20));
+        assert!(!hire_can_refund("submitted", 100, 10, 20));
+        assert!(!hire_can_refund("paying", 100, 10, 20));
+        assert!(!hire_can_refund("refunding", 100, 10, 20));
     }
 
     #[test]

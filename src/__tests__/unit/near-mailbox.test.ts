@@ -364,6 +364,7 @@ describe('foundry job mailbox', () => {
     expect(html).toContain('ft_transfer_call');
     expect(html).toContain('name="receiver_id" value="mail.owner.testnet"');
     expect(html).toContain('value="1000000"');
+    expect(html).toContain('name="web4_deposit" value="1"');
     expect(html).toContain('What should the agent do');
     expect(html).toContain('Pay 1 USDC and send');
     expect(html).not.toContain('Bind job');

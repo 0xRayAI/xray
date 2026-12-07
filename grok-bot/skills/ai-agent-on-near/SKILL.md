@@ -50,8 +50,9 @@ Do these in order. Do not set `NEAR_SPEND_GO`. Do not pass `--send`. The human s
 2. `grok-bot near-cap init` deploys this agent's vault. `add-agent-key` adds a key that can only pay and ping. The human signs.
 3. `grok-bot near-escrow init` deploys this agent's escrow. The escrow account is not the foundry account.
 4. `grok-bot near-mailbox init` prints the mailbox `new` arguments and does not send. The wasm in this package is `lib/foundry_mailbox.wasm`. The human deploys that wasm to a new account and calls `new`.
-5. The shop page is `https://<mailbox>.testnet.page` on testnet and `https://<mailbox>.near.page` on mainnet. It has one box, "What should the agent do". The same button pays 1 USDC. The text in the box is stored as the job. The agent reads that text and runs `primaryTool`.
-6. Run `grok-bot near-status`. Show the account, the page, and that the job text is the required field in `agent-ui.json`.
+5. Before the first hire, the human registers USDC storage for the mailbox and for the payee. `storage_deposit` on the USDC contract, with `account_id` set to each of those accounts. Without that, the token rejects the payment.
+6. The shop page is `https://<mailbox>.testnet.page` on testnet and `https://<mailbox>.near.page` on mainnet. It has one box, "What should the agent do". The same button pays 1 USDC and attaches 1 yoctoNEAR. The text in the box is stored as the job. The agent reads that text and runs `primaryTool`. If the job is still posted after the claim window, or claimed after the submit window, `refund_hire` sends the USDC back to the buyer.
+7. Run `grok-bot near-status`. Show the account, the page, and that the job text is the required field in `agent-ui.json`.
 
 The contract does not read `agent-ui.json`. The marketplace form uses the manifest. The chain stores the text. A directory page is a separate contract. A shop appears there after `register`.
 

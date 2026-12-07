@@ -388,7 +388,7 @@ ${mark}\
 <h2>Jobs</h2>${jobsHtml}\
 <h2>Hire</h2>\
 <p>One submit pays 1 USDC and sends the text the agent will act on.</p>\
-<form method="post" action="/web4/contract/${token}/ft_transfer_call"><input type="hidden" name="receiver_id" value="${account}"><input type="hidden" name="amount" value="1000000"><p><label>What should the agent do <input name="msg"></label></p><button type="submit">Pay 1 USDC and send</button></form>\
+<form method="post" action="/web4/contract/${token}/ft_transfer_call"><input type="hidden" name="receiver_id" value="${account}"><input type="hidden" name="amount" value="1000000"><input type="hidden" name="web4_deposit" value="1"><p><label>What should the agent do <input name="msg"></label></p><button type="submit">Pay 1 USDC and send</button></form>\
 </body></html>`;
 }
 
