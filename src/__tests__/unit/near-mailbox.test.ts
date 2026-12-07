@@ -389,7 +389,9 @@ describe('foundry job mailbox', () => {
       dynamoCitation: `0x${'AB'.repeat(32)}`,
     });
     const markedHtml = Buffer.from(marked.body, 'base64').toString('utf8');
-    expect(markedHtml).toContain(`Dynamo verified. Citation ${hex}.`);
+    expect(markedHtml).toContain('This shop checks jobs on');
+    expect(markedHtml).toContain('The writer is');
+    expect(markedHtml).not.toContain(`Dynamo verified. Citation ${hex}.`);
     expect(markedHtml).toContain('The fee is 0');
     expect(markedHtml).not.toContain('https:');
     expect(markedHtml).not.toContain('http:');
@@ -399,7 +401,9 @@ describe('foundry job mailbox', () => {
     const directoryHtml = Buffer.from(directory.body, 'base64').toString('utf8');
     expect(directoryHtml).toContain('<h1>Directory</h1>');
     expect(directoryHtml).toContain('Shop mail.owner.testnet.');
-    expect(directoryHtml).toContain('This deploy did not ask Dynamo.');
+    expect(directoryHtml).toContain('This shop checks jobs on');
+    expect(directoryHtml).toContain('The writer is');
+    expect(directoryHtml).not.toContain('This deploy did not ask Dynamo.');
     expect(directoryHtml).not.toContain('Dynamo verified');
     expect(directoryHtml).not.toContain('https:');
     expect(directoryHtml).not.toContain('http:');
@@ -407,7 +411,8 @@ describe('foundry job mailbox', () => {
       account: 'mail.owner.testnet',
       dynamoCitation: hex,
     }).body, 'base64').toString('utf8');
-    expect(markedDirectory).toContain(`Dynamo verified. Citation ${hex}.`);
+    expect(markedDirectory).toContain(`Deploy citation ${hex}.`);
+    expect(markedDirectory).not.toContain('Dynamo verified');
     expect(markedDirectory).not.toContain('did not ask');
     expect(markedDirectory).not.toContain('https:');
     expect(() => box.web4Response([], '/', { dynamoCitation: 'abcd' })).toThrow('dynamo citation must be 64 hex');
