@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.1.29] - 2026-12-07
+
+### 🔄 Changes
+
+- `fund` accepts near-cli-rs 0.31.x, the same line the testnet path names, and names a missing credentials file. A 0.20 binary is refused. The guide and skill pin 0.1.29.
+
 
 ## [0.1.28] - 2026-12-06
 
@@ -11,7 +17,6 @@
 - `submit` signs the NEP-366 delegate from the credentials file. It does not call near-cli. `--signature` is an error.
 - `create` prints `expires_at` and says the owner has about 10 minutes. It saves the grant token and does not print it.
 - `deposit` prints the agent id and the address.
-- `fund` accepts near-cli-rs 0.31.x, the same line the testnet path names, and names a missing credentials file. A 0.20 binary is refused.
 - `live-inbox <seat> --subagent start|end [--tag <tag>]` posts a `subagent` activity line to the board, the same way `--turn` posts a turn.
 - `fund` is capped at 0.05 NEAR per call.
 - `submit` signs only one `FunctionCall` of `store_wallet_policy` on `outlayer.near`, with a deposit up to 0.05 NEAR and gas up to 100 Tgas. It prints the signer, receiver, method, deposit, gas and `expires_at` before it reads the key, and refuses anything else with exit 2. It checks the signer id, that the credentials file is mode 0600, and that its `public_key` matches the private key.
