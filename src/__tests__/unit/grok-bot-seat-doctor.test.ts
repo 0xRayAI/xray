@@ -1081,9 +1081,28 @@ describe('grok-bot seat doctor — station boot warnings', () => {
       expect(warnings).toContain('STATION.md is older than NOTES.md');
       expect(warnings).toContain('STATION.md has no Skills: line');
       expect(warnings).toContain('STATION.md has no Keys: line');
+      expect(warnings).toContain('STATION.md has no Working: line');
       const printed = formatDoctor(report);
       expect(printed).toMatch(/Plant: PASS/);
       expect(printed).toMatch(/House: WARN — profile.json title lacks the station hook/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('warns when STATION.md has no Working: line and ignores an untimed Working: line', () => {
+    const dir = scratch();
+    try {
+      plant(dir);
+      const state = path.join(dir, '.xray', 'state');
+      mkdirSync(state, { recursive: true });
+      const station = path.join(state, 'STATION.md');
+      writeFileSync(station, 'Plane: core\nSkills: station\nKeys: gh-forge\n');
+      const missing = diagnoseSeat({ cwd: dir, home: dir, env: {} }).house.warnings ?? [];
+      expect(missing).toContain('STATION.md has no Working: line');
+      writeFileSync(station, 'Plane: core\nSkills: station\nKeys: gh-forge\nWorking: last session_start\n');
+      const untimed = diagnoseSeat({ cwd: dir, home: dir, env: {} }).house.warnings ?? [];
+      expect(untimed.filter((w) => w.includes('Working:'))).toEqual([]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -1167,7 +1186,7 @@ describe('grok-bot seat doctor — station boot warnings', () => {
       const state = path.join(dir, '.xray', 'state');
       mkdirSync(state, { recursive: true });
       const station = path.join(state, 'STATION.md');
-      writeFileSync(station, 'Plane: core\nSkills: station\nKeys: gh-forge\n');
+      writeFileSync(station, 'Plane: core\nSkills: station\nKeys: gh-forge\nWorking: last session_start\n');
       const report = diagnoseSeat({ cwd: dir, home: dir, env: { GROK_BOT_PROFILE: profile } });
       expect(report.ok).toBe(true);
       expect(report.house.status).toBe('pass');
