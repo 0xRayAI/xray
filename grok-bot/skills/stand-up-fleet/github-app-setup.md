@@ -73,7 +73,7 @@ npx --yes @0xray/grok-bot@0.1.29 bifrost init --check --seats <seat>,<seat>
 2. Repository access: only the watched repos. A repo the token cannot see does not finish backfill.
 3. Read-only: Contents, Pull requests, Issues, Actions, Commit statuses. Metadata is included. Fine-grained tokens have no Checks permission. The collector uses Actions runs and commit statuses.
 
-Mint seat keys from the published kit (`seat-keys` ships in @0xray/grok-bot 0.1.29 and later).
+Mint seat keys from the published kit (`seat-keys` ships in @0xray/grok-bot 0.1.22 and later).
 
 ```bash
 npx --yes @0xray/grok-bot@0.1.29 seat-keys mint
