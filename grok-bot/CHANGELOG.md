@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### 🔄 Changes
+
+- The shop page is one form. The person types the text the agent will act on and the same submit pays 1 USDC. The mailbox posts that job. The foundry calls `withdraw_paid` after the result is stored.
+
 ## [0.1.30] - 2026-12-07
 
 ### 🔄 Changes

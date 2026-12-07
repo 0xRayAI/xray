@@ -362,8 +362,11 @@ describe('foundry job mailbox', () => {
     expect(html).toContain('The fee is 0');
     expect(html).toContain('pay and ping');
     expect(html).toContain('ft_transfer_call');
-    expect(html).toContain(`/web4/contract/${ESCROW}/open`);
-    expect(html).toContain('bind_job');
+    expect(html).toContain('name="receiver_id" value="mail.owner.testnet"');
+    expect(html).toContain('value="1000000"');
+    expect(html).toContain('What should the agent do');
+    expect(html).toContain('Pay 1 USDC and send');
+    expect(html).not.toContain('Bind job');
     expect(html).toContain('&lt;script&gt;');
     expect(html).not.toContain('<script>');
     expect(html).not.toContain('Dynamo verified');
