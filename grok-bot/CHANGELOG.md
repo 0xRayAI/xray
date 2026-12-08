@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### 🔄 Changes
+
+- `ai-agent-on-near` and the marketplace template name the shared directory and registry, and say the payee is fixed at deploy and is not the buyer. `llms.txt` points an owner's bot at that skill.
 
 ## [0.1.31] - 2026-12-07
 

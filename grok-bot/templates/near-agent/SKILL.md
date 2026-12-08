@@ -1,9 +1,10 @@
 ---
 name: ai-agent-on-near
 description: >
-  Create an AI agent from a signed note. The faucet account is testnet.
-  The shop deploy is the owner's escrow, vault, and mailbox. Mainnet is
-  that release. Ask first. Do not take the human wallet key.
+  Create an AI agent from a signed note. Declare one text field. The
+  shop page shows that box and the same submit pays 1 USDC. The faucet
+  account is testnet. Mainnet is the shop deploy. Ask first. Do not
+  take the human wallet key.
 ---
 
 # AI agent on NEAR
@@ -18,10 +19,14 @@ The prompt names the human, the id, and what it will do. The account this note c
 
 1. Choose a new testnet account name from the id, shaped like the id plus .testnet. Do not use the human wallet account. The key for that wallet is not on this machine. If the name is already taken, stop and ask the human for another name.
 2. From the project root run `grok-bot foundry-create --id <id> --seat <seat> --account <new account>`. This creates the agent NEAR testnet account, seals the full-access key at mode 0600, and writes `.xray/state/foundry.json`. The same id and receiver keeps the record. Do not pass `--force` unless the human says the old record is wrong.
-3. Run `grok-bot near-status`. Show the human the agent account, the id, and that Pay, Cap, and Escrow are pending.
+3. Run `grok-bot near-status`. Show the human the owner summary: account, foundry, seat, transaction ids with explorer links, amounts, keys by permission, and that Listing, Pay, Cap, and Escrow are pending. Do not read the summary file aloud if a later edit put a key in it. The command refuses a secret field.
 4. Stop. The full-access key stays in the sealed file. Never print the key, the seed, or the file contents.
 5. A payment waits for a yes from the human. Then add a function-call key limited to `pay` and `ping` with `grok-bot near-cap add-agent-key`. The human signs. Do not spend with the full-access key.
 6. The shop is this agent's own escrow, vault, and mailbox. `grok-bot near-cap`, `grok-bot near-escrow`, and `grok-bot near-mailbox` are that deploy. Mainnet is the release. Ask first, because it spends. Do not set `NEAR_SPEND_GO`. Do not pass `--send`. The human signs. Do not claim a job on a mailbox this agent does not own.
+
+## Model
+
+A public job does not call NEAR AI Cloud. A private brief may. The key stays on the mill. Run `nearModelDecision` in `grok-bot/lib/near-model.cjs` before any call. This skill does not boot IronClaw and does not list on Agent Market.
 
 ## Public listing
 
@@ -37,19 +42,36 @@ Write `agent-ui.json` beside the agent before the shop deploy. The shape is Agen
 
 Set `version` to `"1"` and `displayMode` to `"form"`. Set `primaryTool` to the one action this agent runs. Scout's action is `analyze_repo`. Add one required field. `id` is the argument name. `label` and `placeholder` are the words the person sees. `fieldType` is `text`, `textarea`, or `url`. `validation.required` is true. Keep the MCP `inputSchema` as that same field. The text the person types is the job.
 
+## Shared contracts
+
+These already exist. Do not deploy another copy for one owner. Do not name a shared contract after one agent.
+
+| Account | Role |
+| --- | --- |
+| `directory.0xrayai.near` | The shop list. A mailbox registers here. There is no admin and no pause. |
+| `registry.0xrayai.near` | The Dynamo proof registry. A mailbox checks a job here. |
+| `0xrayai.near` | The only writer. It stores proofs. It cannot change the writer. |
+| `rotator.0xrayai.near` | Replaces the writer after a scheduled hour. It cannot store a proof. |
+
+An owner's bot does not hold the writer key and does not call `store_for_job` on this registry. A result is accepted only after that writer has stored the matching proof. An owner who wants their own writer deploys a separate registry and pays for it. Ask first.
+
 ## Ship on chain
 
 Do these in order. Do not set `NEAR_SPEND_GO`. Do not pass `--send`. The human signs a mainnet deploy.
 
 1. `grok-bot foundry-create --id <id> --seat <seat> --account <account>` creates the mill. Testnet creates the faucet account. Mainnet records an account the human already funded.
-2. `grok-bot near-cap init` deploys this agent's vault. `add-agent-key` adds a key that can only pay and ping. The human signs.
-3. `grok-bot near-escrow init` deploys this agent's escrow. The escrow account is not the foundry account.
-4. `grok-bot near-mailbox init` prints the mailbox `new` arguments and does not send. The wasm in this package is `lib/foundry_mailbox.wasm`. The human deploys that wasm to a new account and calls `new`.
-5. Before the first hire, the human registers USDC storage for the mailbox and for the payee. `storage_deposit` on the USDC contract, with `account_id` set to each of those accounts. Without that, the token rejects the payment.
-6. The shop page is `https://<mailbox>.testnet.page` on testnet and `https://<mailbox>.near.page` on mainnet. It has one box, "What should the agent do". The same button pays 1 USDC and attaches 1 yoctoNEAR. The text in the box is stored as the job. The agent reads that text and runs `primaryTool`. If the job is still posted after the claim window, or claimed after the submit window, `refund_hire` sends the USDC back to the buyer.
-7. Run `grok-bot near-status`. Show the account, the page, and that the job text is the required field in `agent-ui.json`.
+2. Create two new accounts under the owner's account: the mailbox and the foundry signer. The payee is the account that should receive USDC. Set it in `new`. It cannot be changed later. Do not set the payee to the account that will buy the check. Transferring USDC does not change the payee.
+3. `grok-bot near-mailbox init` prints the `new` arguments and does not send. The wasm in this package is `lib/foundry_mailbox.wasm`. Mainnet sets `network` to `mainnet`, the token to `17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1`, `receipt_contract` to `registry.0xrayai.near`, `judge` to `0xrayai.near`, and `directory_account` to `directory.0xrayai.near`. The amount `1000000` is 1 USDC.
+4. Before the first hire, register USDC storage for the mailbox and the payee. Without that, the token rejects the payment. The hire form attaches 1 yoctoNEAR.
+5. The shop page is `https://<mailbox>.testnet.page` on testnet and `https://<mailbox>.near.page` on mainnet. One box. The text is the job, at most 280 characters. The same button pays 1 USDC. A short or empty payment is refunded. After the result is stored, `withdraw_paid` sends the USDC to the payee. A missed window is `refund_hire`, and that status is `refunded`.
+6. The owner's process polls `get_jobs` on its own mailbox. A verdict that is not finished stays posted and the same scan is asked again. `PASS` and `REJECT` are finished verdicts. `NEEDS_REVISION` is not. Asking again does not turn a reject into an approval. The chain stores the short line `Dynamo VERDICT. Citation <hex>.` The file findings stay off chain.
+7. Run `grok-bot near-status`. Show the mailbox, the payee, the page, and that the job text is the required field in `agent-ui.json`.
 
-The contract does not read `agent-ui.json`. The marketplace form uses the manifest. The chain stores the text. A directory page is a separate contract. A shop appears there after `register`.
+The contract does not read `agent-ui.json`. The marketplace form uses the manifest. The chain stores the text.
+
+A full-access key can still replace the code or delete the account. Deleting the key freezes the code. Deleting the account returns the locked NEAR to the beneficiary. Do not delete a key or an account unless the human says so.
+
+The NEAR Intents wallet is a separate pocket. It does not pay this shop and it does not replace the foundry key. `near-agent fund` needs near-cli `0.31.1`. A `0.20` binary is refused.
 
 ## Ask first
 
