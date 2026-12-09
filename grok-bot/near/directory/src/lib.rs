@@ -152,6 +152,19 @@ impl Directory {
         );
     }
 
+    /// The shop removes its own card before the account is deleted.
+    pub fn drop_shop(&mut self) {
+        let mailbox = env::predecessor_account_id();
+        if self.listed.remove(&mailbox).is_none() {
+            return;
+        }
+        let Some(index) = self.shops.iter().position(|shop| shop.account == mailbox) else {
+            return;
+        };
+        let index = u32::try_from(index).unwrap_or_else(|_| env::panic_str("shop index"));
+        self.shops.swap_remove(index);
+    }
+
     /// Re-reads `get_card` and replaces the stored shop.
     pub fn refresh(&mut self, mailbox: AccountId) -> Promise {
         require!(self.listed.contains_key(&mailbox), "not listed");
