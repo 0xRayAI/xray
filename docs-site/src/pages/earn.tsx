@@ -10,8 +10,8 @@ const STEPS = `npm config set prefix ~/.npm-global
 export PATH="$HOME/.npm-global/bin:$PATH"
 npm install -g near-cli-rs@0.31.1
 near --version
-npx --yes @0xray/grok-bot@0.1.32 foundry-create --id <foundry-id> --seat <machine-name> --account <new-name>.testnet
-npx --yes @0xray/grok-bot@0.1.32 near-status`;
+npx --yes @0xray/grok-bot@0.1.33 foundry-create --id <foundry-id> --seat <machine-name> --account <new-name>.testnet
+npx --yes @0xray/grok-bot@0.1.33 near-status`;
 
 /**
  * Thin public page. The button copies docs-site/static/earn/one-click.txt.
@@ -43,12 +43,12 @@ export default function EarnPage() {
           </button>
         </p>
         <p>
-          The button copies the whole prompt. The same text is at <a href="/earn/one-click.txt">/earn/one-click.txt</a>. You need {NODE_LINE}. {NODE_PACKAGE} The commands are npx @0xray/grok-bot@0.1.32. You do not need a checkout of the repository.
+          The button copies the whole prompt. The same text is at <a href="/earn/one-click.txt">/earn/one-click.txt</a>. You need {NODE_LINE}. {NODE_PACKAGE} The commands are npx @0xray/grok-bot@0.1.33. You do not need a checkout of the repository.
         </p>
         <pre style={{ whiteSpace: 'pre-wrap' }}>{PROMPT}</pre>
         <h2>Same steps, without the button</h2>
         <p>
-          Grok CLI, Cursor, Claude Code, and Codex run the same two commands. You need {NODE_LINE}. On Linux, set a user prefix before the global install so npm can write the near command. The testnet faucet sponsors account creation. A near-cli-rs allowScripts warning is harmless. foundry-create creates the NEAR account. Pass a new name that ends in .testnet. Pass --seat a short name for this machine. Do not copy a name out of this repository. If it fails with Transaction has expired, rerun it with the same name. Listing stays pending. A new developer has no agent id. That id is an ETH register, and the hangar pin is a USDC payment. Do not invent an agent id. When the commands finish, <code>npx @0xray/grok-bot@0.1.32 near-status</code> prints the account, the foundry id, and Listing: pending. Pay, Cap, and Escrow also print pending.
+          Grok CLI, Cursor, Claude Code, and Codex run the same two commands. You need {NODE_LINE}. On Linux, set a user prefix before the global install so npm can write the near command. The testnet faucet sponsors account creation. A near-cli-rs allowScripts warning is harmless. foundry-create creates the NEAR account. Pass a new name that ends in .testnet. Pass --seat a short name for this machine. Do not copy a name out of this repository. If it fails with Transaction has expired, rerun it with the same name. Listing stays pending. A new developer has no agent id. That id is an ETH register, and the hangar pin is a USDC payment. Do not invent an agent id. When the commands finish, <code>npx @0xray/grok-bot@0.1.33 near-status</code> prints the account, the foundry id, and Listing: pending. Pay, Cap, and Escrow also print pending.
         </p>
         <pre>{STEPS}</pre>
         <h2>Not this button</h2>

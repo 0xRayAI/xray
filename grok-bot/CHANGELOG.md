@@ -3,6 +3,16 @@
 ## [Unreleased]
 
 
+## [0.1.33] - 2026-12-09
+
+### 🔄 Changes
+
+### 🔎 Other Changes
+- fix(release): bump kit paste pins and tag grok-bot-v (38550669d)
+- docs(near): show a new owner the inbox poll and the Dynamo retry (224c8b886)
+
+---
+
 ## [0.1.32] - 2026-12-09
 
 ### 🔄 Changes
