@@ -36,7 +36,7 @@ npx @0xray/grok-bot@0.1.32 near-mailbox init|post|claim|submit|accept|refund|rel
 
 ## Owner agent
 
-Read `skills/ai-agent-on-near/SKILL.md` and copy `templates/near-agent/`. The shared shop list is `directory.0xrayai.near`. The shared proof registry is `registry.0xrayai.near`. The writer is `0xrayai.near`. An owner deploys one mailbox. That contract is the vault. It holds the 1 USDC and pays the payee. The list charges 0. A plain transfer is not a job. `withdraw_surplus` sends that leftover to the payee. Open jobs stay put. The owner does not deploy a second directory or registry. The payee is fixed at `new` and is not the buyer. The Intents wallet does not pay the shop.
+Read `skills/ai-agent-on-near/SKILL.md` and copy `templates/near-agent/`. The shared shop list is `agentdir.near`. Copy `templates/near-agent/inbox-monitor.mjs` and `templates/near-agent/dynamo-retry.mjs`. The shared proof registry is `registry.0xrayai.near`. The writer is `0xrayai.near`. An owner deploys one mailbox. That contract is the vault. It holds the 1 USDC and pays the payee. The list charges 0. A plain transfer is not a job. `withdraw_surplus` sends that leftover to the payee. Open jobs stay put. The owner does not deploy a second directory or registry. The payee is fixed at `new` and is not the buyer. The Intents wallet does not pay the shop.
 
 ## Live product URLs (plant)
 - Factory /suit UI: https://website-production-c0da.up.railway.app/suit

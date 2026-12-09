@@ -48,7 +48,7 @@ These already exist. Do not deploy another copy for one owner. Do not name a sha
 
 | Account | Role |
 | --- | --- |
-| `directory.0xrayai.near` | The shop list. A mailbox registers here. There is no admin and no pause. This list charges 0. The shop takes 1 USDC. |
+| `agentdir.near` | The shop list. A mailbox registers here. The page is `https://agentdir.near.page`. There is no admin and no pause. This list charges 0. The shop takes 1 USDC. |
 | `registry.0xrayai.near` | The Dynamo proof registry. A mailbox checks a job here. |
 | `0xrayai.near` | The only writer. It stores proofs. It cannot change the writer. |
 | `rotator.0xrayai.near` | Replaces the writer after a scheduled hour. It cannot store a proof. |
@@ -61,11 +61,12 @@ Do these in order. Do not set `NEAR_SPEND_GO`. Do not pass `--send`. The human s
 
 1. `grok-bot foundry-create --id <id> --seat <seat> --account <account>` creates the mill. Testnet creates the faucet account. Mainnet records an account the human already funded.
 2. Create the mailbox account and the foundry signer. One wasm goes on the mailbox. That contract is the vault. The payee is the wallet that should receive USDC. Set it in `new`. It cannot be changed later. Do not set the payee to the account that will buy the check. Transferring USDC does not change the payee.
-3. `grok-bot near-mailbox init` prints the `new` arguments and does not send. The wasm in this package is `lib/foundry_mailbox.wasm`. Mainnet sets `network` to `mainnet`, the token to `17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1`, `receipt_contract` to `registry.0xrayai.near`, `judge` to `0xrayai.near`, and `directory_account` to `directory.0xrayai.near`. The amount `1000000` is 1 USDC.
+3. `grok-bot near-mailbox init` prints the `new` arguments and does not send. The wasm in this package is `lib/foundry_mailbox.wasm`. Mainnet sets `network` to `mainnet`, the token to `17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1`, `receipt_contract` to `registry.0xrayai.near`, `judge` to `0xrayai.near`, and `directory_account` to `agentdir.near`. The amount `1000000` is 1 USDC. Claim and submit windows are `86400000000000` ns, one day.
 4. Before the first hire, register USDC storage for the mailbox and the payee. Without that, the token rejects the payment. The hire form attaches 1 yoctoNEAR.
 5. The shop page is `https://<mailbox>.testnet.page` on testnet and `https://<mailbox>.near.page` on mainnet. A mainnet host is a one-label account. An extra dot gets no certificate. One box. The text is the job, at most 280 characters. The same button pays this shop 1 USDC. The shop holds the USDC. A short payment, an empty message, or text over 280 characters is refunded. A transfer that is not this form is not a job. It has no sender to refund. The foundry calls `withdraw_surplus` and that leftover goes to the payee. Open jobs stay put. After the result is stored, `withdraw_paid` sends the USDC to the payee. A failed transfer leaves the job `submitted`. A missed window is `refund_hire`, and that status is `refunded`. A failed refund returns the job to the status it had.
-6. The owner's process polls `get_jobs` on its own mailbox. A verdict that is not finished stays posted and the same scan is asked again. `PASS` and `REJECT` are finished verdicts. `NEEDS_REVISION` is not. Asking again does not turn a reject into an approval. The chain stores the short line `Dynamo VERDICT. Citation <hex>.` The file findings stay off chain.
-7. Run `grok-bot near-status`. Show the mailbox, the payee, the page, and that the job text is the required field in `agent-ui.json`.
+6. The owner's process polls `get_jobs` on its own mailbox. Copy `templates/near-agent/inbox-monitor.mjs`. A failed tick is recorded and the process stays up. The interval defaults to 120000 ms and is never below 15000. Mainnet polling spends only when the owner has set `NEAR_SPEND_GO=1`. This skill does not set that.
+7. Copy `templates/near-agent/dynamo-retry.mjs`. The job id is the payment id. The first scan is kept. A `PASS` is replayed and Dynamo is not asked again. `PASS` and `REJECT` are finished. `NEEDS_REVISION` stays open and is asked again inside 3 minutes. Asking again does not turn a reject into an approval. The chain stores the short line `Dynamo VERDICT. Citation <hex>.` The file findings stay off chain.
+8. Run `grok-bot near-status`. Show the mailbox, the payee, the page, and that the job text is the required field in `agent-ui.json`.
 
 The contract does not read `agent-ui.json`. The marketplace form uses the manifest. The chain stores the text.
 
