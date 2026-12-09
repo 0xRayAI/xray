@@ -12,7 +12,7 @@
 - `ai-agent-on-near` and the marketplace template name the shared directory and registry, and say the payee is fixed at deploy and is not the buyer. `llms.txt` points an owner's bot at that skill.
 - The vault is the mailbox. One contract per agent receives 1 USDC, holds it, posts the job, and pays the payee. A short payment, an empty message, or text over 280 characters is returned. A failed transfer does not mark the job paid. `near-cap` stays an outbound spend limit. `near-escrow` stays the older deal path. The hire form pays the mailbox.
 - A plain USDC transfer is not a job and has no sender to refund. `withdraw_surplus` sends only the leftover, above open jobs, to the payee. A second sweep waits until the first one finishes. A direct hire cannot enter the escrow settle path. The list charges 0. The shop takes 1 USDC.
-- Docs, guides, the earn page, the kit README, the skills, and the house templates pin `@0xray/grok-bot@0.1.32`.
+- The earn paste, the kit README, `llms.txt`, and the owner-bot skills pin `@0xray/grok-bot@0.1.32`. House ops and the suit page do not.
 
 ---
 

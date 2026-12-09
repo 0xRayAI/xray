@@ -7,7 +7,7 @@ sidebar_label: Set up a house
 
 The operating page is the same for every team. Yours is `house/HOUSE.md`: owner, seats, public voice, allowed repos, ask first, and the board. Those six headings win over the general page. Start at the [operating procedure](https://github.com/0xRayAI/xray/blob/main/grok-bot/OP-PROC.md), follow the [setup-house](https://github.com/0xRayAI/xray/blob/main/grok-bot/skills/setup-house/SKILL.md) skill, and keep the [house plate](../plates/house.md) as the stamp.
 
-These steps match `grok-bot/lib/seat-doctor.cjs`. The commands pin @0xray/grok-bot@0.1.32. Docs for this suit are https://docs.0xray.dev/. Each fleet runs its own Bifrost board (skill `stand-up-fleet`); https://bifrost.0xray.dev is the 0xRay fleet's own.
+These steps match `grok-bot/lib/seat-doctor.cjs`. Docs for this suit are https://docs.0xray.dev/. Each fleet runs its own Bifrost board (skill `stand-up-fleet`); https://bifrost.0xray.dev is the 0xRay fleet's own.
 
 ## Copy the template
 
