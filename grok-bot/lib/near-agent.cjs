@@ -140,7 +140,7 @@ function nearAccount(accountId) {
 }
 
 function guideText(accountId) {
-  const kit = 'npx --yes @0xray/grok-bot@0.1.30';
+  const kit = 'npx --yes @0xray/grok-bot@0.1.32';
   return [
     '# NEAR Intents wallet',
     '',
@@ -150,7 +150,7 @@ function guideText(accountId) {
     '',
     'This wallet is a separate pocket on outlayer.near. The shop is still paid in Circle USDC through your escrow. The default policy can receive. It cannot swap, transfer, or withdraw. This file has no partner key and no private key.',
     '',
-    'These commands are in `@0xray/grok-bot@0.1.30`. `create` saves the payload. `0.1.25` drops it.',
+    'These commands are in `@0xray/grok-bot@0.1.32`. `create` saves the payload. `0.1.25` drops it.',
     '',
     '## 1. Partner key',
     '',

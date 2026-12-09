@@ -61,7 +61,7 @@ Mount one volume at `MESH_DATA_DIR` (`/data`). A few gigabytes is enough to star
 ### 4. Seat keys and webhooks
 
 1. Run `house/live/tools/bifrost-init` once so every seat has a route. `python3 house/live/tools/bifrost-init --check` fails when a seat has none. CI runs that check.
-2. Mint seat keys with `npx --yes @0xray/grok-bot@0.1.30 seat-keys mint`. Publish only the hashes: `npx --yes @0xray/grok-bot@0.1.30 seat-keys publish` sets `SEAT_KEYS`. The checkout copy `house/live/feed/seat_keys.sh` is the same script. The key files stay off the host (mode 0600). A seat sends `Authorization: Bearer <its key>` to `GET /inbox/<seat>`, `POST /inbox/<seat>/ack`, and `GET /cards?seat=<seat>`.
+2. Mint seat keys with `npx --yes @0xray/grok-bot@0.1.32 seat-keys mint`. Publish only the hashes: `npx --yes @0xray/grok-bot@0.1.32 seat-keys publish` sets `SEAT_KEYS`. The checkout copy `house/live/feed/seat_keys.sh` is the same script. The key files stay off the host (mode 0600). A seat sends `Authorization: Bearer <its key>` to `GET /inbox/<seat>`, `POST /inbox/<seat>/ack`, and `GET /cards?seat=<seat>`.
 3. For each seat that should be woken, add one entry to `SEAT_WEBHOOKS`: `{"<seat>": {"url": "<wake url>", "key_env": "WAKE_KEY_<SEAT>"}}`. Put the wake secret in `WAKE_KEY_<SEAT>` (or in the variable named by `key_env`). The JSON holds the env name, not the secret.
 4. A seat with no webhook still works. It polls `GET /inbox/<seat>` and acks with `POST /inbox/<seat>/ack` and `{"id": "<line id>"}`.
 5. `POST /activity` uses the same `SEAT_KEYS` hash. The seat posts only as itself. `SEAT_DISPLAY_NAMES`, `WORK_HUMAN_TO`, `WORK_HUMAN_LANE`, and `SEAT_AGENT_MAP` are optional and hold no secrets. See `house/live/env.example`. Packet phases are sent, delivered, woken, acked, and overdue. GitHub comments, reviews, PR open/push, and issue events mark the mapped actor working on `repo#number` for `LIVE_TURN_OPEN_MIN` minutes. `working` is written by `applyStoredActivity`, `applyTrackWorking`, and `applyGithubWorking`.
@@ -190,7 +190,7 @@ Railway service (`server.mjs`):
 | `LIVE_TURN_OPEN_MIN` | optional | open turn, and a mapped GitHub comment, review, PR, or issue, stay working this many minutes. Default 20 |
 | `RAILWAY_PROJECTS` | optional | JSON list of `{project, projectId, service, environments}`. No default project |
 | `ARCH1_LAUNCH_ENABLED` | optional | `1` launches a cloud agent for a real arch1 packet. Default off |
-| `SEAT_KEYS` | required for inboxes | JSON `{seat: sha256hex}`; hashes only, from `npx --yes @0xray/grok-bot@0.1.30 seat-keys publish` (`feed/seat_keys.sh publish` in a checkout) |
+| `SEAT_KEYS` | required for inboxes | JSON `{seat: sha256hex}`; hashes only, from `npx --yes @0xray/grok-bot@0.1.32 seat-keys publish` (`feed/seat_keys.sh publish` in a checkout) |
 | `GITHUB_READ_TOKEN` | for the collector | fine-grained, read-only. Today it covers public repos only: private-repo reads (including CI/check reads) return 403 and the collector logs `skip ... (403)`. Widening the token's repo scope needs Blaze's GO |
 | `MESH_DATA_DIR` | optional | default `/data` |
 | `COLLECTOR`, `COLLECTOR_REPOS`, `COLLECTOR_ORG`, `COLLECTOR_ORG_REFRESH_S`, `COLLECTOR_HEALTH_URLS`, `COLLECTOR_WATCH_S` | optional | `off`; `org/repo ...`; org whose repos are all watched (unioned with `COLLECTOR_REPOS`); org re-list seconds, default 3600; space-separated app `/health` URLs (unset means the collector probes no host); default 45 |
@@ -224,7 +224,7 @@ Box pusher (`house/live/feed/push_to_host.sh`, not `house/burst/push.sh`): `LIVE
 `LIVE_NODE_MAP` (service var) only adds logins: the committed `feed/fleet-nodes.json` (shipped to `collector/`) wins for every login it names, so a stale var (it mapped htafolla to "Blaze0x1") can't override it. The server sets the feed `title` from `site.json` (`title`), whatever the collector or box header says.
 
 Seat helpers and emitter: `LIVE_URL`, `LIVE_KEY`, `SEAT_KEYS_DIR`.
-Seat keys (`npx --yes @0xray/grok-bot@0.1.30 seat-keys`, or `feed/seat_keys.sh` in a checkout): `SEAT_KEYS_SEATS` or `SEATS_JSON` for the seat list, `LIVE_RAILWAY_SERVICE`, `MESH_APP_DEPLOY_DIR`, `SEAT_KEYS_DIR`. Unset seats keep the example list. New keys are `<seat>.key`. A legacy bare `builder-cloud` file is still read.
+Seat keys (`npx --yes @0xray/grok-bot@0.1.32 seat-keys`, or `feed/seat_keys.sh` in a checkout): `SEAT_KEYS_SEATS` or `SEATS_JSON` for the seat list, `LIVE_RAILWAY_SERVICE`, `MESH_APP_DEPLOY_DIR`, `SEAT_KEYS_DIR`. Unset seats keep the example list. New keys are `<seat>.key`. A legacy bare `builder-cloud` file is still read.
 
 ## 5. Volume
 
@@ -250,7 +250,7 @@ Install mismatches are listed as Symptom / Cause / Fix in [house/live/docs/faq.m
   from Actions). No App keys on the host.
 - Box feed pass: App keys (`GITHUB_APP_*`) for a read-only installation token minted every 50 minutes. The mint
   refuses a non-read permission. The box runs in "box" mode (no GitHub calls) when the host collector is on.
-- Seats: each seat gets one random key (`npx --yes @0xray/grok-bot@0.1.30 seat-keys mint`, or `feed/seat_keys.sh mint` in a checkout, files 0600, never printed). Only the hash goes to Railway.
+- Seats: each seat gets one random key (`npx --yes @0xray/grok-bot@0.1.32 seat-keys mint`, or `feed/seat_keys.sh mint` in a checkout, files 0600, never printed). Only the hash goes to Railway.
   An off-box builder seat uses its own App installation token instead.
 
 ## 8. Region, plan and cost
