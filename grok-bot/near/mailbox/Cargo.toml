@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 license = "MIT"
 publish = false
-description = "Per-foundry NEAR job mailbox. USDC stays in that foundry's escrow."
+description = "Per-foundry NEAR shop. The vault is this contract. It holds the USDC and pays the agent wallet."
 
 [dependencies]
 near-sdk = { version = "=5.7.0", features = ["unit-testing"] }
