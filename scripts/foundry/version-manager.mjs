@@ -515,6 +515,75 @@ export function stripLivePatchRefs(baseDir, version) {
   return changed;
 }
 
+const KIT_PIN_FROM_REPO = [
+  'grok-bot/README.md',
+  'grok-bot/llms.txt',
+  'grok-bot/lib/near-agent.cjs',
+  'grok-bot/lib/near-agent.test.cjs',
+  'grok-bot/skills/setup-house/SKILL.md',
+  'grok-bot/skills/stand-up-fleet/SKILL.md',
+  'grok-bot/skills/stand-up-fleet/github-app-setup.md',
+  'grok-bot/skills/near-agent-wallet/SKILL.md',
+  'grok-bot/skills/ai-agent-on-near/SKILL.md',
+  'grok-bot/templates/near-agent/SKILL.md',
+  'docs-site/src/pages/earn.tsx',
+  'docs-site/static/earn/one-click.txt',
+  'docs-site/docs/guides/house.md',
+  'src/__tests__/unit/earn-site.test.ts',
+];
+
+/** Paste commands stay pinned. House ops and the suit page do not. */
+export function replaceKitPin(content, version) {
+  if (typeof version !== 'string' || !/^\d+\.\d+\.\d+$/.test(version)) return content;
+  return content.replace(/@0xray\/grok-bot@\d+\.\d+\.\d+/g, `@0xray/grok-bot@${version}`);
+}
+
+/** The kit tag is not `v0.1.x`. That name belongs to an older line of this repo. */
+export function kitReleaseTag(packageName, version) {
+  if (packageName === '@0xray/grok-bot') return `grok-bot-v${version}`;
+  return `v${version}`;
+}
+
+/**
+ * Rewrite `@0xray/grok-bot@x.y.z` paste pins to `version`.
+ * No-op unless this mill is the kit. Does not touch CHANGELOG history.
+ * @returns {string[]} paths relative to millRoot
+ */
+export function rewriteKitCommandPins(millRoot, version) {
+  const pkgPath = path.join(millRoot, 'package.json');
+  if (!fs.existsSync(pkgPath)) return [];
+  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+  if (pkg.name !== '@0xray/grok-bot') return [];
+  const top = execSync('git rev-parse --show-toplevel', { cwd: millRoot, encoding: 'utf8' }).trim();
+  const changed = [];
+  for (const rel of KIT_PIN_FROM_REPO) {
+    const full = path.join(top, rel);
+    if (!fs.existsSync(full) || !fs.statSync(full).isFile()) continue;
+    const before = fs.readFileSync(full, 'utf8');
+    const after = replaceKitPin(before, version);
+    if (after === before) continue;
+    fs.writeFileSync(full, after);
+    changed.push(path.relative(millRoot, full));
+  }
+  return changed;
+}
+
+export function kitPinArtifactPaths(millRoot = resolveMillRoot()) {
+  const pkgPath = path.join(millRoot, 'package.json');
+  if (!fs.existsSync(pkgPath)) return [];
+  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+  if (pkg.name !== '@0xray/grok-bot') return [];
+  let top = millRoot;
+  try {
+    top = execSync('git rev-parse --show-toplevel', { cwd: millRoot, encoding: 'utf8' }).trim();
+  } catch {
+    return [];
+  }
+  return KIT_PIN_FROM_REPO
+    .map((rel) => path.relative(millRoot, path.join(top, rel)))
+    .filter((rel) => fs.existsSync(path.join(millRoot, rel)));
+}
+
 /** Paths written by release artifact updates (existing files only). */
 export function getReleaseArtifactPaths(baseDir = resolveMillRoot()) {
   const candidates = [
@@ -548,7 +617,11 @@ export function getReleaseArtifactPaths(baseDir = resolveMillRoot()) {
     'docs/PIPELINE-FACET-SNAPSHOT.json',
     'src/integrations/openclaw/plugin/xray-pre-tool/package.json',
   ];
-  return candidates.filter((rel) => fs.existsSync(path.join(baseDir, rel)));
+  const present = candidates.filter((rel) => fs.existsSync(path.join(baseDir, rel)));
+  for (const rel of kitPinArtifactPaths(baseDir)) {
+    if (!present.includes(rel)) present.push(rel);
+  }
+  return present;
 }
 
 /** Stamp JSON + CHANGELOG, then strip every present-tense patch pin from shipped guides and OP-PROC. No bump. No publish. */
@@ -565,6 +638,10 @@ function updateReleaseArtifactsOnly(changeDescription = '') {
   const stripped = stripLivePatchRefs(rootDir, current);
   if (stripped.length > 0) {
     process.stdout.write(`Stripped present-tense patch pins from ${stripped.join(', ')}\n`);
+  }
+  const pins = rewriteKitCommandPins(rootDir, current);
+  if (pins.length > 0) {
+    process.stdout.write(`Kit command pins now @0xray/grok-bot@${current}: ${pins.join(', ')}\n`);
   }
   runReleaseDocsValidation();
   process.stdout.write(`Release artifacts updated for v${current}\n`);
