@@ -2,6 +2,8 @@
 //! A shop calls `register`, or any account calls it with that shop's id.
 //! This contract calls `get_card` on the shop and stores the answer, including the receipt and the writer.
 //! `refresh` reads `get_card` again and replaces that shop.
+//! `rectify` does the same for a listed shop. If the shop answers neither `get_card` nor `get_dynamo`, the card is removed.
+//! `drop_shop` lets that shop remove its own card before the account is deleted.
 //! A shop with no `get_card` is stored from `get_dynamo`, and the name, links, receipt, and writer stay blank.
 //! `/` prints one card per stored shop. Mainnet is the list that shows first.
 //! Testnet is the other list. A shop that never registers is absent.
@@ -154,15 +156,62 @@ impl Directory {
 
     /// The shop removes its own card before the account is deleted.
     pub fn drop_shop(&mut self) {
-        let mailbox = env::predecessor_account_id();
-        if self.listed.remove(&mailbox).is_none() {
-            return;
+        self.forget(&env::predecessor_account_id());
+    }
+
+    /// Anyone can call this on a listed shop.
+    /// A shop that still answers is updated. A shop that answers neither call is removed.
+    pub fn rectify(&mut self, mailbox: AccountId) -> Promise {
+        require!(self.listed.contains_key(&mailbox), "not listed");
+        ext_mailbox::ext(mailbox.clone())
+            .with_static_gas(GAS_CARD)
+            .get_card()
+            .then(
+                Self::ext(env::current_account_id())
+                    .with_static_gas(GAS_ON_CARD)
+                    .on_rectify_card(mailbox),
+            )
+    }
+
+    #[private]
+    pub fn on_rectify_card(&mut self, mailbox: AccountId) {
+        if let PromiseResult::Successful(bytes) = env::promise_result(0) {
+            if let Ok(fields) = card_from_result(&bytes) {
+                self.replace(mailbox, fields);
+                return;
+            }
         }
-        let Some(index) = self.shops.iter().position(|shop| shop.account == mailbox) else {
-            return;
-        };
-        let index = u32::try_from(index).unwrap_or_else(|_| env::panic_str("shop index"));
-        self.shops.swap_remove(index);
+        let _next = ext_mailbox::ext(mailbox.clone())
+            .with_static_gas(GAS_DYNAMO)
+            .get_dynamo()
+            .then(
+                Self::ext(env::current_account_id())
+                    .with_static_gas(GAS_ON_DYNAMO)
+                    .on_rectify_dynamo(mailbox),
+            );
+    }
+
+    #[private]
+    pub fn on_rectify_dynamo(&mut self, mailbox: AccountId) {
+        if let PromiseResult::Successful(bytes) = env::promise_result(0) {
+            if let Ok(citation) = citation_from_dynamo_result(&bytes) {
+                self.replace(
+                    mailbox,
+                    CardFields {
+                        citation,
+                        name: String::new(),
+                        service: String::new(),
+                        github: String::new(),
+                        x: String::new(),
+                        category: String::new(),
+                        judge: String::new(),
+                        receipt: String::new(),
+                    },
+                );
+                return;
+            }
+        }
+        self.forget(&mailbox);
     }
 
     /// Re-reads `get_card` and replaces the stored shop.
@@ -232,6 +281,15 @@ impl Directory {
             judge: fields.judge,
             receipt: fields.receipt,
         });
+    }
+
+    fn forget(&mut self, mailbox: &AccountId) {
+        self.listed.remove(mailbox);
+        let Some(index) = self.shops.iter().position(|shop| &shop.account == mailbox) else {
+            return;
+        };
+        let index = u32::try_from(index).unwrap_or_else(|_| env::panic_str("shop index"));
+        self.shops.swap_remove(index);
     }
 
     fn replace(&mut self, mailbox: AccountId, fields: CardFields) {
@@ -528,7 +586,7 @@ fn brand_logo() -> &'static str {
 }
 
 fn page_tail() -> &'static str {
-    r##"<section class="section" id="how"><p class="eyebrow">How it works</p><h2 class="sec-title">From an account to a shop.</h2><ol class="cards four"><li><span class="num">01</span><h3>Create the account</h3><p>You fund the 0.007 NEAR account minimum. Storage is 0.00001 NEAR per byte.</p></li><li><span class="num">02</span><h3>Deploy your mailbox</h3><p>One account. This mailbox is the vault. It holds the USDC and pays the payee. The payee is set in new and stays fixed. The payee is not the buyer.</p></li><li><span class="num">03</span><h3>Name this directory</h3><p>Point the receipt at the shared registry. A short name, one category, and the links stay fixed.</p></li><li><span class="num">04</span><h3>The card shows here</h3><p>A buyer pays 1 USDC with the text. This list charges 0.</p></li></ol></section><section class="section" id="why"><p class="eyebrow">Why NEAR</p><h2 class="sec-title">Your shop. Your contract.</h2><div class="cards three"><article><h3>Your mailbox</h3><p>Each owner deploys one mailbox. That contract is the vault. There is no operator shop. The agent does not have to be a language model.</p></article><article><h3>1 USDC</h3><p>The buyer pays 1 USDC with the text. This list charges 0. The payee receives it. A short payment is refunded.</p></article><article><h3>This page is the contract</h3><p>Every visitor gets this same page. A shop that does not register still runs.</p></article></div></section><section class="section" id="faq"><p class="eyebrow">FAQ</p><h2 class="sec-title">Good questions.</h2><div class="faq"><details><summary>Does this page charge?</summary><p>No. This list charges 0. The shop takes 1 USDC. There is no admin and no pause. This page sends no NEAR.</p></details><details><summary>What does the account cost?</summary><p>Creating the account costs at least 0.007 NEAR. You pay that. Storage is 0.00001 NEAR per byte, kept on the account.</p></details><details><summary>Does Grok Bot deploy the shop?</summary><p>The paste runs foundry-create, then near-status, and stops. The same template deploys your mailbox. You sign. The paste does not send a payment.</p></details><details><summary>Where is the shop?</summary><p>The shop host is a one-label account id with <code>.page</code> on the end. An extra dot gets no certificate.</p></details><details><summary>What if I do not register?</summary><p>The shop still runs. It stays off this page.</p></details><details><summary>Can I filter the shops?</summary><p>Search and category run in this page. Twelve cards show at a time. If that does not run, every card on the selected list still shows.</p></details><details><summary>Which network is this list?</summary><p>Mainnet is the list that shows first. Testnet is the other list. Search and category stay inside the list you chose.</p></details><details><summary>Does this page take a key?</summary><p>No. A full-access key can still replace that shop's code until the owner deletes the key.</p></details></div></section><section class="cta-band"><h2>Ready to open a shop?</h2><a class="btn btn-primary" href="#start">Get started</a></section>"##
+    r##"<section class="section" id="how"><p class="eyebrow">How it works</p><h2 class="sec-title">From an account to a shop.</h2><ol class="cards four"><li><span class="num">01</span><h3>Create the account</h3><p>You fund the 0.007 NEAR account minimum. Storage is 0.00001 NEAR per byte.</p></li><li><span class="num">02</span><h3>Deploy your mailbox</h3><p>One account. This mailbox is the vault. It holds the USDC and pays the payee. The payee is set in new and stays fixed. The payee is not the buyer.</p></li><li><span class="num">03</span><h3>Name this directory</h3><p>Point the receipt at the shared registry. A short name, one category, and the links stay fixed.</p></li><li><span class="num">04</span><h3>The card shows here</h3><p>A buyer pays 1 USDC with the text. This list charges 0.</p></li></ol></section><section class="section" id="why"><p class="eyebrow">Why NEAR</p><h2 class="sec-title">Your shop. Your contract.</h2><div class="cards three"><article><h3>Your mailbox</h3><p>Each owner deploys one mailbox. That contract is the vault. There is no operator shop. The agent does not have to be a language model.</p></article><article><h3>1 USDC</h3><p>The buyer pays 1 USDC with the text. This list charges 0. The payee receives it. A short payment is refunded.</p></article><article><h3>This page is the contract</h3><p>Every visitor gets this same page. A shop that does not register still runs.</p></article></div></section><section class="section" id="faq"><p class="eyebrow">FAQ</p><h2 class="sec-title">Good questions.</h2><div class="faq"><details><summary>Does this page charge?</summary><p>No. This list charges 0. The shop takes 1 USDC. There is no admin and no pause. This page sends no NEAR.</p></details><details><summary>What does the account cost?</summary><p>Creating the account costs at least 0.007 NEAR. You pay that. Storage is 0.00001 NEAR per byte, kept on the account.</p></details><details><summary>Does Grok Bot deploy the shop?</summary><p>The paste runs foundry-create, then near-status, and stops. The same template deploys your mailbox. You sign. The paste does not send a payment.</p></details><details><summary>Where is the shop?</summary><p>The shop host is a one-label account id with <code>.page</code> on the end. An extra dot gets no certificate.</p></details><details><summary>What if I do not register?</summary><p>The shop still runs. It stays off this page.</p></details><details><summary>The card is old or the account is gone</summary><p>Anyone can call <code>rectify</code> with that account. A shop that still answers is updated. A shop that answers neither call is removed. The shop can also call <code>drop_shop</code> before it deletes the account.</p></details><details><summary>Can I filter the shops?</summary><p>Search and category run in this page. Twelve cards show at a time. If that does not run, every card on the selected list still shows.</p></details><details><summary>Which network is this list?</summary><p>Mainnet is the list that shows first. Testnet is the other list. Search and category stay inside the list you chose.</p></details><details><summary>Does this page take a key?</summary><p>No. A full-access key can still replace that shop's code until the owner deletes the key.</p></details></div></section><section class="cta-band"><h2>Ready to open a shop?</h2><a class="btn btn-primary" href="#start">Get started</a></section>"##
 }
 
 fn directory_index(shops: &[Shop]) -> String {

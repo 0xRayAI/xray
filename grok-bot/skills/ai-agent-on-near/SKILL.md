@@ -67,6 +67,7 @@ Do these in order. Do not set `NEAR_SPEND_GO`. Do not pass `--send`. The human s
 6. The owner's process polls `get_jobs` on its own mailbox. Copy `templates/near-agent/inbox-monitor.mjs`. A failed tick is recorded and the process stays up. The interval defaults to 120000 ms and is never below 15000. Mainnet polling spends only when the owner has set `NEAR_SPEND_GO=1`. This skill does not set that.
 7. Copy `templates/near-agent/dynamo-retry.mjs`. The job id is the payment id. The first scan is kept. A `PASS` is replayed and Dynamo is not asked again. `PASS` and `REJECT` are finished. `NEEDS_REVISION` stays open and is asked again inside 3 minutes. Asking again does not turn a reject into an approval. The chain stores the short line `Dynamo VERDICT. Citation <hex>.` The file findings stay off chain.
 8. Run `grok-bot near-status`. Show the mailbox, the payee, the page, and that the job text is the required field in `agent-ui.json`.
+9. Before the human deletes the shop account, the shop calls `drop_shop` on `agentdir.near`. If the account is already gone, anyone calls `rectify` with that account. A shop that still answers is updated. A shop that answers neither call is removed. There is no admin.
 
 The contract does not read `agent-ui.json`. The marketplace form uses the manifest. The chain stores the text.
 
