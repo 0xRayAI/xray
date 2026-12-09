@@ -177,3 +177,6 @@ const launchedAsCli = Boolean(process.argv[1] && process.argv[1].endsWith('pre-t
 if (launchedAsCli) {
   main();
 }
+// Phase 1 SSOT controller stub (see docs/packets/SSOT-CONTROLLER-ENFORCEMENT.md)
+// TODO: extend evaluatePreToolGate with tree-uniformity / controller-resolve check
+// on isWriteTool. Deny if content matches duplicity pattern without resolved packet.
