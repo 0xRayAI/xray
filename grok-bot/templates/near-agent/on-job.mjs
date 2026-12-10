@@ -129,8 +129,10 @@ export function makeOnJob({ env = process.env, run = runNearMailboxCli, work = n
         throw new Error(`job ${id}: Dynamo ${verdict}, not filed`)
       }
       if (typeof out === 'string' && !citedPass(out)) {
-        // A cited line that is not a PASS is not filed either. The next pass asks again.
+        // A cited line that is not a PASS is not filed either. The next pass asks again, until the cap.
         const verdict = (out.match(/Dynamo ([A-Z_]+)\./) || [])[1] || 'no PASS citation'
+        const n = noteAsk(kept.file, verdict)
+        log({ job: id, step: 'verdict', verdict, ask: n })
         throw new Error(`job ${id}: Dynamo ${verdict}, not filed`)
       }
       if (status === 'posted') {
@@ -149,7 +151,7 @@ export function makeOnJob({ env = process.env, run = runNearMailboxCli, work = n
           const verdict = String(out.verdict || '').trim()
           if (!proposal || !verdict) throw new Error(`do-job.mjs returned no proposal or verdict for job ${id}`)
           if (!env.JUDGE_SIGNER || !env.JUDGE_KEY_FILE) throw new Error(`job ${id}: a proposal needs JUDGE_SIGNER and JUDGE_KEY_FILE`)
-          const receipt = env.RECEIPT || 'registry.0xrayai.near'
+          const receipt = env.RECEIPT || 'agentdir.near'
           const res = await step(run, ['prove', ...base, '--receipt', receipt, '--signer', env.JUDGE_SIGNER, '--key', env.JUDGE_KEY_FILE, '--proposal', proposal, '--verdict', verdict])
           if (res.code !== 0) throw failed('prove', id, res)
           const line = res.out.split('\n').find((row) => row.startsWith('Result: '))
@@ -161,6 +163,7 @@ export function makeOnJob({ env = process.env, run = runNearMailboxCli, work = n
           result = String(out || '').trim()
         }
         if (!result) throw new Error(`do-job.mjs returned no result for job ${id}`)
+        if (!citedPass(result)) throw new Error(`job ${id}: result is not a Dynamo PASS, not filed`)
         fs.writeFileSync(kept.file, result, { mode: 0o600 })
       } else {
         proved = fs.existsSync(`${kept.file}.proved`)
