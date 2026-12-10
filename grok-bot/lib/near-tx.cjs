@@ -400,6 +400,12 @@ async function viewFunction(contract, method, args, opts = {}) {
   return JSON.parse(text);
 }
 
+async function viewAccount(accountId, opts = {}) {
+  const params = { request_type: 'view_account', finality: 'final', account_id: accountId };
+  if (typeof opts.rpc === 'function') return opts.rpc('query', params);
+  return rpc('query', params, opts);
+}
+
 async function blockTimeNs(opts = {}) {
   if (typeof opts.rpc === 'function') {
     const body = await opts.rpc('block', { finality: 'final' });
@@ -442,5 +448,6 @@ module.exports = {
   blockTimeNs,
   submit,
   txHashFrom,
+  viewAccount,
   viewFunction,
 };

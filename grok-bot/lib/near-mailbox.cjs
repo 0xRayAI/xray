@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { escrowCall, escrowMessage } = require('./near-escrow.cjs');
-const { USDC, USDC_MAINNET, networkOf, usdcFor, readKeyFile, rememberRow, signHex, submit, viewFunction, installLegacyKey, removeLegacyKey } = require('./near-tx.cjs');
+const { USDC, USDC_MAINNET, networkOf, usdcFor, readKeyFile, rememberRow, signHex, submit, viewAccount, viewFunction, installLegacyKey, removeLegacyKey } = require('./near-tx.cjs');
 
 // The shop is this mailbox. The vault is the same contract. The payee is set in new.
 // The hire form is ft_transfer_call of 1000000 with the text. A short, empty, or
@@ -209,10 +209,60 @@ function storageCall(opts = {}) {
     signerId: opts.signer || opts.mailbox,
     receiverId: usdcFor(network),
     method: 'storage_deposit',
-    args: { account_id: opts.mailbox },
+    // --payee registers the wallet withdraw_paid sends to. Without it the shop itself is registered.
+    args: { account_id: opts.payee || opts.mailbox },
     gas: '30 Tgas',
     deposit: '0.00125 NEAR',
   };
+}
+
+// One NEAR byte of state costs 10^19 yocto. 100 Tgas of gas is about 0.01 NEAR.
+const STORAGE_YOCTO_PER_BYTE = 10n ** 19n;
+const MIN_FREE_YOCTO = 2n * 10n ** 22n;
+
+function freeYocto(account) {
+  if (!account || account.amount == null) return 0n;
+  const used = BigInt(account.storage_usage || 0) * STORAGE_YOCTO_PER_BYTE;
+  const amount = BigInt(account.amount);
+  return amount > used ? amount - used : 0n;
+}
+
+function nearText(yocto) {
+  const whole = yocto / 10n ** 24n;
+  const part = (yocto % 10n ** 24n).toString().padStart(24, '0').slice(0, 4);
+  return `${whole}.${part}`;
+}
+
+async function readJob(mailbox, id, opts) {
+  const rows = await viewFunction(mailbox, 'get_jobs', { status: null, from: Number(id), limit: 1 }, opts);
+  const job = Array.isArray(rows) ? rows.find((row) => Number(row.id) === Number(id)) : null;
+  if (!job) throw new Error(`job ${id} is not on ${mailbox}`);
+  return job;
+}
+
+/**
+ * Checks what made withdraw_paid fail on storage before it is sent:
+ * the payee must hold USDC storage, and the signer and the shop must each keep
+ * 0.02 NEAR above the NEAR their stored bytes lock. A redeploy grows that lock.
+ */
+async function withdrawPreflight(opts) {
+  const job = await readJob(opts.mailbox, opts.job, opts);
+  if (Number(job.escrow_id) !== 0) throw new Error(`job ${job.id} pays through the escrow`);
+  if (job.status !== 'submitted') throw new Error(`job ${job.id} is ${job.status}, not submitted`);
+  const payee = (await viewFunction(opts.mailbox, 'get_payee', {}, opts)) || (await viewFunction(opts.mailbox, 'get_foundry', {}, opts));
+  const token = usdcFor(opts.network);
+  const stored = await viewFunction(token, 'storage_balance_of', { account_id: payee }, opts);
+  if (!stored) {
+    throw new Error(`payee ${payee} has no USDC storage. Run near-mailbox storage --mailbox ${opts.mailbox} --payee ${payee} --signer <funded account> first`);
+  }
+  const accounts = [...new Set([opts.signer, opts.mailbox].filter(Boolean))];
+  for (const id of accounts) {
+    const free = freeYocto(await viewAccount(id, opts));
+    if (free < MIN_FREE_YOCTO) {
+      throw new Error(`${id} has ${nearText(free)} NEAR above its storage lock. Send it at least 0.1 NEAR before withdraw_paid`);
+    }
+  }
+  return { job, payee };
 }
 
 function proofPath(opts = {}) {
@@ -799,8 +849,18 @@ async function runNearMailboxCli(argv, io = {}) {
         return 2;
       }
       networkOf({ network });
-      const sent = await submit(call, { ...parsed, network, keyFile: parsed.keyFile, signerId: call.signerId });
+      const ctx = { ...parsed, network, rpc: io.rpc };
+      if (parsed.action === 'withdraw') await withdrawPreflight(ctx);
+      const sent = await submit(call, { ...ctx, keyFile: parsed.keyFile, signerId: call.signerId });
       stdout.write(`Mailbox: ${parsed.mailbox} tx ${sent.hash}\n`);
+      if (parsed.action === 'withdraw') {
+        const after = await readJob(parsed.mailbox, parsed.job, ctx);
+        if (after.status !== 'accepted') {
+          stderr.write(`withdraw_paid tx ${sent.hash} landed but job ${after.id} is ${after.status}. The USDC transfer did not finish.\n`);
+          return 1;
+        }
+        stdout.write(`Paid: job ${after.id} to ${after.payout}\n`);
+      }
       return 0;
     } catch (err) {
       stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
@@ -883,6 +943,8 @@ module.exports = {
   deployPlan,
   proofCall,
   withdrawCall,
+  withdrawPreflight,
+  freeYocto,
   storageCall,
   proofPath,
   SHARED_RECEIPT,

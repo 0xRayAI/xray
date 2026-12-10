@@ -550,3 +550,72 @@ describe('foundry job mailbox', () => {
     }
   });
 });
+
+describe('near-mailbox withdraw checks storage first', () => {
+  type Call = { method: string; params: Record<string, unknown> };
+  function chain(opts: { payeeStorage?: boolean; free?: bigint; after?: string; status?: string }) {
+    const calls: Call[] = [];
+    let paid = false;
+    const rpc = async (method: string, params: Record<string, unknown>) => {
+      calls.push({ method, params });
+      if (method === 'broadcast_tx_commit') {
+        paid = true;
+        return { transaction: { hash: 'HASHwithdraw' }, status: {} };
+      }
+      if (params.request_type === 'view_account') {
+        const used = 1000n;
+        return { amount: String(used * 10n ** 19n + (opts.free ?? 10n ** 23n)), storage_usage: Number(used) };
+      }
+      const name = params.method_name as string;
+      if (name === 'get_jobs') {
+        const status = paid ? opts.after ?? 'accepted' : opts.status ?? 'submitted';
+        return { parsed: [{ id: 3, escrow_id: 0, status, payout: paid ? 'payee.testnet' : null }] };
+      }
+      if (name === 'get_payee') return { parsed: 'payee.testnet' };
+      if (name === 'storage_balance_of') return { parsed: opts.payeeStorage === false ? null : { total: '1250000000000000000000', available: '0' } };
+      return { parsed: null };
+    };
+    return { rpc, calls };
+  }
+  const argv = ['withdraw', '--mailbox', 'shop.testnet', '--signer', 'shop.testnet', '--key', '/k/shop.json', '--job', '3', '--yes'];
+  function io(rpc: unknown) {
+    const out: string[] = [];
+    const err: string[] = [];
+    return { out, err, io: { rpc, stdout: { write: (c: string) => out.push(c) }, stderr: { write: (c: string) => err.push(c) } } };
+  }
+
+  it('refuses when the payee has no USDC storage and sends nothing', async () => {
+    const { rpc, calls } = chain({ payeeStorage: false });
+    const t = io(rpc);
+    expect(await box.runNearMailboxCli(argv, t.io as never)).toBe(1);
+    expect(t.err.join('')).toContain('payee payee.testnet has no USDC storage');
+    expect(calls.some((c) => c.method === 'broadcast_tx_commit')).toBe(false);
+  });
+
+  it('refuses when the shop has no NEAR above its storage lock', async () => {
+    const { rpc, calls } = chain({ free: 10n ** 21n });
+    const t = io(rpc);
+    expect(await box.runNearMailboxCli(argv, t.io as never)).toBe(1);
+    expect(t.err.join('')).toContain('shop.testnet has 0.0010 NEAR above its storage lock');
+    expect(calls.some((c) => c.method === 'broadcast_tx_commit')).toBe(false);
+  });
+
+  it('reports a landed tx whose transfer did not finish', async () => {
+    const { rpc } = chain({ after: 'submitted' });
+    const t = io(rpc);
+    expect(await box.runNearMailboxCli(argv, t.io as never)).toBe(1);
+    expect(t.err.join('')).toContain('job 3 is submitted. The USDC transfer did not finish');
+  });
+
+  it('pays and prints the payout', async () => {
+    const { rpc } = chain({});
+    const t = io(rpc);
+    expect(await box.runNearMailboxCli(argv, t.io as never)).toBe(0);
+    expect(t.out.join('')).toContain('Paid: job 3 to payee.testnet');
+  });
+
+  it('storage --payee registers the payee', () => {
+    const call = (box as unknown as { storageCall: (o: Record<string, string>) => { args: { account_id: string } } }).storageCall({ mailbox: 'shop.testnet', payee: 'payee.testnet' });
+    expect(call.args.account_id).toBe('payee.testnet');
+  });
+});

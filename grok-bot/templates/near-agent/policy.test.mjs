@@ -2,6 +2,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { keepPass, keepReport, receiptStillOpen, replayPass, verdictSettled } from './dynamo-retry.mjs'
 import { jobNeedsWork, pollMs, watchInbox } from './inbox-monitor.mjs'
+import { makeOnJob } from './on-job.mjs'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 
 test('a pass is replayed and a reject is finished', () => {
   assert.equal(keepReport(1, 'first scan'), 'first scan')
@@ -28,4 +32,87 @@ test('the poll stays up when the inbox call throws', async () => {
   assert.equal(jobNeedsWork({ status: 'claimed', result: null, escrow_id: 0 }), true)
   assert.equal(jobNeedsWork({ status: 'submitted', escrow_id: 0 }), true)
   assert.equal(jobNeedsWork({ status: 'accepted', escrow_id: 0 }), false)
+})
+
+test('an expired job is left for the refund and not claimed again', () => {
+  const now = 2000n
+  assert.equal(jobNeedsWork({ status: 'posted', expires_at: '1000', escrow_id: 0 }, now), false)
+  assert.equal(jobNeedsWork({ status: 'posted', expires_at: '3000', escrow_id: 0 }, now), true)
+  assert.equal(jobNeedsWork({ status: 'claimed', claim_deadline: '1000', result: null, escrow_id: 0 }, now), false)
+  assert.equal(jobNeedsWork({ status: 'claimed', claim_deadline: '3000', result: null, escrow_id: 0 }, now), true)
+})
+
+test('one failed job is recorded and the next job still runs', async () => {
+  const seen = []
+  const status = await watchInbox({
+    jobs: async () => [{ id: 1, status: 'submitted', escrow_id: 0 }, { id: 2, status: 'submitted', escrow_id: 0 }],
+    onJob: async (job) => {
+      seen.push(job.id)
+      if (job.id === 1) throw new Error('withdraw job 1: no storage')
+    },
+  })
+  assert.deepEqual(seen, [1, 2])
+  assert.equal(status.taken, 1)
+  assert.match(status.error, /no storage/)
+})
+
+function fakeRun(codes = {}) {
+  const calls = []
+  const run = async (argv, io) => {
+    calls.push(argv)
+    const code = codes[argv[0]] ?? 0
+    if (code === 0) io.stdout.write(`Mailbox: shop.testnet tx TX${argv[0]}\n`)
+    else io.stderr.write(codes[`${argv[0]}Err`] || `${argv[0]} failed\n`)
+    return code
+  }
+  return { run, calls }
+}
+
+function shopEnv(dir) {
+  return {
+    MAILBOX: 'shop.testnet',
+    NEAR_SIGNER: 'shop.testnet',
+    NEAR_KEY_FILE: '/k/shop.json',
+    JUDGE_SIGNER: 'judge.testnet',
+    JUDGE_KEY_FILE: '/k/judge.json',
+    RECEIPT: 'dir.testnet',
+    RESULT_DIR: dir,
+  }
+}
+
+test('a posted job is claimed, worked, proved, submitted and withdrawn in one pass', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'onjob-'))
+  const { run, calls } = fakeRun()
+  const onJob = makeOnJob({ env: shopEnv(dir), run, work: async () => 'ok. Dynamo PASS. Citation ab.' })
+  await onJob({ id: 4, status: 'posted', escrow_id: 0 })
+  assert.deepEqual(calls.map((argv) => argv[0]), ['claim', 'prove', 'submit', 'withdraw'])
+  const prove = calls[1]
+  assert.equal(prove[prove.indexOf('--signer') + 1], 'judge.testnet')
+  assert.equal(prove[prove.indexOf('--receipt') + 1], 'dir.testnet')
+})
+
+test('a claimed job with no worker throws instead of stalling quietly', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'onjob-'))
+  const { run } = fakeRun()
+  const onJob = makeOnJob({ env: shopEnv(dir), run })
+  await assert.rejects(onJob({ id: 5, status: 'claimed', result: null, escrow_id: 0 }), /no do-job.mjs/)
+})
+
+test('a retry after a stored proof keeps the same text and goes on to submit', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'onjob-'))
+  let asked = 0
+  const work = async () => { asked += 1; return `line ${asked}. Dynamo PASS. Citation ab.` }
+  const first = fakeRun({ submit: 1 })
+  await assert.rejects(makeOnJob({ env: shopEnv(dir), run: first.run, work })({ id: 6, status: 'claimed', escrow_id: 0 }), /submit job 6/)
+  const second = fakeRun({ prove: 1, proveErr: 'Smart contract panicked: job proof exists\n' })
+  await makeOnJob({ env: shopEnv(dir), run: second.run, work })({ id: 6, status: 'claimed', escrow_id: 0 })
+  assert.equal(asked, 1)
+  const submit = second.calls.find((argv) => argv[0] === 'submit')
+  assert.equal(submit[submit.indexOf('--result') + 1], 'line 1. Dynamo PASS. Citation ab.')
+})
+
+test('a failed withdraw throws so the watcher logs it', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'onjob-'))
+  const { run } = fakeRun({ withdraw: 1, withdrawErr: 'payee x.testnet has no USDC storage\n' })
+  await assert.rejects(makeOnJob({ env: shopEnv(dir), run })({ id: 7, status: 'submitted', escrow_id: 0 }), /no USDC storage/)
 })
