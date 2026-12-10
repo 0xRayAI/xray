@@ -2940,9 +2940,10 @@ function feedFileAgeMs(now = Date.now()) {
   return Math.min(...ages);
 }
 function feedHealthLine(why) {
+  seq++;
   upsert({ id: 'health:feed-loop', t_ct: ctStamp(Date.now()), from: 'watchdog', to: 'GitHub', kind: 'health_fail',
     label: String(why).slice(0, 80), src_file: 'watchdog', direction: 'internal' });
-  seq++; header = mergedHeader(); fullDirty = true;
+  header = mergedHeader(); fullDirty = true;
   console.log('collector: ' + why);
 }
 function watchFeed() {
@@ -3470,6 +3471,7 @@ function activityEvent(line, opts) {
   if (note) ev.note = note;
   if (prompt && line.room) ev.room = line.room;
   if (opts && opts.moves === false) ev.moves = false;
+  if (!(opts && opts.replay)) seq++;
   upsert(ev);
   // /history reads the events archive: every seat activity line (prompt, turn, ack, cloud) lands there as the
   // same seat_<kind> event the feed draws, so live history and the spectrum show it. Replay on boot skips it.
@@ -3481,7 +3483,6 @@ function serverActivity(seat, kind, action, tag, opts) {
   const line = { id: `${ACT_EPOCH}.${actSeq}`, seq: actSeq, seat, t_ct: ctOffset(new Date().toISOString()), kind, action, tag, by: 'server' };
   rememberActivity(line); appendArchive('activity', line); activityEvent(line, opts);
   observeTurn(seat, kind, action);
-  seq++; header = mergedHeader(); fullDirty = true;
 }
 loadActivity();
 for (const l of activity.slice(-500)) if (Date.now() - Date.parse(l.t_ct || '') < 86400000) activityEvent(l, { replay: true });
@@ -4025,7 +4026,6 @@ async function handle(req, res) {
     appendArchive('activity', line);
     activityEvent(line);
     observeTurn(seat, d.kind, d.action);
-    seq++; header = mergedHeader(); fullDirty = true;
     const receipt = { ok: true };
     if (d.kind === 'prompt') receipt.id = line.id;
     return json(req, res, 202, receipt);
