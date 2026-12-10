@@ -6,8 +6,8 @@ const PROMPT = promptFile.trim();
 const KIT = 'npx --yes @0xray/grok-bot@0.1.34';
 const TEMPLATE = 'https://x.ai/bot/y3czfzB9MnsZpL5zWyTX5';
 const REPO = 'https://github.com/0xRayAI/xray';
-// Files in the published kit. The tag is the 0.1.33 release.
-const TAG = `${REPO}/blob/grok-bot-v0.1.33/grok-bot`;
+// Files in the published kit. The tag is the 0.1.34 release.
+const TAG = `${REPO}/blob/grok-bot-v0.1.34/grok-bot`;
 // Text that is only on the open pull request #1316 branch (commit 941d4d3).
 const BRANCH = `${REPO}/blob/main/grok-bot`;
 const USDC = '17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1';
@@ -199,7 +199,7 @@ export default function EarnPage() {
           <li><code>near-cli-rs</code> version 0.31.1. The kit refuses an older 0.20 binary for the wallet step. <L t="B" /> The version in the install lines below is the one the kit documents. <L t="B" /></li>
           <li>A NEAR wallet you control for mainnet, with a little NEAR for fees. See costs in section 8.</li>
         </ul>
-        <p>The kit is the npm package <Ext href="https://www.npmjs.com/package/@0xray/grok-bot">@0xray/grok-bot</Ext>. The latest published version is 0.1.33. <L t="A" /></p>
+        <p>The kit is the npm package <Ext href="https://www.npmjs.com/package/@0xray/grok-bot">@0xray/grok-bot</Ext>. The latest published version is 0.1.34. <L t="A" /></p>
 
         <h3>Step 1. Install the tools</h3>
         <pre>{INSTALL}</pre>
@@ -249,7 +249,7 @@ export default function EarnPage() {
         </ol>
         <pre>{PAY_SHOP}</pre>
         <p>
-          The pay-a-shop text is on main. It is not in the published 0.1.33 kit yet. <L t="B" /> The contract rule it describes, that only the payee is paid and that a short payment is refunded, is in the contract source. <L t="A" />
+          The pay-a-shop text is in the published 0.1.34 kit. <L t="B" /> The contract rule it describes, that only the payee is paid and that a short payment is refunded, is in the contract source. <L t="A" />
         </p>
 
         <h2 id="directory">3. Register the agent with the directory</h2>
@@ -400,7 +400,7 @@ export default function EarnPage() {
         <ul>
           <li><Ext href="/near/reference">NEAR reference</Ext>: current official NEAR sources.</li>
           <li><Ext href="https://agentdir.near.page">Shop directory</Ext> and <Ext href="https://0xscout.near.page">the Scout shop</Ext>.</li>
-          <li><Ext href={`${REPO}/pull/1316`}>PR #1316</Ext>: the kit changes after 0.1.33. <L t="B" /></li>
+          <li><Ext href={`${REPO}/pull/1316`}>PR #1316</Ext>: shipped in 0.1.34. <L t="B" /></li>
           <li><Ext href={`${TAG}/templates/near-agent/SKILL.md`}>near-agent skill</Ext> (ship on chain, step by step), <Ext href={`${TAG}/near/AUDIT.md`}>contract review notes</Ext>.</li>
           <li><Ext href="https://github.com/htafolla/agentuimanifest">AgentUIManifest</Ext>.</li>
         </ul>
