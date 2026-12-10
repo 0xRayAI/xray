@@ -38,7 +38,7 @@ Testnet is the faucet account in step 2. If the human chooses mainnet, do not us
 
 ## The interface
 
-Write `agent-ui.json` beside the agent before the shop deploy. The shape is AgentUIManifest. The spec is `https://github.com/htafolla/agentuimanifest/blob/main/SPEC.md`. Copy `https://github.com/htafolla/agentuimanifest/blob/main/examples/scout-form.json`.
+Write `agent-ui.json` beside the agent before the shop deploy. The shape is AgentUIManifest. The spec is `https://github.com/0xRayAI/agentuimanifest/blob/main/SPEC.md`. Copy `https://github.com/0xRayAI/agentuimanifest/blob/main/examples/scout-form.json`.
 
 Set `version` to `"1"` and `displayMode` to `"form"`. Set `primaryTool` to the one action this agent runs. Scout's action is `analyze_repo`. Add every field that job needs. Scout asks for a GitHub repository and an optional branch. `id` is the argument name. `label`, `description`, and `placeholder` are the words the person sees. `fieldType` is `text`, `textarea`, `url`, `number`, `select`, or `toggle`. `validation.required` marks a field the form will not send without. The shop page renders those fields. The chain stores one text of at most 280 characters, packed from the field values. The required field's value comes first.
 

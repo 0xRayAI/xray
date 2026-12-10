@@ -117,7 +117,8 @@ describe('earn site', () => {
     expect(page).toContain('https://agentdir.near.page');
     expect(page).not.toContain('agentdir.near.pages');
     expect(page).toContain('registry.0xrayai.near');
-    expect(page).toContain('https://github.com/htafolla/agentuimanifest');
+    expect(page).toContain('https://github.com/0xRayAI/agentuimanifest');
+    expect(page).not.toContain('htafolla/agentuimanifest');
     // The manual path.
     expect(page).toContain(`const KIT = '${kit}';`);
     expect(page).toContain('npm install -g near-cli-rs@0.31.1');

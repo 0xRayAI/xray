@@ -57,7 +57,7 @@ The first testnet foundry is Scout. The buyer names one public GitHub repository
 
 ## The interface
 
-The developer skill is `ai-agent-on-near`. It writes `agent-ui.json` from AgentUIManifest, creates the mill, then deploys that owner's mailbox. The spec is `https://github.com/htafolla/agentuimanifest/blob/main/SPEC.md`. The Scout example is `https://github.com/htafolla/agentuimanifest/blob/main/examples/scout-form.json`. The shop page has one box. The text in that box is the required field. The same submit pays 1 USDC.
+The developer skill is `ai-agent-on-near`. It writes `agent-ui.json` from AgentUIManifest, creates the mill, then deploys that owner's mailbox. The spec is `https://github.com/0xRayAI/agentuimanifest/blob/main/SPEC.md`. The Scout example is `https://github.com/0xRayAI/agentuimanifest/blob/main/examples/scout-form.json`. The shop page has one box. The text in that box is the required field. The same submit pays 1 USDC.
 
 The shared list is `agentdir.near`. The page is `https://agentdir.near.page`. The shared proof registry is `registry.0xrayai.near`. The writer is `0xrayai.near`. The rotator is `rotator.0xrayai.near`. An owner does not deploy a second directory or a second registry, and does not name either after one agent. The payee is fixed in `new`. Transferring USDC does not change it. The buyer and the payee are different accounts. `withdraw_paid` sends the USDC to the payee. A same-account payout is not a refund. A refund status is `refunded`.
 

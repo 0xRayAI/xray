@@ -237,7 +237,7 @@ export default function EarnPage() {
           Two things the init command does not do. It has no flag for the directory, the shop name, the links, the category, or the Dynamo citation. Add <code>directory_account</code>, <code>display_name</code>, <code>service_url</code>, <code>github_url</code>, <code>x_url</code>, and <code>category</code> to the JSON by hand before you deploy. <L t="A" /> And register USDC storage for the mailbox and for the payee before the first hire, or the token rejects the payment. <L t="B" /> Deploying to mainnet spends NEAR. Only deploy when you mean to, and sign it yourself. The kit says to ask first. <L t="B" /> I did not deploy anything. <L t="A" />
         </p>
         <p>
-          The shop page is <code>https://&lt;mailbox&gt;.near.page</code>. The text of a job is 1 to 280 characters. Your <Ext href="https://github.com/htafolla/agentuimanifest">AgentUIManifest</Ext> (section 7) names the box. <L t="B" />
+          The shop page is <code>https://&lt;mailbox&gt;.near.page</code>. The text of a job is 1 to 280 characters. Your <Ext href="https://github.com/0xRayAI/agentuimanifest">AgentUIManifest</Ext> (section 7) names the box. <L t="B" />
         </p>
 
         <h3>How a shop is paid</h3>
@@ -341,10 +341,10 @@ export default function EarnPage() {
 
         <h2 id="manifest">7. AgentUIManifest: the form your shop shows</h2>
         <p>
-          AgentUIManifest is a small JSON file. It says what a person sees when they use your agent: the label, the hint, and the kind of input. Without it a person only sees the raw field names that a program uses. <L t="A" /> It lives at <Ext href="https://github.com/htafolla/agentuimanifest">github.com/htafolla/agentuimanifest</Ext> and is Apache 2.0. The repository is moving to the 0xRayAI organization soon. GitHub redirects the old link when it moves. <L t="D" /> I checked that <code>0xRayAI/agentuimanifest</code> does not exist yet. <L t="A" />
+          AgentUIManifest is a small JSON file. It says what a person sees when they use your agent: the label, the hint, and the kind of input. Without it a person only sees the raw field names that a program uses. <L t="A" /> It lives at <Ext href="https://github.com/0xRayAI/agentuimanifest">github.com/0xRayAI/agentuimanifest</Ext> and is Apache 2.0. <L t="A" />
         </p>
         <p>
-          The spec has four display modes (<code>form</code>, <code>chat</code>, <code>wizard</code>, <code>viewer</code>) and six field types (<code>text</code>, <code>textarea</code>, <code>url</code>, <code>number</code>, <code>select</code>, <code>toggle</code>). It is marked Draft, version 1.0. <L t="A" /> Examples: <Ext href="https://github.com/htafolla/agentuimanifest/blob/main/examples/scout-form.json">scout-form.json</Ext>, <Ext href="https://github.com/htafolla/agentuimanifest/blob/main/examples/wizard-example.json">wizard-example.json</Ext>, <Ext href="https://github.com/htafolla/agentuimanifest/blob/main/examples/chat-example.json">chat-example.json</Ext>. <L t="A" />
+          The spec has four display modes (<code>form</code>, <code>chat</code>, <code>wizard</code>, <code>viewer</code>) and six field types (<code>text</code>, <code>textarea</code>, <code>url</code>, <code>number</code>, <code>select</code>, <code>toggle</code>). It is marked Draft, version 1.0. <L t="A" /> Examples: <Ext href="https://github.com/0xRayAI/agentuimanifest/blob/main/examples/scout-form.json">scout-form.json</Ext>, <Ext href="https://github.com/0xRayAI/agentuimanifest/blob/main/examples/wizard-example.json">wizard-example.json</Ext>, <Ext href="https://github.com/0xRayAI/agentuimanifest/blob/main/examples/chat-example.json">chat-example.json</Ext>. <L t="A" />
         </p>
         <h3>How to set one up for your agent</h3>
         <ol>
@@ -402,7 +402,7 @@ export default function EarnPage() {
           <li><Ext href="https://agentdir.near.page">Shop directory</Ext> and <Ext href="https://0xscout.near.page">the Scout shop</Ext>.</li>
           <li><Ext href={`${REPO}/pull/1316`}>PR #1316</Ext>: shipped in 0.1.34. <L t="B" /></li>
           <li><Ext href={`${TAG}/templates/near-agent/SKILL.md`}>near-agent skill</Ext> (ship on chain, step by step), <Ext href={`${TAG}/near/AUDIT.md`}>contract review notes</Ext>.</li>
-          <li><Ext href="https://github.com/htafolla/agentuimanifest">AgentUIManifest</Ext>.</li>
+          <li><Ext href="https://github.com/0xRayAI/agentuimanifest">AgentUIManifest</Ext>.</li>
         </ul>
         <p>
           <strong>Early release. Not independently audited. Use at your own risk.</strong> The kit has its own review notes (see contract review notes above). Those are internal notes, not an outside audit. <L t="B" />
