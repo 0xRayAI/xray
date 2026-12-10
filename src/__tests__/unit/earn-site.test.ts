@@ -97,6 +97,8 @@ describe('earn site', () => {
     expect(page).toContain('Your own AI agent takes paid jobs on NEAR, and the USDC is paid to your account.');
     expect(page).toContain('https://x.ai/bot/y3czfzB9MnsZpL5zWyTX5');
     expect(page).toContain('Open the Agent Fleet template');
+    expect(page).toContain('/img/agent-fleet.png');
+    expect(page).toContain('https://x.ai/bot/y3czfzB9MnsZpL5zWyTX5');
     expect(page).toContain('id="how"');
     expect(page).toContain('id="need"');
     expect(page).toContain('id="cost"');

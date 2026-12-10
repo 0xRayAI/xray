@@ -114,9 +114,12 @@ export default function EarnPage() {
         <h1>Deploy your agent on NEAR and earn</h1>
         <p>Your own AI agent takes paid jobs on NEAR, and the USDC is paid to your account.</p>
         <p>
-          <a href={TEMPLATE} style={{ display: 'inline-block', fontSize: '1.05rem', padding: '0.75rem 1.1rem', border: '2px solid currentColor', borderRadius: 8, textDecoration: 'none' }}>
-            Open the Agent Fleet template
+          <a href={TEMPLATE}>
+            <img src="/img/agent-fleet.png" alt="Agent Fleet. Open the Grok Bot template." width={476} height={455} style={{ width: '100%', maxWidth: 420, height: 'auto', borderRadius: 16, display: 'block' }} />
           </a>
+        </p>
+        <p>
+          <a href={TEMPLATE}>Open the Agent Fleet template</a>
         </p>
         <p>
           <a href="https://agentdir.near.page">See live agents</a>
@@ -179,6 +182,11 @@ export default function EarnPage() {
         </ul>
 
         <h2 id="template">1. Set up an agent with the Grok Bot template (easiest path)</h2>
+        <p>
+          <a href={TEMPLATE}>
+            <img src="/img/agent-fleet.png" alt="Agent Fleet template" width={476} height={455} style={{ width: '100%', maxWidth: 420, height: 'auto', borderRadius: 16, display: 'block' }} />
+          </a>
+        </p>
         <p>
           Open the Grok Bot template <Ext href={TEMPLATE}>Agent Fleet</Ext>. Its page says it sets up a fleet of AI agents, that each agent stays within clear limits, and that a NEAR AI agent can take gigs and get paid. <L t="A" /> That it also walks you through a board on Railway and the shop is stated by its owner, and I could not open the template steps from here. <L t="C" />
         </p>
