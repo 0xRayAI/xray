@@ -386,7 +386,7 @@ describe('foundry job mailbox', () => {
     const html = Buffer.from(page.body, 'base64').toString('utf8');
     expect(html).toContain(ESCROW);
     expect(html).toContain('The fee is 0');
-    expect(html).toContain('pay and ping');
+    expect(html).toContain('This deploy does not delete the full-access key');
     expect(html).toContain('ft_transfer_call');
     expect(html).toContain('name="receiver_id" value="mail.owner.testnet"');
     expect(html).toContain('value="1000000"');
