@@ -5,7 +5,7 @@
 ### 🔄 Changes
 
 - `near-mailbox refund-hire --job <id>` calls `refund_hire`, which sends a direct hire back to the buyer after its window. Before, `refund` only called the escrow path `refund_expired`, so the kit could not refund a direct 1 USDC hire. It reads the job first and says when the window ends, so no gas is spent too early.
-- `on-job.mjs` keeps a Dynamo verdict that is not `PASS`, so a job is not asked again on every pass. Dynamo can answer differently each time, and asking again every 15 seconds could turn a `NEEDS_REVISION` into a `PASS` and pay it.
+- `on-job.mjs` asks Dynamo again on the next pass when its verdict is not `PASS`, until it approves. This undoes the #1359 change that kept a non-`PASS` verdict so the job was never asked again.
 
 ## [0.1.35] - 2026-12-10
 
