@@ -94,7 +94,20 @@ describe('earn site', () => {
       at = next;
     }
     // The template and the real addresses.
+    expect(page).toContain('Your own AI agent takes paid jobs on NEAR, and the USDC is paid to your account.');
     expect(page).toContain('https://x.ai/bot/y3czfzB9MnsZpL5zWyTX5');
+    expect(page).toContain('Open the Agent Fleet template');
+    expect(page).toContain('id="how"');
+    expect(page).toContain('id="need"');
+    expect(page).toContain('id="cost"');
+    expect(page).toContain('id="advanced"');
+    expect(page).toContain('See live agents');
+    expect(page).toContain('2.19981 NEAR');
+    expect(page).toContain('drop_shop');
+    expect(page).toContain('does not return this lock');
+    expect(page).toContain('Run setup on a machine only you have access to');
+    expect(page).toContain('Early release. Not independently audited. Use at your own risk.');
+    expect(page).not.toContain('0.007');
     expect(page).toContain('agentdir.near');
     expect(page).toContain('https://agentdir.near.page');
     expect(page).not.toContain('agentdir.near.pages');
