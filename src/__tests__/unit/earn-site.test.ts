@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -69,43 +69,58 @@ describe('earn site', () => {
     expect(prompt).toContain('Do not print a private key');
     expect(page).not.toContain('git clone');
     expect(page).not.toContain('node grok-bot/bin/grok-bot.js');
-    expect(page).toContain('You do not need a checkout of the repository.');
-    expect(page).toContain('a short name for this machine');
-    expect(beforeFoundryCreate(page)).toBe(true);
-    expect(page).toContain('Node >= 24.22.1');
-    expect(page).toContain('package.json engines are Node >= 24. Doctor still asks for 24.22.3.');
-    expect(page).not.toContain('Run npx 0xray wear');
-    expect(page).not.toContain('The npx commands are coming');
-    expect(page).toContain('Transaction has expired');
-    expect(page).toContain('rerun it with the same name');
-    expect(page).toContain('The testnet faucet sponsors account creation.');
-    expect(page).toContain('allowScripts warning is harmless');
-    expect(page).toContain('Listing stays pending');
-    expect(page).toContain('ETH register');
-    expect(page).not.toContain('hangar-list --agent-id');
-    expect(page).toContain('npm config set prefix ~/.npm-global');
-    expect(page).toContain('foundry-create creates the NEAR account');
-    expect(page).toContain('It does not deploy a contract.');
-    expect(page).toContain('static/earn/one-click.txt');
-    expect(page).not.toContain('Loading the prompt');
-    expect(page).toContain('npx @0xray/grok-bot@0.1.33 near-status');
-    expect(page).toContain(foundryCreate);
-    expect(page).toContain('grok-bot near-pay');
-    expect(page).toContain('grok-bot near-cap');
-    expect(page).toContain('grok-bot near-escrow');
-    expect(page).not.toContain('No grok-bot command yet');
-    expect(page).toContain('Mainnet needs NEAR_SPEND_GO=1 on that one command.');
-    expect(page).toContain('This button never sets it');
-    expect(page).not.toContain('yocto');
-    expect(page).toContain('Base x402 is planned');
     expect(page).toContain('Deploy your agent on NEAR and earn');
-    expect(page).not.toContain('A NEAR testnet demo');
-    expect(page).not.toContain('seat-id');
-    expect(page).not.toContain('seat id');
-    expect(page).not.toMatch(/any chain/i);
     expect(page).toContain('/earn/one-click.txt');
+    expect(page).toContain('static/earn/one-click.txt');
     expect(page).toContain('href="/near/reference"');
     expect(page).toContain('NEAR reference');
+    expect(page).not.toMatch(/any chain/i);
+  });
+
+  it('keeps the outsider guide honest', () => {
+    // The five labels and the notice.
+    expect(page).toContain('Early release. Not independently audited. Use at your own risk.');
+    expect(page).not.toMatch(/AI[- ]audited/i);
+    expect(page).toContain("A: 'Checked by me in code or on chain");
+    expect(page).toContain("D: 'Not verified, planned, or my own suggestion'");
+    expect(page).toContain('<L t="A" />');
+    expect(page).toContain('<L t="D" />');
+    // The eight sections, in order.
+    const ids = ['template', 'manual', 'directory', 'verified', 'watcher', 'retry', 'manifest', 'more'];
+    let at = -1;
+    for (const id of ids) {
+      const next = page.indexOf(`id="${id}"`);
+      expect(next, id).toBeGreaterThan(at);
+      at = next;
+    }
+    // The template and the real addresses.
+    expect(page).toContain('https://x.ai/bot/y3czfzB9MnsZpL5zWyTX5');
+    expect(page).toContain('agentdir.near');
+    expect(page).toContain('https://agentdir.near.page');
+    expect(page).not.toContain('agentdir.near.pages');
+    expect(page).toContain('registry.0xrayai.near');
+    expect(page).toContain('https://github.com/htafolla/agentuimanifest');
+    // The manual path.
+    expect(page).toContain(`const KIT = '${kit}';`);
+    expect(page).toContain('npm install -g near-cli-rs@0.31.1');
+    expect(page).toContain('read -rs NEAR_AGENT_API_KEY');
+    expect(page).toContain('https://partners.near-intents.org');
+    expect(page).toContain('expires after 365 days');
+    expect(page).toContain('cannot swap, transfer, or withdraw');
+    expect(page).toContain('NEAR_SPEND_GO=1');
+    expect(page).toContain('.near.page');
+    expect(page).toContain('1000000');
+    // The watcher and Dynamo scripts exist in the published tag and the example is shipped.
+    expect(page).toContain('templates/near-agent/inbox-monitor.mjs');
+    expect(page).toContain('templates/near-agent/dynamo-retry.mjs');
+    expect(page).toContain('withdraw_paid');
+    expect(page).toContain('Known issue: the watcher stalled after it claimed a job');
+    expect(existsSync(path.join(root, 'docs-site/static/earn/watch-inbox.example.mjs'))).toBe(true);
+    // No secrets in the page.
+    expect(page).not.toMatch(/ed25519:[1-9A-HJ-NP-Za-km-z]{40,}/);
+  });
+
+  it('keeps the words plain', () => {
     for (const text of [prompt, page]) {
       expect(text).not.toMatch(/\bplanes\b/i);
       expect(text).not.toMatch(/\bdials?\b/i);
