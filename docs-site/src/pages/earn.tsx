@@ -3,7 +3,7 @@ import Layout from '@theme/Layout';
 import promptFile from '../../static/earn/one-click.txt';
 
 const PROMPT = promptFile.trim();
-const KIT = 'npx --yes @0xray/grok-bot@0.1.33';
+const KIT = 'npx --yes @0xray/grok-bot@0.1.34';
 const TEMPLATE = 'https://x.ai/bot/y3czfzB9MnsZpL5zWyTX5';
 const REPO = 'https://github.com/0xRayAI/xray';
 // Files in the published kit. The tag is the 0.1.33 release.

@@ -17,7 +17,7 @@ grok-bot near-agent guide --owner <account> --out <file>
 
 That writes the guide and prints the path. The default path is `~/.near-agent/GUIDE.md` on the machine that runs the command. A seat home may not be the owner's machine. Pass `--out` and hand that file to the owner, or put the path on the board. It does not call the API and it does not need a partner key. They run it in their own terminal.
 
-These commands are in `@0xray/grok-bot@0.1.33`. `create` saves the payload. `0.1.25` drops it.
+These commands are in `@0xray/grok-bot@0.1.34`. `create` saves the payload. `0.1.25` drops it.
 
 You do not hold the partner key. You do not hold a grant. You do not set `NEAR_SPEND_GO`. You do not pass `--yes`. You do not run `create` or `submit`. You do not print the key. If they paste it into chat, stop and tell them to revoke it and create another.
 
@@ -36,7 +36,7 @@ In that same terminal, read the key so it does not land in shell history.
 ```bash
 read -rs NEAR_AGENT_API_KEY
 export NEAR_AGENT_API_KEY
-npx --yes @0xray/grok-bot@0.1.33 near-agent status
+npx --yes @0xray/grok-bot@0.1.34 near-agent status
 ```
 
 `Partner key: set` is success. The value must not appear. An export in their terminal does not reach this seat.
@@ -44,7 +44,7 @@ npx --yes @0xray/grok-bot@0.1.33 near-agent status
 ## 2. Terms
 
 ```bash
-npx --yes @0xray/grok-bot@0.1.33 near-agent terms
+npx --yes @0xray/grok-bot@0.1.34 near-agent terms
 ```
 
 Read this with the owner. The cap is `1000000` base units of NEAR USDC per transaction. The daily budget is `1` USD. Destinations are none.
@@ -52,8 +52,8 @@ Read this with the owner. The cap is `1000000` base units of NEAR USDC per trans
 ## 3. Public price
 
 ```bash
-npx --yes @0xray/grok-bot@0.1.33 near-agent quote
-npx --yes @0xray/grok-bot@0.1.33 near-agent read
+npx --yes @0xray/grok-bot@0.1.34 near-agent quote
+npx --yes @0xray/grok-bot@0.1.34 near-agent read
 ```
 
 These call `GET /v1/tokens` and send no key. The price is read from the `data` array. No swap is sent.
@@ -61,7 +61,7 @@ These call `GET /v1/tokens` and send no key. The price is read from the `data` a
 ## 4. Read-back
 
 ```bash
-npx --yes @0xray/grok-bot@0.1.33 near-agent create --owner <account>
+npx --yes @0xray/grok-bot@0.1.34 near-agent create --owner <account>
 ```
 
 This exits 2. It prints network, signer, owner wallet, partner set or unset, the policy, the amounts, and the grant path. It does not call the API. Show that text to the owner. Stop until they say yes.
@@ -71,7 +71,7 @@ This exits 2. It prints network, signer, owner wallet, partner set or unset, the
 In the terminal where the key is set, and only after they accept the read-back:
 
 ```bash
-NEAR_SPEND_GO=1 npx --yes @0xray/grok-bot@0.1.33 near-agent create --owner <account> --yes
+NEAR_SPEND_GO=1 npx --yes @0xray/grok-bot@0.1.34 near-agent create --owner <account> --yes
 ```
 
 A successful line has `correlation_id`, `standard` `nep366`, `status` `PENDING_SIGNATURE`, and `path` `~/.near-agent/intent.json`. Mode `0600`. The payload is one function call. The receiver is `outlayer.near`. The method is `store_wallet_policy`. The intent file names the deposit. The owner account must cover that deposit. The partner key is not in the file. A seat does not run this command. `create` does not create the account.
@@ -85,7 +85,7 @@ A direct `near ... send` of `store_wallet_policy` stores the policy on chain and
 After a fresh `create`, before `expires_at`, in the same terminal:
 
 ```bash
-NEAR_SPEND_GO=1 npx --yes @0xray/grok-bot@0.1.33 near-agent submit --intent ~/.near-agent/intent.json --yes
+NEAR_SPEND_GO=1 npx --yes @0xray/grok-bot@0.1.34 near-agent submit --intent ~/.near-agent/intent.json --yes
 ```
 
 That command signs the delegate from `~/.near-credentials/mainnet/<account>.json` and posts it. It does not broadcast the inner call. `--signature` is an error. The kit does not print the private key. Before it reads the key it prints the signer, receiver, method, deposit, gas and `expires_at` from the intent file, and it refuses anything but one `FunctionCall` of `store_wallet_policy` on `outlayer.near` with a deposit up to `0.05` NEAR and gas up to `100` Tgas (exit 2). The credentials file must be mode `0600` and its `public_key` must match its private key. If the credentials file is missing, the command names the path and the JSON fields to save. Do not tell the owner the wallet exists after `create`.
@@ -101,7 +101,7 @@ The grant file is `~/.near-agent/grant`, mode 0600, outside the repo. A shared h
 Fund the deposit address from the owner account. `0.05` NEAR is enough to create the implicit account. `fund` needs near-cli-rs `0.31.1`, the same line as the testnet path, and the same credentials file.
 
 ```bash
-NEAR_SPEND_GO=1 npx --yes @0xray/grok-bot@0.1.33 near-agent fund --from <account> --to <deposit-address> --amount 0.05 --yes
+NEAR_SPEND_GO=1 npx --yes @0xray/grok-bot@0.1.34 near-agent fund --from <account> --to <deposit-address> --amount 0.05 --yes
 ```
 
 ## What stays put

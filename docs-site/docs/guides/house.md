@@ -14,7 +14,7 @@ These steps match `grok-bot/lib/seat-doctor.cjs`. Docs for this suit are https:/
 From the project root:
 
 ```bash
-npx @0xray/grok-bot@0.1.33 house init
+npx @0xray/grok-bot@0.1.34 house init
 ```
 
 That copies every file in `templates/house/` into `./house` except `EXAMPLE.md`.
@@ -44,7 +44,7 @@ refusing to overwrite existing house files: <project>/house/ATTENTION_STATE.md, 
 Teams that still keep the board at `ops/WAVEBOARD.md` run:
 
 ```bash
-npx @0xray/grok-bot@0.1.33 house init --migrate
+npx @0xray/grok-bot@0.1.34 house init --migrate
 ```
 
 That moves `ops/WAVEBOARD.md` to `house/WAVEBOARD.md` and copies each missing template, including `ATTENTION_STATE.md` and an empty `bifrost-waves.json`. A house file you already changed stays as it is. When both boards exist and `house/WAVEBOARD.md` is not the untouched template, the command exits 1 and writes nothing:
@@ -109,7 +109,7 @@ Show the owner the filled `HOUSE.md`. Nothing in Allowed counts until they appro
 ## Run doctor until the house check passes
 
 ```bash
-npx @0xray/grok-bot@0.1.33 doctor
+npx @0xray/grok-bot@0.1.34 doctor
 ```
 
 `ready` is the same command.
