@@ -13,7 +13,7 @@ const { USDC, USDC_MAINNET, networkOf, usdcFor, readKeyFile, rememberRow, signHe
 // sends that leftover to the payee. Open jobs stay put. The list charges 0.
 // bind_job still posts a job funded on the escrow. refund_expired records that refund.
 
-const MAILBOX_USAGE = 'grok-bot near-mailbox <init|deploy|storage|post|claim|submit|withdraw|accept|refund|release|retry|jobs|prove> --mailbox <account> --escrow <account> --signer <account> --key <cold.json> [--network testnet|mainnet] [--proposal <text> --verdict <VERDICT>] [--yes]';
+const MAILBOX_USAGE = 'grok-bot near-mailbox <init|deploy|storage|post|claim|submit|withdraw|accept|refund|refund-hire|release|retry|jobs|prove> --mailbox <account> --escrow <account> --signer <account> --key <cold.json> [--network testnet|mainnet] [--proposal <text> --verdict <VERDICT>] [--yes]';
 const SHARED_RECEIPT = 'registry.0xrayai.near';
 const SHARED_WRITER = '0xrayai.near';
 const TESTNET_JUDGE = 'sc1203judge.testnet';
@@ -797,6 +797,17 @@ function releaseCall(opts) {
   });
 }
 
+// refund_hire panics until the window ends. Read the job first so no gas is spent too early.
+async function hireRefundable(opts) {
+  const job = await readJob(opts.mailboxId, opts.jobId, opts);
+  if (Number(job.escrow_id) !== 0) throw new Error(`job ${job.id} pays through the escrow. Use refund`);
+  const now = BigInt(Date.now()) * 1000000n;
+  const until = job.status === 'posted' ? job.expires_at : job.status === 'claimed' ? job.claim_deadline : null;
+  if (!until) throw new Error(`job ${job.id} is ${job.status} and cannot be refunded`);
+  if (BigInt(until) >= now) throw new Error(`job ${job.id} can be refunded after ${new Date(Number(BigInt(until) / 1000000n)).toISOString()}`);
+  return job;
+}
+
 async function runNearMailbox(opts = {}) {
   if (!opts.dest) throw new Error('dest is required');
   const network = networkOf({ network: opts.network || 'testnet' });
@@ -828,18 +839,21 @@ async function runNearMailbox(opts = {}) {
     submit: { method: 'submit_result', args: { id: Number(opts.jobId), result: opts.result } },
     accept: { method: 'accept', args: { id: Number(opts.jobId), nonce: opts.nonce, signature: opts.signature } },
     refund: { method: 'refund_expired', args: { id: Number(opts.jobId) } },
+    // A direct hire (escrow_id 0) goes back to the buyer once its window ends. Any account may send it.
+    'refund-hire': { method: 'refund_hire', args: { id: Number(opts.jobId) } },
     release: { method: 'release_timeout', args: { id: Number(opts.jobId) } },
     retry: { method: 'retry_settle', args: { id: Number(opts.jobId) } },
   };
   const call = methods[gated.action];
   if (!call) throw new Error(MAILBOX_USAGE);
   if (gated.action === 'submit' && !gated.result) throw new Error('result is required');
+  if (gated.action === 'refund-hire') await hireRefundable(gated);
   const sent = await submit({
     signerId: gated.signerId,
     receiverId: gated.mailboxId,
     method: call.method,
     args: call.args,
-    gas: gated.action === 'accept' || gated.action === 'release' || gated.action === 'retry' ? '250 Tgas' : gated.action === 'submit' ? '120 Tgas' : gated.action === 'refund' ? '80 Tgas' : '50 Tgas',
+    gas: gated.action === 'accept' || gated.action === 'release' || gated.action === 'retry' ? '250 Tgas' : gated.action === 'submit' ? '120 Tgas' : gated.action === 'refund' || gated.action === 'refund-hire' ? '80 Tgas' : '50 Tgas',
     deposit: '0 NEAR',
   }, gated);
   rememberRow(gated.dest, 'mailbox', {
