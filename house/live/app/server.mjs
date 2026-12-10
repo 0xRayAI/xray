@@ -3483,6 +3483,7 @@ function serverActivity(seat, kind, action, tag, opts) {
   const line = { id: `${ACT_EPOCH}.${actSeq}`, seq: actSeq, seat, t_ct: ctOffset(new Date().toISOString()), kind, action, tag, by: 'server' };
   rememberActivity(line); appendArchive('activity', line); activityEvent(line, opts);
   observeTurn(seat, kind, action);
+  header = mergedHeader(); fullDirty = true;   // seq moved in activityEvent; the header still has to follow it (a5ce80c4c9 dropped this)
 }
 loadActivity();
 for (const l of activity.slice(-500)) if (Date.now() - Date.parse(l.t_ct || '') < 86400000) activityEvent(l, { replay: true });
@@ -4026,6 +4027,7 @@ async function handle(req, res) {
     appendArchive('activity', line);
     activityEvent(line);
     observeTurn(seat, d.kind, d.action);
+    header = mergedHeader(); fullDirty = true;   // seq moved in activityEvent; the header still has to follow it (a5ce80c4c9 dropped this)
     const receipt = { ok: true };
     if (d.kind === 'prompt') receipt.id = line.id;
     return json(req, res, 202, receipt);
