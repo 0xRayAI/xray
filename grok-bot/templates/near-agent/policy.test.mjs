@@ -166,3 +166,15 @@ test('a stale jobs page does not claim or pay a job twice', async () => {
   await onJob({ id: 11, status: 'submitted', escrow_id: 0 })
   assert.equal(calls.length, sent)
 })
+
+test('a verdict that is not PASS is not asked again on the next pass', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'onjob-'))
+  const { run, calls } = fakeRun()
+  let asked = 0
+  const work = async () => { asked += 1; return { proposal: 'p.', verdict: asked === 1 ? 'NEEDS_REVISION' : 'PASS' } }
+  const onJob = makeOnJob({ env: { ...shopEnv(dir), RECEIPT: 'registry.0xrayai.near' }, run, work })
+  await assert.rejects(onJob({ id: 12, status: 'posted', escrow_id: 0 }), /NEEDS_REVISION, not filed/)
+  await assert.rejects(onJob({ id: 12, status: 'posted', escrow_id: 0 }), /NEEDS_REVISION, not filed. The buyer can refund-hire/)
+  assert.equal(asked, 1)
+  assert.equal(calls.length, 0)
+})

@@ -620,6 +620,52 @@ describe('near-mailbox withdraw checks storage first', () => {
   });
 });
 
+describe('near-mailbox refund-hire sends a direct hire back after its window', () => {
+  function chain(job: Record<string, unknown>) {
+    const sent: string[] = [];
+    const rpc = async (method: string, params: Record<string, unknown>) => {
+      if (method === 'broadcast_tx_commit') {
+        sent.push(method);
+        return { transaction: { hash: 'HASHrefund' }, status: {} };
+      }
+      if (params.method_name === 'get_jobs') return { parsed: [{ id: 6, escrow_id: 0, status: 'posted', claim_deadline: '0', ...job }] };
+      return { parsed: null };
+    };
+    return { rpc, sent };
+  }
+  const argv = ['refund-hire', '--mailbox', 'shop.testnet', '--signer', 'buyer.testnet', '--key', '/k/buyer.json', '--job', '6', '--yes'];
+  function io(rpc: unknown) {
+    const out: string[] = [];
+    const err: string[] = [];
+    return { out, err, io: { rpc, stdout: { write: (c: string) => out.push(c) }, stderr: { write: (c: string) => err.push(c) } } };
+  }
+  const ns = (ms: number) => String(BigInt(ms) * 1000000n);
+
+  it('waits for the claim window and sends nothing before it ends', async () => {
+    const { rpc, sent } = chain({ expires_at: ns(Date.now() + 3600000) });
+    const t = io(rpc);
+    expect(await box.runNearMailboxCli(argv, t.io as never)).toBe(1);
+    expect(t.err.join('')).toContain('job 6 can be refunded after');
+    expect(sent.length).toBe(0);
+  });
+
+  it('sends refund_hire once the window has ended', async () => {
+    const { rpc, sent } = chain({ expires_at: ns(Date.now() - 1000) });
+    const t = io(rpc);
+    expect(await box.runNearMailboxCli(argv, t.io as never)).toBe(0);
+    expect(t.out.join('')).toContain('tx HASHrefund');
+    expect(sent.length).toBe(1);
+  });
+
+  it('points an escrow job to refund', async () => {
+    const { rpc, sent } = chain({ escrow_id: 4, expires_at: ns(Date.now() - 1000) });
+    const t = io(rpc);
+    expect(await box.runNearMailboxCli(argv, t.io as never)).toBe(1);
+    expect(t.err.join('')).toContain('pays through the escrow. Use refund');
+    expect(sent.length).toBe(0);
+  });
+});
+
 describe('near-mailbox prove builds the shared registry proof', () => {
   const reg = box as unknown as {
     registryProof: (o: Record<string, unknown>) => { result: string; args: { container_hash: string; container_id: string; proposal_hash: string } };
