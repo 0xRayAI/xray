@@ -24,12 +24,15 @@ class Inbox(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    default_rows = [
+        {"id": "org/repo#1:merged", "t_ct": "2026-10-01T00:00:00Z", "title": "merged"},
+        {"id": "org/repo#2:closed", "t_ct": "2026-10-02T00:00:00Z", "title": "gone"},
+    ]
+    rows = default_rows
+
     def do_GET(self):
         Inbox.calls.append({"method": "GET", "path": self.path, "auth": self.headers.get("Authorization")})
-        self._ok({"seat": "arch1", "lines": [
-            {"id": "org/repo#1:merged", "t_ct": "2026-10-01T00:00:00Z", "title": "merged"},
-            {"id": "org/repo#2:closed", "t_ct": "2026-10-02T00:00:00Z", "title": "gone"},
-        ]})
+        self._ok({"seat": "arch1", "lines": Inbox.rows})
 
     fail_ids = set()
 
@@ -50,6 +53,7 @@ class Inbox(BaseHTTPRequestHandler):
 class StaleAck(unittest.TestCase):
     def setUp(self):
         Inbox.calls = []
+        Inbox.rows = list(Inbox.default_rows)
         Inbox.fail_ids = set()
         self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), Inbox)
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
@@ -111,4 +115,32 @@ class StaleAck(unittest.TestCase):
         self.assertEqual(Inbox.calls, [])
         bare = self.run_tool("--apply")
         self.assertNotEqual(bare.returncode, 0)
+        self.assertEqual(Inbox.calls, [])
+
+    def test_ack_all_is_refused_while_a_work_line_is_open(self):
+        refused = self.run_tool("--ack", "all")
+        self.assertEqual(refused.returncode, 2)
+        self.assertIn("would close 2 open work line(s)", refused.stderr)
+        self.assertIn("org/repo#1:merged", refused.stderr)
+        self.assertEqual([c["method"] for c in Inbox.calls], ["GET"])
+        popped = self.run_tool("--pop", "all")
+        self.assertEqual(popped.returncode, 2)
+        self.assertEqual([c["method"] for c in Inbox.calls], ["GET", "GET"])
+
+    def test_ack_all_with_handled_acks_everything(self):
+        done = self.run_tool("--ack", "all", "--handled")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(Inbox.calls[-1]["body"], {"all": True})
+        self.assertEqual([c["method"] for c in Inbox.calls], ["POST"])
+
+    def test_ack_all_clears_nudges_and_beats_without_the_flag(self):
+        Inbox.rows = [{"id": "nudge:station:arch1:1", "type": "nudge"}, {"id": "beat:1", "type": "beat"}]
+        done = self.run_tool("--ack", "all")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(Inbox.calls[-1]["body"], {"all": True})
+
+    def test_handled_needs_ack_all(self):
+        for args in (("--handled",), ("--ack", "one-id", "--handled"), ("--ack", "stale", "--handled")):
+            bad = self.run_tool(*args)
+            self.assertNotEqual(bad.returncode, 0, args)
         self.assertEqual(Inbox.calls, [])

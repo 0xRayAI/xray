@@ -4,6 +4,7 @@
 
 ### 🔄 Changes
 
+- `inbox-watch.sh` treats a start as a drain: the first poll clears the seat's seen ids and todo, prints every open line (not only the head) with `start: N open line(s)`, and says to ack each id after its work. `live-inbox --ack all` (and `--pop all`) is refused while any open line is work (not a nudge or a beat) unless `--handled` says every one is done. Before, a restarted arch1 saw only the head of its backlog, and `--ack all` cleared work it never did.
 - `near-mailbox refund-hire --job <id>` calls `refund_hire`, which sends a direct hire back to the buyer after its window. Before, `refund` only called the escrow path `refund_expired`, so the kit could not refund a direct 1 USDC hire. It reads the job first and says when the window ends, so no gas is spent too early.
 - `on-job.mjs` keeps a Dynamo verdict that is not `PASS`, so a job is not asked again on every pass. Dynamo can answer differently each time, and asking again every 15 seconds could turn a `NEEDS_REVISION` into a `PASS` and pay it.
 

@@ -11,6 +11,8 @@
 # After every poll that prints work, live-inbox <seat> --turn start --tag wake.
 # The start is after the todo write. An ack is the seat's, after the work.
 # An empty poll does not end the turn. The seat posts the turn end when the chat finishes.
+# A start is a drain (arch1 inbox cleanup on restart): the first poll prints every open line, not only the head, and
+# rebuilds the seat todo and seen files from the open set, so an acked or closed id does not linger from the last run.
 # Never prints the key. Never uses --ack all. A gh miss still delivers the line onto the todo and does not ack it.
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -237,6 +239,9 @@ last_err=""
 last_held=""
 n=0
 reprint=1
+drain=1
+drain_open=0
+say_rule=0
 boot_stamp=1
 max="${INBOX_WATCH_MAX:-0}"
 started="$(date +%Y-%m-%dT%H:%M:%S%z)"
@@ -312,6 +317,16 @@ while true; do
       wake_seen="$wake_now"
     fi
     stamp_watch_state "$(date +%Y-%m-%dT%H:%M:%S%z)"
+    if [[ "$drain" -eq 1 ]]; then
+      # A start is a drain: forget the last run's seen ids and todo, so every open line below prints and lands on the todo,
+      # and a line acked or closed since then does not linger.
+      drain=0
+      todo_dir="${INBOX_TODO_DIR:-$HOME/.burst/inbox-todo}"
+      mkdir -p "$todo_dir"
+      : > "$todo_dir/${seat}.seen"
+      printf '# inbox todo %s\n\n' "$seat" > "$todo_dir/${seat}.md"
+      drain_open=1
+    fi
     showed=0
     if [[ -n "$out" ]]; then
       dir="$(mktemp -d)" || exit 1
@@ -401,6 +416,7 @@ PY
             cat "$dir/retry" >> "$dir/fresh"
           fi
           if [[ -s "$dir/fresh" ]]; then
+            say_rule="$reprint"
             reprint=0
             if [[ "$boot_stamp" -eq 1 ]]; then
               INBOX_WAKE_DIR="$wake_dir" "$here/inbox-wake-stamp.sh" "$seat" >/dev/null 2>&1 || true
@@ -408,6 +424,13 @@ PY
             fi
             open_n="$(awk 'NF{n++} END{print n+0}' "$dir/fresh")"
             printf 'ACTION_REQUIRED\nunfinished:%s\n' "$open_n"
+            if [[ "${drain_open:-0}" -eq 1 ]]; then
+              printf 'start: %s open line(s) from before this start. Read each, do its work, then ack that id.\n' "$open_n"
+            fi
+            if [[ "${drain_open:-0}" -eq 1 || "$say_rule" -eq 1 ]]; then
+              printf 'ack: only after the work, one id at a time: live-inbox %s --ack <id>. Do not ack a line you have not worked.\n' "$seat"
+            fi
+            drain_open=0
             python3 - "$dir/fresh" << 'PY'
 import json, sys
 from collections import Counter
@@ -460,6 +483,7 @@ PY
   fi
   if [[ "$code" -eq 0 ]]; then
     sleep_for="$interval"
+    drain_open=0
   fi
   n=$((n + 1))
   if [[ "${INBOX_WATCH_ONCE:-}" == "1" ]]; then
