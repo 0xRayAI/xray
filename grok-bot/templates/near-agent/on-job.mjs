@@ -60,17 +60,28 @@ export function makeOnJob({ env = process.env, run = runNearMailboxCli, work = n
     const base = ['--mailbox', mailbox, '--network', network, '--job', id, '--yes']
     const asShop = [...base, '--signer', signer, '--key', keyFile]
     let status = job.status
+    const dir = env.RESULT_DIR || path.join(process.cwd(), '.near-agent-results')
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
+    const kept = keptResult(dir, mailbox, id)
+    // A cached jobs page can lag the chain. A step this runner already took is not sent again.
+    const mark = (name) => fs.writeFileSync(`${kept.file}.${name}`, '', { mode: 0o600 })
+    const marked = (name) => fs.existsSync(`${kept.file}.${name}`)
+    if (marked('paid')) return
+    if (marked('submitted') && (status === 'posted' || status === 'claimed')) status = 'submitted'
+    if (marked('claimed') && status === 'posted') status = 'claimed'
 
     if ((status === 'posted' || status === 'claimed') && !job.result) {
       if (typeof work !== 'function') throw new Error(`${status} job ${id} waits: no do-job.mjs`)
-      const dir = env.RESULT_DIR || path.join(process.cwd(), '.near-agent-results')
-      fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
-      const kept = keptResult(dir, mailbox, id)
       // The work runs before the claim, so a job this agent cannot do is never claimed.
       const out = kept.text ? null : await work(job)
+      if (out && typeof out === 'object' && String(out.verdict || '').trim() !== 'PASS') {
+        // NEEDS_REVISION is asked again on the next pass. Anything but PASS is not filed or paid.
+        throw new Error(`job ${id}: Dynamo ${String(out.verdict || 'no verdict').trim()}, not filed`)
+      }
       if (status === 'posted') {
         const res = await step(run, ['claim', ...asShop])
         if (res.code !== 0) throw failed('claim', id, res)
+        mark('claimed')
         log({ job: id, step: 'claim', tx: (res.out.match(/tx (\S+)/) || [])[1] })
         status = 'claimed'
       }
@@ -109,6 +120,7 @@ export function makeOnJob({ env = process.env, run = runNearMailboxCli, work = n
       }
       const res = await step(run, ['submit', ...asShop, '--result', result])
       if (res.code !== 0) throw failed('submit', id, res)
+      mark('submitted')
       log({ job: id, step: 'submit', tx: (res.out.match(/tx (\S+)/) || [])[1] })
       status = 'submitted'
     }
@@ -116,6 +128,7 @@ export function makeOnJob({ env = process.env, run = runNearMailboxCli, work = n
     if (status === 'submitted' && Number(job.escrow_id) === 0) {
       const res = await step(run, ['withdraw', ...asShop])
       if (res.code !== 0) throw failed('withdraw', id, res)
+      mark('paid')
       log({ job: id, step: 'withdraw', tx: (res.out.match(/tx (\S+)/) || [])[1] })
     }
   }

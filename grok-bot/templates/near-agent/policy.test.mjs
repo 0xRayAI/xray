@@ -147,3 +147,22 @@ test('the reason is the panic line, not the source location', async () => {
   const text = 'Error: \n   0: Error: An error occurred during a `FunctionCall` action.\n      ExecutionError("Smart contract panicked: unknown job")\n\nLocation:\n   \u001b[35msrc/common.rs\u001b[0m:\u001b[35m1864\u001b[0m'
   assert.match(reasonOf(text), /unknown job/)
 })
+
+test('a verdict that is not PASS is not claimed, filed or paid', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'onjob-'))
+  const { run, calls } = fakeRun()
+  const env = { ...shopEnv(dir), RECEIPT: 'registry.0xrayai.near' }
+  await assert.rejects(makeOnJob({ env, run, work: async () => ({ proposal: 'p.', verdict: 'NEEDS_REVISION' }) })({ id: 10, status: 'posted', escrow_id: 0 }), /NEEDS_REVISION, not filed/)
+  assert.equal(calls.length, 0)
+})
+
+test('a stale jobs page does not claim or pay a job twice', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'onjob-'))
+  const { run, calls } = fakeRun()
+  const onJob = makeOnJob({ env: shopEnv(dir), run, work: async () => 'ok. Dynamo PASS. Citation ab.' })
+  await onJob({ id: 11, status: 'posted', escrow_id: 0 })
+  const sent = calls.length
+  await onJob({ id: 11, status: 'posted', escrow_id: 0 })
+  await onJob({ id: 11, status: 'submitted', escrow_id: 0 })
+  assert.equal(calls.length, sent)
+})
