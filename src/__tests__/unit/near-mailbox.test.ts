@@ -646,3 +646,18 @@ describe('near-mailbox prove builds the shared registry proof', () => {
     expect(err.join('')).toContain('accepts store_for_job from 0xrayai.near only');
   });
 });
+
+describe('near-tx reads NEAR_RPC_URL and NEAR_CLI_NETWORK', () => {
+  it('uses the env rpc when no option is passed', () => {
+    const tx = requireCjs(path.join(root, 'grok-bot/lib/near-tx.cjs')) as { rpcUrlFor: (o: Record<string, string>) => string; nearCallArgv: (a: Record<string, unknown>, n: string, c?: string) => string[] };
+    const before = process.env.NEAR_RPC_URL;
+    process.env.NEAR_RPC_URL = 'https://rpc.testnet.fastnear.com';
+    try {
+      expect(tx.rpcUrlFor({ network: 'testnet' })).toBe('https://rpc.testnet.fastnear.com');
+    } finally {
+      if (before === undefined) delete process.env.NEAR_RPC_URL;
+      else process.env.NEAR_RPC_URL = before;
+    }
+    expect(tx.rpcUrlFor({ network: 'testnet' })).toBe('https://rpc.testnet.near.org');
+  });
+});
