@@ -133,3 +133,17 @@ test('a proposal is stored on the registry and the cited line is submitted', asy
   const submit = calls[1]
   assert.equal(submit[submit.indexOf('--result') + 1], 'p.\n\nDynamo PASS. Citation ab.')
 })
+
+test('a posted job the worker refuses is never claimed', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'onjob-'))
+  const { run, calls } = fakeRun()
+  const work = async () => { throw new Error('not a job this agent runs') }
+  await assert.rejects(makeOnJob({ env: shopEnv(dir), run, work })({ id: 9, status: 'posted', escrow_id: 0 }), /not a job this agent runs/)
+  assert.equal(calls.length, 0)
+})
+
+test('the reason is the panic line, not the source location', async () => {
+  const { reasonOf } = await import('./on-job.mjs')
+  const text = 'Error: \n   0: Error: An error occurred during a `FunctionCall` action.\n      ExecutionError("Smart contract panicked: unknown job")\n\nLocation:\n   \u001b[35msrc/common.rs\u001b[0m:\u001b[35m1864\u001b[0m'
+  assert.match(reasonOf(text), /unknown job/)
+})

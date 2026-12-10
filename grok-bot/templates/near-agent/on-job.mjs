@@ -31,8 +31,15 @@ async function step(run, argv) {
   return { code, out: out.text, err: err.text }
 }
 
+// near-cli-rs ends with colored source locations. The reason is the panic or Error line.
+export function reasonOf(text) {
+  const rows = String(text || '').replace(new RegExp(String.fromCharCode(27) + '\\[[0-9;]*m', 'g'), '').split('\n').map((row) => row.trim()).filter(Boolean)
+  const hit = [...rows].reverse().find((row) => /panicked|Error|error|refuse|has no|needs/.test(row) && !/\.rs:\d+|^Location/.test(row) && row !== 'Error:')
+  return (hit || rows.filter((row) => !/\.rs:\d+|^Location/.test(row)).slice(-1)[0] || '').slice(0, 200)
+}
+
 function failed(name, id, res) {
-  const why = (res.err || res.out || `exit ${res.code}`).trim().split('\n').slice(-1)[0].slice(0, 200)
+  const why = reasonOf(res.err) || reasonOf(res.out) || `exit ${res.code}`
   return new Error(`${name} job ${id}: ${why}`)
 }
 
@@ -54,22 +61,22 @@ export function makeOnJob({ env = process.env, run = runNearMailboxCli, work = n
     const asShop = [...base, '--signer', signer, '--key', keyFile]
     let status = job.status
 
-    if (status === 'posted') {
-      const res = await step(run, ['claim', ...asShop])
-      if (res.code !== 0) throw failed('claim', id, res)
-      log({ job: id, step: 'claim', tx: (res.out.match(/tx (\S+)/) || [])[1] })
-      status = 'claimed'
-    }
-
-    if (status === 'claimed' && !job.result) {
-      if (typeof work !== 'function') throw new Error(`claimed job ${id} waits: no do-job.mjs`)
+    if ((status === 'posted' || status === 'claimed') && !job.result) {
+      if (typeof work !== 'function') throw new Error(`${status} job ${id} waits: no do-job.mjs`)
       const dir = env.RESULT_DIR || path.join(process.cwd(), '.near-agent-results')
       fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
       const kept = keptResult(dir, mailbox, id)
+      // The work runs before the claim, so a job this agent cannot do is never claimed.
+      const out = kept.text ? null : await work(job)
+      if (status === 'posted') {
+        const res = await step(run, ['claim', ...asShop])
+        if (res.code !== 0) throw failed('claim', id, res)
+        log({ job: id, step: 'claim', tx: (res.out.match(/tx (\S+)/) || [])[1] })
+        status = 'claimed'
+      }
       let result = kept.text
       let proved = false
       if (!result) {
-        const out = await work(job)
         if (out && typeof out === 'object') {
           // { proposal, verdict }: the judge stores it on the shared registry, which returns the cited line.
           const proposal = String(out.proposal || '').trim()
