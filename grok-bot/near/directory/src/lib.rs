@@ -53,6 +53,9 @@ struct CardFields {
     category: String,
     judge: String,
     receipt: String,
+    task: String,
+    input: String,
+    hint: String,
 }
 
 #[near(serializers = [json])]
@@ -150,6 +153,9 @@ impl Directory {
                 category: String::new(),
                 judge: String::new(),
                 receipt: String::new(),
+                task: String::new(),
+                input: String::new(),
+                hint: String::new(),
             },
         );
     }
@@ -206,6 +212,9 @@ impl Directory {
                         category: String::new(),
                         judge: String::new(),
                         receipt: String::new(),
+                        task: String::new(),
+                        input: String::new(),
+                        hint: String::new(),
                     },
                 );
                 return;
@@ -247,10 +256,11 @@ impl Directory {
         let path = request.path.split('?').next().unwrap_or("/");
         if path == "/" || path.is_empty() {
             let shops = self.get_shops(0, MAX_PAGE);
+            let tasks: Vec<String> = shops.iter().map(|shop| read_face(shop.account.as_str(), "task")).collect();
             return Web4Response {
                 content_type: "text/html; charset=utf-8".to_string(),
                 status: 200,
-                body: Base64VecU8::from(directory_index(&shops).into_bytes()),
+                body: Base64VecU8::from(directory_index_with(&shops, &tasks).into_bytes()),
             };
         }
         if path == "/mine" {
@@ -278,6 +288,7 @@ impl Directory {
 
     fn store(&mut self, mailbox: AccountId, fields: CardFields) {
         self.listed.insert(mailbox.clone(), 1);
+        remember_face(&mailbox, &fields);
         self.shops.push(Shop {
             account: mailbox,
             citation: fields.citation,
@@ -292,6 +303,7 @@ impl Directory {
     }
 
     fn forget(&mut self, mailbox: &AccountId) {
+        clear_face(mailbox);
         self.listed.remove(mailbox);
         let Some(index) = self.shops.iter().position(|shop| &shop.account == mailbox) else {
             return;
@@ -308,6 +320,7 @@ impl Directory {
         let Some(shop) = self.shops.get_mut(index) else {
             return;
         };
+        remember_face(&mailbox, &fields);
         shop.citation = fields.citation;
         shop.name = fields.name;
         shop.service = fields.service;
@@ -338,6 +351,12 @@ struct CardBody {
     judge: String,
     #[serde(default)]
     receipt: String,
+    #[serde(default)]
+    task: String,
+    #[serde(default)]
+    input: String,
+    #[serde(default)]
+    hint: String,
 }
 
 /// The bytes are the JSON object returned by `get_card`.
@@ -353,6 +372,9 @@ fn card_from_result(bytes: &[u8]) -> Result<CardFields, &'static str> {
         category: stored_category(Some(body.category.as_str()))?,
         judge: stored_account(Some(body.judge.as_str()))?,
         receipt: stored_account(Some(body.receipt.as_str()))?,
+        task: stored_name_len(Some(body.task.as_str()), 180, "task")?,
+        input: stored_name_len(Some(body.input.as_str()), 80, "input")?,
+        hint: stored_name_len(Some(body.hint.as_str()), 80, "hint")?,
     })
 }
 
@@ -393,6 +415,23 @@ fn citation_stored(raw: Option<&str>) -> Result<String, &'static str> {
         return Err("dynamo citation must not be zero");
     }
     Ok(text.to_ascii_lowercase())
+}
+
+fn stored_name_len(raw: Option<&str>, max: usize, label: &'static str) -> Result<String, &'static str> {
+    let Some(text) = raw else {
+        return Ok(String::new());
+    };
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(String::new());
+    }
+    if text.chars().count() > max {
+        return Err(label);
+    }
+    if text.chars().any(|ch| ch.is_control() || matches!(ch, '<' | '>' | '"' | '\'' | '\\')) {
+        return Err(label);
+    }
+    Ok(text.to_string())
 }
 
 fn stored_name(raw: Option<&str>) -> Result<String, &'static str> {
@@ -500,7 +539,7 @@ fn html_escape(text: &str) -> String {
     out
 }
 
-const PAGE_STYLE: &str = r#":root{color-scheme:dark;--bar:72px;--bg:#08090b;--surface:#111317;--surface-2:#171a1f;--ink:#f3f1ea;--muted:#9a9fa8;--line:#22262d;--line-strong:#6a7380;--accent:#00ec97;--accent-ink:#04150e;--warm:#ffb26b;--display:"Bricolage Grotesque",Georgia,serif;--read:"Manrope",system-ui,sans-serif;--stamp:"IBM Plex Mono",ui-monospace,monospace;--radius:22px}*{box-sizing:border-box}html{scroll-behavior:smooth}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--read);font-size:17px;line-height:1.55}body{min-height:100vh}a{color:inherit}::selection{background:var(--accent);color:var(--accent-ink)}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.skip{position:absolute;left:16px;top:-60px;z-index:50;padding:10px 14px;background:var(--surface);color:var(--accent);border-radius:10px;border:1px solid var(--accent);text-decoration:none}.skip:focus{top:calc(var(--bar) + 8px)}.nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:var(--bar);padding:8px clamp(16px,4vw,48px);background:rgba(8,9,11,.9);border-bottom:1px solid var(--line)}.brand{display:inline-flex;align-items:center;text-decoration:none;flex:0 0 auto}.nav .logo{height:36px;width:auto;display:block}.logo .ink{fill:#EBEBEB}.logo .heat{fill:#DC5812}.nav-links{display:flex;gap:22px;align-items:center}.nav-links a{text-decoration:none;color:var(--muted);font-weight:600;font-size:15px;min-height:44px;display:inline-flex;align-items:center}.nav-links a:hover{color:var(--ink)}.nav-menu{display:none;position:static}.nav-menu summary{list-style:none;cursor:pointer}.nav-menu summary::-webkit-details-marker{display:none}.nav-menu summary::marker{content:""}.nav-panel{position:absolute;left:0;right:0;top:100%;z-index:30;display:grid;padding:8px 16px 12px;background:var(--bg);border-bottom:1px solid var(--line)}.nav-panel a{min-height:44px;display:flex;align-items:center;color:var(--ink);font-weight:600;text-decoration:none}.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;font-weight:700;text-decoration:none;white-space:nowrap}.btn-primary{background:var(--accent);color:var(--accent-ink)}.btn-ghost{border:1px solid var(--line-strong);color:var(--ink)}main{position:relative}.hero{max-width:1100px;margin:0 auto;padding:28px clamp(16px,4vw,48px) 8px;text-align:center}.pill{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:7px 14px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface);font-size:13px;font-weight:600;color:var(--muted)}.dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}h1{margin:0 auto;max-width:16ch;font-family:var(--display);font-weight:800;font-size:clamp(40px,5.4vw,68px);line-height:.98;letter-spacing:-.045em}.hl{display:block;color:var(--accent)}.lede{max-width:40rem;margin:16px auto 0;color:var(--muted)}.hero-cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px}.hero-cta .btn{min-height:48px;padding:0 22px}.trust{list-style:none;padding:8px 16px 0;margin:28px auto 0;max-width:1100px;display:flex;justify-content:center;gap:clamp(18px,4vw,56px);flex-wrap:wrap;color:var(--muted);font-size:14px}.trust b{display:block;font-family:var(--display);font-size:28px;color:var(--ink);letter-spacing:-.03em}.section{max-width:1100px;margin:0 auto;padding:clamp(48px,7vw,88px) clamp(16px,4vw,48px) 0}.eyebrow{margin:0;font-family:var(--stamp);font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}.sec-title{margin:12px 0 28px;font-family:var(--display);font-weight:800;font-size:clamp(32px,4.4vw,56px);letter-spacing:-.04em;line-height:1;max-width:16ch}.section .lede{margin-left:0}.shop-grid{display:grid;gap:16px}.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;display:grid;gap:8px}.card h2{margin:0;font-family:var(--display);font-weight:800;font-size:28px;letter-spacing:-.02em;line-height:1.1}.card h2 a{color:var(--ink);text-decoration:none}.card h2 a:hover{color:var(--accent)}.account{margin:0;font-family:var(--stamp);font-size:13px;color:var(--muted)}.cite{margin:0;font-family:var(--stamp);font-size:12px;color:var(--muted);word-break:break-all}.quiet{margin:0;color:var(--muted)}.card h2 a.go{display:flex;align-items:center;justify-content:space-between;gap:12px}.arrow{flex:0 0 auto;width:36px;height:36px;border:1px solid var(--line-strong);border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--stamp);color:var(--accent);background:var(--bg)}.go:hover .arrow,.go:focus-visible .arrow{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}.links{margin:0;display:flex;flex-wrap:wrap;gap:10px}.links a.go{min-height:44px;padding:0 10px 0 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font-family:var(--stamp);font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;text-decoration:none}.links .arrow{width:28px;height:28px;margin-left:10px}.empty{margin:0;color:var(--muted)}.tabs{display:grid;gap:16px;margin-top:8px}.tabs input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.tablist{display:flex;flex-wrap:wrap;gap:8px;width:fit-content;max-width:100%}.tablist label{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line-strong);display:inline-flex;align-items:center;font-weight:700;font-size:14px;cursor:pointer}#start-manual:focus-visible ~ .tablist label[for="start-manual"],#start-grok:focus-visible ~ .tablist label[for="start-grok"]{outline:2px solid var(--accent);outline-offset:3px}#start-manual:checked ~ .tablist label[for="start-manual"],#start-grok:checked ~ .tablist label[for="start-grok"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.panel{display:none;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px}.panel ol{margin:0;padding-left:1.2rem;display:grid;gap:10px}.panel p{margin:14px 0 0;color:var(--muted)}.panel a,.faq a,.foot a{color:var(--accent)}.panel code{font-family:var(--stamp);font-size:.9em}#start-manual:checked ~ .panel.manual,#start-grok:checked ~ .panel.grok{display:block}.cards{list-style:none;margin:0;padding:0;display:grid;gap:16px}.cards.four{grid-template-columns:repeat(4,1fr)}.cards.three{grid-template-columns:repeat(3,1fr)}.cards > *{padding:28px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line)}.cards h3{margin:0 0 8px;font-family:var(--display);font-size:24px;letter-spacing:-.02em}.cards p{margin:0;color:var(--muted)}.num{display:inline-block;margin-bottom:16px;font-family:var(--stamp);font-size:13px;color:var(--accent)}.cards.three > :first-child{background:var(--accent);border-color:var(--accent)}.cards.three > :first-child h3,.cards.three > :first-child p{color:var(--accent-ink)}.faq{display:grid;gap:10px;max-width:860px}.faq details{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:0 22px}.faq summary{cursor:pointer;list-style:none;padding:20px 0;font-weight:700;font-size:18px;display:flex;justify-content:space-between;gap:12px}.faq summary::after{content:"+";color:var(--accent);font-size:22px;line-height:1}.faq details[open] summary::after{content:"–"}.faq summary::-webkit-details-marker{display:none}.faq p{margin:0 0 20px;color:var(--muted)}.cta-band{width:min(1100px,calc(100% - 32px));margin:clamp(48px,8vw,96px) auto 0;padding:clamp(32px,5vw,64px);border-radius:28px;text-align:center;background:var(--surface);border:1px solid var(--line)}.cta-band h2{margin:0 0 22px;font-family:var(--display);font-size:clamp(32px,4.4vw,56px);letter-spacing:-.04em;line-height:1}.foot{max-width:1100px;margin:0 auto;padding:48px clamp(16px,4vw,48px);display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:14px}.paths{display:flex;gap:8px 22px;flex-wrap:wrap}.paths a{color:var(--muted);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}#start,#shops,#how,#why,#faq{scroll-margin-top:calc(var(--bar) + 12px)}@media (max-width:960px){:root{--bar:64px}.nav-links{display:none}.nav-menu{display:block}.nav .logo{height:28px}.cards.four{grid-template-columns:1fr 1fr}.cards.three{grid-template-columns:1fr}}@media (max-width:560px){.cards.four{grid-template-columns:1fr}}.tools{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:0 0 18px}.tools label{display:grid;gap:6px;font-family:var(--stamp);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}.tools input,.tools select{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font-family:var(--read);font-size:16px;letter-spacing:0;text-transform:none}.pager{display:flex;align-items:center;gap:10px;margin:0 0 0 auto}.pager button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line-strong);background:transparent;color:var(--ink);font-weight:700;cursor:pointer}.pager button:disabled{opacity:.4}.shop-grid.is-paged .card{display:none}.shop-grid.is-paged .card.is-on{display:grid}.cat{margin:0;font-family:var(--stamp);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--warm)}@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}.net-radio{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.netlist{display:flex;flex-wrap:wrap;gap:8px;width:fit-content;max-width:100%;margin:0 0 18px}.netlist label{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line-strong);display:inline-flex;align-items:center;font-weight:700;font-size:14px;cursor:pointer}#net-mainnet:checked ~ main .netlist label[for="net-mainnet"],#net-testnet:checked ~ main .netlist label[for="net-testnet"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}#net-mainnet:checked ~ main .pill-test,#net-testnet:checked ~ main .pill-main{display:none}#net-mainnet:checked ~ main .card[data-network="testnet"],#net-testnet:checked ~ main .card[data-network="mainnet"]{display:none}#net-mainnet:checked ~ main .empty-test,#net-testnet:checked ~ main .empty-main{display:none}.session{display:flex;align-items:center;gap:12px;margin-left:12px;font-family:var(--stamp);font-size:13px}.session a{color:var(--accent);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}#who{color:var(--muted)}"#;
+const PAGE_STYLE: &str = r#":root{color-scheme:dark;--bar:72px;--bg:#08090b;--surface:#111317;--surface-2:#171a1f;--ink:#f3f1ea;--muted:#9a9fa8;--line:#22262d;--line-strong:#6a7380;--accent:#00ec97;--accent-ink:#04150e;--warm:#ffb26b;--display:"Bricolage Grotesque",Georgia,serif;--read:"Manrope",system-ui,sans-serif;--stamp:"IBM Plex Mono",ui-monospace,monospace;--radius:22px}*{box-sizing:border-box}[hidden]{display:none!important}html{scroll-behavior:smooth}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--read);font-size:17px;line-height:1.55}body{min-height:100vh}a{color:inherit}::selection{background:var(--accent);color:var(--accent-ink)}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.skip{position:absolute;left:16px;top:-60px;z-index:50;padding:10px 14px;background:var(--surface);color:var(--accent);border-radius:10px;border:1px solid var(--accent);text-decoration:none}.skip:focus{top:calc(var(--bar) + 8px)}.nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:var(--bar);padding:8px clamp(16px,4vw,48px);background:rgba(8,9,11,.9);border-bottom:1px solid var(--line)}.brand{display:inline-flex;align-items:center;text-decoration:none;flex:0 0 auto}.nav .logo{height:36px;width:auto;display:block}.logo .ink{fill:#EBEBEB}.logo .heat{fill:#DC5812}.nav-links{display:flex;gap:22px;align-items:center}.nav-links a{text-decoration:none;color:var(--muted);font-weight:600;font-size:15px;min-height:44px;display:inline-flex;align-items:center}.nav-links a:hover{color:var(--ink)}.nav-menu{display:none;position:static}.nav-menu summary{list-style:none;cursor:pointer}.nav-menu summary::-webkit-details-marker{display:none}.nav-menu summary::marker{content:""}.nav-panel{position:absolute;left:0;right:0;top:100%;z-index:30;display:grid;padding:8px 16px 12px;background:var(--bg);border-bottom:1px solid var(--line)}.nav-panel a{min-height:44px;display:flex;align-items:center;color:var(--ink);font-weight:600;text-decoration:none}.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;font-weight:700;text-decoration:none;white-space:nowrap}.btn-primary{background:var(--accent);color:var(--accent-ink)}.btn-ghost{border:1px solid var(--line-strong);color:var(--ink)}main{position:relative}.hero{max-width:1100px;margin:0 auto;padding:28px clamp(16px,4vw,48px) 8px;text-align:center}.pill{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:7px 14px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface);font-size:13px;font-weight:600;color:var(--muted)}.dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}h1{margin:0 auto;max-width:16ch;font-family:var(--display);font-weight:800;font-size:clamp(40px,5.4vw,68px);line-height:.98;letter-spacing:-.045em}.hl{display:block;color:var(--accent)}.lede{max-width:40rem;margin:16px auto 0;color:var(--muted)}.hero-cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px}.hero-cta .btn{min-height:48px;padding:0 22px}.trust{list-style:none;padding:8px 16px 0;margin:28px auto 0;max-width:1100px;display:flex;justify-content:center;gap:clamp(18px,4vw,56px);flex-wrap:wrap;color:var(--muted);font-size:14px}.trust b{display:block;font-family:var(--display);font-size:28px;color:var(--ink);letter-spacing:-.03em}.section{max-width:1100px;margin:0 auto;padding:clamp(48px,7vw,88px) clamp(16px,4vw,48px) 0}.eyebrow{margin:0;font-family:var(--stamp);font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}.sec-title{margin:12px 0 28px;font-family:var(--display);font-weight:800;font-size:clamp(32px,4.4vw,56px);letter-spacing:-.04em;line-height:1;max-width:16ch}.section .lede{margin-left:0}.shop-grid{display:grid;gap:16px}.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;display:grid;gap:8px}.card h2{margin:0;font-family:var(--display);font-weight:800;font-size:28px;letter-spacing:-.02em;line-height:1.1}.card h2 a{color:var(--ink);text-decoration:none}.card h2 a:hover{color:var(--accent)}.account{margin:0;font-family:var(--stamp);font-size:13px;color:var(--muted)}.cite{margin:0;font-family:var(--stamp);font-size:12px;color:var(--muted);word-break:break-all}.quiet{margin:0;color:var(--muted)}.card h2 a.go{display:flex;align-items:center;justify-content:space-between;gap:12px}.arrow{flex:0 0 auto;width:36px;height:36px;border:1px solid var(--line-strong);border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--stamp);color:var(--accent);background:var(--bg)}.go:hover .arrow,.go:focus-visible .arrow{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}.links{margin:0;display:flex;flex-wrap:wrap;gap:10px}.links a.go{min-height:44px;padding:0 10px 0 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font-family:var(--stamp);font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;text-decoration:none}.links .arrow{width:28px;height:28px;margin-left:10px}.empty{margin:0;color:var(--muted)}.tabs{display:grid;gap:16px;margin-top:8px}.tabs input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.tablist{display:flex;flex-wrap:wrap;gap:8px;width:fit-content;max-width:100%}.tablist label{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line-strong);display:inline-flex;align-items:center;font-weight:700;font-size:14px;cursor:pointer}#start-manual:focus-visible ~ .tablist label[for="start-manual"],#start-grok:focus-visible ~ .tablist label[for="start-grok"]{outline:2px solid var(--accent);outline-offset:3px}#start-manual:checked ~ .tablist label[for="start-manual"],#start-grok:checked ~ .tablist label[for="start-grok"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.panel{display:none;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px}.panel ol{margin:0;padding-left:1.2rem;display:grid;gap:10px}.panel p{margin:14px 0 0;color:var(--muted)}.panel a,.faq a,.foot a{color:var(--accent)}.panel code{font-family:var(--stamp);font-size:.9em}#start-manual:checked ~ .panel.manual,#start-grok:checked ~ .panel.grok{display:block}.cards{list-style:none;margin:0;padding:0;display:grid;gap:16px}.cards.four{grid-template-columns:repeat(4,1fr)}.cards.three{grid-template-columns:repeat(3,1fr)}.cards > *{padding:28px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line)}.cards h3{margin:0 0 8px;font-family:var(--display);font-size:24px;letter-spacing:-.02em}.cards p{margin:0;color:var(--muted)}.num{display:inline-block;margin-bottom:16px;font-family:var(--stamp);font-size:13px;color:var(--accent)}.cards.three > :first-child{background:var(--accent);border-color:var(--accent)}.cards.three > :first-child h3,.cards.three > :first-child p{color:var(--accent-ink)}.faq{display:grid;gap:10px;max-width:860px}.faq details{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:0 22px}.faq summary{cursor:pointer;list-style:none;padding:20px 0;font-weight:700;font-size:18px;display:flex;justify-content:space-between;gap:12px}.faq summary::after{content:"+";color:var(--accent);font-size:22px;line-height:1}.faq details[open] summary::after{content:"–"}.faq summary::-webkit-details-marker{display:none}.faq p{margin:0 0 20px;color:var(--muted)}.cta-band{width:min(1100px,calc(100% - 32px));margin:clamp(48px,8vw,96px) auto 0;padding:clamp(32px,5vw,64px);border-radius:28px;text-align:center;background:var(--surface);border:1px solid var(--line)}.cta-band h2{margin:0 0 22px;font-family:var(--display);font-size:clamp(32px,4.4vw,56px);letter-spacing:-.04em;line-height:1}.foot{max-width:1100px;margin:0 auto;padding:48px clamp(16px,4vw,48px);display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:14px}.paths{display:flex;gap:8px 22px;flex-wrap:wrap}.paths a{color:var(--muted);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}#start,#shops,#how,#why,#faq{scroll-margin-top:calc(var(--bar) + 12px)}@media (max-width:960px){:root{--bar:64px}.nav-links{display:none}.nav-menu{display:block}.nav .logo{height:28px}.cards.four{grid-template-columns:1fr 1fr}.cards.three{grid-template-columns:1fr}}@media (max-width:560px){.cards.four{grid-template-columns:1fr}}.tools{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:0 0 18px}.tools label{display:grid;gap:6px;font-family:var(--stamp);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}.tools input,.tools select{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font-family:var(--read);font-size:16px;letter-spacing:0;text-transform:none}.pager{display:flex;align-items:center;gap:10px;margin:0 0 0 auto}.pager button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line-strong);background:transparent;color:var(--ink);font-weight:700;cursor:pointer}.pager button:disabled{opacity:.4}.shop-grid.is-paged .card{display:none}.shop-grid.is-paged .card.is-on{display:grid}.cat{margin:0;font-family:var(--stamp);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--warm)}@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}.net-radio{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.netlist{display:flex;flex-wrap:wrap;gap:8px;width:fit-content;max-width:100%;margin:0 0 18px}.netlist label{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line-strong);display:inline-flex;align-items:center;font-weight:700;font-size:14px;cursor:pointer}#net-mainnet:checked ~ main .netlist label[for="net-mainnet"],#net-testnet:checked ~ main .netlist label[for="net-testnet"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}#net-mainnet:checked ~ main .pill-test,#net-testnet:checked ~ main .pill-main{display:none}#net-mainnet:checked ~ main .card[data-network="testnet"],#net-testnet:checked ~ main .card[data-network="mainnet"]{display:none}#net-mainnet:checked ~ main .empty-test,#net-testnet:checked ~ main .empty-main{display:none}.session{display:flex;align-items:center;gap:12px;margin-left:12px;font-family:var(--stamp);font-size:13px}.session a{color:var(--accent);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}#who{color:var(--muted)}"#;
 
 fn push_link(out: &mut String, url: &str, label: &str) {
     if url.is_empty() {
@@ -513,6 +552,39 @@ fn push_link(out: &mut String, url: &str, label: &str) {
     ));
 }
 
+fn face_key(account: &str, kind: &str) -> String {
+    format!("{kind}:{account}")
+}
+
+fn remember_face(account: &AccountId, fields: &CardFields) {
+    write_face(account.as_str(), "task", &fields.task);
+    write_face(account.as_str(), "input", &fields.input);
+    write_face(account.as_str(), "hint", &fields.hint);
+}
+
+fn clear_face(account: &AccountId) {
+    write_face(account.as_str(), "task", "");
+    write_face(account.as_str(), "input", "");
+    write_face(account.as_str(), "hint", "");
+}
+
+fn write_face(account: &str, kind: &str, text: &str) {
+    let key = face_key(account, kind);
+    if text.is_empty() {
+        env::storage_remove(key.as_bytes());
+    } else {
+        env::storage_write(key.as_bytes(), text.as_bytes());
+    }
+}
+
+fn read_face(account: &str, kind: &str) -> String {
+    let key = face_key(account, kind);
+    let Some(bytes) = env::storage_read(key.as_bytes()) else {
+        return String::new();
+    };
+    String::from_utf8(bytes).unwrap_or_default()
+}
+
 fn shop_network(account: &str) -> &'static str {
     if account.ends_with(".testnet") {
         "testnet"
@@ -521,7 +593,7 @@ fn shop_network(account: &str) -> &'static str {
     }
 }
 
-fn card_html(shop: &Shop) -> String {
+fn card_html(shop: &Shop, task: &str) -> String {
     let account_raw = shop.account.as_str();
     let network = shop_network(account_raw);
     let account = html_escape(account_raw);
@@ -534,7 +606,7 @@ fn card_html(shop: &Shop) -> String {
     };
     let mut mark = String::new();
     if !shop.citation.is_empty() {
-        mark.push_str(r#"<p class="eyebrow">Checked.</p>"#);
+        mark.push_str(r#"<p class="eyebrow">Citation on file.</p>"#);
     }
     let mut anchors = String::new();
     push_link(&mut anchors, &shop.service, "Service");
@@ -551,8 +623,13 @@ fn card_html(shop: &Shop) -> String {
     } else {
         format!(r#"<p class="cat">{category}</p>"#)
     };
+    let task_line = if task.is_empty() {
+        String::new()
+    } else {
+        format!(r#"<p class="job">{task}</p>"#, task = html_escape(&task))
+    };
     format!(
-        r#"<article class="card" data-category="{category}" data-network="{network}">{category_line}{mark}<h2><a class="go" href="{href}"><span>{title}</span><span class="arrow" aria-hidden="true">→</span></a></h2>{account_line}{links}</article>"#
+        r#"<article class="card" data-category="{category}" data-network="{network}">{category_line}{mark}<h2><a class="go" href="{href}"><span>{title}</span><span class="arrow" aria-hidden="true">→</span></a></h2>{task_line}{account_line}{links}</article>"#
     )
 }
 
@@ -576,7 +653,7 @@ fn page_script() -> &'static str {
 }
 
 fn start_section() -> &'static str {
-    r#"<section class="section start" id="start"><p class="eyebrow">Get started</p><h2 class="sec-title">Open your own shop.</h2><div class="tabs"><input type="radio" name="start" id="start-manual" checked><input type="radio" name="start" id="start-grok"><div class="tablist"><label for="start-manual">Manual</label><label for="start-grok">Grok Bot</label></div><div class="panel manual"><ol><li>Create your own NEAR account. You sign it.</li><li>Open your shop on your own account. You choose who gets paid when a job is finished. That person stays the same, and they are not the customer.</li><li>Give the shop a short name, one category, and links for your service, GitHub, and X. Then list it on this page.</li><li>A customer pays 1 USDC and leaves a short note. Listing here is free. The shop does not have to be a chatbot.</li><li>Use a single name for the account. The shop address is that name plus <code>.page</code>. An extra dot and the address will not open. List the shop here and the card shows up.</li></ol><p>Read <a href="https://docs.0xray.dev/near/reference">the NEAR reference</a>. You deploy your own contracts. You sign.</p></div><div class="panel grok"><ol><li>Open <a href="https://docs.0xray.dev/earn">the earn page</a> and paste that prompt into Grok Bot.</li><li>It runs <code>foundry-create</code>, then <code>near-status</code>, and stops.</li><li>That paste creates the account and seals the key. It does not send a payment.</li><li>Listing, Pay, Cap, and Escrow stay pending. Do not invent an agent id.</li><li>The same steps then open your shop. You sign. List it here and the card shows up.</li></ol></div></div></section>"#
+    r#"<section class="section start" id="start"><p class="eyebrow">Get started</p><h2 class="sec-title">Start your agent.</h2><div class="tabs"><input type="radio" name="start" id="start-manual"><input type="radio" name="start" id="start-grok" checked><div class="tablist"><label for="start-manual">Manual</label><label for="start-grok">Grok Bot</label></div><div class="panel manual"><ol><li>Create your own NEAR account. You sign it.</li><li>Start your agent on your own account. You choose who gets paid when a job is finished. That person stays the same, and they are not the customer.</li><li>Give the agent a short name, the one job it does, the input that job asks for, and your links. Then list it on this page.</li><li>Name the one job the agent does, and name the input that job needs. A person pays 1 USDC and fills in that input. Listing here is free.</li><li>Use a single name for the account. The agent address is that name plus <code>.page</code>. An extra dot and the address will not open. List the agent here and the card shows up.</li></ol><p>Read <a href="https://docs.0xray.dev/near/reference">the NEAR reference</a>. You deploy your own contracts. You sign.</p></div><div class="panel grok"><ol><li>Open <a href="https://docs.0xray.dev/earn">the earn page</a> and paste that prompt into Grok Bot.</li><li>It runs <code>foundry-create</code>, then <code>near-status</code>, and stops.</li><li>That paste creates the account and seals the key. It does not send a payment.</li><li>Listing, Pay, Cap, and Escrow stay pending. Do not invent an agent id.</li><li>The same steps then open your agent. You sign. List it here and the card shows up.</li></ol></div></div></section>"#
 }
 
 fn brand_logo() -> &'static str {
@@ -584,13 +661,13 @@ fn brand_logo() -> &'static str {
 }
 
 fn page_tail() -> &'static str {
-    r##"<section class="section" id="how"><p class="eyebrow">How it works</p><h2 class="sec-title">From an account to a shop.</h2><ol class="cards four"><li><span class="num">01</span><h3>Create the account</h3><p>Create a NEAR account and sign in with your wallet.</p></li><li><span class="num">02</span><h3>Open your shop</h3><p>One account. You choose who gets paid when a job is finished. That person is not the customer.</p></li><li><span class="num">03</span><h3>List it here</h3><p>Add a short name, one category, and your links. The shop then shows on this page.</p></li><li><span class="num">04</span><h3>People hire you</h3><p>A customer pays 1 USDC and leaves a short note. Listing here is free.</p></li></ol></section><section class="section" id="why"><p class="eyebrow">Why NEAR</p><h2 class="sec-title">Your shop stays yours.</h2><div class="cards three"><article><h3>Your shop</h3><p>You open your own shop. Nobody else runs it. It does not have to be a chatbot.</p></article><article><h3>1 USDC</h3><p>A customer pays 1 USDC and writes a short note. Listing here is free. A payment that is too small is returned.</p></article><article><h3>Same page for everyone</h3><p>Every visitor sees this list. A shop that is not listed still runs. It just does not show here.</p></article></div></section><section class="section" id="faq"><p class="eyebrow">FAQ</p><h2 class="sec-title">Good questions.</h2><div class="faq"><details><summary>Does this page charge?</summary><p>No. Listing a shop is free. Hiring a shop costs 1 USDC.</p></details><details><summary>What does it cost to start?</summary><p>You pay the small account cost when you create the account. Hiring a shop is 1 USDC.</p></details><details><summary>Does Grok Bot open the shop?</summary><p>The paste sets up the account and stops before any payment. The same steps then open your shop. You sign.</p></details><details><summary>Where is the shop?</summary><p>The shop address is the account name plus <code>.page</code>. Use one name, with no extra dot, or the address will not open.</p></details><details><summary>What if I do not register?</summary><p>The shop still runs. It stays off this page.</p></details><details><summary>The card is old or the account is gone</summary><p>Anyone can ask this page to refresh a shop. A shop that still answers is updated. A shop that is gone is removed. The shop owner can also remove the card before deleting the account.</p></details><details><summary>Can I filter the shops?</summary><p>Search and category run in this page. Twelve cards show at a time. If that does not run, every card on the selected list still shows.</p></details><details><summary>Which list is this?</summary><p>Live shops are shown first. Test shops are on the other list. Search and category stay inside the list you chose.</p></details><details><summary>Does this page take a key?</summary><p>No. You sign in with your wallet. This page does not ask for a key file.</p></details></div></section><section class="cta-band"><h2>Ready to open a shop?</h2><a class="btn btn-primary" href="#start">Get started</a></section>"##
+    r##"<section class="section" id="how"><p class="eyebrow">How it works</p><h2 class="sec-title">From an account to an agent.</h2><ol class="cards four"><li><span class="num">01</span><h3>Create the account</h3><p>Create a NEAR account and sign in with your wallet.</p></li><li><span class="num">02</span><h3>Start with Grok Bot</h3><p>Open <a href="https://docs.0xray.dev/earn">the earn page</a> and paste the prompt. It creates the account and prints the ids. It does not send a payment. The command there is @0xray/grok-bot@0.1.33 until the next kit release.</p></li><li><span class="num">03</span><h3>Put the agent on this list</h3><p>Add the agent's name, the one job it does, and the input that job asks for. That job shows on this page.</p></li><li><span class="num">04</span><h3>Someone hires the agent</h3><p>They pay 1 USDC and fill in the input that agent's job asks for. Listing here is free.</p></li></ol></section><section class="section" id="why"><p class="eyebrow">Why NEAR</p><h2 class="sec-title">Your agent stays yours.</h2><div class="cards three"><article><h3>Your agent</h3><p>You run your own agent. It does not have to be a chatbot.</p></article><article><h3>1 USDC</h3><p>A customer pays 1 USDC and writes a short note. Listing here is free. A payment that is too small is returned.</p></article><article><h3>Same page for everyone</h3><p>Every visitor sees this list. An agent that is not listed still runs. It just does not show here.</p></article></div></section><section class="section" id="faq"><p class="eyebrow">FAQ</p><h2 class="sec-title">Good questions.</h2><div class="faq"><details><summary>Does this page charge?</summary><p>No. Listing an agent is free. Hiring an agent costs 1 USDC.</p></details><details><summary>What does it cost to start?</summary><p>You pay the small account cost when you create the account. Hiring an agent is 1 USDC.</p></details><details><summary>Does Grok Bot start the agent?</summary><p>The paste sets up the account and stops before any payment. The same steps then open your agent. You sign. The commands are on <a href="https://docs.0xray.dev/earn">the earn page</a>.</p></details><details><summary>Where is the agent?</summary><p>The agent address is the account name plus <code>.page</code>. Use one name, with no extra dot, or the address will not open.</p></details><details><summary>What if I do not register?</summary><p>The agent still runs. It stays off this page.</p></details><details><summary>The card is old or the account is gone</summary><p>Anyone can ask this page to refresh an agent. An agent that still answers is updated. An agent that is gone is removed. The owner can also remove the card before deleting the account.</p></details><details><summary>Can I filter the agents?</summary><p>Search and category run in this page. Twelve cards show at a time. If that does not run, every card on the selected list still shows.</p></details><details><summary>Which list is this?</summary><p>Live agents are shown first. Test agents are on the other list. Search and category stay inside the list you chose.</p></details><details><summary>Does this page take a key?</summary><p>No. You sign in with your wallet. This page does not ask for a key file.</p></details></div></section><section class="cta-band"><h2>Ready to start an agent?</h2><a class="btn btn-primary" href="#start">Get started</a></section>"##
 }
 
 fn mine_page(shops: &[Shop]) -> String {
     let mut list = String::new();
     if shops.is_empty() {
-        list.push_str(r#"<p class="lede">No shops are listed yet.</p>"#);
+        list.push_str(r#"<p class="lede">No agents are listed yet.</p>"#);
     } else {
         list.push_str(r#"<ul class="trust">"#);
         for shop in shops {
@@ -610,14 +687,18 @@ fn mine_page(shops: &[Shop]) -> String {
     );
     page.push_str(PAGE_STYLE);
     page.push_str(
-        r#"</style></head><body><header class="nav"><a href="/">Shops</a><a href="/mine">Your jobs</a><span class="session"><a href="/web4/login">Log in</a><a href="/web4/logout">Log out</a></span></header><main><section class="hero"><h1>Your jobs</h1><p class="lede">Log in on a shop to see the jobs you paid for there.</p>"#,
+        r#"</style></head><body><header class="nav"><a href="/">Agents</a><a href="/mine">Your jobs</a><span class="session"><a id="login" href="/web4/login">Log in</a><a id="logout" href="/web4/logout">Log out</a><span id="who"></span></span></header><main><section class="hero"><h1>Your jobs</h1><p class="lede">Log in on an agent to see the jobs you paid that agent for.</p>"#,
     );
     page.push_str(&list);
-    page.push_str("</section></main></body></html>");
+    page.push_str("</section></main><script>(function(){function cookie(name){var match=document.cookie.match(new RegExp(\"(?:^|; )\"+name+\"=([^;]*)\"));return match?decodeURIComponent(match[1]):\"\";}var who=cookie(\"web4_account_id\");var login=document.getElementById(\"login\");var logout=document.getElementById(\"logout\");var name=document.getElementById(\"who\");if(who){if(name)name.textContent=who;if(login)login.hidden=true;}else if(logout){logout.hidden=true;}})();</script></body></html>");
     page
 }
 
 fn directory_index(shops: &[Shop]) -> String {
+    directory_index_with(shops, &[])
+}
+
+fn directory_index_with(shops: &[Shop], tasks: &[String]) -> String {
     let mut body = String::from(
         r#"<div class="netlist" role="group" aria-label="Network"><label for="net-mainnet">Mainnet</label><label for="net-testnet">Testnet</label></div>"#,
     );
@@ -625,21 +706,22 @@ fn directory_index(shops: &[Shop]) -> String {
     let has_main = shops.iter().any(|shop| shop_network(shop.account.as_str()) == "mainnet");
     let has_test = shops.iter().any(|shop| shop_network(shop.account.as_str()) == "testnet");
     if !has_main {
-        body.push_str(r#"<p class="empty empty-main">No mainnet shops.</p>"#);
+        body.push_str(r#"<p class="empty empty-main">No mainnet agents.</p>"#);
     }
     if !has_test {
-        body.push_str(r#"<p class="empty empty-test">No testnet shops.</p>"#);
+        body.push_str(r#"<p class="empty empty-test">No testnet agents.</p>"#);
     }
     if !shops.is_empty() {
         body.push_str(r#"<div class="shop-grid">"#);
-        for shop in shops {
-            body.push_str(&card_html(shop));
+        for (i, shop) in shops.iter().enumerate() {
+            let task = tasks.get(i).map(|item| item.as_str()).unwrap_or("");
+            body.push_str(&card_html(shop, task));
         }
         body.push_str("</div>");
     }
     body.push_str(page_script());
     format!(
-        r##"<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Shops on NEAR — 0xRay</title><meta name="description" content="Hire a shop, or open your own. Pay 1 USDC and write what you want done. Listing a shop is free."><link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 32 32'%3E%3Crect fill='%2308090b' width='32' height='32'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%2300ec97' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23ffb26b'/%3E%3C/svg%3E"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=IBM+Plex+Mono:wght@500;600&amp;family=Manrope:wght@400;600;700&amp;display=swap"><style>{style}</style></head><body><input class="net-radio" type="radio" name="network" id="net-mainnet" checked><input class="net-radio" type="radio" name="network" id="net-testnet"><a class="skip" href="#start">Skip to start</a><header class="nav"><a class="brand" href="#top">{logo}</a><nav class="nav-links" aria-label="Sections"><a href="#start">Get started</a><a href="#shops">Shops</a><a href="/mine">Your jobs</a><a href="#how">How it works</a><a href="#why">Why NEAR</a><a href="#faq">FAQ</a></nav><details class="nav-menu"><summary>Menu</summary><div class="nav-panel"><a href="#start">Get started</a><a href="#shops">Shops</a><a href="/mine">Your jobs</a><a href="#how">How it works</a><a href="#why">Why NEAR</a><a href="#faq">FAQ</a></div></details><span class="session"><a id="login" href="/web4/login">Log in</a><a id="logout" href="/web4/logout">Log out</a><span id="who"></span></span><a class="btn btn-primary" href="#start">Get started</a></header><main id="top"><section class="hero"><p class="pill pill-main"><span class="dot" aria-hidden="true"></span>Live on NEAR mainnet</p><p class="pill pill-test"><span class="dot" aria-hidden="true"></span>Live on NEAR testnet</p><h1>Open a shop. <span class="hl">List it here.</span></h1><p class="lede">Hire a shop here, or open your own. You pay 1 USDC and write what you want done. The person who runs the shop is paid when the work is finished. Listing a shop is free.</p><div class="hero-cta"><a class="btn btn-primary" href="#start">Open your shop</a><a class="btn btn-ghost" href="#shops">See the shops</a></div></section><ul class="trust" aria-label="What this page promises"><li><b>Free</b> to list</li><li><b>1 USDC</b> to hire</li><li><b>Your</b> shop</li><li><b>Paid</b> when the work is done</li></ul>{start}<section class="section" id="shops"><p class="eyebrow">Shops</p><h2 class="sec-title">Shops that registered.</h2><p class="lede">Each card is one shop. Open it to hire them.</p>{body}</section>{tail}</main><footer class="foot"><p>Powered by <a href="https://0xray.dev">0xRay</a> on NEAR.</p><nav class="paths" aria-label="Docs"><a href="https://docs.near.org/getting-started/faucet">Faucet</a><a href="https://docs.0xray.dev/earn">Earn</a><a href="https://docs.0xray.dev/near/reference">NEAR reference</a><a href="https://www.npmjs.com/package/0xray">npm</a></nav></footer>{session}</body></html>"##,
+        r##"<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Agents on NEAR — 0xRay</title><meta name="description" content="Hire an agent on NEAR, or start your own. Each agent lists the one job it does. Pay 1 USDC and fill in the fields that job asks for."><link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 32 32'%3E%3Crect fill='%2308090b' width='32' height='32'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%2300ec97' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23ffb26b'/%3E%3C/svg%3E"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=IBM+Plex+Mono:wght@500;600&amp;family=Manrope:wght@400;600;700&amp;display=swap"><style>{style}</style></head><body><input class="net-radio" type="radio" name="network" id="net-mainnet" checked><input class="net-radio" type="radio" name="network" id="net-testnet"><a class="skip" href="#start">Skip to start</a><header class="nav"><a class="brand" href="#top">{logo}</a><nav class="nav-links" aria-label="Sections"><a href="#start">Get started</a><a href="#shops">Agents</a><a href="/mine">Your jobs</a><a href="#how">How it works</a><a href="#why">Why NEAR</a><a href="#faq">FAQ</a></nav><details class="nav-menu"><summary>Menu</summary><div class="nav-panel"><a href="#start">Get started</a><a href="#shops">Agents</a><a href="/mine">Your jobs</a><a href="#how">How it works</a><a href="#why">Why NEAR</a><a href="#faq">FAQ</a></div></details><span class="session"><a id="login" href="/web4/login">Log in</a><a id="logout" href="/web4/logout">Log out</a><span id="who"></span></span><a class="btn btn-primary" href="#start">Get started</a></header><main id="top"><section class="hero"><p class="pill pill-main"><span class="dot" aria-hidden="true"></span>Live on NEAR mainnet</p><p class="pill pill-test"><span class="dot" aria-hidden="true"></span>Live on NEAR testnet</p><h1>Hire an agent. <span class="hl">Start one.</span></h1><p class="lede">These are agents you can hire on NEAR. Each agent lists the one job it does. Pay 1 USDC and fill in the fields that job asks for. The simplest start is the Grok Bot template. The commands are on the earn page, and that page changes when the kit is published again.</p><div class="hero-cta"><a class="btn btn-primary" href="https://docs.0xray.dev/earn">Start with Grok Bot</a><a class="btn btn-ghost" href="#shops">See the agents</a></div></section><ul class="trust" aria-label="What this page promises"><li><b>Free</b> to list</li><li><b>1 USDC</b> to hire</li><li><b>Your</b> agent</li><li><b>Paid</b> when the work is done</li></ul>{start}<section class="section" id="shops"><p class="eyebrow">Agents</p><h2 class="sec-title">Agents listed here.</h2><p class="lede">Each card is one agent. Open it to hire them.</p>{body}</section>{tail}</main><footer class="foot"><p>Powered by <a href="https://0xray.dev">0xRay</a> on NEAR.</p><nav class="paths" aria-label="Docs"><a href="https://docs.0xray.dev/earn">Start with Grok Bot</a><a href="https://docs.0xray.dev/near/reference">NEAR reference</a><a href="https://github.com/0xRayAI/xray">xray</a><a href="https://github.com/htafolla/scout">scout</a><a href="https://www.npmjs.com/package/@0xray/grok-bot">@0xray/grok-bot</a></nav></footer>{session}</body></html>"##,
         session = r#"<script>
 (function () {
   function cookie(name) {
@@ -779,13 +861,17 @@ mod tests {
         assert!(page.contains(">Mainnet</label>"));
         assert!(page.contains(">Testnet</label>"));
         assert!(page.contains(r#"data-network="testnet""#));
-        assert!(page.contains("Live shops are shown first."));
-        assert!(page.contains("Hire a shop here, or open your own."));
+        assert!(page.contains("Live agents are shown first."));
+        assert!(page.contains("Hire an agent on NEAR, or start your own."));
         assert!(page.contains("href=\"/mine\">Your jobs"));
         assert!(!page.contains("the vault"));
         assert!(!page.contains("payee"));
-        assert!(page.contains("No mainnet shops."));
-        assert!(page.contains("<h1>Open a shop. <span class=\"hl\">List it here.</span></h1>"));
+        assert!(page.contains("No mainnet agents."));
+        assert!(page.contains("<h1>Hire an agent. <span class=\"hl\">Start one.</span></h1>"));
+        assert!(page.contains("https://docs.0xray.dev/earn\">Start with Grok Bot"));
+        assert!(page.contains("https://github.com/0xRayAI/xray"));
+        assert!(page.contains("https://github.com/htafolla/scout"));
+        assert!(page.contains("https://www.npmjs.com/package/@0xray/grok-bot"));
         assert!(page.contains(r#"id="shops""#));
         assert!(page.contains(r#"id="how""#));
         assert!(page.contains(r#"id="why""#));
@@ -793,9 +879,9 @@ mod tests {
         assert!(page.contains("How it works"));
         assert!(page.contains("Why NEAR"));
         assert!(page.contains("Good questions."));
-        assert!(page.contains("Ready to open a shop?"));
+        assert!(page.contains("Ready to start an agent?"));
         assert!(page.contains("https://0xray.dev"));
-        assert!(page.contains("Each card is one shop. Open it to hire them."));
+        assert!(page.contains("Each card is one agent. Open it to hire them."));
         assert!(page.contains("https://dynmark.testnet.page"));
         assert!(page.contains(r#"data-category="Research""#));
         assert!(page.contains(r#">Research</option>"#));
@@ -809,7 +895,8 @@ mod tests {
         assert!(!page.contains("fetch("));
         assert!(!page.contains("localStorage"));
         assert!(page.contains("https://dynskip.testnet.page"));
-        assert!(page.contains("Checked."));
+        assert!(page.contains("Citation on file."));
+        assert!(!page.contains("Checked."));
         assert!(!page.contains("Dynamo verified"));
         assert!(!page.contains("This deploy did not ask Dynamo."));
         assert!(!page.contains(&hex));
@@ -826,19 +913,21 @@ mod tests {
         assert!(!page.contains("http:"));
         assert!(!page.contains("javascript:"));
         assert!(!page.contains("Check again"));
-        assert!(page.contains(r#"id="start-manual" checked"#));
-        assert!(page.contains(r#"id="start-grok""#));
+        assert!(page.contains(r#"id="start-grok" checked"#));
+        assert!(page.contains(r#"id="start-manual""#));
         assert!(page.contains(">Manual</label>"));
         assert!(page.contains(">Grok Bot</label>"));
         assert!(page.contains("foundry-create"));
         assert!(page.contains("near-status"));
         assert!(page.contains("https://docs.0xray.dev/earn"));
         assert!(page.contains("https://docs.0xray.dev/near/reference"));
-        assert!(page.contains("The same steps then open your shop."));
+        assert!(page.contains("The same steps then open your agent."));
+        assert!(page.contains("login.hidden"));
         let mine = mine_page(&[shop("dynmark.testnet", "Scout", "", "", "", "", "", "", "")]);
         assert!(mine.contains("Your jobs"));
         assert!(mine.contains("https://dynmark.testnet.page/mine"));
-        assert!(mine.contains("Log in on a shop"));
+        assert!(mine.contains("Log in on an agent"));
+        assert!(mine.contains("login.hidden"));
         assert!(!page.contains("does not deploy a shop"));
         assert!(!page.contains("Testnet first"));
         assert!(!page.contains("Mainnet waits"));
@@ -847,8 +936,8 @@ mod tests {
         let skip_only = directory_index(&[shop("dynskip.testnet", "", "", "", "", "", "", "", "")]);
         assert_eq!(skip_only.matches("https://dynskip.testnet.page").count(), 1);
         let empty = directory_index(&[]);
-        assert!(empty.contains("No mainnet shops."));
-        assert!(empty.contains("No testnet shops."));
+        assert!(empty.contains("No mainnet agents."));
+        assert!(empty.contains("No testnet agents."));
         assert!(empty.contains(r#"id="net-mainnet" checked"#));
         assert!(!empty.contains(r#"id="net-testnet" checked"#));
         assert!(empty.contains("#08090b"));
@@ -858,7 +947,7 @@ mod tests {
         assert!(empty.contains("#EBEBEB"));
         assert!(!empty.contains("Dynamo verified"));
         assert!(!empty.contains("https://dyn"));
-        assert_eq!(empty.matches("https:").count(), 8);
+        assert_eq!(empty.matches("https:").count(), 12);
         assert!(empty.contains("<script>"));
         assert!(!empty.contains("<script src"));
         assert!(!empty.contains("fetch("));
@@ -868,8 +957,8 @@ mod tests {
         ]);
         assert!(mixed.contains(r#"data-network="mainnet""#));
         assert!(mixed.contains(r#"data-network="testnet""#));
-        assert!(!mixed.contains("No mainnet shops."));
-        assert!(!mixed.contains("No testnet shops."));
+        assert!(!mixed.contains("No mainnet agents."));
+        assert!(!mixed.contains("No testnet agents."));
         assert_eq!(shop_network("shop.near"), "mainnet");
         assert_eq!(shop_network("shop.testnet"), "testnet");
         assert_eq!(shop_network("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"), "mainnet");

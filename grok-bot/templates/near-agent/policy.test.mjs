@@ -25,5 +25,7 @@ test('the poll stays up when the inbox call throws', async () => {
   assert.equal(status.taken, 0)
   assert.match(status.error, /rpc down/)
   assert.equal(jobNeedsWork({ status: 'posted', escrow_id: 0 }), true)
+  assert.equal(jobNeedsWork({ status: 'claimed', result: null, escrow_id: 0 }), true)
+  assert.equal(jobNeedsWork({ status: 'submitted', escrow_id: 0 }), true)
   assert.equal(jobNeedsWork({ status: 'accepted', escrow_id: 0 }), false)
 })

@@ -50,6 +50,13 @@ function parseNearMailboxArgs(argv) {
     foundryPk: null,
     judge: null,
     receipt: null,
+    directory: null,
+    displayName: null,
+    serviceUrl: null,
+    githubUrl: null,
+    xUrl: null,
+    category: null,
+    dynamoCitation: null,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -61,7 +68,7 @@ function parseNearMailboxArgs(argv) {
       out.action = arg;
       continue;
     }
-    const flags = ['--mailbox', '--escrow', '--signer', '--key', '--payout-key', '--creator', '--buyer', '--brief', '--price', '--deal', '--job', '--result', '--payee', '--payload', '--nonce', '--signature', '--network', '--cwd', '--foundry', '--foundry-pk', '--judge', '--receipt'];
+    const flags = ['--mailbox', '--escrow', '--signer', '--key', '--payout-key', '--creator', '--buyer', '--brief', '--price', '--deal', '--job', '--result', '--payee', '--payload', '--nonce', '--signature', '--network', '--cwd', '--foundry', '--foundry-pk', '--judge', '--receipt', '--directory', '--name', '--service', '--github', '--x', '--category', '--citation'];
     if (flags.includes(arg)) {
       const value = take(argv, i, arg);
       if (arg === '--mailbox') out.mailbox = value;
@@ -85,6 +92,13 @@ function parseNearMailboxArgs(argv) {
       else if (arg === '--foundry-pk') out.foundryPk = value;
       else if (arg === '--judge') out.judge = value;
       else if (arg === '--receipt') out.receipt = value;
+      else if (arg === '--directory') out.directory = value;
+      else if (arg === '--name') out.displayName = value;
+      else if (arg === '--service') out.serviceUrl = value;
+      else if (arg === '--github') out.githubUrl = value;
+      else if (arg === '--x') out.xUrl = value;
+      else if (arg === '--category') out.category = value;
+      else if (arg === '--citation') out.dynamoCitation = value;
       else out.cwd = value;
       i += 1;
       continue;
@@ -616,6 +630,13 @@ async function runNearMailboxCli(argv, io = {}) {
         judge: parsed.judge,
         receipt: parsed.receipt,
         payee: parsed.payee,
+        directory: parsed.directory,
+        displayName: parsed.displayName,
+        serviceUrl: parsed.serviceUrl,
+        githubUrl: parsed.githubUrl,
+        xUrl: parsed.xUrl,
+        category: parsed.category,
+        dynamoCitation: parsed.dynamoCitation,
       });
       stdout.write(`${JSON.stringify(args)}\n`);
       return 0;

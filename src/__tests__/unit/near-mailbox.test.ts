@@ -12,7 +12,8 @@ const box = requireCjs(path.join(root, 'grok-bot/lib/near-mailbox.cjs')) as {
   MAILBOX_USAGE: string;
   TESTNET_JUDGE: string;
   TESTNET_RECEIPT: string;
-  mailboxNewArgs: (opts: { network?: string; mailbox?: string; escrow?: string; foundry?: string; foundryPk?: string; judge?: string; receipt?: string }) => { judge: string; receipt_contract: string; escrow_account: string };
+  mailboxNewArgs: (opts: { network?: string; mailbox?: string; escrow?: string; foundry?: string; foundryPk?: string; judge?: string; receipt?: string; directory?: string; displayName?: string; serviceUrl?: string; githubUrl?: string; xUrl?: string; category?: string; dynamoCitation?: string }) => { judge: string; receipt_contract: string; escrow_account: string; directory_account: string | null; display_name: string | null; service_url: string | null; github_url: string | null; x_url: string | null; category: string | null; dynamo_citation: string | null };
+  parseNearMailboxArgs: (argv: string[]) => { directory?: string; displayName?: string; serviceUrl?: string; githubUrl?: string; xUrl?: string; category?: string; dynamoCitation?: string };
   beginSettle: (state: Mailbox, input: { id: number; buyer: string }) => { job: Job; payee: string };
   dealFunded: (deal: { state?: string; price?: string; client?: string; token?: string; payee?: string }, ctx: { bound?: boolean; amount: string; buyer: string; token: string; payee: string }) => string;
   observeSettle: (state: Mailbox, id: number, escrowView: { state: string; balance: string; pending?: unknown }) => Job;
@@ -108,6 +109,31 @@ describe('foundry job mailbox', () => {
     expect(args.judge).toBe('sc1203judge.testnet');
     expect(args.receipt_contract).toBe('sc1204final.testnet');
     expect(args.escrow_account).toBe(ESCROW);
+    const listed = box.mailboxNewArgs({
+      network: 'testnet',
+      mailbox: 'mail.owner.testnet',
+      escrow: ESCROW,
+      foundry: FOUNDRY,
+      foundryPk: 'ab'.repeat(32),
+      directory: 'agentdir.near',
+      displayName: 'Scout',
+      serviceUrl: 'https://example.com/work',
+      githubUrl: 'https://github.com/0xRayAI/xray',
+      xUrl: 'https://x.com/example',
+      category: 'Tools',
+      dynamoCitation: 'ab'.repeat(32),
+    });
+    expect(listed.directory_account).toBe('agentdir.near');
+    expect(listed.display_name).toBe('Scout');
+    expect(listed.service_url).toBe('https://example.com/work');
+    expect(listed.github_url).toBe('https://github.com/0xRayAI/xray');
+    expect(listed.x_url).toBe('https://x.com/example');
+    expect(listed.category).toBe('Tools');
+    expect(listed.dynamo_citation).toBe('ab'.repeat(32));
+    const flags = box.parseNearMailboxArgs(['init', '--directory', 'agentdir.near', '--name', 'Scout', '--service', 'https://example.com/work', '--github', 'https://github.com/0xRayAI/xray', '--x', 'https://x.com/example', '--category', 'Tools', '--citation', 'ab'.repeat(32)]);
+    expect(flags.directory).toBe('agentdir.near');
+    expect(flags.displayName).toBe('Scout');
+    expect(flags.category).toBe('Tools');
     const prev = process.env.NEAR_SPEND_GO;
     process.env.NEAR_SPEND_GO = '1';
     try {

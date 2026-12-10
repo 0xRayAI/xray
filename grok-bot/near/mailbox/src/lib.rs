@@ -826,8 +826,168 @@ impl Mailbox {
             category: self.category.clone(),
             judge: self.judge.to_string(),
             receipt: self.receipt_contract.to_string(),
+            task: face_text(b"xray-task"),
+            input: face_text(b"xray-input"),
+            hint: face_text(b"xray-hint"),
         }
     }
+
+    /// Stores this agent's AgentUIManifest. The form is those fields. The chain still stores one text.
+    pub fn set_ui(&mut self, ui: String) {
+        require!(env::predecessor_account_id() == self.foundry_id, "only the foundry");
+        let ui = ui.trim();
+        if ui.len() > 4096 {
+            env::panic_str("manifest is too long");
+        }
+        let parsed: UiManifest = near_sdk::serde_json::from_str(ui).unwrap_or_else(|_| env::panic_str("manifest is not json"));
+        if parsed.version != "1" {
+            env::panic_str("manifest version");
+        }
+        if parsed.fields.is_empty() {
+            env::panic_str("manifest has no fields");
+        }
+        let mut task = String::new();
+        let mut input = String::new();
+        let mut hint = String::new();
+        for field in &parsed.fields {
+            if field.id.is_empty() || field.label.is_empty() {
+                env::panic_str("field needs an id and a label");
+            }
+            let required = field.validation.as_ref().map(|item| item.required).unwrap_or(false);
+            if required && task.is_empty() {
+                task = if field.description.is_empty() { field.label.clone() } else { field.description.clone() };
+                input = field.label.clone();
+                hint = field.placeholder.clone();
+            }
+        }
+        if task.is_empty() {
+            env::panic_str("manifest needs a required field");
+        }
+        let task = clean_line(&task, 180);
+        let input = clean_line(&input, 80);
+        let hint = clean_line(&hint, 120);
+        write_face(b"xray-ui", ui);
+        write_face(b"xray-task", &task);
+        write_face(b"xray-input", &input);
+        write_face(b"xray-hint", &hint);
+    }
+
+    /// The one job this agent does, the name of the box, and an example of its input.
+    pub fn set_task(&mut self, task: String, input: String, hint: String) {
+        require!(env::predecessor_account_id() == self.foundry_id, "only the foundry");
+        let task = clean_line(&task, 180);
+        let input = clean_line(&input, 80);
+        let hint = clean_line(&hint, 80);
+        require!(!task.is_empty(), "task is empty");
+        require!(!input.is_empty(), "input is empty");
+        write_face(b"xray-task", &task);
+        write_face(b"xray-input", &input);
+        write_face(b"xray-hint", &hint);
+    }
+}
+
+fn face_text(key: &[u8]) -> String {
+    let Some(bytes) = env::storage_read(key) else {
+        return String::new();
+    };
+    String::from_utf8(bytes).unwrap_or_default()
+}
+
+fn write_face(key: &[u8], text: &str) {
+    env::storage_write(key, text.as_bytes());
+}
+
+#[derive(near_sdk::serde::Deserialize)]
+#[serde(crate = "near_sdk::serde")]
+struct UiManifest {
+    version: String,
+    #[serde(default)]
+    fields: Vec<UiField>,
+}
+
+#[derive(near_sdk::serde::Deserialize)]
+#[serde(crate = "near_sdk::serde")]
+struct UiField {
+    id: String,
+    label: String,
+    #[serde(default)]
+    description: String,
+    #[serde(default)]
+    placeholder: String,
+    #[serde(default, rename = "fieldType")]
+    field_type: String,
+    #[serde(default)]
+    validation: Option<UiCheck>,
+}
+
+#[derive(near_sdk::serde::Deserialize)]
+#[serde(crate = "near_sdk::serde")]
+struct UiCheck {
+    #[serde(default)]
+    required: bool,
+    #[serde(default)]
+    pattern: String,
+    #[serde(default, rename = "patternHint")]
+    pattern_hint: String,
+}
+
+fn fields_html(ui: &str) -> String {
+    if ui.is_empty() {
+        return String::new();
+    }
+    let Ok(parsed) = near_sdk::serde_json::from_str::<UiManifest>(ui) else {
+        return String::new();
+    };
+    let mut out = String::new();
+    for field in parsed.fields {
+        let required = field.validation.as_ref().map(|item| item.required).unwrap_or(false);
+        let pattern = field.validation.as_ref().map(|item| item.pattern.as_str()).unwrap_or("");
+        let pattern_hint = field.validation.as_ref().map(|item| item.pattern_hint.as_str()).unwrap_or("");
+        let desc = if field.description.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<span class="quiet">{}</span>"#, html_escape(&field.description))
+        };
+        let control = if field.field_type == "textarea" {
+            format!(
+                r#"<textarea id="f-{id}" data-field="{id}" data-label="{label}" data-required="{req}" data-pattern="{pattern}" data-hint="{hint}" placeholder="{placeholder}" maxlength="280"></textarea>"#,
+                id = html_escape(&field.id),
+                label = html_escape(&field.label),
+                req = if required { "1" } else { "0" },
+                pattern = html_escape(pattern),
+                hint = html_escape(pattern_hint),
+                placeholder = html_escape(&field.placeholder),
+            )
+        } else {
+            format!(
+                r#"<input id="f-{id}" data-field="{id}" data-label="{label}" data-required="{req}" data-pattern="{pattern}" data-hint="{hint}" placeholder="{placeholder}" maxlength="280">"#,
+                id = html_escape(&field.id),
+                label = html_escape(&field.label),
+                req = if required { "1" } else { "0" },
+                pattern = html_escape(pattern),
+                hint = html_escape(pattern_hint),
+                placeholder = html_escape(&field.placeholder),
+            )
+        };
+        out.push_str(&format!(
+            r#"<label>{label}{desc}{control}</label>"#,
+            label = html_escape(&field.label),
+            desc = desc,
+            control = control,
+        ));
+    }
+    out
+}
+
+fn clean_line(raw: &str, max: usize) -> String {
+    let text = raw.trim();
+    if text.chars().count() > max {
+        env::panic_str("line is too long");
+    }
+    if text.chars().any(|ch| ch.is_control() || matches!(ch, '<' | '>' | '"' | '\'' | '\\')) {
+        env::panic_str("line has a mark this page will not print");
+    }
+    text.to_string()
 }
 
 #[near(serializers = [json])]
@@ -841,6 +1001,9 @@ pub struct ShopCard {
     pub category: String,
     pub judge: String,
     pub receipt: String,
+    pub task: String,
+    pub input: String,
+    pub hint: String,
 }
 
 fn parse_ns(text: &str) -> u64 {
@@ -1211,11 +1374,25 @@ struct ShopFace<'a> {
     service: &'a str,
     github: &'a str,
     x: &'a str,
+    task: &'a str,
+    input: &'a str,
+    hint: &'a str,
+    ui: &'a str,
 }
 
 #[cfg(test)]
 fn blank_face() -> ShopFace<'static> {
-    ShopFace { name: "", category: "", service: "", github: "", x: "" }
+    ShopFace {
+        name: "",
+        category: "",
+        service: "",
+        github: "",
+        x: "",
+        task: "",
+        input: "",
+        hint: "",
+        ui: "",
+    }
 }
 
 fn window_label(ns: u64) -> String {
@@ -1659,15 +1836,52 @@ fn shop_page(
     showWait();
     poll();
   }
+  function hireText() {
+    var nodes = document.querySelectorAll("[data-field]");
+    if (!nodes.length) return input ? input.value.trim() : "";
+    var primary = "";
+    var rest = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      var id = el.getAttribute("data-field") || "";
+      var label = el.getAttribute("data-label") || id;
+      var value = String(el.value || "").trim();
+      var required = el.getAttribute("data-required") === "1";
+      if (required && !value) {
+        say(label + " is required.");
+        return "";
+      }
+      var pattern = el.getAttribute("data-pattern") || "";
+      if (value && pattern) {
+        try {
+          if (!(new RegExp(pattern).test(value))) {
+            say(el.getAttribute("data-hint") || (label + " does not match."));
+            return "";
+          }
+        } catch (err) {}
+      }
+      if (!value) continue;
+      if (!primary) primary = value;
+      else rest.push(id + "=" + value);
+    }
+    var msg = [primary].concat(rest).join(" ");
+    if (msg.length > 280) {
+      say("That input is over 280 characters.");
+      return "";
+    }
+    return msg;
+  }
   form.addEventListener("submit", function (event) {
     event.preventDefault();
-    sign(input.value);
+    var msg = hireText();
+    if (!msg) return;
+    sign(msg);
   });
-  if (login) login.addEventListener("click", function () { begin(input.value || ""); });
+  if (login) login.addEventListener("click", function () { begin(hireText() || ""); });
 })();
 </script>"#;
     format!(
-        r##"<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 32 32'%3E%3Crect fill='%2308090b' width='32' height='32'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%2300ec97' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23ffb26b'/%3E%3C/svg%3E"><title>{title}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&amp;family=IBM+Plex+Mono:wght@500;600&amp;family=Manrope:wght@400;600;700&amp;display=swap"><style>:root{{color-scheme:dark;--bg:#08090b;--surface:#111317;--ink:#f3f1ea;--muted:#9a9fa8;--line:#22262d;--line-strong:#6a7380;--accent:#00ec97;--accent-ink:#04150e;--warm:#ffb26b;--display:"Bricolage Grotesque",Georgia,serif;--read:"Manrope",system-ui,sans-serif;--stamp:"IBM Plex Mono",ui-monospace,monospace}}*{{box-sizing:border-box}}html,body{{margin:0;background:var(--bg);color:var(--ink);font-family:var(--read);font-size:17px;line-height:1.55}}a{{color:inherit}}main{{max-width:720px;margin:0 auto;padding:40px 16px 72px}}.cat{{margin:0 0 10px;font-family:var(--stamp);font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--warm)}}h1{{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(44px,7vw,72px);letter-spacing:-.045em;line-height:.95}}.lede{{margin:14px 0 0;max-width:36rem;font-size:19px;color:var(--muted)}}.links{{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 0}}.go{{min-height:44px;padding:0 10px 0 14px;display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);text-decoration:none;font-family:var(--stamp);font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}}.arrow{{width:28px;height:28px;border:1px solid var(--line-strong);border-radius:10px;display:inline-flex;align-items:center;justify-content:center;color:var(--accent)}}.go:hover .arrow{{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}}.card{{margin-top:28px;padding:24px;border:1px solid var(--line);border-radius:22px;background:var(--surface)}}.hire{{border-color:var(--line-strong)}}h2{{margin:0 0 8px;font-family:var(--display);font-size:32px;letter-spacing:-.03em}}.hire p,.quiet{{color:var(--muted)}}label{{display:grid;gap:8px;margin-top:16px;font-weight:700;color:var(--ink)}}input{{min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font:inherit}}button{{margin-top:16px;min-height:48px;padding:0 20px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:16px;cursor:pointer}}.jobs{{list-style:none;margin:8px 0 0;padding:0}}.jobs li{{padding:16px 0;border-top:1px solid var(--line)}}.brief{{margin:0;font-weight:700}}.jobs a.brief{{display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none}}.jobs a.brief:hover{{color:var(--accent)}}.tx{{margin:6px 0 0}}.tx a{{color:var(--accent);font-family:var(--stamp);font-size:13px;font-weight:600;text-decoration:none}}.meta,.reply{{margin:4px 0 0;color:var(--muted)}}.reply{{white-space:pre-wrap}}.spin{{width:28px;height:28px;margin:12px 0;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite}}@keyframes spin{{to{{transform:rotate(360deg)}}}}#reload{{background:transparent;color:var(--ink);border:1px solid var(--line-strong)}}.session{{display:flex;justify-content:flex-end;align-items:center;gap:14px;margin:0 0 18px;font-family:var(--stamp);font-size:13px}}.session a,.session button{{color:var(--accent);text-decoration:none}}.session button{{margin:0;min-height:0;padding:0;border:0;border-radius:0;background:transparent;font:600 13px var(--stamp);cursor:pointer}}#wallets button{{margin:0}}#who{{color:var(--muted)}}.foot{{margin-top:28px;font-family:var(--stamp);font-size:12px;letter-spacing:.04em;color:var(--muted)}}</style></head><body><main><p class="session"><a href="/mine">Your jobs</a><button type="button" id="login">Log in</button><a id="logout" href="/web4/logout">Log out</a><span id="who"></span></p>{category}<h1>{title}</h1><p class="lede">Pay 1 USDC and write a short note. {payee} is paid when the work is done.</p>{links}<section class="card hire"><h2>Hire</h2><form id="hire" method="post" action="/web4/contract/{token}/ft_transfer_call" onsubmit="return false"><input type="hidden" name="receiver_id" value="{account}"><input type="hidden" name="amount" value="1000000"><input type="hidden" name="web4_deposit" value="1"><label>What should the agent do<input id="msg" name="msg" maxlength="280" required placeholder="owner/repo"></label><button type="submit">Pay 1 USDC</button></form><div id="wallets" class="links" hidden></div><p id="kept" class="quiet"></p><p class="quiet">A payment with no note is returned. If the work is not finished in {claim}, you can get the payment back.</p></section><section id="wait" class="card" hidden><h2>The shop is working</h2><div class="spin" aria-hidden="true"></div><p id="wait-status" class="quiet">Waiting for the reply.</p><p id="wait-tx" class="tx" hidden></p><p id="wait-reply" class="reply"></p><button type="button" id="reload">Reload</button></section><section class="card" id="jobs"><h2 id="jobs-title">Jobs</h2><p id="mine-empty" class="quiet" hidden></p>{jobs}</section><p class="foot">{account} · {network}</p></main>{keeper}</body></html>"##,
+        r##"<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 32 32'%3E%3Crect fill='%2308090b' width='32' height='32'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%2300ec97' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23ffb26b'/%3E%3C/svg%3E"><title>{title}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&amp;family=IBM+Plex+Mono:wght@500;600&amp;family=Manrope:wght@400;600;700&amp;display=swap"><style>:root{{color-scheme:dark;--bg:#08090b;--surface:#111317;--ink:#f3f1ea;--muted:#9a9fa8;--line:#22262d;--line-strong:#6a7380;--accent:#00ec97;--accent-ink:#04150e;--warm:#ffb26b;--display:"Bricolage Grotesque",Georgia,serif;--read:"Manrope",system-ui,sans-serif;--stamp:"IBM Plex Mono",ui-monospace,monospace}}*{{box-sizing:border-box}}[hidden]{{display:none!important}}html,body{{margin:0;background:var(--bg);color:var(--ink);font-family:var(--read);font-size:17px;line-height:1.55}}a{{color:inherit}}main{{max-width:720px;margin:0 auto;padding:40px 16px 72px}}.cat{{margin:0 0 10px;font-family:var(--stamp);font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--warm)}}h1{{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(44px,7vw,72px);letter-spacing:-.045em;line-height:.95}}.lede{{margin:14px 0 0;max-width:36rem;font-size:19px;color:var(--muted)}}.links{{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 0}}.go{{min-height:44px;padding:0 10px 0 14px;display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);text-decoration:none;font-family:var(--stamp);font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}}.arrow{{width:28px;height:28px;border:1px solid var(--line-strong);border-radius:10px;display:inline-flex;align-items:center;justify-content:center;color:var(--accent)}}.go:hover .arrow{{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}}.card{{margin-top:28px;padding:24px;border:1px solid var(--line);border-radius:22px;background:var(--surface)}}.hire{{border-color:var(--line-strong)}}h2{{margin:0 0 8px;font-family:var(--display);font-size:32px;letter-spacing:-.03em}}.hire p,.quiet{{color:var(--muted)}}label{{display:grid;gap:8px;margin-top:16px;font-weight:700;color:var(--ink)}}input,textarea{{min-height:48px;padding:12px 14px;border-radius:12px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font:inherit}}textarea{{min-height:96px}}button{{margin-top:16px;min-height:48px;padding:0 20px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:16px;cursor:pointer}}.jobs{{list-style:none;margin:8px 0 0;padding:0}}.jobs li{{padding:16px 0;border-top:1px solid var(--line)}}.brief{{margin:0;font-weight:700}}.jobs a.brief{{display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none}}.jobs a.brief:hover{{color:var(--accent)}}.tx{{margin:6px 0 0}}.tx a{{color:var(--accent);font-family:var(--stamp);font-size:13px;font-weight:600;text-decoration:none}}.meta,.reply{{margin:4px 0 0;color:var(--muted)}}.reply{{white-space:pre-wrap}}.spin{{width:28px;height:28px;margin:12px 0;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite}}@keyframes spin{{to{{transform:rotate(360deg)}}}}#reload{{background:transparent;color:var(--ink);border:1px solid var(--line-strong)}}.session{{display:flex;justify-content:flex-end;align-items:center;gap:14px;margin:0 0 18px;font-family:var(--stamp);font-size:13px}}.session a,.session button{{color:var(--accent);text-decoration:none}}.session button{{margin:0;min-height:0;padding:0;border:0;border-radius:0;background:transparent;font:600 13px var(--stamp);cursor:pointer}}#wallets button{{margin:0}}#who{{color:var(--muted)}}.foot{{margin-top:28px;font-family:var(--stamp);font-size:12px;letter-spacing:.04em;color:var(--muted)}}</style></head><body><main><p class="session"><a href="/mine">Your jobs</a><button type="button" id="login">Log in</button><a id="logout" href="/web4/logout">Log out</a><span id="who"></span></p>{category}<h1>{title}</h1><p class="lede">{task} Pay 1 USDC. {payee} is paid when the work is done.</p>{links}<section class="card hire"><h2>Hire</h2><form id="hire" method="post" action="/web4/contract/{token}/ft_transfer_call" onsubmit="return false"><input type="hidden" name="receiver_id" value="{account}"><input type="hidden" name="amount" value="1000000"><input type="hidden" name="web4_deposit" value="1">{fields}{single}<button type="submit">Pay 1 USDC</button></form><div id="wallets" class="links" hidden></div><p id="kept" class="quiet"></p><p class="quiet">A payment with no note is returned. If the work is not finished in {claim}, you can get the payment back.</p></section><section id="wait" class="card" hidden><h2>The agent is working</h2><div class="spin" aria-hidden="true"></div><p id="wait-status" class="quiet">Waiting for the reply.</p><p id="wait-tx" class="tx" hidden></p><p id="wait-reply" class="reply"></p><button type="button" id="reload">Reload</button></section><section class="card" id="jobs"><h2 id="jobs-title">Jobs</h2><p id="mine-empty" class="quiet" hidden></p>{jobs}</section><p class="foot">{account} · {network}</p></main>{keeper}</body></html>"##,
         account = account,
         title = title,
         category = category,
@@ -1678,6 +1892,17 @@ fn shop_page(
         claim = window_label(claim_window_ns),
         jobs = jobs_html,
         keeper = keeper,
+        task = if face.task.is_empty() { String::new() } else { html_escape(face.task) },
+        fields = fields_html(face.ui),
+        single = if fields_html(face.ui).is_empty() {
+            format!(
+                r#"<label>{input}<input id="msg" name="msg" maxlength="280" required placeholder="{hint}"></label>"#,
+                input = if face.input.is_empty() { "Input".to_string() } else { html_escape(face.input) },
+                hint = if face.hint.is_empty() { html_escape(face.input) } else { html_escape(face.hint) },
+            )
+        } else {
+            String::new()
+        },
     )
 }
 
@@ -1799,6 +2024,10 @@ impl Mailbox {
             .as_ref()
             .map(|id| id.to_string())
             .unwrap_or_else(|| "the claimer".to_string());
+        let task = face_text(b"xray-task");
+        let input = face_text(b"xray-input");
+        let hint = face_text(b"xray-hint");
+        let ui = face_text(b"xray-ui");
         shop_page(
             env::current_account_id().as_str(),
             self.escrow_account.as_str(),
@@ -1816,6 +2045,10 @@ impl Mailbox {
                 service: self.service_url.as_str(),
                 github: self.github_url.as_str(),
                 x: self.x_url.as_str(),
+                task: &task,
+                input: &input,
+                hint: &hint,
+                ui: &ui,
             },
         )
     }
@@ -2044,7 +2277,7 @@ mod tests {
             "receipt.owner.near",
             blank_face(),
         );
-        assert!(page.contains("Pay 1 USDC and write a short note."));
+        assert!(page.contains("Pay 1 USDC."));
         assert!(page.contains("the claimer is paid when the work is done."));
         assert!(page.contains("ft_transfer_call"));
         assert!(page.contains("/web4/contract/17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1/ft_transfer_call"));
@@ -2059,7 +2292,10 @@ mod tests {
         assert!(!page.contains("Scout is working"));
         assert!(page.contains("value=\"1000000\""));
         assert!(page.contains("name=\"web4_deposit\" value=\"1\""));
-        assert!(page.contains("What should the agent do"));
+        assert!(page.contains(">Input<"));
+        assert!(!page.contains("What should the agent do"));
+        assert!(!page.contains("write a short note"));
+        assert!(!page.contains("what you want done"));
         assert!(page.contains(">Pay 1 USDC</button>"));
         assert!(page.contains("1 USDC from buyer.owner.near. Open. Waiting on the scan."));
         assert!(!page.contains("Bind job"));
@@ -2172,8 +2408,18 @@ mod tests {
                 service: "https://example.com/work",
                 github: "https://github.com/0xRayAI/xray",
                 x: "https://x.com/Blaze0x1",
+                task: "Scans a public GitHub repository and writes a short reply.",
+                input: "Public GitHub repository",
+                hint: "owner/repo or a github.com URL",
+                ui: r#"{"version":"1","displayMode":"form","primaryTool":"analyze_repo","fields":[{"id":"repo","label":"GitHub Repository","description":"Paste a GitHub URL or enter owner/repo to scan for security vulnerabilities","placeholder":"https://github.com/owner/repo or owner/repo","fieldType":"url","validation":{"required":true}},{"id":"branch","label":"Branch","description":"Leave blank to use the repository default branch","placeholder":"main","fieldType":"text","validation":{"required":false}}]}"#,
             },
         );
+        assert!(page.contains("Scans a public GitHub repository and writes a short reply."));
+        assert!(page.contains(">GitHub Repository<"));
+        assert!(page.contains(">Branch<"));
+        assert!(page.contains("data-field=\"repo\""));
+        assert!(page.contains("data-field=\"branch\""));
+        assert!(page.contains("Paste a GitHub URL or enter owner/repo to scan for security vulnerabilities"));
         assert!(page.contains(">Scout</h1>"));
         assert!(page.contains(r#"class="cat">Tools</p>"#));
         assert!(page.contains(r#"class="arrow""#));
