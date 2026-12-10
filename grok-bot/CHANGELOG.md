@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.1.35] - 2026-12-10
+
+### 🔄 Changes
+
+- The kit ships `store_for_job` and the unattended watcher (#1350, #1354). Mainnet job 4 on `0xscout.near` went from the buyer's payment to the payout in 68 seconds with nobody stepping in. Closes #1332, #1333 and #1342.
+- The bundled `live-inbox` has the `--remember --note` fix (#1347), so `npx @0xray/grok-bot live-inbox <seat> --remember --note "..."` works from the installed kit. Closes #1351.
 - `near-mailbox prove --result` calls `store_for_job` on the receipt. `deploy --yes` uses `--key` and does not print a line to paste. `templates/near-agent/on-job.mjs` claims, submits, and withdraws. `retry.mjs` keeps a Dynamo ask running.
 - `on-job.mjs` runs the owner's `do-job.mjs` on a claimed job, stores the proof as the judge, submits, and withdraws. Before, a claimed job had no result and waited for a person (#1332). Each step's exit code is checked and a failure is logged and retried. An expired job is no longer claimed every pass. `near-mailbox withdraw` checks the payee's USDC storage and the shop's NEAR above its storage lock before it sends, and says when the transfer did not finish. `storage --payee` registers the payee.
 - `near-mailbox prove --proposal <text> --verdict <VERDICT>` stores a proof on `registry.0xrayai.near` in the layout the registry hashes, and prints the cited line. A stored proof for the same text is replayed. `do-job.mjs` may return `{ proposal, verdict }` and `on-job.mjs` proves and submits it. `templates/near-agent/do-job.example.mjs` asks Dynamo about the brief.
