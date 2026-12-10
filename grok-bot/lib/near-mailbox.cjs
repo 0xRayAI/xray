@@ -12,7 +12,7 @@ const { USDC, USDC_MAINNET, networkOf, usdcFor, readKeyFile, rememberRow, signHe
 // sends that leftover to the payee. Open jobs stay put. The list charges 0.
 // bind_job still posts a job funded on the escrow. refund_expired records that refund.
 
-const MAILBOX_USAGE = 'grok-bot near-mailbox <init|deploy|storage|post|claim|submit|withdraw|accept|refund|release|retry|jobs|prove> --mailbox <account> --escrow <account> --signer <account> --key <cold.json> [--network testnet|mainnet] [--yes]';
+const MAILBOX_USAGE = 'grok-bot near-mailbox <init|deploy|storage|post|claim|submit|withdraw|refund-hire|accept|refund|release|retry|jobs|prove> --mailbox <account> --escrow <account> --signer <account> --key <cold.json> [--network testnet|mainnet] [--yes]';
 const SHARED_RECEIPT = 'registry.0xrayai.near';
 const SHARED_WRITER = '0xrayai.near';
 const TESTNET_JUDGE = 'sc1203judge.testnet';
@@ -189,6 +189,20 @@ function deployPlan(opts = {}) {
     'send',
   ];
   return { network, wasm, present: fs.existsSync(wasm), command: ['near', ...argv].join(' '), argv };
+}
+
+function refundHireCall(opts = {}) {
+  if (!opts.job && opts.job !== 0) throw new Error('job is required');
+  if (!opts.mailbox) throw new Error('mailbox is required');
+  if (!opts.signer) throw new Error('signer is required');
+  return {
+    signerId: opts.signer,
+    receiverId: opts.mailbox,
+    method: 'refund_hire',
+    args: { id: Number(opts.job) },
+    gas: '100 Tgas',
+    deposit: '0 NEAR',
+  };
 }
 
 function withdrawCall(opts = {}) {
@@ -721,7 +735,7 @@ async function runNearMailboxCli(argv, io = {}) {
     stdout.write(`${MAILBOX_USAGE}\n`);
     return parsed.help ? 0 : 2;
   }
-  if (parsed.action === 'deploy' || parsed.action === 'storage' || parsed.action === 'withdraw' || parsed.action === 'prove') {
+  if (parsed.action === 'deploy' || parsed.action === 'storage' || parsed.action === 'withdraw' || parsed.action === 'refund-hire' || parsed.action === 'prove') {
     try {
       const network = networkName(parsed.network);
       if (parsed.action === 'prove') {
@@ -745,7 +759,11 @@ async function runNearMailboxCli(argv, io = {}) {
         }
         return 0;
       }
-      const call = parsed.action === 'withdraw' ? withdrawCall(parsed) : storageCall({ ...parsed, network });
+      const call = parsed.action === 'withdraw'
+        ? withdrawCall(parsed)
+        : parsed.action === 'refund-hire'
+          ? refundHireCall(parsed)
+          : storageCall({ ...parsed, network });
       stdout.write(`${callLine(call, network)}\n`);
       if (!parsed.yes) {
         stdout.write('Printed only. Add NEAR_SPEND_GO=1 and --yes in your own terminal to send.\n');
@@ -839,6 +857,7 @@ module.exports = {
   mailboxNewArgs,
   deployPlan,
   withdrawCall,
+  refundHireCall,
   storageCall,
   proofPath,
   SHARED_RECEIPT,
