@@ -29,12 +29,15 @@ async function tick() {
 }
 
 const every = pollMs(process.env.POLL_MS)
-setInterval(() => {
-  tick().catch((err) => {
+// One pass at a time. A near call can take longer than the interval, and two passes
+// at once would sign with the same key and nonce.
+async function loop() {
+  try {
+    await tick()
+  } catch (err) {
     const message = err instanceof Error ? err.message : 'poll failed'
     process.stdout.write(`${JSON.stringify({ at: new Date().toISOString(), taken: 0, error: message })}\n`)
-  })
-}, every)
-tick().catch((err) => {
-  process.stderr.write(`${err instanceof Error ? err.message : 'poll failed'}\n`)
-})
+  }
+  setTimeout(loop, every)
+}
+loop()

@@ -550,3 +550,114 @@ describe('foundry job mailbox', () => {
     }
   });
 });
+
+describe('near-mailbox withdraw checks storage first', () => {
+  type Call = { method: string; params: Record<string, unknown> };
+  function chain(opts: { payeeStorage?: boolean; free?: bigint; after?: string; status?: string }) {
+    const calls: Call[] = [];
+    let paid = false;
+    const rpc = async (method: string, params: Record<string, unknown>) => {
+      calls.push({ method, params });
+      if (method === 'broadcast_tx_commit') {
+        paid = true;
+        return { transaction: { hash: 'HASHwithdraw' }, status: {} };
+      }
+      if (params.request_type === 'view_account') {
+        const used = 1000n;
+        return { amount: String(used * 10n ** 19n + (opts.free ?? 10n ** 23n)), storage_usage: Number(used) };
+      }
+      const name = params.method_name as string;
+      if (name === 'get_jobs') {
+        const status = paid ? opts.after ?? 'accepted' : opts.status ?? 'submitted';
+        return { parsed: [{ id: 3, escrow_id: 0, status, payout: paid ? 'payee.testnet' : null }] };
+      }
+      if (name === 'get_payee') return { parsed: 'payee.testnet' };
+      if (name === 'storage_balance_of') return { parsed: opts.payeeStorage === false ? null : { total: '1250000000000000000000', available: '0' } };
+      return { parsed: null };
+    };
+    return { rpc, calls };
+  }
+  const argv = ['withdraw', '--mailbox', 'shop.testnet', '--signer', 'shop.testnet', '--key', '/k/shop.json', '--job', '3', '--yes'];
+  function io(rpc: unknown) {
+    const out: string[] = [];
+    const err: string[] = [];
+    return { out, err, io: { rpc, stdout: { write: (c: string) => out.push(c) }, stderr: { write: (c: string) => err.push(c) } } };
+  }
+
+  it('refuses when the payee has no USDC storage and sends nothing', async () => {
+    const { rpc, calls } = chain({ payeeStorage: false });
+    const t = io(rpc);
+    expect(await box.runNearMailboxCli(argv, t.io as never)).toBe(1);
+    expect(t.err.join('')).toContain('payee payee.testnet has no USDC storage');
+    expect(calls.some((c) => c.method === 'broadcast_tx_commit')).toBe(false);
+  });
+
+  it('refuses when the shop has no NEAR above its storage lock', async () => {
+    const { rpc, calls } = chain({ free: 10n ** 21n });
+    const t = io(rpc);
+    expect(await box.runNearMailboxCli(argv, t.io as never)).toBe(1);
+    expect(t.err.join('')).toContain('shop.testnet has 0.0010 NEAR above its storage lock');
+    expect(calls.some((c) => c.method === 'broadcast_tx_commit')).toBe(false);
+  });
+
+  it('reports a landed tx whose transfer did not finish', async () => {
+    const { rpc } = chain({ after: 'submitted' });
+    const t = io(rpc);
+    expect(await box.runNearMailboxCli(argv, t.io as never)).toBe(1);
+    expect(t.err.join('')).toContain('job 3 is submitted. The USDC transfer did not finish');
+  });
+
+  it('pays and prints the payout', async () => {
+    const { rpc } = chain({});
+    const t = io(rpc);
+    expect(await box.runNearMailboxCli(argv, t.io as never)).toBe(0);
+    expect(t.out.join('')).toContain('Paid: job 3 to payee.testnet');
+  });
+
+  it('storage --payee registers the payee', () => {
+    const call = (box as unknown as { storageCall: (o: Record<string, string>) => { args: { account_id: string } } }).storageCall({ mailbox: 'shop.testnet', payee: 'payee.testnet' });
+    expect(call.args.account_id).toBe('payee.testnet');
+  });
+});
+
+describe('near-mailbox prove builds the shared registry proof', () => {
+  const reg = box as unknown as {
+    registryProof: (o: Record<string, unknown>) => { result: string; args: { container_hash: string; container_id: string; proposal_hash: string } };
+    storedResult: (proposal: string, row: Record<string, string> | null) => string | null;
+  };
+  const proposal = 'Found mutable-action-tag at auto-report.yml:38, run-shell-injection at :50, and gitleaks-generic-api-key at SECURITY_ARCHITECTURE.md:276.';
+  it('matches the container 0xscout.near job 3 stored on mainnet', () => {
+    const built = reg.registryProof({ proposal, verdict: 'PASS', timestamp: 1796922388, previous: '699197b2f5f8737de820942cc94b99d4b37bb878c7d18e0367c81260bacac633', mailbox: '0xscout.near', job: 3 });
+    expect(built.args.container_hash).toBe('0xe436ace9da8244396a625094dd31a4b84d2b921044e3dfc07c23a7cc28198e79');
+    expect(built.args.container_id).toBe('0xdb789b16f947b83cb8fef4167accafa1e5b045ddbf8493ac8d3823a283e12b38');
+    expect(built.result.endsWith('Dynamo PASS. Citation e436ace9da8244396a625094dd31a4b84d2b921044e3dfc07c23a7cc28198e79.')).toBe(true);
+  });
+  it('replays a stored proof only for the same proposal', () => {
+    const built = reg.registryProof({ proposal, verdict: 'PASS', timestamp: 1796922388, previous: '699197b2f5f8737de820942cc94b99d4b37bb878c7d18e0367c81260bacac633', mailbox: '0xscout.near', job: 3 });
+    const { createHash } = requireCjs('node:crypto') as typeof import('node:crypto');
+    const row = { verdict: 'PASS', container_hash: built.args.container_hash, result_hash: createHash('sha256').update(built.result).digest('hex') };
+    expect(reg.storedResult(proposal, row)).toBe(built.result);
+    expect(reg.storedResult('other text', row)).toBeNull();
+  });
+  it('refuses a stranger on the shared registry', async () => {
+    const err: string[] = [];
+    const code = await box.runNearMailboxCli(['prove', '--mailbox', 'shop.near', '--job', '1', '--signer', 'me.near', '--proposal', 'p', '--verdict', 'PASS', '--network', 'mainnet'], { stdout: { write: () => {} }, stderr: { write: (c: string) => err.push(c) } });
+    expect(code).toBe(1);
+    expect(err.join('')).toContain('accepts store_for_job from 0xrayai.near only');
+  });
+});
+
+describe('near-tx reads NEAR_RPC_URL and NEAR_CLI_NETWORK', () => {
+  it('uses the env rpc when no option is passed', () => {
+    const tx = requireCjs(path.join(root, 'grok-bot/lib/near-tx.cjs')) as { rpcUrlFor: (o: Record<string, string>) => string; nearCallArgv: (a: Record<string, unknown>, n: string, c?: string) => string[] };
+    const before = process.env.NEAR_RPC_URL;
+    process.env.NEAR_RPC_URL = 'https://rpc.testnet.fastnear.com';
+    try {
+      expect(tx.rpcUrlFor({ network: 'testnet' })).toBe('https://rpc.testnet.fastnear.com');
+    } finally {
+      if (before === undefined) delete process.env.NEAR_RPC_URL;
+      else process.env.NEAR_RPC_URL = before;
+    }
+    expect(tx.rpcUrlFor({ network: 'testnet' })).toBe('https://rpc.testnet.near.org');
+  });
+});

@@ -120,6 +120,8 @@ function usdcFor(network) {
 function rpcUrlFor(opts) {
   const network = networkOf(opts);
   if (opts && opts.rpcUrl) return opts.rpcUrl;
+  // The public near.org RPC rate-limits a polling shop. NEAR_RPC_URL points the kit's reads elsewhere.
+  if (process.env.NEAR_RPC_URL) return process.env.NEAR_RPC_URL;
   return network === 'mainnet' ? MAINNET_RPC : TESTNET_RPC;
 }
 
@@ -324,7 +326,8 @@ function broadcastWithNear(action, opts) {
   const spawn = opts.spawn || spawnSync;
   const installed = installLegacyKey(opts.keyFile, action.signerId, network);
   try {
-    const result = spawn(opts.bin || 'near', nearCallArgv(action, network, opts.cliNetwork), {
+    // NEAR_CLI_NETWORK names a near-cli-rs network_connection, such as one with a FastNEAR rpc_url.
+    const result = spawn(opts.bin || 'near', nearCallArgv(action, network, opts.cliNetwork || process.env.NEAR_CLI_NETWORK), {
       encoding: 'utf8',
       env: process.env,
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -400,6 +403,12 @@ async function viewFunction(contract, method, args, opts = {}) {
   return JSON.parse(text);
 }
 
+async function viewAccount(accountId, opts = {}) {
+  const params = { request_type: 'view_account', finality: 'final', account_id: accountId };
+  if (typeof opts.rpc === 'function') return opts.rpc('query', params);
+  return rpc('query', params, opts);
+}
+
 async function blockTimeNs(opts = {}) {
   if (typeof opts.rpc === 'function') {
     const body = await opts.rpc('block', { finality: 'final' });
@@ -442,5 +451,6 @@ module.exports = {
   blockTimeNs,
   submit,
   txHashFrom,
+  viewAccount,
   viewFunction,
 };

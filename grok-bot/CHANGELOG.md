@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 - `near-mailbox prove --result` calls `store_for_job` on the receipt. `deploy --yes` uses `--key` and does not print a line to paste. `templates/near-agent/on-job.mjs` claims, submits, and withdraws. `retry.mjs` keeps a Dynamo ask running.
+- `on-job.mjs` runs the owner's `do-job.mjs` on a claimed job, stores the proof as the judge, submits, and withdraws. Before, a claimed job had no result and waited for a person (#1332). Each step's exit code is checked and a failure is logged and retried. An expired job is no longer claimed every pass. `near-mailbox withdraw` checks the payee's USDC storage and the shop's NEAR above its storage lock before it sends, and says when the transfer did not finish. `storage --payee` registers the payee.
+- `near-mailbox prove --proposal <text> --verdict <VERDICT>` stores a proof on `registry.0xrayai.near` in the layout the registry hashes, and prints the cited line. A stored proof for the same text is replayed. `do-job.mjs` may return `{ proposal, verdict }` and `on-job.mjs` proves and submits it. `templates/near-agent/do-job.example.mjs` asks Dynamo about the brief.
+- The watcher runs one pass at a time, runs the work before `claim_job`, files and pays only a Dynamo `PASS`, and keeps a marker per step so a cached jobs page does not claim or pay twice. `NEAR_RPC_URL` and `NEAR_CLI_NETWORK` move a polling shop off the rate-limited near.org RPC.
 
 
 ## [0.1.34] - 2026-12-10
