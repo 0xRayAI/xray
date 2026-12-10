@@ -246,7 +246,9 @@ class ConcurrentClaim(unittest.TestCase):
         new_head = self.inbox("--repeat", "--pr", "0xRayAI/xray#399", "--sha", "fff9999dead", "--kind", "critic_fail", owner=owner)
         self.assertEqual(new_head.returncode, 1, new_head.stderr)
         self.assertIn("new", new_head.stdout)
-        self.assertEqual(Inbox.posts, [])
+        self.assertEqual(len(Inbox.posts), 1)
+        self.assertEqual(Inbox.posts[0]["path"], "/activity")
+        self.assertEqual(Inbox.posts[0]["body"]["note"], "remember 0xRayAI/xray#399")
 
     def test_turn_end_releases_the_claim(self):
         self.inbox(owner=os.getpid())

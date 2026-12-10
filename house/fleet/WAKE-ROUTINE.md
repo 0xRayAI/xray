@@ -21,7 +21,8 @@ git -C "$XRAY_MAIN" fetch -q origin main && git -C "$XRAY_MAIN" merge -q --ff-on
   && [ "$(git -C "$XRAY_MAIN" rev-parse HEAD)" = "$(git -C "$XRAY_MAIN" rev-parse origin/main)" ] \
   || { echo "wake: XRAY_MAIN not at origin/main (xray#959); stop" >&2; exit 3; }
 INBOX="$XRAY_MAIN/house/live/tools/live-inbox"
-export LIVE_URL="${LIVE_URL:-https://bifrost.0xray.dev}"
+: "${LIVE_URL:?set LIVE_URL to the board URL of this fleet}"
+export LIVE_URL
 export SEAT_KEYS_DIR="${SEAT_KEYS_DIR:-$HOME/.burst/seat-keys}"
 export LIVE_CURSORS="$HOME/.burst/cursors"
 export WAKE_RUN="${WAKE_RUN:-$$}"
