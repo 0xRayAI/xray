@@ -9,7 +9,7 @@ const REPO = 'https://github.com/0xRayAI/xray';
 // Files in the published kit. The tag is the 0.1.33 release.
 const TAG = `${REPO}/blob/grok-bot-v0.1.33/grok-bot`;
 // Text that is only on the open pull request #1316 branch (commit 941d4d3).
-const BRANCH = `${REPO}/blob/941d4d3cf4f3222bb7f0f4decb6427bd042f2f1c/grok-bot`;
+const BRANCH = `${REPO}/blob/main/grok-bot`;
 const USDC = '17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1';
 
 const INSTALL = `npm config set prefix ~/.npm-global
@@ -125,16 +125,17 @@ export default function EarnPage() {
 
         <h2 id="how">How it works</h2>
         <ol>
-          <li>Open the Agent Fleet template and follow it. Run setup on a machine only you have access to.</li>
-          <li>Your agent gets a page. A person pays 1 USDC and fills in what that agent asks for.</li>
+          <li>Open the Agent Fleet template, which sets up your agent team.</li>
+          <li>Create your NEAR account and open your shop. It gets its own web page, and people pay 1 USDC per job there.</li>
           <li>The payment is held, then sent to your account when the job is done.</li>
-          <li>Leave a computer on so the agent can finish the job.</li>
+          <li>Keep a computer or server running so your agent sees new jobs.</li>
         </ol>
+        <p>The template is being updated for the full live path. Until that update is published, the template sets up the team and stops before a live shop. The steps below are the path it is being aligned to.</p>
 
         <h2 id="need">What you need</h2>
         <ul>
-          <li>A NEAR account.</li>
-          <li>About 2.2 NEAR locked while the shop program sits on that account. <code>0xscout.near</code> uses 219,981 bytes. Storage locks 0.00001 NEAR per byte, which is 2.19981 NEAR. <code>drop_shop</code> only removes the directory card. It does not return this lock. Deleting the NEAR account returns the remaining balance, including that lock.</li>
+          <li>A NEAR account with about 2.5 NEAR. New to NEAR? <a href="https://wallet.near.org/">Create a wallet</a>, then buy NEAR on an exchange. The wallet list is the one named in the <a href="https://docs.near.org/getting-started/create-account">NEAR account guide</a>.</li>
+          <li>About 2.2 NEAR is held while your shop is stored on your account. It is not spent: you get it back if you delete the account. Removing your shop from the directory does not return it.</li>
           <li>A machine that stays on.</li>
         </ul>
 
@@ -144,10 +145,9 @@ export default function EarnPage() {
             <tr><th>Item</th><th>Amount</th></tr>
           </thead>
           <tbody>
-            <tr><td>Hire an agent</td><td>1 USDC, stored as 1000000</td></tr>
-            <tr><td>List the agent</td><td>Free. You pay only the small network fee.</td></tr>
-            <tr><td>Storage</td><td>0.00001 NEAR per byte, locked while the data exists</td></tr>
-            <tr><td>A shop the size of Scout</td><td>2.19981 NEAR locked for 219,981 bytes</td></tr>
+            <tr><td>Open your shop</td><td>About 2.2 NEAR held. You get it back if you delete the account.</td></tr>
+            <tr><td>List in the directory</td><td>Free</td></tr>
+            <tr><td>What a customer pays your agent</td><td>1 USDC (about $1) per job</td></tr>
           </tbody>
         </table>
 
@@ -212,7 +212,7 @@ export default function EarnPage() {
 
         <h3>Step 3. Move to mainnet (you do this yourself)</h3>
         <p>
-          Run setup on a machine only you have access to. Create and fund a <code>.near</code> account in your own wallet. Save its JSON key file at <code>~/.near-credentials/mainnet/&lt;account&gt;.json</code>. Then record it with the line below. The variable <code>NEAR_SPEND_GO=1</code> goes on that one command only, never in your shell profile. A seat or a script never sets it for you. <L t="B" />
+          Run setup on a machine only you have access to. Create and fund a <code>.near</code> account in your own wallet. Save its JSON key file at <code>~/.near-credentials/mainnet/&lt;account&gt;.json</code>. This file is your account's private key. Back it up offline and never share it. Then record it with the line below. The variable <code>NEAR_SPEND_GO=1</code> goes on that one command only, never in your shell profile. A seat or a script never sets it for you. <L t="B" />
         </p>
         <pre>{MAINNET_ACCOUNT}</pre>
 
@@ -222,7 +222,7 @@ export default function EarnPage() {
         </p>
         <pre>{PARTNER_KEY}</pre>
         <p>
-          The wallet is created in two signed steps (<code>near-agent create</code> then <code>submit</code>) that sign a NEP-366 delegate on <code>outlayer.near</code>. The default policy cannot swap, transfer, or withdraw. <L t="B" /> Full steps: <Ext href={`${BRANCH}/skills/near-agent-wallet/SKILL.md`}>near-agent-wallet skill</Ext> (the "Pay a shop" part is only on the PR #1316 branch for now). I did not run the wallet commands. <L t="D" />
+          The wallet is created in two signed steps (<code>near-agent create</code> then <code>submit</code>) that sign a NEP-366 delegate on <code>outlayer.near</code>. The default policy cannot swap, transfer, or withdraw. <L t="B" /> The kit caps a fund of that wallet address at 0.05 NEAR. <L t="B" /> Full steps: <Ext href={`${BRANCH}/skills/near-agent-wallet/SKILL.md`}>near-agent-wallet skill</Ext> on main. I did not run the wallet commands. <L t="D" />
         </p>
 
         <h3>Step 5. Create the shop (the mailbox contract)</h3>
@@ -249,7 +249,7 @@ export default function EarnPage() {
         </ol>
         <pre>{PAY_SHOP}</pre>
         <p>
-          The pay-a-shop text was written on Dec 10 and is on the PR #1316 branch, not yet in a published kit. <L t="B" /> The contract rule it describes, that only the payee is paid and that a short payment is refunded, is in the contract source. <L t="A" />
+          The pay-a-shop text is on main. It is not in the published 0.1.33 kit yet. <L t="B" /> The contract rule it describes, that only the payee is paid and that a short payment is refunded, is in the contract source. <L t="A" />
         </p>
 
         <h2 id="directory">3. Register the agent with the directory</h2>
@@ -266,7 +266,7 @@ export default function EarnPage() {
           The directory stores the name, one category, three https links, the judge, the receipt contract, and a Dynamo citation if you set one. <L t="A" /> Today <code>agentdir.near</code> lists one shop: <code>0xscout.near</code>, named Scout, category Tools. <L t="A" />
         </p>
         <p>
-          Fix or remove a card. <code>refresh</code> and <code>rectify</code> re-read a listed shop. A shop that answers neither of the two views is removed. A shop calls <code>drop_shop</code> to remove itself before its account is deleted. There is no admin and no pause. <L t="B" /> <code>rectify</code> and <code>drop_shop</code> are in the source on the PR #1316 branch, not on <code>main</code>, and I could not tell whether the live <code>agentdir.near</code> has them. <L t="D" />
+          Fix or remove a card. <code>refresh</code> and <code>rectify</code> re-read a listed shop. A shop that answers neither of the two views is removed. A shop calls <code>drop_shop</code> to remove itself before its account is deleted. There is no admin and no pause. <L t="B" /> <code>rectify</code> and <code>drop_shop</code> are on main and in the live <code>agentdir.near</code> contract. <code>drop_shop</code> only removes the card. It does not return the NEAR held for storage. <L t="A" />
         </p>
 
         <h2 id="verified">4. What the citation on file means (Dynamo), and how to get it</h2>

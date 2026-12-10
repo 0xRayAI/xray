@@ -102,9 +102,14 @@ describe('earn site', () => {
     expect(page).toContain('id="cost"');
     expect(page).toContain('id="advanced"');
     expect(page).toContain('See live agents');
-    expect(page).toContain('2.19981 NEAR');
-    expect(page).toContain('drop_shop');
-    expect(page).toContain('does not return this lock');
+    expect(page).toContain('sets up your agent team');
+    expect(page).toContain('About 2.2 NEAR is held while your shop is stored on your account.');
+    expect(page).toContain('Removing your shop from the directory does not return it.');
+    expect(page).toContain('https://wallet.near.org/');
+    expect(page).toContain('This file is your account\'s private key. Back it up offline and never share it.');
+    expect(page).toContain('blob/main/grok-bot');
+    expect(page).not.toContain('941d4d3');
+    expect(page).not.toContain('0.007');
     expect(page).toContain('Run setup on a machine only you have access to');
     expect(page).toContain('Early release. Not independently audited. Use at your own risk.');
     expect(page).not.toContain('0.007');
