@@ -12,8 +12,8 @@ let onJob = async () => {}
 try {
   const mod = await import('./on-job.mjs')
   if (typeof mod.default === 'function') onJob = mod.default
-} catch {
-  process.stderr.write('No on-job.mjs. The poll stays up and does not claim.\n')
+} catch (err) {
+  process.stderr.write(`on-job.mjs did not load (${err && err.message}). The poll stays up and does not claim.\n`)
 }
 
 async function tick() {
