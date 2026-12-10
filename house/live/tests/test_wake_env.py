@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[3]
 TEMPLATE = ROOT / "house" / "fleet" / "WAKE-ROUTINE.md"  # the 0xRay fleet routine; the kit template is generic (xray#1055)
 TOOL = Path(__file__).resolve().parents[1] / "tools" / "live-inbox"
 BASE_PATH = "/usr/local/bin:/usr/bin:/bin"
+BOARD = "https://bifrost.0xray.dev"  # the routine has no default board; the caller sets LIVE_URL (1814716f35)
 
 
 def git_main(main):
@@ -67,7 +68,8 @@ class WakeEnvFreshShell(unittest.TestCase):
         self.assertIn('"$INBOX" --migrate-cursors', block)
         self.assertIn("/home/box/burst-run/cursors", block)
         self.assertIn("/workspace/.cursors", block)
-        self.assertIn("https://bifrost.0xray.dev", export_line())
+        self.assertIn(': "${LIVE_URL:?set LIVE_URL to the board URL of this fleet}"', block)  # no default board
+        self.assertNotIn("https://bifrost.0xray.dev", block)
         self.assertIn("SEAT_KEYS_DIR=", export_line())
 
     def test_wake_commands_run_in_fresh_shell(self):
@@ -94,11 +96,11 @@ class WakeEnvFreshShell(unittest.TestCase):
         stub.chmod(0o755)
         git_main(main)
         script = bash_block().replace("<seat>", "forge")
-        self.assertIn("export LIVE_URL=", bash_block())
+        self.assertIn('${LIVE_URL:?', bash_block())
         self.assertIn('export LIVE_CURSORS="$HOME/.burst/cursors"', bash_block())
         self.assertIn("house/live/tools/live-inbox", bash_block())
         self.assertIn('trap \'"$INBOX" <seat> --peek || true; "$INBOX" <seat> --turn end --tag wake; "$INBOX" <seat> --release\' EXIT', bash_block())
-        r = self.sh(script, OUT=str(recorded), XRAY_MAIN=str(main), LIVE_CURSORS="/workspace/.cursors")
+        r = self.sh(script, OUT=str(recorded), XRAY_MAIN=str(main), LIVE_CURSORS="/workspace/.cursors", LIVE_URL=BOARD)
         self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
         rows = recorded.read_text().splitlines()
         self.assertGreaterEqual(len(rows), 15, rows)
@@ -122,7 +124,7 @@ class WakeEnvFreshShell(unittest.TestCase):
         stub.write_text("#!/bin/bash\nprintf '%s\\n' \"$LIVE_URL\" \"$LIVE_CURSORS\" \"$SEAT_KEYS_DIR\" \"$*\" > \"$OUT\"\n")
         stub.chmod(0o755)
         script = export_line().replace("<seat>", "forge") + "\n" + f'"{stub}" forge --ack line-1'
-        r = self.sh(script, OUT=str(recorded), XRAY_MAIN=str(main), LIVE_CURSORS="/home/box/burst-run/cursors")
+        r = self.sh(script, OUT=str(recorded), XRAY_MAIN=str(main), LIVE_CURSORS="/home/box/burst-run/cursors", LIVE_URL=BOARD)
         self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
         url, cursors, keys, args = recorded.read_text().splitlines()
         self.assertEqual(url, "https://bifrost.0xray.dev")
@@ -145,7 +147,7 @@ class WakeEnvFreshShell(unittest.TestCase):
         (legacy / "workspace" / ".cursors" / "forge.txt").write_text("work\n")
         git_main(main)
         script = bash_block().replace("<seat>", "forge")
-        r = self.sh(script, OUT=str(recorded), XRAY_MAIN=str(main), LIVE_CURSOR_ROOT=str(legacy))
+        r = self.sh(script, OUT=str(recorded), XRAY_MAIN=str(main), LIVE_CURSOR_ROOT=str(legacy), LIVE_URL=BOARD)
         self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
         rows = recorded.read_text().splitlines()
         self.assertEqual(rows[0], "--migrate-cursors")
