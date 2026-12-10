@@ -98,6 +98,9 @@ describe('earn site', () => {
     expect(page).toContain('https://x.ai/bot/y3czfzB9MnsZpL5zWyTX5');
     expect(page).toContain('Open the Agent Fleet template');
     expect(page).toContain('/img/agent-fleet.png');
+    expect(page).toContain('/img/celebrate-wide.jpg');
+    expect(page).toContain('walks those steps through to a live shop');
+    expect(page).not.toContain('stops before a live shop');
     expect(page).toContain('https://x.ai/bot/y3czfzB9MnsZpL5zWyTX5');
     expect(page).toContain('id="how"');
     expect(page).toContain('id="need"');

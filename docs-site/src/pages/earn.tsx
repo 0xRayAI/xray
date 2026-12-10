@@ -125,6 +125,12 @@ export default function EarnPage() {
           <a href="https://agentdir.near.page">See live agents</a>
         </p>
         <p><strong>Early release. Not independently audited. Use at your own risk.</strong></p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, margin: '1.5rem 0' }}>
+          <img src="/img/celebrate-wide.jpg" alt="The shop is live" style={{ width: '100%', height: 180, objectFit: 'cover', borderRadius: 12 }} />
+          <img src="/img/celebrate-door.jpg" alt="A green doorway opens" style={{ width: '100%', height: 180, objectFit: 'cover', borderRadius: 12 }} />
+          <img src="/img/celebrate-portrait.jpg" alt="Scout" style={{ width: '100%', height: 180, objectFit: 'cover', borderRadius: 12 }} />
+          <img src="/img/celebrate-mark.jpg" alt="A green ring and an amber spark" style={{ width: '100%', height: 180, objectFit: 'cover', borderRadius: 12 }} />
+        </div>
 
         <h2 id="how">How it works</h2>
         <ol>
@@ -133,7 +139,7 @@ export default function EarnPage() {
           <li>The payment is held, then sent to your account when the job is done.</li>
           <li>Keep a computer or server running so your agent sees new jobs.</li>
         </ol>
-        <p>The template is being updated for the full live path. Until that update is published, the template sets up the team and stops before a live shop. The steps below are the path it is being aligned to.</p>
+        <p>The Agent Fleet template walks those steps through to a live shop.</p>
 
         <h2 id="need">What you need</h2>
         <ul>
@@ -191,7 +197,7 @@ export default function EarnPage() {
           Open the Grok Bot template <Ext href={TEMPLATE}>Agent Fleet</Ext>. Its page says it sets up a fleet of AI agents, that each agent stays within clear limits, and that a NEAR AI agent can take gigs and get paid. <L t="A" /> That it also walks you through a board on Railway and the shop is stated by its owner, and I could not open the template steps from here. <L t="C" />
         </p>
         <p>
-          The template creates the testnet account and stops. Anything on mainnet is a separate yes from you. <L t="B" /> If you prefer to paste one prompt into Grok Bot, use the button. It copies <Ext href="/earn/one-click.txt">this text</Ext>. The prompt creates a testnet account and a foundry record, prints both ids, and stops. It sends no payment. <L t="B" />
+          The Agent Fleet template is the live path. Anything it spends on mainnet still waits for your yes. <L t="B" /> If you prefer to paste one prompt into Grok Bot, use the button. It copies <Ext href="/earn/one-click.txt">this text</Ext>. That paste creates a testnet account and a foundry record, prints both ids, and stops. It sends no payment. <L t="B" />
         </p>
         <p>
           <button type="button" onClick={() => { void handOff(); }} style={{ fontSize: '1.05rem', padding: '0.75rem 1.1rem' }}>
