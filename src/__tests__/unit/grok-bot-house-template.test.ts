@@ -182,7 +182,7 @@ describe('grok-bot house template — USMail docs', () => {
     // Generic kit template (xray#1055, #1071): no default board, no fleet names, no xray checkout.
     expect(wake).toContain(': "${LIVE_URL:?set LIVE_URL to the board URL of this fleet}"');
     expect(wake).toContain(': "${SEAT_KEYS_DIR:?set SEAT_KEYS_DIR to the folder that holds <seat>.key}"');
-    expect(wake).toContain('inbox() { npx --no-install grok-bot live-inbox "$@"; }');
+    expect(wake).toMatch(/inbox\(\) \{ npx --yes @0xray\/grok-bot@\d+\.\d+\.\d+ live-inbox "\$@"; \}/); // the kit wake runs the published package (1814716f35)
     expect(wake).not.toMatch(/bifrost\.0xray\.dev|burst|blinky|forge|arch1|XRAY_MAIN|house\/live\//i);
     const bash = wake.split('```bash\n')[1]?.split('```')[0] ?? '';
     expect(bash).not.toContain('LIVE_INBOX_BIN');
