@@ -56,6 +56,28 @@ export function citedPass(text) {
   return /Dynamo PASS\. Citation \S+\.$/.test(String(text || '').trim())
 }
 
+function askCount(file) {
+  const mark = `${file}.asks`
+  if (!fs.existsSync(mark)) return 0
+  const n = Number(fs.readFileSync(mark, 'utf8'))
+  return Number.isFinite(n) ? n : 0
+}
+
+function noteAsk(file, verdict) {
+  const n = askCount(file) + 1
+  fs.writeFileSync(`${file}.asks`, String(n), { mode: 0o600 })
+  fs.writeFileSync(`${file}.asked`, String(Date.now()), { mode: 0o600 })
+  fs.appendFileSync(`${file}.verdicts`, `${new Date().toISOString()} ${verdict}\n`)
+  return n
+}
+
+function waitAsk(file, waitMs) {
+  const mark = `${file}.asked`
+  if (!waitMs || !fs.existsSync(mark)) return false
+  const at = Number(fs.readFileSync(mark, 'utf8'))
+  return Number.isFinite(at) && Date.now() - at < waitMs
+}
+
 // Where the owner's do-job.mjs is. DO_JOB wins and must exist. Then the working directory,
 // then this folder (inside node_modules after npm i, which npm ci wipes).
 export function findDoJob({ env = process.env, cwd = process.cwd(), here = path.dirname(fileURLToPath(import.meta.url)) } = {}) {
@@ -91,11 +113,20 @@ export function makeOnJob({ env = process.env, run = runNearMailboxCli, work = n
 
     if ((status === 'posted' || status === 'claimed') && !job.result) {
       if (typeof work !== 'function') throw new Error(`${status} job ${id} waits: no do-job.mjs`)
+      const cap = Number(env.DYNAMO_MAX_ASKS || 5)
+      const waitMs = env.DYNAMO_BACKOFF_MS == null ? 60000 : Number(env.DYNAMO_BACKOFF_MS)
+      if (askCount(kept.file) >= cap) {
+        throw new Error(`job ${id}: Dynamo asked ${cap} times, not filed. refund-hire`)
+      }
+      if (waitAsk(kept.file, waitMs)) return
       // The work runs before the claim, so a job this agent cannot do is never claimed.
       const out = kept.text ? null : await work(job)
       if (out && typeof out === 'object' && String(out.verdict || '').trim() !== 'PASS') {
-        // NEEDS_REVISION is asked again on the next pass. Anything but PASS is not filed or paid.
-        throw new Error(`job ${id}: Dynamo ${String(out.verdict || 'no verdict').trim()}, not filed`)
+        const verdict = String(out.verdict || 'no verdict').trim()
+        const n = noteAsk(kept.file, verdict)
+        log({ job: id, step: 'verdict', verdict, ask: n })
+        // NEEDS_REVISION is asked again on the next pass, until the cap. Anything but PASS is not filed or paid.
+        throw new Error(`job ${id}: Dynamo ${verdict}, not filed`)
       }
       if (typeof out === 'string' && !citedPass(out)) {
         // A cited line that is not a PASS is not filed either. The next pass asks again.
