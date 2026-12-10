@@ -619,3 +619,30 @@ describe('near-mailbox withdraw checks storage first', () => {
     expect(call.args.account_id).toBe('payee.testnet');
   });
 });
+
+describe('near-mailbox prove builds the shared registry proof', () => {
+  const reg = box as unknown as {
+    registryProof: (o: Record<string, unknown>) => { result: string; args: { container_hash: string; container_id: string; proposal_hash: string } };
+    storedResult: (proposal: string, row: Record<string, string> | null) => string | null;
+  };
+  const proposal = 'Found mutable-action-tag at auto-report.yml:38, run-shell-injection at :50, and gitleaks-generic-api-key at SECURITY_ARCHITECTURE.md:276.';
+  it('matches the container 0xscout.near job 3 stored on mainnet', () => {
+    const built = reg.registryProof({ proposal, verdict: 'PASS', timestamp: 1796922388, previous: '699197b2f5f8737de820942cc94b99d4b37bb878c7d18e0367c81260bacac633', mailbox: '0xscout.near', job: 3 });
+    expect(built.args.container_hash).toBe('0xe436ace9da8244396a625094dd31a4b84d2b921044e3dfc07c23a7cc28198e79');
+    expect(built.args.container_id).toBe('0xdb789b16f947b83cb8fef4167accafa1e5b045ddbf8493ac8d3823a283e12b38');
+    expect(built.result.endsWith('Dynamo PASS. Citation e436ace9da8244396a625094dd31a4b84d2b921044e3dfc07c23a7cc28198e79.')).toBe(true);
+  });
+  it('replays a stored proof only for the same proposal', () => {
+    const built = reg.registryProof({ proposal, verdict: 'PASS', timestamp: 1796922388, previous: '699197b2f5f8737de820942cc94b99d4b37bb878c7d18e0367c81260bacac633', mailbox: '0xscout.near', job: 3 });
+    const { createHash } = requireCjs('node:crypto') as typeof import('node:crypto');
+    const row = { verdict: 'PASS', container_hash: built.args.container_hash, result_hash: createHash('sha256').update(built.result).digest('hex') };
+    expect(reg.storedResult(proposal, row)).toBe(built.result);
+    expect(reg.storedResult('other text', row)).toBeNull();
+  });
+  it('refuses a stranger on the shared registry', async () => {
+    const err: string[] = [];
+    const code = await box.runNearMailboxCli(['prove', '--mailbox', 'shop.near', '--job', '1', '--signer', 'me.near', '--proposal', 'p', '--verdict', 'PASS', '--network', 'mainnet'], { stdout: { write: () => {} }, stderr: { write: (c: string) => err.push(c) } });
+    expect(code).toBe(1);
+    expect(err.join('')).toContain('accepts store_for_job from 0xrayai.near only');
+  });
+});

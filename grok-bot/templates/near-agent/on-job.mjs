@@ -67,16 +67,38 @@ export function makeOnJob({ env = process.env, run = runNearMailboxCli, work = n
       fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
       const kept = keptResult(dir, mailbox, id)
       let result = kept.text
+      let proved = false
       if (!result) {
-        result = String((await work(job)) || '').trim()
+        const out = await work(job)
+        if (out && typeof out === 'object') {
+          // { proposal, verdict }: the judge stores it on the shared registry, which returns the cited line.
+          const proposal = String(out.proposal || '').trim()
+          const verdict = String(out.verdict || '').trim()
+          if (!proposal || !verdict) throw new Error(`do-job.mjs returned no proposal or verdict for job ${id}`)
+          if (!env.JUDGE_SIGNER || !env.JUDGE_KEY_FILE) throw new Error(`job ${id}: a proposal needs JUDGE_SIGNER and JUDGE_KEY_FILE`)
+          const receipt = env.RECEIPT || 'registry.0xrayai.near'
+          const res = await step(run, ['prove', ...base, '--receipt', receipt, '--signer', env.JUDGE_SIGNER, '--key', env.JUDGE_KEY_FILE, '--proposal', proposal, '--verdict', verdict])
+          if (res.code !== 0) throw failed('prove', id, res)
+          const line = res.out.split('\n').find((row) => row.startsWith('Result: '))
+          if (!line) throw new Error(`prove job ${id}: no result line`)
+          result = JSON.parse(line.slice('Result: '.length))
+          log({ job: id, step: 'prove', tx: (res.out.match(/tx (\S+)/) || [])[1] || 'stored before' })
+          proved = true
+        } else {
+          result = String(out || '').trim()
+        }
         if (!result) throw new Error(`do-job.mjs returned no result for job ${id}`)
         fs.writeFileSync(kept.file, result, { mode: 0o600 })
+      } else {
+        proved = fs.existsSync(`${kept.file}.proved`)
       }
-      if (env.JUDGE_SIGNER && env.JUDGE_KEY_FILE) {
+      if (proved) fs.writeFileSync(`${kept.file}.proved`, '', { mode: 0o600 })
+      if (!proved && env.JUDGE_SIGNER && env.JUDGE_KEY_FILE) {
         const receipt = env.RECEIPT || 'agentdir.near'
         const res = await step(run, ['prove', ...base, '--receipt', receipt, '--signer', env.JUDGE_SIGNER, '--key', env.JUDGE_KEY_FILE, '--result', result])
         if (res.code !== 0 && !/job proof exists/.test(res.err)) throw failed('prove', id, res)
         log({ job: id, step: 'prove', tx: (res.out.match(/tx (\S+)/) || [])[1] || 'stored before' })
+        fs.writeFileSync(`${kept.file}.proved`, '', { mode: 0o600 })
       }
       const res = await step(run, ['submit', ...asShop, '--result', result])
       if (res.code !== 0) throw failed('submit', id, res)

@@ -116,3 +116,20 @@ test('a failed withdraw throws so the watcher logs it', async () => {
   const { run } = fakeRun({ withdraw: 1, withdrawErr: 'payee x.testnet has no USDC storage\n' })
   await assert.rejects(makeOnJob({ env: shopEnv(dir), run })({ id: 7, status: 'submitted', escrow_id: 0 }), /no USDC storage/)
 })
+
+test('a proposal is stored on the registry and the cited line is submitted', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'onjob-'))
+  const calls = []
+  const run = async (argv, io) => {
+    calls.push(argv)
+    if (argv[0] === 'prove') io.stdout.write(`Proof: shop job 8 tx TXprove\nResult: ${JSON.stringify('p.\n\nDynamo PASS. Citation ab.')}\n`)
+    else io.stdout.write(`Mailbox: shop tx TX${argv[0]}\n`)
+    return 0
+  }
+  const env = { ...shopEnv(dir), RECEIPT: 'registry.0xrayai.near' }
+  await makeOnJob({ env, run, work: async () => ({ proposal: 'p.', verdict: 'PASS' }) })({ id: 8, status: 'claimed', escrow_id: 0 })
+  assert.deepEqual(calls.map((argv) => argv[0]), ['prove', 'submit', 'withdraw'])
+  assert.equal(calls[0][calls[0].indexOf('--proposal') + 1], 'p.')
+  const submit = calls[1]
+  assert.equal(submit[submit.indexOf('--result') + 1], 'p.\n\nDynamo PASS. Citation ab.')
+})

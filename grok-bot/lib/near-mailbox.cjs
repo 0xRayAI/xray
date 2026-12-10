@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const crypto = require('node:crypto');
 const { escrowCall, escrowMessage } = require('./near-escrow.cjs');
 const { USDC, USDC_MAINNET, networkOf, usdcFor, readKeyFile, rememberRow, signHex, submit, viewAccount, viewFunction, installLegacyKey, removeLegacyKey } = require('./near-tx.cjs');
 
@@ -12,7 +13,7 @@ const { USDC, USDC_MAINNET, networkOf, usdcFor, readKeyFile, rememberRow, signHe
 // sends that leftover to the payee. Open jobs stay put. The list charges 0.
 // bind_job still posts a job funded on the escrow. refund_expired records that refund.
 
-const MAILBOX_USAGE = 'grok-bot near-mailbox <init|deploy|storage|post|claim|submit|withdraw|accept|refund|release|retry|jobs|prove> --mailbox <account> --escrow <account> --signer <account> --key <cold.json> [--network testnet|mainnet] [--yes]';
+const MAILBOX_USAGE = 'grok-bot near-mailbox <init|deploy|storage|post|claim|submit|withdraw|accept|refund|release|retry|jobs|prove> --mailbox <account> --escrow <account> --signer <account> --key <cold.json> [--network testnet|mainnet] [--proposal <text> --verdict <VERDICT>] [--yes]';
 const SHARED_RECEIPT = 'registry.0xrayai.near';
 const SHARED_WRITER = '0xrayai.near';
 const TESTNET_JUDGE = 'sc1203judge.testnet';
@@ -62,6 +63,8 @@ function parseNearMailboxArgs(argv) {
     xUrl: null,
     category: null,
     dynamoCitation: null,
+    proposal: null,
+    verdict: null,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -77,7 +80,7 @@ function parseNearMailboxArgs(argv) {
       out.action = arg;
       continue;
     }
-    const flags = ['--mailbox', '--escrow', '--signer', '--key', '--payout-key', '--creator', '--buyer', '--brief', '--price', '--deal', '--job', '--result', '--payee', '--payload', '--nonce', '--signature', '--network', '--cwd', '--foundry', '--foundry-pk', '--judge', '--receipt', '--directory', '--name', '--service', '--github', '--x', '--category', '--citation', '--wasm'];
+    const flags = ['--mailbox', '--escrow', '--signer', '--key', '--payout-key', '--creator', '--buyer', '--brief', '--price', '--deal', '--job', '--result', '--payee', '--payload', '--nonce', '--signature', '--network', '--cwd', '--foundry', '--foundry-pk', '--judge', '--receipt', '--directory', '--name', '--service', '--github', '--x', '--category', '--citation', '--wasm', '--proposal', '--verdict'];
     if (flags.includes(arg)) {
       const value = take(argv, i, arg);
       if (arg === '--mailbox') out.mailbox = value;
@@ -109,6 +112,8 @@ function parseNearMailboxArgs(argv) {
       else if (arg === '--category') out.category = value;
       else if (arg === '--citation') out.dynamoCitation = value;
       else if (arg === '--wasm') out.wasm = value;
+      else if (arg === '--proposal') out.proposal = value;
+      else if (arg === '--verdict') out.verdict = value;
       else out.cwd = value;
       i += 1;
       continue;
@@ -263,6 +268,76 @@ async function withdrawPreflight(opts) {
     }
   }
   return { job, payee };
+}
+
+function u256(value) {
+  return Buffer.from(BigInt(value).toString(16).padStart(64, '0'), 'hex');
+}
+
+function hexWord(hash) {
+  return Buffer.from(String(hash).replace(/^0x/, ''), 'hex');
+}
+
+function sha256Hex(data) {
+  return crypto.createHash('sha256').update(data).digest('hex');
+}
+
+/**
+ * The shared registry hashes 256 bytes: the proposal hash, the time, the fixed
+ * scores it stores, and the previous container hash. The mailbox then accepts
+ * `<proposal>\n\nDynamo <VERDICT>. Citation <hash>.` Same layout as the scout listener.
+ */
+function registryProof(input) {
+  const verdict = String(input.verdict || '');
+  if (!/^[A-Z_]+$/.test(verdict)) throw new Error('verdict is PASS, NEEDS_REVISION or another upper-case word');
+  const proposal = String(input.proposal || '').trim();
+  if (!proposal) throw new Error('proposal is required');
+  const timestamp = Number(input.timestamp);
+  if (!Number.isInteger(timestamp) || timestamp <= 0) throw new Error('timestamp is required');
+  if (!/^(0x)?[0-9a-f]{64}$/.test(String(input.previous || ''))) throw new Error('registry has no previous hash');
+  const proposalHash = `0x${sha256Hex(proposal)}`;
+  const containerId = `0x${sha256Hex(`${proposalHash}${timestamp}`)}`;
+  const preimage = Buffer.concat([
+    hexWord(proposalHash),
+    u256(timestamp),
+    u256('500000000000000000'),
+    u256('250000000000000000'),
+    u256('500000000000000000'),
+    u256(0),
+    u256(444444444),
+    hexWord(input.previous),
+  ]);
+  if (preimage.length !== 256) throw new Error('proof preimage is not 256 bytes');
+  const bare = sha256Hex(preimage);
+  const result = `${proposal}\n\nDynamo ${verdict}. Citation ${bare}.`;
+  if (Buffer.byteLength(result) > 280) throw new Error('proof result is over 280 bytes');
+  return {
+    result,
+    args: {
+      mailbox: input.mailbox,
+      job_id: Number(input.job),
+      result,
+      proposal,
+      container_id: containerId,
+      timestamp,
+      proposal_hash: proposalHash,
+      solar_snapshot: { timestamp: 1700000000, activity_level: 'quiet', xray_flux: '0', kp_index: '0', proton_flux: '0', magnetometer: '0', solar_tdf: '0' },
+      resonance_profile: { full_box_7d_composite: '500000000000000000', full_box_7d_verdict: verdict, wave_proximity: '0', phase_alignment: '0', calibrated_vortex: '0', calibrated_sync: '0', neural_proximity: '0', neural_vortex: '0', gematria_resonance: '250000000000000000', structural_resonance: '0', verdict, confidence: '0' },
+      moral_overlay: { trinitarium_moral_score: '500000000000000000', virtue_alignment: '0', moral_safety: '0', intent_alignment: '0', trinitarium_gematria_fusion: '0', moral_numerological_tension: 'Mild' },
+      hammer_reason: 'hammer',
+      container_hash: `0x${bare}`,
+      source: 'agent',
+    },
+  };
+}
+
+/** The line a stored proof already proves, or null when the row does not match this proposal. */
+function storedResult(proposal, row) {
+  if (!row || !row.verdict || !row.container_hash || !row.result_hash) return null;
+  const bare = String(row.container_hash).replace(/^0x/, '');
+  const want = String(row.result_hash).replace(/^0x/, '');
+  const result = `${String(proposal).trim()}\n\nDynamo ${row.verdict}. Citation ${bare}.`;
+  return sha256Hex(result) === want ? result : null;
 }
 
 function proofPath(opts = {}) {
@@ -792,9 +867,48 @@ async function runNearMailboxCli(argv, io = {}) {
   if (parsed.action === 'deploy' || parsed.action === 'storage' || parsed.action === 'withdraw' || parsed.action === 'prove') {
     try {
       const network = networkName(parsed.network);
-      if (parsed.action === 'prove' && !parsed.result) {
+      if (parsed.action === 'prove' && !parsed.result && !parsed.proposal) {
         stdout.write(`${proofPath(parsed).text}\n`);
         return proofPath(parsed).ok ? 0 : 2;
+      }
+      if (parsed.action === 'prove' && parsed.proposal) {
+        const receipt = parsed.receipt || SHARED_RECEIPT;
+        if (receipt !== SHARED_RECEIPT) throw new Error('--proposal builds a proof for the shared registry. Use --result for agentdir.near');
+        const pathOk = proofPath({ ...parsed, receipt });
+        if (!pathOk.ok) throw new Error(pathOk.text);
+        if (!parsed.mailbox || (!parsed.job && parsed.job !== 0)) throw new Error('mailbox and job are required');
+        const ctx = { ...parsed, network, rpc: io.rpc };
+        if (parsed.yes) networkOf({ network });
+        const existing = await viewFunction(receipt, 'get_job_proof', { mailbox: parsed.mailbox, job_id: Number(parsed.job) }, ctx);
+        const replay = storedResult(parsed.proposal, existing);
+        if (replay) {
+          stdout.write(`Proof: ${parsed.mailbox} job ${parsed.job} stored before\n`);
+          stdout.write(`Result: ${JSON.stringify(replay)}\n`);
+          return 0;
+        }
+        if (existing) throw new Error(`job ${parsed.job} has a proof for other text on ${receipt}`);
+        const previous = await viewFunction(receipt, 'latest_container_hash', {}, ctx);
+        const built = registryProof({ ...parsed, previous, timestamp: Math.floor(Date.now() / 1000) });
+        stdout.write(`store_for_job on ${receipt} for job ${parsed.job}\n`);
+        if (!parsed.yes) {
+          stdout.write('Printed only. Add NEAR_SPEND_GO=1 and --yes in your own terminal to send.\n');
+          return 0;
+        }
+        if (!parsed.keyFile) {
+          stderr.write('prove --yes needs --key for the judge\n');
+          return 2;
+        }
+        const sent = await submit({
+          signerId: parsed.signer,
+          receiverId: receipt,
+          method: 'store_for_job',
+          args: built.args,
+          gas: '120 Tgas',
+          deposit: '0 NEAR',
+        }, { ...ctx, keyFile: parsed.keyFile, signerId: parsed.signer });
+        stdout.write(`Proof: ${parsed.mailbox} job ${parsed.job} tx ${sent.hash}\n`);
+        stdout.write(`Result: ${JSON.stringify(built.result)}\n`);
+        return 0;
       }
       if (parsed.action === 'prove') {
         const call = proofCall(parsed);
@@ -947,6 +1061,8 @@ module.exports = {
   freeYocto,
   storageCall,
   proofPath,
+  registryProof,
+  storedResult,
   SHARED_RECEIPT,
   SHARED_WRITER,
   STEPS,
