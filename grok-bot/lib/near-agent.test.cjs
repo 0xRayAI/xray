@@ -677,3 +677,17 @@ test('submit refuses a credentials file whose public_key does not match the priv
   assert.match(result.streams.err(), /does not match/);
   assert.equal(result.posted, 0);
 });
+
+test('the default policy stays receive-only and flags can allow a transfer', () => {
+  const fresh = agent.defaultPolicy();
+  assert.deepEqual(fresh.actions, []);
+  assert.deepEqual(fresh.destinations.list, []);
+  const opened = agent.policyFromFlags({ actions: 'transfer', destinations: 'shop.near', perTx: '2000000', daily: '5' });
+  assert.deepEqual(opened.actions, ['transfer']);
+  assert.deepEqual(opened.destinations, { mode: 'only', list: ['shop.near'] });
+  assert.equal(Object.values(opened.limits.per_transaction)[0], '2000000');
+  assert.equal(opened.budget.daily_usd, '5');
+  assert.throws(() => agent.policyFromFlags({ actions: 'mint' }), /Unknown policy action/);
+  const body = agent.createBody('owner.near', 'Scout', '', opened);
+  assert.deepEqual(body.policy.actions, ['transfer']);
+});

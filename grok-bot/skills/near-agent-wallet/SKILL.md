@@ -25,7 +25,7 @@ The command is the guide. The sections below are the same steps, with `<account>
 
 ## Planes
 
-The kit reads `NEAR_AGENT_API_KEY` from the environment. It never writes that key. The owner creates it. A seat never stores it. Every call is mainnet. There is no testnet. The foundry account can be the NEAR owner who signs. That signature does not turn the foundry key into the Intents wallet. The wallet is a separate pocket on `outlayer.near`. The shop is still paid in Circle USDC through that owner's escrow. The default policy can receive. It cannot swap, transfer, or withdraw.
+The kit reads `NEAR_AGENT_API_KEY` from the environment. It never writes that key. The owner creates it. A seat never stores it. Every call is mainnet. There is no testnet. The foundry account can be the NEAR owner who signs. That signature does not turn the foundry key into the Intents wallet. The wallet is a separate pocket on `outlayer.near`. The default policy can receive. It cannot swap, transfer, or withdraw. `create` accepts `--actions transfer,swap,withdraw`, `--destinations acct.near,shop.near`, `--per-tx`, `--daily`, `--weekly`, `--monthly`, `--hourly`, and `--owner-approval yes|no`. The dry run prints those lines before any signature. `NEAR_SPEND_GO=1` and `--yes` still gate `create` and `submit`. A shop payee has to be a NEAR account. `deposit` prints the Intents NEAR address when the API returns one. That address can be the shop payee, so the 1 USDC lands in the Intents wallet. Moving it out needs `withdraw` or `transfer` in the policy, a destination on the allowlist, and the owner signature. The default policy cannot pay a shop or withdraw.
 
 ## 1. Partner key
 

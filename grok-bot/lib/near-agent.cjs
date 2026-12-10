@@ -42,6 +42,8 @@ function spendGo(env = process.env) {
   return env.NEAR_SPEND_GO === '1';
 }
 
+const POLICY_ACTIONS = ['transfer', 'swap', 'withdraw'];
+
 function defaultPolicy() {
   return {
     frozen: false,
@@ -55,6 +57,50 @@ function defaultPolicy() {
     budget: { daily_usd: '1', weekly_usd: '1', monthly_usd: '1' },
     timelock_ms: 0,
   };
+}
+
+function wholeNumber(value, label) {
+  const text = String(value || '');
+  if (!/^\d+$/.test(text)) throw new Error(`${label} must be a whole number`);
+  return text;
+}
+
+function policyFromFlags(flags = {}) {
+  const policy = defaultPolicy();
+  if (flags.actions) {
+    const list = String(flags.actions).split(',').map((item) => item.trim()).filter(Boolean);
+    for (const name of list) {
+      if (!POLICY_ACTIONS.includes(name)) throw new Error(`Unknown policy action ${name}`);
+    }
+    policy.actions = list;
+  }
+  if (flags.destinations) {
+    const list = String(flags.destinations).split(',').map((item) => item.trim()).filter(Boolean);
+    for (const id of list) {
+      if (!nearAccount(id)) throw new Error(`Destination is not a mainnet account: ${id}`);
+    }
+    policy.destinations = { mode: 'only', list };
+  }
+  if (flags.perTx) policy.limits.per_transaction[NEAR_USDC] = wholeNumber(flags.perTx, 'per-tx');
+  if (flags.daily) policy.budget.daily_usd = wholeNumber(flags.daily, 'daily');
+  if (flags.weekly) policy.budget.weekly_usd = wholeNumber(flags.weekly, 'weekly');
+  if (flags.monthly) policy.budget.monthly_usd = wholeNumber(flags.monthly, 'monthly');
+  if (flags.hourly) policy.max_actions_per_hour = Number(wholeNumber(flags.hourly, 'hourly'));
+  if (flags.ownerApproval === 'no') policy.owner_approval = false;
+  if (flags.ownerApproval === 'yes') policy.owner_approval = true;
+  return policy;
+}
+
+function policyLines(policy) {
+  const actions = policy.actions.length ? policy.actions.join(', ') : 'none. Receive only. No swap, transfer, or withdraw.';
+  const dests = policy.destinations.list.length ? policy.destinations.list.join(', ') : 'none';
+  return [
+    `Policy actions: ${actions}`,
+    `Destinations: ${policy.destinations.mode} ${dests}`,
+    `Per transaction: ${policy.limits.per_transaction[NEAR_USDC]} base units of NEAR USDC.`,
+    `Budget USD daily ${policy.budget.daily_usd}, weekly ${policy.budget.weekly_usd}, monthly ${policy.budget.monthly_usd}.`,
+    `Owner approval: ${policy.owner_approval}. Max actions per hour: ${policy.max_actions_per_hour}.`,
+  ];
 }
 
 function termsText() {
@@ -78,17 +124,16 @@ function ownerWallet(accountId, publicKey) {
   return owner;
 }
 
-function createBody(accountId, name, publicKey) {
+function createBody(accountId, name, publicKey, policy = defaultPolicy()) {
   return {
     type: 'agent_create',
     name: name || 'NEAR agent',
     owner: ownerWallet(accountId, publicKey),
-    policy: defaultPolicy(),
+    policy,
   };
 }
 
-function readBack(accountId, name, publicKey) {
-  const policy = defaultPolicy();
+function readBack(accountId, name, publicKey, policy = defaultPolicy()) {
   return [
     'Network: mainnet',
     'Signer: the owner NEAR wallet. submit reads the credentials file and does not print the key.',
@@ -96,9 +141,8 @@ function readBack(accountId, name, publicKey) {
     publicKey ? 'Owner public key: set' : 'Owner public key: omitted',
     `Partner: ${partnerKey() ? 'key is set' : 'key is unset'}`,
     `Name: ${name || 'NEAR agent'}`,
-    'Policy: receive only. No swap, transfer, or withdraw.',
-    `Amounts: per_transaction ${policy.limits.per_transaction[NEAR_USDC]} base units. daily_usd ${policy.budget.daily_usd}.`,
-    'Assets: NEAR USDC. Destinations: none.',
+    ...policyLines(policy),
+    'Assets: NEAR USDC.',
     `Grant path: ${grantPath()}`,
   ].join('\n');
 }
@@ -148,7 +192,7 @@ function guideText(accountId) {
     '',
     'The owner account has to be a mainnet account. A .testnet account is refused.',
     '',
-    'This wallet is a separate pocket on outlayer.near. The shop is still paid in Circle USDC through your escrow. The default policy can receive. It cannot swap, transfer, or withdraw. This file has no partner key and no private key.',
+    'This wallet is a separate pocket on outlayer.near. The default policy can receive. It cannot swap, transfer, or withdraw. Pass --actions and --destinations on create to allow those, then read the policy lines before you sign. A shop payee has to be a NEAR account. If the deposit command prints a NEAR account, that account can be the shop payee and the 1 USDC lands there. Getting it out needs a policy that allows withdraw or transfer, and the owner signature. The default policy cannot do that. This file has no partner key and no private key.',
     '',
     'These commands are in `@0xray/grok-bot@0.1.33`. `create` saves the payload. `0.1.25` drops it.',
     '',
@@ -318,6 +362,14 @@ function parseFlags(argv) {
     else if (arg === '--amount') out.amount = argv[++i];
     else if (arg === '--agent') out.agent = argv[++i];
     else if (arg === '--out') out.out = argv[++i];
+    else if (arg === '--actions') out.actions = argv[++i];
+    else if (arg === '--destinations') out.destinations = argv[++i];
+    else if (arg === '--per-tx') out.perTx = argv[++i];
+    else if (arg === '--daily') out.daily = argv[++i];
+    else if (arg === '--weekly') out.weekly = argv[++i];
+    else if (arg === '--monthly') out.monthly = argv[++i];
+    else if (arg === '--hourly') out.hourly = argv[++i];
+    else if (arg === '--owner-approval') out.ownerApproval = argv[++i];
     else out._.push(arg);
   }
   return out;
@@ -399,6 +451,13 @@ function signableCall(saved, now = Date.now()) {
   return { ready, signerId, receiverId: payload.receiverId, methodName: params.methodName, args: params.args, deposit, gas };
 }
 
+function policySummary(args) {
+  if (!args || typeof args !== 'object') return 'not in this call';
+  const actions = Array.isArray(args.actions) ? args.actions : [];
+  const dests = args.destinations && Array.isArray(args.destinations.list) ? args.destinations.list : [];
+  return `actions ${actions.length ? actions.join(', ') : 'none'}; destinations ${dests.length ? dests.join(', ') : 'none'}`;
+}
+
 function signReadBack(call, saved) {
   return [
     'Signing with the owner key:',
@@ -407,6 +466,7 @@ function signReadBack(call, saved) {
     `Method: ${call.methodName}`,
     `Deposit: ${nearAmount(call.deposit)} NEAR (${call.deposit} yoctoNEAR)`,
     `Gas: ${call.gas / 10n ** 12n} Tgas`,
+    `Policy: ${policySummary(call.args)}`,
     `Expires at: ${saved.expires_at || saved.expiresAt || 'not set'}`,
   ].join('\n');
 }
@@ -545,7 +605,7 @@ async function runNearAgentCli(argv, io = {}) {
         stderr.write(`${USAGE}\n`);
         return 2;
       }
-      stdout.write(`${readBack(flags.owner, flags.name, flags.publicKey)}\n`);
+      stdout.write(`${readBack(flags.owner, flags.name, flags.publicKey, policyFromFlags(flags))}\n`);
       if (!flags.yes || !spendGo()) {
         stderr.write('Refused. Set NEAR_SPEND_GO=1 and pass --yes after you read the lines above.\n');
         return 2;
@@ -559,7 +619,7 @@ async function runNearAgentCli(argv, io = {}) {
         credential: commitment,
         expires_at: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
       };
-      const result = await api.generateIntent({ ...createBody(flags.owner, flags.name, flags.publicKey), grant: grantTerms });
+      const result = await api.generateIntent({ ...createBody(flags.owner, flags.name, flags.publicKey, policyFromFlags(flags)), grant: grantTerms });
       if (result.preview) sdk.verifyAgentCreateIntent(result, { grant: grantTerms });
       const file = saveIntent(result);
       const grantFile = saveGrant(token);
@@ -582,7 +642,7 @@ async function runNearAgentCli(argv, io = {}) {
       const saved = JSON.parse(fs.readFileSync(flags.intent, 'utf8'));
       const owner = (saved.signer && (saved.signer.account_id || saved.signer.accountId)) || flags.owner || 'owner-not-set';
       const call = signableCall(saved);
-      stdout.write(`${readBack(owner, flags.name, flags.publicKey)}\n`);
+      stdout.write(`${readBack(owner, flags.name, flags.publicKey, policyFromFlags(flags))}\n`);
       stdout.write(`${signReadBack(call, saved)}\n`);
       const signed = flags.delegate
         ? fs.readFileSync(flags.delegate, 'utf8')
@@ -601,7 +661,7 @@ async function runNearAgentCli(argv, io = {}) {
       return 0;
     }
     if (command === 'fund') {
-      stdout.write(`${readBack(flags.from || flags.owner || 'owner-not-set', flags.name, flags.publicKey)}\n`);
+      stdout.write(`${readBack(flags.from || flags.owner || 'owner-not-set', flags.name, flags.publicKey, policyFromFlags(flags))}\n`);
       if (!flags.yes || !spendGo() || !nearAccount(flags.from) || !nearAccount(flags.to) || !/^\d+(\.\d+)?$/.test(String(flags.amount || ''))) {
         stderr.write('Refused. Set NEAR_SPEND_GO=1 and pass --yes --from <mainnet> --to <mainnet> --amount <near>.\n');
         return 2;
@@ -662,6 +722,8 @@ module.exports = {
   statusText,
   quoteLines,
   createBody,
+  defaultPolicy,
+  policyFromFlags,
   saveGrant,
   grantReport,
   grantPath,
