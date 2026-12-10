@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { escrowCall, escrowMessage } = require('./near-escrow.cjs');
-const { USDC, USDC_MAINNET, networkOf, usdcFor, readKeyFile, rememberRow, signHex, submit, viewFunction } = require('./near-tx.cjs');
+const { USDC, USDC_MAINNET, networkOf, usdcFor, readKeyFile, rememberRow, signHex, submit, viewFunction, installLegacyKey, removeLegacyKey } = require('./near-tx.cjs');
 
 // The shop is this mailbox. The vault is the same contract. The payee is set in new.
 // The hire form is ft_transfer_call of 1000000 with the text. A short, empty, or
@@ -221,12 +221,30 @@ function proofPath(opts = {}) {
   if (receipt === SHARED_RECEIPT && signer !== SHARED_WRITER) {
     return {
       ok: false,
-      text: `${SHARED_RECEIPT} accepts store_for_job from ${SHARED_WRITER} only. An outside shop cannot get paid on that registry. Set --judge and --receipt to a registry whose writer key you hold, store the proof there, then submit. This kit does not ship that registry and does not ask ${SHARED_WRITER} to store one.`,
+      text: `${SHARED_RECEIPT} accepts store_for_job from ${SHARED_WRITER} only. An outside shop cannot get paid on that registry. Set --receipt to agentdir.near and --judge to the owner's account. Those two cannot be the same account. near-mailbox prove --result sends store_for_job when you add NEAR_SPEND_GO=1 and --yes.`,
     };
   }
   return {
     ok: true,
-    text: `The signer ${signer || 'you name with --signer'} calls store_for_job on ${receipt} before submit_result. The stored result hash has to match the job text.`,
+    text: `The signer ${signer || 'you name with --signer'} calls store_for_job on ${receipt} before submit_result. Pass --result and --yes to send it. The stored result hash has to match the job text.`,
+  };
+}
+
+function proofCall(opts = {}) {
+  if (!opts.mailbox) throw new Error('mailbox is required');
+  if (!opts.job && opts.job !== 0) throw new Error('job is required');
+  if (!opts.result) throw new Error('result is required');
+  if (!opts.receipt) throw new Error('receipt is required');
+  if (!opts.signer) throw new Error('signer is required');
+  const path = proofPath(opts);
+  if (!path.ok) throw new Error(path.text);
+  return {
+    signerId: opts.signer,
+    receiverId: opts.receipt,
+    method: 'store_for_job',
+    args: { mailbox: opts.mailbox, job_id: Number(opts.job), result: String(opts.result) },
+    gas: '80 Tgas',
+    deposit: '0.02 NEAR',
   };
 }
 
@@ -724,24 +742,49 @@ async function runNearMailboxCli(argv, io = {}) {
   if (parsed.action === 'deploy' || parsed.action === 'storage' || parsed.action === 'withdraw' || parsed.action === 'prove') {
     try {
       const network = networkName(parsed.network);
-      if (parsed.action === 'prove') {
+      if (parsed.action === 'prove' && !parsed.result) {
         stdout.write(`${proofPath(parsed).text}\n`);
         return proofPath(parsed).ok ? 0 : 2;
       }
-      if (parsed.action === 'deploy') {
-        const plan = deployPlan(parsed);
-        stdout.write(`${plan.command}\n`);
-        if (!plan.present) stdout.write(`Wasm file is not in this install: ${plan.wasm}\n`);
+      if (parsed.action === 'prove') {
+        const call = proofCall(parsed);
+        stdout.write('store_for_job on ' + call.receiverId + ' for job ' + call.args.job_id + '\n');
         if (!parsed.yes) {
           stdout.write('Printed only. Add NEAR_SPEND_GO=1 and --yes in your own terminal to send.\n');
           return 0;
         }
+        if (!parsed.keyFile) {
+          stderr.write('prove --yes needs --key for the judge\n');
+          return 2;
+        }
         networkOf({ network });
-        const result = spawnSync('near', plan.argv, { encoding: 'utf8' });
-        stdout.write(`${result.stdout || ''}`);
-        if (result.status !== 0) {
-          stderr.write(`${result.stderr || 'deploy failed'}\n`);
-          return 1;
+        const sent = await submit(call, { ...parsed, network, keyFile: parsed.keyFile, signerId: call.signerId });
+        stdout.write(`Proof: ${parsed.mailbox} job ${call.args.job_id} tx ${sent.hash}\n`);
+        return 0;
+      }
+      if (parsed.action === 'deploy') {
+        const plan = deployPlan(parsed);
+        stdout.write('Do not paste a deploy line. The JSON splits in a shell.\n');
+        if (!plan.present) stdout.write(`Wasm file is not in this install: ${plan.wasm}\n`);
+        if (!parsed.yes) {
+          stdout.write('Add NEAR_SPEND_GO=1, --yes, and --key for the shop account.\n');
+          return 0;
+        }
+        if (!parsed.keyFile) {
+          stderr.write('deploy --yes needs --key for the shop account\n');
+          return 2;
+        }
+        networkOf({ network });
+        const installed = installLegacyKey(parsed.keyFile, parsed.mailbox, network);
+        try {
+          const result = spawnSync('near', plan.argv, { encoding: 'utf8' });
+          if (result.stdout) stdout.write(result.stdout);
+          if (result.status !== 0) {
+            stderr.write(`${result.stderr || 'deploy failed'}\n`);
+            return 1;
+          }
+        } finally {
+          removeLegacyKey(installed);
         }
         return 0;
       }
@@ -838,6 +881,7 @@ module.exports = {
   TESTNET_RECEIPT,
   mailboxNewArgs,
   deployPlan,
+  proofCall,
   withdrawCall,
   storageCall,
   proofPath,
