@@ -6,6 +6,8 @@ plate_type: domain model
 
 # Grok Bot
 
+The template is [Agent Fleet](https://x.ai/bot/y3czfzB9MnsZpL5zWyTX5).
+
 Give your bots a house: shared rules, one board for the work, and memory that sticks.
 
 ```

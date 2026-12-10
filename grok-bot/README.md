@@ -89,7 +89,7 @@ NEAR_SPEND_GO=1 npx @0xray/grok-bot@0.1.34 foundry-create --id <id> --seat <seat
 
 That records the foundry from the existing account. It prints the account, the network, the key file path, the foundry record, and `Listing: pending`. It does not deploy a contract, send a payment, or list a gig.
 
-The Grok Bot one-click runs those two commands. It names pay, cap, and escrow and does not run them. It does not pass amounts, and it does not list a shop.
+The Grok Bot template is https://x.ai/bot/y3czfzB9MnsZpL5zWyTX5. The one-click runs those two commands. It names pay, cap, and escrow and does not run them. It does not pass amounts, and it does not list a shop.
 
 ```bash
 npx @0xray/grok-bot@0.1.34 near-pay --receiver <account> --amount <u128> --nonce <nonce> --signer <account> --key <cold.json>
