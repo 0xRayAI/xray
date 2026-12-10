@@ -8,6 +8,8 @@
 //! `/` prints one card per stored shop. Mainnet is the list that shows first.
 //! Testnet is the other list. A shop that never registers is absent.
 //! There is no admin method, no pause, and no fee.
+//! A listed shop whose receipt is this directory can store one job proof here.
+//! Only the judge named on that shop's card can store it. The shop reads it back with `get_job_proof`.
 
 use near_sdk::json_types::Base64VecU8;
 use near_sdk::store::{LookupMap, Vector};
@@ -330,6 +332,82 @@ impl Directory {
         shop.judge = fields.judge;
         shop.receipt = fields.receipt;
     }
+
+    /// One proof for one job. The caller must be the judge stored on that shop's card,
+    /// and that card's receipt must be this directory. A second store of the same job panics.
+    #[payable]
+    pub fn store_for_job(&mut self, mailbox: AccountId, job_id: u64, result: String) {
+        let shop = self.listed_shop(&mailbox).unwrap_or_else(|| env::panic_str("not listed"));
+        require!(shop.receipt == env::current_account_id().as_str(), "shop does not use this directory for proofs");
+        let judge: AccountId = shop.judge.parse().unwrap_or_else(|_| env::panic_str("shop has no judge"));
+        require!(env::predecessor_account_id() == judge, "only that shop's judge");
+        let key = proof_key(&mailbox, job_id);
+        require!(env::storage_read(key.as_bytes()).is_none(), "job proof exists");
+        let row = proof_row(&result, judge, job_id).unwrap_or_else(|message| env::panic_str(message));
+        let bytes = near_sdk::serde_json::to_vec(&row).unwrap_or_else(|_| env::panic_str("proof"));
+        let cost = (key.len() + bytes.len() + 64) as u128 * 10_000_000_000_000_000_000;
+        require!(env::attached_deposit().as_yoctonear() >= cost, "attach storage for the proof");
+        env::storage_write(key.as_bytes(), &bytes);
+    }
+
+    pub fn get_job_proof(&self, mailbox: AccountId, job_id: u64) -> Option<JobProofView> {
+        let key = proof_key(&mailbox, job_id);
+        let bytes = env::storage_read(key.as_bytes())?;
+        near_sdk::serde_json::from_slice(&bytes).ok()
+    }
+
+    fn listed_shop(&self, mailbox: &AccountId) -> Option<Shop> {
+        if !self.listed.contains_key(mailbox) {
+            return None;
+        }
+        self.shops.iter().find(|shop| &shop.account == mailbox).cloned()
+    }
+}
+
+#[near(serializers = [json])]
+pub struct JobProofView {
+    container_id: String,
+    container_hash: String,
+    result_hash: String,
+    verdict: String,
+    creator: AccountId,
+}
+
+fn proof_key(mailbox: &AccountId, job_id: u64) -> String {
+    format!("proof:{mailbox}:{job_id}")
+}
+
+fn cited_line(result: &str) -> Result<(&str, &str), &'static str> {
+    if result.is_empty() || result.chars().count() > 280 {
+        return Err("bad result");
+    }
+    let start = result.rfind("Dynamo ").ok_or("dynamo was not called")?;
+    let line = result[start..].trim();
+    let rest = line.strip_prefix("Dynamo ").ok_or("dynamo was not called")?;
+    let (verdict, cited) = rest.split_once(". Citation ").ok_or("dynamo was not called")?;
+    if verdict.is_empty() || !verdict.bytes().all(|byte| byte.is_ascii_uppercase() || byte == b'_') {
+        return Err("dynamo was not called");
+    }
+    let hex = cited.strip_suffix('.').ok_or("dynamo was not called")?;
+    if hex.len() != 64 || !hex.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')) {
+        return Err("dynamo was not called");
+    }
+    if !hex.bytes().any(|byte| byte != b'0') {
+        return Err("dynamo was not called");
+    }
+    Ok((verdict, hex))
+}
+
+fn proof_row(result: &str, creator: AccountId, job_id: u64) -> Result<JobProofView, &'static str> {
+    let (verdict, hex) = cited_line(result)?;
+    let result_hash = env::sha256(result.as_bytes()).iter().map(|byte| format!("{byte:02x}")).collect();
+    Ok(JobProofView {
+        container_id: format!("job-{job_id}"),
+        container_hash: hex.to_string(),
+        result_hash,
+        verdict: verdict.to_string(),
+        creator,
+    })
 }
 
 #[derive(near_sdk::serde::Deserialize)]
@@ -962,5 +1040,15 @@ mod tests {
         assert_eq!(shop_network("shop.near"), "mainnet");
         assert_eq!(shop_network("shop.testnet"), "testnet");
         assert_eq!(shop_network("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"), "mainnet");
+    }
+
+    #[test]
+    fn a_job_line_names_the_verdict_and_the_citation() {
+        let hex = "ab".repeat(32);
+        let line = format!("scan done. Dynamo PASS. Citation {hex}.");
+        assert_eq!(cited_line(&line).unwrap(), ("PASS", hex.as_str()));
+        assert!(cited_line("no check here").is_err());
+        assert!(cited_line(&format!("Dynamo PASS. Citation {}.", "0".repeat(64))).is_err());
+        assert!(cited_line(&format!("Dynamo maybe. Citation {hex}.")).is_err());
     }
 }

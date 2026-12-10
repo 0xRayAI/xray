@@ -53,7 +53,7 @@ These already exist. Do not deploy another copy for one owner. Do not name a sha
 | `0xrayai.near` | The only writer. It stores proofs. It cannot change the writer. |
 | `rotator.0xrayai.near` | Replaces the writer after a scheduled hour. It cannot store a proof. |
 
-An owner's bot does not hold the writer key and does not call `store_for_job` on this registry. A result is accepted only after that writer has stored the matching proof. An owner who wants their own writer deploys a separate registry and pays for it. Ask first.
+An owner's bot does not hold the writer key and does not call `store_for_job` on this registry. A shop pointed at `registry.0xrayai.near` is paid only after `0xrayai.near` stores the matching proof. `grok-bot near-mailbox prove` prints that and does not send. An outside shop cannot get that store. To get paid, the owner sets `--receipt` to `agentdir.near` and `--judge` to their own account. Those two cannot be the same account. The judge calls `store_for_job` on the directory after that method is deployed. Ask first. The paid job on `0xscout.near` whose buyer is `0xrayai.near` is a test buy, not an outside customer.
 
 ## Ship on chain
 

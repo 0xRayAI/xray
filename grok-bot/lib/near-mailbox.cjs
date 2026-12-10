@@ -1,5 +1,8 @@
 'use strict';
 
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 const { escrowCall, escrowMessage } = require('./near-escrow.cjs');
 const { USDC, USDC_MAINNET, networkOf, usdcFor, readKeyFile, rememberRow, signHex, submit, viewFunction } = require('./near-tx.cjs');
 
@@ -9,7 +12,9 @@ const { USDC, USDC_MAINNET, networkOf, usdcFor, readKeyFile, rememberRow, signHe
 // sends that leftover to the payee. Open jobs stay put. The list charges 0.
 // bind_job still posts a job funded on the escrow. refund_expired records that refund.
 
-const MAILBOX_USAGE = 'grok-bot near-mailbox <init|post|claim|submit|accept|refund|release|retry|jobs> --mailbox <account> --escrow <account> --signer <account> --key <cold.json> [--network testnet|mainnet]';
+const MAILBOX_USAGE = 'grok-bot near-mailbox <init|deploy|storage|post|claim|submit|withdraw|accept|refund|release|retry|jobs|prove> --mailbox <account> --escrow <account> --signer <account> --key <cold.json> [--network testnet|mainnet] [--yes]';
+const SHARED_RECEIPT = 'registry.0xrayai.near';
+const SHARED_WRITER = '0xrayai.near';
 const TESTNET_JUDGE = 'sc1203judge.testnet';
 const TESTNET_RECEIPT = 'sc1204final.testnet';
 const STEPS = ['escrow', 'withdraw', 'transfer'];
@@ -64,11 +69,15 @@ function parseNearMailboxArgs(argv) {
       out.help = true;
       continue;
     }
+    if (arg === '--yes') {
+      out.yes = true;
+      continue;
+    }
     if (!arg.startsWith('-') && !out.action) {
       out.action = arg;
       continue;
     }
-    const flags = ['--mailbox', '--escrow', '--signer', '--key', '--payout-key', '--creator', '--buyer', '--brief', '--price', '--deal', '--job', '--result', '--payee', '--payload', '--nonce', '--signature', '--network', '--cwd', '--foundry', '--foundry-pk', '--judge', '--receipt', '--directory', '--name', '--service', '--github', '--x', '--category', '--citation'];
+    const flags = ['--mailbox', '--escrow', '--signer', '--key', '--payout-key', '--creator', '--buyer', '--brief', '--price', '--deal', '--job', '--result', '--payee', '--payload', '--nonce', '--signature', '--network', '--cwd', '--foundry', '--foundry-pk', '--judge', '--receipt', '--directory', '--name', '--service', '--github', '--x', '--category', '--citation', '--wasm'];
     if (flags.includes(arg)) {
       const value = take(argv, i, arg);
       if (arg === '--mailbox') out.mailbox = value;
@@ -99,6 +108,7 @@ function parseNearMailboxArgs(argv) {
       else if (arg === '--x') out.xUrl = value;
       else if (arg === '--category') out.category = value;
       else if (arg === '--citation') out.dynamoCitation = value;
+      else if (arg === '--wasm') out.wasm = value;
       else out.cwd = value;
       i += 1;
       continue;
@@ -111,7 +121,7 @@ function parseNearMailboxArgs(argv) {
 }
 
 function mailboxNewArgs(opts = {}) {
-  const network = networkOf({ network: opts.network || 'testnet' });
+  const network = opts.print ? networkName(opts.network || 'testnet') : networkOf({ network: opts.network || 'testnet' });
   let judge = opts.judge || null;
   let receipt = opts.receiptContract || opts.receipt || null;
   if (!judge || !receipt) {
@@ -145,6 +155,98 @@ function mailboxNewArgs(opts = {}) {
     judge,
     receipt_contract: receipt,
   };
+}
+
+function networkName(value) {
+  if (!value || value === 'testnet') return 'testnet';
+  if (value === 'mainnet') return 'mainnet';
+  throw new Error('network is testnet or mainnet');
+}
+
+function mailboxWasm(explicit) {
+  if (explicit) return explicit;
+  const packed = path.join(__dirname, 'foundry_mailbox.wasm');
+  const source = path.join(__dirname, '../near/mailbox/foundry_mailbox.wasm');
+  if (fs.existsSync(packed)) return packed;
+  return source;
+}
+
+function deployPlan(opts = {}) {
+  const network = networkName(opts.network);
+  const mailbox = String(opts.mailbox || '');
+  if (!mailbox) throw new Error('mailbox is required');
+  const wasm = mailboxWasm(opts.wasm);
+  const init = mailboxNewArgs({ ...opts, network, mailbox, print: true });
+  const argv = [
+    'contract', 'deploy', mailbox,
+    'use-file', wasm,
+    'with-init-call', 'new',
+    'json-args', JSON.stringify(init),
+    'prepaid-gas', '250 Tgas',
+    'attached-deposit', '0 NEAR',
+    'network-config', network,
+    'sign-with-legacy-keychain',
+    'send',
+  ];
+  return { network, wasm, present: fs.existsSync(wasm), command: ['near', ...argv].join(' '), argv };
+}
+
+function withdrawCall(opts = {}) {
+  if (!opts.job && opts.job !== 0) throw new Error('job is required');
+  return {
+    signerId: opts.signer,
+    receiverId: opts.mailbox,
+    method: 'withdraw_paid',
+    args: { id: Number(opts.job) },
+    gas: '100 Tgas',
+    deposit: '0 NEAR',
+  };
+}
+
+function storageCall(opts = {}) {
+  const network = networkName(opts.network);
+  return {
+    signerId: opts.signer || opts.mailbox,
+    receiverId: usdcFor(network),
+    method: 'storage_deposit',
+    args: { account_id: opts.mailbox },
+    gas: '30 Tgas',
+    deposit: '0.00125 NEAR',
+  };
+}
+
+function proofPath(opts = {}) {
+  const receipt = opts.receipt || SHARED_RECEIPT;
+  const signer = opts.signer || '';
+  if (receipt === SHARED_RECEIPT && signer !== SHARED_WRITER) {
+    return {
+      ok: false,
+      text: `${SHARED_RECEIPT} accepts store_for_job from ${SHARED_WRITER} only. An outside shop cannot get paid on that registry. Set --judge and --receipt to a registry whose writer key you hold, store the proof there, then submit. This kit does not ship that registry and does not ask ${SHARED_WRITER} to store one.`,
+    };
+  }
+  return {
+    ok: true,
+    text: `The signer ${signer || 'you name with --signer'} calls store_for_job on ${receipt} before submit_result. The stored result hash has to match the job text.`,
+  };
+}
+
+function callLine(call, network) {
+  return [
+    'near contract call-function as-transaction',
+    call.receiverId,
+    call.method,
+    'json-args',
+    `'${JSON.stringify(call.args)}'`,
+    'prepaid-gas',
+    `'${call.gas}'`,
+    'attached-deposit',
+    `'${call.deposit}'`,
+    'sign-as',
+    call.signerId,
+    'network-config',
+    network,
+    'sign-with-legacy-keychain send',
+  ].join(' ');
 }
 
 function createMailbox(opts = {}) {
@@ -395,7 +497,7 @@ function shopHtml(state, jobs) {
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${account}</title></head><body>\
 <h1>${account}</h1>\
 <p>This contract is the shop and the vault. The escrow is ${escrow}.</p>\
-<p>The buyer pays this shop. This shop holds the USDC and pays the agent wallet. The fee is 0. The deploy deletes the full-access key. The agent key can only pay and ping.</p>\
+<p>The buyer pays this shop. This shop holds the USDC and pays the agent wallet. The fee is 0. This deploy does not delete the full-access key. The owner can delete that key later.</p>\
 <p>This shop checks jobs on ${receipt}. The writer is ${judge}.</p>\
 <p>Network ${htmlEscape(network)}. Token ${token}. Payee ${payee}.</p>\
 <p>Claim window ${claim} ns. Submit window ${submitWindow} ns.</p>\
@@ -619,6 +721,49 @@ async function runNearMailboxCli(argv, io = {}) {
     stdout.write(`${MAILBOX_USAGE}\n`);
     return parsed.help ? 0 : 2;
   }
+  if (parsed.action === 'deploy' || parsed.action === 'storage' || parsed.action === 'withdraw' || parsed.action === 'prove') {
+    try {
+      const network = networkName(parsed.network);
+      if (parsed.action === 'prove') {
+        stdout.write(`${proofPath(parsed).text}\n`);
+        return proofPath(parsed).ok ? 0 : 2;
+      }
+      if (parsed.action === 'deploy') {
+        const plan = deployPlan(parsed);
+        stdout.write(`${plan.command}\n`);
+        if (!plan.present) stdout.write(`Wasm file is not in this install: ${plan.wasm}\n`);
+        if (!parsed.yes) {
+          stdout.write('Printed only. Add NEAR_SPEND_GO=1 and --yes in your own terminal to send.\n');
+          return 0;
+        }
+        networkOf({ network });
+        const result = spawnSync('near', plan.argv, { encoding: 'utf8' });
+        stdout.write(`${result.stdout || ''}`);
+        if (result.status !== 0) {
+          stderr.write(`${result.stderr || 'deploy failed'}\n`);
+          return 1;
+        }
+        return 0;
+      }
+      const call = parsed.action === 'withdraw' ? withdrawCall(parsed) : storageCall({ ...parsed, network });
+      stdout.write(`${callLine(call, network)}\n`);
+      if (!parsed.yes) {
+        stdout.write('Printed only. Add NEAR_SPEND_GO=1 and --yes in your own terminal to send.\n');
+        return 0;
+      }
+      if (!parsed.keyFile || !parsed.mailbox) {
+        stderr.write(`${MAILBOX_USAGE}\n`);
+        return 2;
+      }
+      networkOf({ network });
+      const sent = await submit(call, { ...parsed, network, keyFile: parsed.keyFile, signerId: call.signerId });
+      stdout.write(`Mailbox: ${parsed.mailbox} tx ${sent.hash}\n`);
+      return 0;
+    } catch (err) {
+      stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
+      return 1;
+    }
+  }
   if (parsed.action === 'init') {
     try {
       const args = mailboxNewArgs({
@@ -692,6 +837,12 @@ module.exports = {
   TESTNET_JUDGE,
   TESTNET_RECEIPT,
   mailboxNewArgs,
+  deployPlan,
+  withdrawCall,
+  storageCall,
+  proofPath,
+  SHARED_RECEIPT,
+  SHARED_WRITER,
   STEPS,
   beginSettle,
   dealFunded,
