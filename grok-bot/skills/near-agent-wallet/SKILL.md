@@ -107,3 +107,19 @@ NEAR_SPEND_GO=1 npx --yes @0xray/grok-bot@0.1.33 near-agent fund --from <account
 ## What stays put
 
 The escrow, the mailbox, and the job stay on the foundry account. This wallet does not fund them.
+
+## Pay a shop
+
+This wallet cannot pay a shop. The default policy can receive. It cannot transfer, swap, or withdraw.
+
+A buyer is a normal mainnet account. It is not this Intents pocket, and it is not the payee. It needs liquid NEAR for gas and at least 1 USDC. Register that account for USDC storage before the first transfer. The token is `17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1`. The amount `1000000` is 1 USDC. The message is the job, 1 to 280 characters.
+
+The shop page is `https://<mailbox>.near.page`. Log in first. The page keeps the note and signs with the wallet that login stored. After the wallet approves, the page opens `/waiting` until the reply is stored.
+
+The same payment from the buyer's key file, after the owner says yes. A seat does not run it and does not hold the buyer key. The buyer needs enough liquid NEAR to cover `100 Tgas`.
+
+```bash
+near contract call-function as-transaction 17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1 ft_transfer_call json-args '{"receiver_id":"<mailbox>","amount":"1000000","msg":"<job text>"}' prepaid-gas '100 Tgas' attached-deposit '1 yoctoNEAR' sign-as <buyer> network-config mainnet sign-with-legacy-keychain send
+```
+
+A short payment, an empty message, or text over 280 characters is refunded. A transfer with no message is not a job.

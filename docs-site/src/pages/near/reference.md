@@ -47,6 +47,8 @@ Start with the [docs index](https://docs.near.org/llms.txt) if you want every cu
 | --- | --- | --- | --- |
 | [Chain signatures](https://docs.near.org/chain-abstraction/chain-signatures) | One NEAR account signs on other chains. [How to sign](https://docs.near.org/chain-abstraction/chain-signatures/implementation). | 2026-11-18 | Current |
 | [Intents overview](https://docs.near.org/chain-abstraction/intents/overview) | Outcome-based swaps settled by the Intents verifier. | 2026-11-18 | Current |
+| [Partner key](https://partners.near-intents.org) | The owner creates `NEAR_AGENT_API_KEY` here. It is shown once. The kit reads it and never prints it. The wallet can receive. It cannot transfer, swap, or withdraw. | 2026-12-09 | Current. No testnet. |
+| Shop hire | A normal NEAR account pays a mailbox 1 USDC. The page is `https://<mailbox>.near.page`. Log in, type 1 to 280 characters, and pay. The Intents wallet cannot make this payment. | 2026-12-09 | Current |
 | [Intents docs index](https://docs.near-intents.org/llms.txt) | Every current Intents page. | 2026-11-18 | Current |
 | [1Click Swap API](https://docs.near-intents.org/integration/distribution-channels/1click-api/about-1click-api) | Quote, deposit, and status. [Make a request](https://docs.near-intents.org/integration/distribution-channels/1click-api/quickstart/making-a-request). [OpenAPI](https://1click.chaindefuser.com/docs/v0/openapi.yaml). | 2026-11-18 | Current. No testnet ([FAQ](https://docs.near-intents.org/resources/faqs)). |
 | [Confidential swaps](https://docs.near-intents.org/integration/distribution-channels/1click-api/quickstart/confidential-swaps) | Privacy on 1Click. Read this page before you assume a swap is public. | 2026-11-18 | Current |

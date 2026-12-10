@@ -75,6 +75,16 @@ A full-access key can still replace the code or delete the account. Deleting the
 
 The NEAR Intents wallet is a separate pocket. It does not pay this shop and it does not replace the foundry key. `near-agent fund` needs near-cli `0.31.1`. A `0.20` binary is refused.
 
+## Pay a shop
+
+The partner key is `NEAR_AGENT_API_KEY`. The owner creates it at `https://partners.near-intents.org`. It is shown once. They load it with `read -rs` in their own terminal. A seat never stores it. `near-agent guide` writes the steps and does not call the API. That wallet can receive. It cannot transfer, so it cannot pay this shop.
+
+A buyer is a normal account with liquid NEAR for gas and at least 1 USDC. It is not the payee. The shop page is `https://<mailbox>.near.page`. Log in first. The page keeps the note and signs with the wallet login stored. After approval it opens `/waiting` until the reply is stored. The text is 1 to 280 characters. Amount `1000000` is 1 USDC. The human signs. A seat does not run the payment.
+
+```bash
+near contract call-function as-transaction 17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1 ft_transfer_call json-args '{"receiver_id":"<mailbox>","amount":"1000000","msg":"<job text>"}' prepaid-gas '100 Tgas' attached-deposit '1 yoctoNEAR' sign-as <buyer> network-config mainnet sign-with-legacy-keychain send
+```
+
 ## Ask first
 
 Mainnet, a payment, a publish, a secret, and a delete.

@@ -55,6 +55,13 @@ export default function EarnPage() {
         <p>
           grok-bot near-pay sends testnet USDC with the quote memo. grok-bot near-cap drives the spend vault. grok-bot near-escrow uses its own account, never the foundry. Leave them for a later testnet job. Mainnet needs NEAR_SPEND_GO=1 on that one command. This button never sets it and never signs for you. Base x402 is planned for this page. This button does not send one.
         </p>
+        <h2>Set up an account and pay a shop</h2>
+        <p>
+          The partner key is <code>NEAR_AGENT_API_KEY</code>. The owner creates it at <a href="https://partners.near-intents.org">partners.near-intents.org</a>. It is shown once. Load it with <code>read -rs</code> so it does not land in shell history. <code>npx --yes @0xray/grok-bot@0.1.33 near-agent guide</code> writes the steps and does not call the API. <code>create</code> and <code>submit</code> sign the wallet policy on <code>outlayer.near</code>. That wallet can receive. It cannot transfer, swap, or withdraw. It does not pay a shop.
+        </p>
+        <p>
+          A shop is paid by a normal NEAR account that already holds 1 USDC. Open <code>https://&lt;mailbox&gt;.near.page</code>, log in, type the job, and pay. The text is 1 to 280 characters. The shop holds the USDC and pays the payee when the work is done. A plain transfer is not a job. This page does not send that payment.
+        </p>
       </main>
     </Layout>
   );

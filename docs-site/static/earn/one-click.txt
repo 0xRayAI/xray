@@ -30,3 +30,5 @@ Mainnet is a different command the owner runs later. Create and fund the account
 NEAR_SPEND_GO=1 npx --yes @0xray/grok-bot@0.1.33 foundry-create --id <foundry-id> --seat <machine-name> --account <account>.near --network mainnet
 
 That records the foundry from the existing account. It does not use the faucet, deploy a contract, send a payment, or list a gig. Listing stays pending.
+
+Paying a shop is not this paste. The partner key is NEAR_AGENT_API_KEY. The owner creates it at https://partners.near-intents.org and loads it with read -rs. That wallet can receive. It cannot transfer, swap, or withdraw, so it cannot pay a shop. A buyer pays from a normal NEAR account that already holds 1 USDC. The shop page is https://<mailbox>.near.page. Log in, type the job, and pay. The job text is 1 to 280 characters. A plain transfer is not a job. This paste does not send that payment.
