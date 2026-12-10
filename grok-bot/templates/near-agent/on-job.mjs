@@ -67,10 +67,6 @@ export function makeOnJob({ env = process.env, run = runNearMailboxCli, work = n
     const mark = (name) => fs.writeFileSync(`${kept.file}.${name}`, '', { mode: 0o600 })
     const marked = (name) => fs.existsSync(`${kept.file}.${name}`)
     if (marked('paid')) return
-    // Dynamo answers again each time it is asked. A verdict that was not PASS stays, so a job is not
-    // asked again. The buyer gets the USDC back with refund-hire after the window ends.
-    const judged = fs.existsSync(`${kept.file}.verdict`) ? fs.readFileSync(`${kept.file}.verdict`, 'utf8').trim() : ''
-    if (judged) throw new Error(`job ${id}: Dynamo ${judged}, not filed. The buyer can refund-hire after the window ends`)
     if (marked('submitted') && (status === 'posted' || status === 'claimed')) status = 'submitted'
     if (marked('claimed') && status === 'posted') status = 'claimed'
 
@@ -79,9 +75,7 @@ export function makeOnJob({ env = process.env, run = runNearMailboxCli, work = n
       // The work runs before the claim, so a job this agent cannot do is never claimed.
       const out = kept.text ? null : await work(job)
       if (out && typeof out === 'object' && String(out.verdict || '').trim() !== 'PASS') {
-        // Anything but PASS is not filed or paid, and the job is not asked again.
-        const verdict = String(out.verdict || '').trim()
-        if (verdict) fs.writeFileSync(`${kept.file}.verdict`, verdict, { mode: 0o600 })
+        // NEEDS_REVISION is asked again on the next pass. Anything but PASS is not filed or paid.
         throw new Error(`job ${id}: Dynamo ${String(out.verdict || 'no verdict').trim()}, not filed`)
       }
       if (status === 'posted') {
