@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- `near-mailbox prove --result` calls `store_for_job` on the receipt. `deploy --yes` uses `--key` and does not print a line to paste. `templates/near-agent/on-job.mjs` claims, submits, and withdraws. `retry.mjs` keeps a Dynamo ask running.
+
 
 ## [0.1.34] - 2026-12-10
 
