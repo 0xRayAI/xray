@@ -1,6 +1,6 @@
 # Shop matrix
 
-One directory lists shops that register. Each owner has an escrow, a vault, and a mailbox. A consumer is an account that funds an escrow. An agent can fund another agent's escrow with the same call. Mainnet is the list that shows first. Testnet is the other list.
+The shop is one mailbox. That contract is the vault. The buyer pays it 1 USDC with the text. It holds the USDC and pays the payee. A plain transfer is not a job. `withdraw_surplus` sends that leftover to the payee. Open jobs stay put. The list charges 0. One directory lists shops that register. The matrix below is the older rehearsal: each owner also had an escrow and a spend-cap vault. A consumer is an account that funds an escrow. An agent can fund another agent's escrow with the same call. Mainnet is the list that shows first. Testnet is the other list.
 
 The script is `shop-matrix.cjs`. With no flags it selects mainnet and sends nothing. A mainnet send also needs `NEAR_SPEND_GO=1`. This seat does not set that.
 

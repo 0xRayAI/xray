@@ -1,6 +1,8 @@
-//! One foundry's job mailbox on NEAR.
-//! A job is posted by `bind_job` after an escrow deal is funded, or by one USDC transfer whose message is the text.
-//! `ft_on_transfer` keeps 1 USDC or more when the message is that text. Anything else is refunded.
+//! One foundry's shop on NEAR. The vault is this contract.
+//! The customer pays this account. A valid payment is kept and the job is posted.
+//! This contract pays the agent wallet, or refunds the buyer.
+//! A short payment, an empty message, or text over 280 characters is returned in full.
+//! `bind_job` still posts a job after an escrow deal is funded. That path pays through the escrow.
 //! The buyer refunds on the escrow. `refund_expired` records that refund here.
 //! `/` is this contract's shop page. `/directory` names this shop.
 //! A deploy may store one Dynamo citation. Empty means this deploy did not ask.
@@ -127,11 +129,41 @@ trait ReceiptOps {
 #[ext_contract(ext_token)]
 trait TokenOps {
     fn ft_transfer(&mut self, receiver_id: AccountId, amount: U128, memo: Option<String>);
+    fn ft_balance_of(&self, account_id: AccountId) -> U128;
+}
+
+/// A direct hire still holds its USDC. An accepted or refunded job does not.
+/// An escrow job holds its USDC on the escrow, not here.
+fn holds_direct(escrow_id: u64, status: &str) -> bool {
+    escrow_id == 0
+        && matches!(
+            status,
+            "posted" | "claimed" | "submitted" | "paying" | "refunding" | "settling"
+        )
+}
+
+const SWEEP_KEY: &[u8] = b"xray-sweep";
+
+fn sweep_busy() -> bool {
+    env::storage_has_key(SWEEP_KEY)
+}
+
+fn set_sweep(on: bool) {
+    if on {
+        env::storage_write(SWEEP_KEY, b"1");
+    } else {
+        env::storage_remove(SWEEP_KEY);
+    }
+}
+
+/// A non-empty text of at most 280 characters.
+fn within_text(text: &str) -> bool {
+    !text.is_empty() && text.chars().count() <= MAX_TEXT
 }
 
 /// 1 USDC or more, and a non-empty text no longer than 280 characters, is a hire.
 fn hire_text(amount: u128, msg: &str) -> Option<&str> {
-    if amount < MIN_USDC || msg.is_empty() || msg.len() > MAX_TEXT {
+    if amount < MIN_USDC || !within_text(msg) {
         return None;
     }
     Some(msg)
@@ -255,14 +287,9 @@ impl Mailbox {
         }
     }
 
-    /// One transfer pays and posts. The message is the text the agent acts on.
-    /// A short payment or an empty message is refunded in full.
-    pub fn ft_on_transfer(
-        &mut self,
-        sender_id: AccountId,
-        amount: U128,
-        msg: String,
-    ) -> PromiseOrValue<U128> {
+    /// The customer pays this shop. One USDC and a short text is kept and posted.
+    /// Anything else is returned in full. The USDC stays here until release or refund.
+    pub fn ft_on_transfer(&mut self, sender_id: AccountId, amount: U128, msg: String) -> PromiseOrValue<U128> {
         require!(env::predecessor_account_id() == self.token_id, "only the token");
         if hire_text(amount.0, &msg).is_none() {
             return PromiseOrValue::Value(amount);
@@ -290,24 +317,25 @@ impl Mailbox {
         PromiseOrValue::Value(U128(0))
     }
 
-    /// The foundry takes the USDC after the result is stored. Escrow jobs still pay through the escrow.
+    /// The foundry releases the held USDC to the agent wallet.
     pub fn withdraw_paid(&mut self, id: u64) -> Promise {
         require!(env::predecessor_account_id() == self.foundry_id, "only the foundry");
-        let job = self.job_mut(id);
-        require!(job.escrow_id == 0, "this job pays through the escrow");
-        require!(job.status == "submitted", "job is not ready to pay");
-        job.status = "paying".to_string();
-        let amount = U128(job.amount);
+        require!(!sweep_busy(), "sweep in progress");
         let receiver = self.payee.clone().unwrap_or_else(|| self.foundry_id.clone());
-        ext_token::ext(self.token_id.clone())
+        let token = self.token_id.clone();
+        let amount = {
+            let job = self.job_mut(id);
+            require!(job.escrow_id == 0, "this job pays through the escrow");
+            require!(job.status == "submitted", "job is not ready to pay");
+            let amount = U128(job.amount);
+            job.status = "paying".to_string();
+            amount
+        };
+        ext_token::ext(token)
             .with_attached_deposit(NearToken::from_yoctonear(1))
             .with_static_gas(Gas::from_tgas(15))
             .ft_transfer(receiver, amount, None)
-            .then(
-                Self::ext(env::current_account_id())
-                    .with_static_gas(Gas::from_tgas(10))
-                    .on_paid(id),
-            )
+            .then(Self::ext(env::current_account_id()).with_static_gas(Gas::from_tgas(10)).on_paid(id))
     }
 
     #[private]
@@ -328,28 +356,29 @@ impl Mailbox {
 
     /// Send a direct hire back to the buyer after the claim window, or after the submit window.
     pub fn refund_hire(&mut self, id: u64) -> Promise {
+        require!(!sweep_busy(), "sweep in progress");
         let now = env::block_timestamp();
-        let job = self.job_mut(id);
-        require!(job.escrow_id == 0, "this job pays through the escrow");
-        let expires = job.expires_at.parse::<u64>().unwrap_or(0);
-        let deadline = job.claim_deadline.parse::<u64>().unwrap_or(0);
-        require!(
-            hire_can_refund(&job.status, now, expires, deadline),
-            "job is not ready to refund"
-        );
-        let buyer = job.buyer.clone();
-        let amount = U128(job.amount);
-        job.settle_step = job.status.clone();
-        job.status = "refunding".to_string();
-        ext_token::ext(self.token_id.clone())
+        let token = self.token_id.clone();
+        let (buyer, amount) = {
+            let job = self.job_mut(id);
+            require!(job.escrow_id == 0, "this job pays through the escrow");
+            let expires = job.expires_at.parse::<u64>().unwrap_or(0);
+            let deadline = job.claim_deadline.parse::<u64>().unwrap_or(0);
+            require!(
+                hire_can_refund(&job.status, now, expires, deadline),
+                "job is not ready to refund"
+            );
+            let buyer = job.buyer.clone();
+            let amount = U128(job.amount);
+            job.settle_step = job.status.clone();
+            job.status = "refunding".to_string();
+            (buyer, amount)
+        };
+        ext_token::ext(token)
             .with_attached_deposit(NearToken::from_yoctonear(1))
             .with_static_gas(Gas::from_tgas(15))
             .ft_transfer(buyer, amount, None)
-            .then(
-                Self::ext(env::current_account_id())
-                    .with_static_gas(Gas::from_tgas(10))
-                    .on_refund(id),
-            )
+            .then(Self::ext(env::current_account_id()).with_static_gas(Gas::from_tgas(10)).on_refund(id))
     }
 
     #[private]
@@ -366,6 +395,51 @@ impl Mailbox {
         }
         job.payout = Some(job.buyer.clone());
         job.status = "refunded".to_string();
+    }
+
+    /// A plain transfer never calls this contract, so it has no sender and no job.
+    /// The foundry sends that leftover to the payee. Open jobs stay put.
+    pub fn withdraw_surplus(&mut self) -> Promise {
+        require!(env::predecessor_account_id() == self.foundry_id, "only the foundry");
+        require!(!sweep_busy(), "sweep in progress");
+        require!(!self.direct_in_flight(), "a payment is in flight");
+        set_sweep(true);
+        let token = self.token_id.clone();
+        let here = env::current_account_id();
+        ext_token::ext(token)
+            .with_static_gas(Gas::from_tgas(10))
+            .ft_balance_of(here)
+            .then(Self::ext(env::current_account_id()).with_static_gas(Gas::from_tgas(50)).on_surplus())
+    }
+
+    #[private]
+    pub fn on_surplus(&mut self) -> PromiseOrValue<()> {
+        let balance = match env::promise_result(0) {
+            PromiseResult::Successful(bytes) => parse_u128(&bytes).unwrap_or(0),
+            _ => {
+                set_sweep(false);
+                return PromiseOrValue::Value(());
+            }
+        };
+        let held = self.held_direct();
+        if balance <= held {
+            set_sweep(false);
+            return PromiseOrValue::Value(());
+        }
+        let receiver = self.payee.clone().unwrap_or_else(|| self.foundry_id.clone());
+        let token = self.token_id.clone();
+        PromiseOrValue::Promise(
+            ext_token::ext(token)
+                .with_attached_deposit(NearToken::from_yoctonear(1))
+                .with_static_gas(Gas::from_tgas(15))
+                .ft_transfer(receiver, U128(balance - held), None)
+                .then(Self::ext(env::current_account_id()).with_static_gas(Gas::from_tgas(10)).on_surplus_sent()),
+        )
+    }
+
+    #[private]
+    pub fn on_surplus_sent(&mut self) {
+        set_sweep(false);
     }
 
     pub fn get_jobs(&self, status: Option<String>, from: u64, limit: u64) -> Vec<Job> {
@@ -400,7 +474,7 @@ impl Mailbox {
     }
 
     pub fn submit_result(&mut self, id: u64, result: String) -> Promise {
-        require!(!result.is_empty() && result.len() <= MAX_TEXT, "bad result");
+        require!(within_text(&result), "bad result");
         require!(result_cites_dynamo(&result), "dynamo was not called");
         let caller = env::predecessor_account_id();
         let job = self.job_mut(id);
@@ -446,10 +520,12 @@ impl Mailbox {
     /// The escrow accepts `refund_late` only from the client account, so this
     /// contract cannot take that call for them.
     pub fn refund_expired(&mut self, id: u64) -> Promise {
+        require!(!sweep_busy(), "sweep in progress");
         let (deal_id, status) = {
             let job = self.job_mut(id);
             (job.escrow_id, job.status.clone())
         };
+        require!(deal_id != 0, "this job pays the payee directly");
         require!(
             status == "posted" || status == "claimed" || status == "submitted",
             "job is not refundable"
@@ -500,6 +576,7 @@ impl Mailbox {
             let job = self.job_mut(id);
             (job.escrow_id, job.status.clone(), job.expires_at.clone())
         };
+        require!(deal_id != 0, "this job pays the payee directly");
         require!(status == "submitted", "job is not submitted");
         require!(env::block_timestamp() > parse_ns(&expires_at), "submit window has not passed");
         self.mark_settling(id);
@@ -579,7 +656,7 @@ impl Mailbox {
     }
 
     pub fn bind_job(&mut self, deal_id: u64, brief: String) -> Promise {
-        require!(!brief.is_empty() && brief.len() <= MAX_TEXT, "bad brief");
+        require!(within_text(&brief), "bad brief");
         require!(self.deals.get(&deal_id).is_none(), "deal is already bound");
         let buyer = env::predecessor_account_id();
         ext_escrow::ext(self.escrow_account.clone())
@@ -674,7 +751,7 @@ impl Mailbox {
 
     pub fn web4_get(&self, request: Web4Request) -> Web4Response {
         let path = request.path.split('?').next().unwrap_or("/");
-        if path == "/" || path.is_empty() {
+        if path == "/" || path.is_empty() || path == "/waiting" || path == "/mine" {
             return Web4Response {
                 content_type: "text/html; charset=utf-8".to_string(),
                 status: 200,
@@ -749,8 +826,168 @@ impl Mailbox {
             category: self.category.clone(),
             judge: self.judge.to_string(),
             receipt: self.receipt_contract.to_string(),
+            task: face_text(b"xray-task"),
+            input: face_text(b"xray-input"),
+            hint: face_text(b"xray-hint"),
         }
     }
+
+    /// Stores this agent's AgentUIManifest. The form is those fields. The chain still stores one text.
+    pub fn set_ui(&mut self, ui: String) {
+        require!(env::predecessor_account_id() == self.foundry_id, "only the foundry");
+        let ui = ui.trim();
+        if ui.len() > 4096 {
+            env::panic_str("manifest is too long");
+        }
+        let parsed: UiManifest = near_sdk::serde_json::from_str(ui).unwrap_or_else(|_| env::panic_str("manifest is not json"));
+        if parsed.version != "1" {
+            env::panic_str("manifest version");
+        }
+        if parsed.fields.is_empty() {
+            env::panic_str("manifest has no fields");
+        }
+        let mut task = String::new();
+        let mut input = String::new();
+        let mut hint = String::new();
+        for field in &parsed.fields {
+            if field.id.is_empty() || field.label.is_empty() {
+                env::panic_str("field needs an id and a label");
+            }
+            let required = field.validation.as_ref().map(|item| item.required).unwrap_or(false);
+            if required && task.is_empty() {
+                task = if field.description.is_empty() { field.label.clone() } else { field.description.clone() };
+                input = field.label.clone();
+                hint = field.placeholder.clone();
+            }
+        }
+        if task.is_empty() {
+            env::panic_str("manifest needs a required field");
+        }
+        let task = clean_line(&task, 180);
+        let input = clean_line(&input, 80);
+        let hint = clean_line(&hint, 120);
+        write_face(b"xray-ui", ui);
+        write_face(b"xray-task", &task);
+        write_face(b"xray-input", &input);
+        write_face(b"xray-hint", &hint);
+    }
+
+    /// The one job this agent does, the name of the box, and an example of its input.
+    pub fn set_task(&mut self, task: String, input: String, hint: String) {
+        require!(env::predecessor_account_id() == self.foundry_id, "only the foundry");
+        let task = clean_line(&task, 180);
+        let input = clean_line(&input, 80);
+        let hint = clean_line(&hint, 80);
+        require!(!task.is_empty(), "task is empty");
+        require!(!input.is_empty(), "input is empty");
+        write_face(b"xray-task", &task);
+        write_face(b"xray-input", &input);
+        write_face(b"xray-hint", &hint);
+    }
+}
+
+fn face_text(key: &[u8]) -> String {
+    let Some(bytes) = env::storage_read(key) else {
+        return String::new();
+    };
+    String::from_utf8(bytes).unwrap_or_default()
+}
+
+fn write_face(key: &[u8], text: &str) {
+    env::storage_write(key, text.as_bytes());
+}
+
+#[derive(near_sdk::serde::Deserialize)]
+#[serde(crate = "near_sdk::serde")]
+struct UiManifest {
+    version: String,
+    #[serde(default)]
+    fields: Vec<UiField>,
+}
+
+#[derive(near_sdk::serde::Deserialize)]
+#[serde(crate = "near_sdk::serde")]
+struct UiField {
+    id: String,
+    label: String,
+    #[serde(default)]
+    description: String,
+    #[serde(default)]
+    placeholder: String,
+    #[serde(default, rename = "fieldType")]
+    field_type: String,
+    #[serde(default)]
+    validation: Option<UiCheck>,
+}
+
+#[derive(near_sdk::serde::Deserialize)]
+#[serde(crate = "near_sdk::serde")]
+struct UiCheck {
+    #[serde(default)]
+    required: bool,
+    #[serde(default)]
+    pattern: String,
+    #[serde(default, rename = "patternHint")]
+    pattern_hint: String,
+}
+
+fn fields_html(ui: &str) -> String {
+    if ui.is_empty() {
+        return String::new();
+    }
+    let Ok(parsed) = near_sdk::serde_json::from_str::<UiManifest>(ui) else {
+        return String::new();
+    };
+    let mut out = String::new();
+    for field in parsed.fields {
+        let required = field.validation.as_ref().map(|item| item.required).unwrap_or(false);
+        let pattern = field.validation.as_ref().map(|item| item.pattern.as_str()).unwrap_or("");
+        let pattern_hint = field.validation.as_ref().map(|item| item.pattern_hint.as_str()).unwrap_or("");
+        let desc = if field.description.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<span class="quiet">{}</span>"#, html_escape(&field.description))
+        };
+        let control = if field.field_type == "textarea" {
+            format!(
+                r#"<textarea id="f-{id}" data-field="{id}" data-label="{label}" data-required="{req}" data-pattern="{pattern}" data-hint="{hint}" placeholder="{placeholder}" maxlength="280"></textarea>"#,
+                id = html_escape(&field.id),
+                label = html_escape(&field.label),
+                req = if required { "1" } else { "0" },
+                pattern = html_escape(pattern),
+                hint = html_escape(pattern_hint),
+                placeholder = html_escape(&field.placeholder),
+            )
+        } else {
+            format!(
+                r#"<input id="f-{id}" data-field="{id}" data-label="{label}" data-required="{req}" data-pattern="{pattern}" data-hint="{hint}" placeholder="{placeholder}" maxlength="280">"#,
+                id = html_escape(&field.id),
+                label = html_escape(&field.label),
+                req = if required { "1" } else { "0" },
+                pattern = html_escape(pattern),
+                hint = html_escape(pattern_hint),
+                placeholder = html_escape(&field.placeholder),
+            )
+        };
+        out.push_str(&format!(
+            r#"<label>{label}{desc}{control}</label>"#,
+            label = html_escape(&field.label),
+            desc = desc,
+            control = control,
+        ));
+    }
+    out
+}
+
+fn clean_line(raw: &str, max: usize) -> String {
+    let text = raw.trim();
+    if text.chars().count() > max {
+        env::panic_str("line is too long");
+    }
+    if text.chars().any(|ch| ch.is_control() || matches!(ch, '<' | '>' | '"' | '\'' | '\\')) {
+        env::panic_str("line has a mark this page will not print");
+    }
+    text.to_string()
 }
 
 #[near(serializers = [json])]
@@ -764,6 +1001,9 @@ pub struct ShopCard {
     pub category: String,
     pub judge: String,
     pub receipt: String,
+    pub task: String,
+    pub input: String,
+    pub hint: String,
 }
 
 fn parse_ns(text: &str) -> u64 {
@@ -1128,75 +1368,541 @@ fn html_escape(text: &str) -> String {
     out
 }
 
+struct ShopFace<'a> {
+    name: &'a str,
+    category: &'a str,
+    service: &'a str,
+    github: &'a str,
+    x: &'a str,
+    task: &'a str,
+    input: &'a str,
+    hint: &'a str,
+    ui: &'a str,
+}
+
+#[cfg(test)]
+fn blank_face() -> ShopFace<'static> {
+    ShopFace {
+        name: "",
+        category: "",
+        service: "",
+        github: "",
+        x: "",
+        task: "",
+        input: "",
+        hint: "",
+        ui: "",
+    }
+}
+
+fn window_label(ns: u64) -> String {
+    const DAY: u64 = 86_400_000_000_000;
+    if ns > 0 && ns % DAY == 0 {
+        let days = ns / DAY;
+        if days == 1 { "1 day".to_string() } else { format!("{days} days") }
+    } else {
+        format!("{ns} ns")
+    }
+}
+
+fn go_link(url: &str, label: &str) -> String {
+    if url.is_empty() {
+        return String::new();
+    }
+    format!(
+        r#"<a class="go" href="{href}"><span>{label}</span><span class="arrow" aria-hidden="true">→</span></a>"#,
+        href = html_escape(url),
+        label = label,
+    )
+}
+
+fn url_encode(text: &str) -> String {
+    let mut out = String::new();
+    for byte in text.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(byte as char),
+            _ => out.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    out
+}
+
+fn usdc_label(amount: u128) -> String {
+    const SCALE: u128 = 1_000_000;
+    let whole = amount / SCALE;
+    let frac = amount % SCALE;
+    if frac == 0 {
+        return format!("{whole} USDC");
+    }
+    let mut frac_s = format!("{frac:06}");
+    while frac_s.ends_with('0') {
+        frac_s.pop();
+    }
+    format!("{whole}.{frac_s} USDC")
+}
+
+fn job_status_label(status: &str) -> &str {
+    match status {
+        "posted" => "Open",
+        "claimed" => "Scanning",
+        "submitted" => "Filed",
+        "paying" => "Paying",
+        "refunding" => "Refunding",
+        "settling" => "Settling",
+        "accepted" => "Paid",
+        "refunded" => "Refunded",
+        other => other,
+    }
+}
+
+fn job_check_label(verdict: &str) -> String {
+    match verdict {
+        "" => "Waiting on the scan.".to_string(),
+        "PASS" => "Scan passed.".to_string(),
+        "REJECT" => "Scan did not pass.".to_string(),
+        "NEEDS_REVISION" => "Scan needs another pass.".to_string(),
+        other => format!("Scan {other}."),
+    }
+}
+
 fn shop_page(
     account: &str,
-    escrow: &str,
+    _escrow: &str,
     token: &str,
     network: &str,
     payee: &str,
     claim_window_ns: u64,
-    submit_window_ns: u64,
+    _submit_window_ns: u64,
     jobs: &[Job],
-    judge: &str,
-    receipt: &str,
+    _judge: &str,
+    _receipt: &str,
+    face: ShopFace,
 ) -> String {
     let account = html_escape(account);
-    let escrow = html_escape(escrow);
     let token = html_escape(token);
     let network = html_escape(network);
     let payee = html_escape(payee);
     let mut jobs_html = String::new();
     if jobs.is_empty() {
-        jobs_html.push_str("<p>No jobs.</p>");
+        jobs_html.push_str(r#"<p class="quiet">No jobs yet.</p>"#);
     } else {
-        jobs_html.push_str("<ul>");
+        jobs_html.push_str(r#"<ul class="jobs">"#);
         for job in jobs {
-            let check = if job.checked_verdict.is_empty() {
-                "Not checked.".to_string()
+            let brief = if job.brief.is_empty() {
+                format!("Job {}", job.id)
             } else {
-                format!(
-                    "Checked. {verdict}. Citation {citation}.",
-                    verdict = html_escape(&job.checked_verdict),
-                    citation = html_escape(&job.checked_citation),
-                )
+                html_escape(&job.brief)
+            };
+            let brief_attr = html_escape(&job.brief);
+            let waiting = url_encode(&job.brief);
+            let reply = match job.result.as_deref() {
+                Some(text) if !text.is_empty() => format!(r#"<p class="reply">{}</p>"#, html_escape(text)),
+                _ => String::new(),
             };
             jobs_html.push_str(&format!(
-                "<li>#{id} {status} {amount} {buyer} {brief} {check}</li>",
-                id = job.id,
-                status = html_escape(&job.status),
-                amount = job.amount,
+                r#"<li data-brief="{brief_attr}" data-buyer="{buyer}"><a class="brief" href="/waiting?msg={waiting}">{brief}<span class="arrow" aria-hidden="true">→</span></a><p class="meta">{usdc} from {buyer}. {status}. {check}</p><p class="tx" hidden></p>{reply}</li>"#,
+                brief_attr = brief_attr,
+                waiting = waiting,
+                brief = brief,
+                usdc = usdc_label(job.amount),
                 buyer = html_escape(job.buyer.as_str()),
-                brief = html_escape(&job.brief),
-                check = check,
+                status = html_escape(job_status_label(&job.status)),
+                check = job_check_label(&job.checked_verdict),
+                reply = reply,
             ));
         }
         jobs_html.push_str("</ul>");
     }
-    let judge = html_escape(judge);
-    let receipt = html_escape(receipt);
+    let title = if face.name.is_empty() { account.clone() } else { html_escape(face.name) };
+    let category = if face.category.is_empty() {
+        String::new()
+    } else {
+        format!(r#"<p class="cat">{}</p>"#, html_escape(face.category))
+    };
+    let mut anchors = String::new();
+    anchors.push_str(&go_link(face.service, "Service"));
+    anchors.push_str(&go_link(face.github, "GitHub"));
+    anchors.push_str(&go_link(face.x, "X"));
+    let links = if anchors.is_empty() {
+        String::new()
+    } else {
+        format!(r#"<p class="links">{anchors}</p>"#)
+    };
+    let keeper = r#"<script>
+(function () {
+  var KEY = "scout-hire-msg";
+  var PENDING = "scout-hire-pending";
+  var NOTE = "scout_hire_msg";
+  if (location.protocol !== "https:") {
+    var early = "";
+    try { early = new URLSearchParams(location.search).get("msg") || ""; } catch (err) {}
+    if (!early) {
+      var earlyMatch = document.cookie.match(/(?:^|; )scout_hire_msg=([^;]*)/);
+      early = earlyMatch ? decodeURIComponent(earlyMatch[1]) : "";
+    }
+    var dest = "https://" + location.host + "/";
+    if (early) dest += "?msg=" + encodeURIComponent(early);
+    location.replace(dest);
+    return;
+  }
+  var input = document.getElementById("msg");
+  var form = document.getElementById("hire");
+  var note = document.getElementById("kept");
+  var login = document.getElementById("login");
+  var logout = document.getElementById("logout");
+  var who = document.getElementById("who");
+  var wallets = document.getElementById("wallets");
+  function cookie(name) {
+    var match = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+    return match ? decodeURIComponent(match[1]) : "";
+  }
+  function stored(name) {
+    try { return localStorage.getItem(name) || ""; } catch (err) { return ""; }
+  }
+  function save(name, value) {
+    try { localStorage.setItem(name, value); } catch (err) {}
+  }
+  function remember(msg) {
+    save(KEY, msg);
+    document.cookie = NOTE + "=" + encodeURIComponent(msg) + "; Path=/; Max-Age=3600; SameSite=Lax";
+  }
+  function fromQuery() {
+    try { return new URLSearchParams(location.search).get("msg") || ""; } catch (err) { return ""; }
+  }
+  function recall() {
+    return fromQuery() || cookie(NOTE) || stored(KEY);
+  }
+  function say(text) {
+    if (note) note.textContent = text;
+  }
+  function home(msg) {
+    var url = "https://" + location.host + "/";
+    if (msg) url += "?msg=" + encodeURIComponent(msg);
+    return url;
+  }
+  var account = cookie("web4_account_id");
+  if (account) {
+    if (who) who.textContent = account;
+    if (login) login.hidden = true;
+  } else if (logout) {
+    logout.hidden = true;
+  }
+  function walletKey() {
+    var key = stored("web4_wallet");
+    if (!key || key === "null" || key === "undefined") return "";
+    return key;
+  }
+  function keepWallet(key) {
+    save("web4_wallet", key);
+  }
+  function loadAdapter() {
+    if (window.nearFunctionCall && window.createMeteorWallet && window.wallets) return Promise.resolve();
+    return fetch("/web4/wallet-adapter.js").then(function (res) { return res.text(); }).then(function (src) {
+      src = src.replace(
+        "window.createTransactionRequest = createTransactionRequest;",
+        "window.createMeteorWallet = createMeteorWallet; window.nearFunctionCall = functionCall; window.createTransactionRequest = createTransactionRequest;"
+      );
+      src = src.replace(
+        "const wallet = await createMeteorWallet();",
+        "const wallet = await createMeteorWallet({ networkId: \"mainnet\" });"
+      );
+      var tag = document.createElement("script");
+      tag.text = src;
+      document.body.appendChild(tag);
+      if (!window.nearFunctionCall || !window.createMeteorWallet || !window.wallets) {
+        throw new Error("The wallet list did not load.");
+      }
+    });
+  }
+  function hireArgs(msg) {
+    var receiver = form.querySelector("[name=receiver_id]").value;
+    var amount = form.querySelector("[name=amount]").value || "1000000";
+    var args = { receiver_id: String(receiver), amount: String(amount), msg: String(msg) };
+    if (!args.receiver_id || !args.amount || !args.msg || JSON.stringify(args) === "{}") {
+      throw new Error("The hire note did not come back. Enter the repo again.");
+    }
+    return args;
+  }
+  function pay(msg) {
+    var args = hireArgs(msg);
+    var token = (form.getAttribute("action") || "").split("/")[3];
+    var call = window.nearFunctionCall("ft_transfer_call", args, BigInt("100000000000000"), BigInt("1"));
+    var chosen = walletKey();
+    say("Approve the 1 USDC transfer in " + chosen + ".");
+    if (chosen === "meteor") {
+      return window.createMeteorWallet({ networkId: "mainnet" }).then(function (wallet) {
+        if (!wallet.isSignedIn()) {
+          return window.wallets.meteor.signIn({
+            networkId: "mainnet",
+            contractId: args.receiver_id,
+            callbackUrl: home(msg)
+          }).then(function () { return "login"; });
+        }
+        var meteorAccount = wallet.account();
+        if (!meteorAccount) throw new Error("Log in again with Meteor.");
+        return meteorAccount.signAndSendTransaction({ receiverId: token, actions: [call] });
+      });
+    }
+    var sender = window.wallets[chosen] && window.wallets[chosen].sendTransaction;
+    if (!sender) throw new Error("Log in again with the same wallet.");
+    return sender({
+      receiverId: token,
+      actions: [call],
+      callbackUrl: "https://" + location.host + "/waiting?msg=" + encodeURIComponent(msg)
+    });
+  }
+  function showPicker(msg) {
+    return loadAdapter().then(function () {
+      if (!wallets) return;
+      wallets.hidden = false;
+      wallets.innerHTML = "";
+      Object.keys(window.wallets).forEach(function (key) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "go";
+        button.textContent = window.wallets[key].name || key;
+        button.addEventListener("click", function () {
+          keepWallet(key);
+          wallets.hidden = true;
+          begin(msg);
+        });
+        wallets.appendChild(button);
+      });
+      say("Pick the wallet you use. The note stays on this page.");
+    });
+  }
+  function begin(msg) {
+    if (msg) {
+      remember(msg);
+      save(PENDING, "1");
+    }
+    var chosen = walletKey();
+    if (!chosen) return showPicker(msg);
+    say("Opening " + chosen + ".");
+    return loadAdapter().then(function () {
+      if (!window.wallets[chosen]) throw new Error("That wallet is not on this page.");
+      return window.wallets[chosen].signIn({
+        networkId: "mainnet",
+        contractId: form.querySelector("[name=receiver_id]").value,
+        callbackUrl: home(msg)
+      });
+    });
+  }
+  function sign(msg) {
+    if (!msg) {
+      say("Enter a repo first.");
+      return;
+    }
+    remember(msg);
+    save(PENDING, "1");
+    var loggedIn = cookie("web4_account_id") && walletKey();
+    var run = loggedIn ? loadAdapter().then(function () { return pay(msg); }) : begin(msg);
+    Promise.resolve(run).then(function (result) {
+      if (result === "login" || !loggedIn) return;
+      rememberTx(result, msg);
+      save(PENDING, "");
+      location.href = waitingUrl(msg);
+    }).catch(function (err) {
+      say(err && err.message ? err.message : "The wallet did not open.");
+    });
+  }
+  if (!input || !form) return;
+  var saved = recall();
+  if (saved && !input.value) {
+    input.value = saved;
+    say("Your note is still here.");
+  }
+  if (saved && (fromQuery() || stored(PENDING) === "1") && walletKey() && cookie("web4_account_id") && location.pathname !== "/waiting") sign(saved);
+  var waitBox = document.getElementById("wait");
+  var waitStatus = document.getElementById("wait-status");
+  var waitReply = document.getElementById("wait-reply");
+  var reload = document.getElementById("reload");
+  if (reload) reload.addEventListener("click", function () { location.reload(); });
+  var TX = "scout-hire-tx";
+  var TXFOR = "scout-hire-tx-for";
+  function cleanHash(value) {
+    var hash = String(value || "").split(",")[0].trim();
+    if (!/^[1-9A-HJ-NP-Za-km-z]{20,128}$/.test(hash)) return "";
+    return hash;
+  }
+  function rememberTx(outcome, msg) {
+    var hash = "";
+    if (outcome && outcome.transaction && outcome.transaction.hash) hash = outcome.transaction.hash;
+    hash = cleanHash(hash);
+    if (!hash) return "";
+    save(TX, hash);
+    if (msg) save(TXFOR, msg);
+    return hash;
+  }
+  function txHref(hash) {
+    return hash ? "https://nearblocks.io/txns/" + hash : "";
+  }
+  function fillTx(node, hash) {
+    if (!node) return;
+    var href = txHref(hash);
+    while (node.firstChild) node.removeChild(node.firstChild);
+    if (!href) { node.hidden = true; return; }
+    var link = document.createElement("a");
+    link.href = href;
+    link.textContent = "Transaction";
+    node.appendChild(link);
+    node.hidden = false;
+  }
+  function txFromPage() {
+    var found = "";
+    try {
+      var q = new URLSearchParams(location.search);
+      found = cleanHash(q.get("transactionHashes") || q.get("tx") || "");
+    } catch (err) {}
+    if (found) {
+      save(TX, found);
+      var note = recall();
+      if (note) save(TXFOR, note);
+      return found;
+    }
+    return cleanHash(stored(TX));
+  }
+  function showTx(note) {
+    var hash = txFromPage();
+    var forNote = stored(TXFOR);
+    fillTx(document.getElementById("wait-tx"), !forNote || !note || forNote === note ? hash : "");
+    var rows = document.querySelectorAll(".jobs li");
+    for (var i = 0; i < rows.length; i++) {
+      var brief = rows[i].getAttribute("data-brief") || "";
+      fillTx(rows[i].querySelector(".tx"), hash && forNote && brief === forNote ? hash : "");
+    }
+  }
+  function waitingUrl(msg) {
+    var url = "https://" + location.host + "/waiting?msg=" + encodeURIComponent(msg);
+    var hash = cleanHash(stored(TX));
+    if (hash && stored(TXFOR) === msg) url += "&tx=" + encodeURIComponent(hash);
+    return url;
+  }
+  function applyMine() {
+    if (location.pathname !== "/mine") return;
+    var title = document.getElementById("jobs-title");
+    if (title) title.textContent = "Your jobs";
+    var mine = cookie("web4_account_id");
+    var rows = document.querySelectorAll(".jobs li");
+    var shown = 0;
+    for (var i = 0; i < rows.length; i++) {
+      var keep = mine && (rows[i].getAttribute("data-buyer") || "") === mine;
+      rows[i].hidden = !keep;
+      if (keep) shown += 1;
+    }
+    var empty = document.getElementById("mine-empty");
+    if (!empty) return;
+    if (!mine) {
+      empty.hidden = false;
+      empty.textContent = "Log in to see the jobs you paid for.";
+      return;
+    }
+    empty.hidden = shown > 0;
+    if (!shown) empty.textContent = "You have no jobs here yet.";
+  }
+  function showWait() {
+    if (waitBox) waitBox.hidden = false;
+    showTx(recall());
+  }
+  function paint(job) {
+    showWait();
+    if (waitStatus) waitStatus.textContent = "The reply is in.";
+    if (waitReply) waitReply.textContent = job.result || "";
+    var spin = document.querySelector(".spin");
+    if (spin) spin.hidden = true;
+  }
+  function poll() {
+    fetch("/jobs").then(function (res) { return res.json(); }).then(function (jobs) {
+      var me = cookie("web4_account_id");
+      var noteText = recall();
+      var list = Array.isArray(jobs) ? jobs : [];
+      var mine = list.filter(function (job) {
+        if (me && job.buyer !== me) return false;
+        if (noteText && job.brief !== noteText) return false;
+        return true;
+      });
+      var ready = null;
+      for (var i = 0; i < mine.length; i++) {
+        if (mine[i].result) ready = mine[i];
+      }
+      if (ready) { paint(ready); return; }
+      if (waitStatus) waitStatus.textContent = "Waiting for the reply.";
+      setTimeout(poll, 5000);
+    }).catch(function () { setTimeout(poll, 5000); });
+  }
+  showTx(recall());
+  applyMine();
+  if (location.pathname === "/waiting" || /transactionHashes=/.test(location.search)) {
+    showWait();
+    poll();
+  }
+  function hireText() {
+    var nodes = document.querySelectorAll("[data-field]");
+    if (!nodes.length) return input ? input.value.trim() : "";
+    var primary = "";
+    var rest = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      var id = el.getAttribute("data-field") || "";
+      var label = el.getAttribute("data-label") || id;
+      var value = String(el.value || "").trim();
+      var required = el.getAttribute("data-required") === "1";
+      if (required && !value) {
+        say(label + " is required.");
+        return "";
+      }
+      var pattern = el.getAttribute("data-pattern") || "";
+      if (value && pattern) {
+        try {
+          if (!(new RegExp(pattern).test(value))) {
+            say(el.getAttribute("data-hint") || (label + " does not match."));
+            return "";
+          }
+        } catch (err) {}
+      }
+      if (!value) continue;
+      if (!primary) primary = value;
+      else rest.push(id + "=" + value);
+    }
+    var msg = [primary].concat(rest).join(" ");
+    if (msg.length > 280) {
+      say("That input is over 280 characters.");
+      return "";
+    }
+    return msg;
+  }
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var msg = hireText();
+    if (!msg) return;
+    sign(msg);
+  });
+  if (login) login.addEventListener("click", function () { begin(hireText() || ""); });
+})();
+</script>"#;
     format!(
-        "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>{account}</title></head><body>\
-<h1>{account}</h1>\
-<p>This contract is the shop. The escrow is {escrow}.</p>\
-<p>The client funds this escrow. The fee is 0. The deploy deletes the full-access key. The agent key can only pay and ping.</p>\
-<p>This shop checks jobs on {receipt}. The writer is {judge}.</p>\
-<p>Network {network}. Token {token}. Payee {payee}.</p>\
-<p>Claim window {claim} ns. Submit window {submit} ns.</p>\
-<h2>Jobs</h2>{jobs}\
-<h2>Hire</h2>\
-<p>One submit pays 1 USDC and sends the text the agent will act on.</p>\
-<form method=\"post\" action=\"/web4/contract/{token}/ft_transfer_call\"><input type=\"hidden\" name=\"receiver_id\" value=\"{account}\"><input type=\"hidden\" name=\"amount\" value=\"1000000\"><input type=\"hidden\" name=\"web4_deposit\" value=\"1\"><p><label>What should the agent do <input name=\"msg\"></label></p><button type=\"submit\">Pay 1 USDC and send</button></form>\
-</body></html>",
+        r##"<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 32 32'%3E%3Crect fill='%2308090b' width='32' height='32'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%2300ec97' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23ffb26b'/%3E%3C/svg%3E"><title>{title}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&amp;family=IBM+Plex+Mono:wght@500;600&amp;family=Manrope:wght@400;600;700&amp;display=swap"><style>:root{{color-scheme:dark;--bg:#08090b;--surface:#111317;--ink:#f3f1ea;--muted:#9a9fa8;--line:#22262d;--line-strong:#6a7380;--accent:#00ec97;--accent-ink:#04150e;--warm:#ffb26b;--display:"Bricolage Grotesque",Georgia,serif;--read:"Manrope",system-ui,sans-serif;--stamp:"IBM Plex Mono",ui-monospace,monospace}}*{{box-sizing:border-box}}[hidden]{{display:none!important}}html,body{{margin:0;background:var(--bg);color:var(--ink);font-family:var(--read);font-size:17px;line-height:1.55}}a{{color:inherit}}main{{max-width:720px;margin:0 auto;padding:40px 16px 72px}}.cat{{margin:0 0 10px;font-family:var(--stamp);font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--warm)}}h1{{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(44px,7vw,72px);letter-spacing:-.045em;line-height:.95}}.lede{{margin:14px 0 0;max-width:36rem;font-size:19px;color:var(--muted)}}.links{{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 0}}.go{{min-height:44px;padding:0 10px 0 14px;display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);text-decoration:none;font-family:var(--stamp);font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}}.arrow{{width:28px;height:28px;border:1px solid var(--line-strong);border-radius:10px;display:inline-flex;align-items:center;justify-content:center;color:var(--accent)}}.go:hover .arrow{{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}}.card{{margin-top:28px;padding:24px;border:1px solid var(--line);border-radius:22px;background:var(--surface)}}.hire{{border-color:var(--line-strong)}}h2{{margin:0 0 8px;font-family:var(--display);font-size:32px;letter-spacing:-.03em}}.hire p,.quiet{{color:var(--muted)}}label{{display:grid;gap:8px;margin-top:16px;font-weight:700;color:var(--ink)}}input,textarea{{min-height:48px;padding:12px 14px;border-radius:12px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font:inherit}}textarea{{min-height:96px}}button{{margin-top:16px;min-height:48px;padding:0 20px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:16px;cursor:pointer}}.jobs{{list-style:none;margin:8px 0 0;padding:0}}.jobs li{{padding:16px 0;border-top:1px solid var(--line)}}.brief{{margin:0;font-weight:700}}.jobs a.brief{{display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none}}.jobs a.brief:hover{{color:var(--accent)}}.tx{{margin:6px 0 0}}.tx a{{color:var(--accent);font-family:var(--stamp);font-size:13px;font-weight:600;text-decoration:none}}.meta,.reply{{margin:4px 0 0;color:var(--muted)}}.reply{{white-space:pre-wrap}}.spin{{width:28px;height:28px;margin:12px 0;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite}}@keyframes spin{{to{{transform:rotate(360deg)}}}}#reload{{background:transparent;color:var(--ink);border:1px solid var(--line-strong)}}.session{{display:flex;justify-content:flex-end;align-items:center;gap:14px;margin:0 0 18px;font-family:var(--stamp);font-size:13px}}.session a,.session button{{color:var(--accent);text-decoration:none}}.session button{{margin:0;min-height:0;padding:0;border:0;border-radius:0;background:transparent;font:600 13px var(--stamp);cursor:pointer}}#wallets button{{margin:0}}#who{{color:var(--muted)}}.foot{{margin-top:28px;font-family:var(--stamp);font-size:12px;letter-spacing:.04em;color:var(--muted)}}</style></head><body><main><p class="session"><a href="/mine">Your jobs</a><button type="button" id="login">Log in</button><a id="logout" href="/web4/logout">Log out</a><span id="who"></span></p>{category}<h1>{title}</h1><p class="lede">{task} Pay 1 USDC. {payee} is paid when the work is done.</p>{links}<section class="card hire"><h2>Hire</h2><form id="hire" method="post" action="/web4/contract/{token}/ft_transfer_call" onsubmit="return false"><input type="hidden" name="receiver_id" value="{account}"><input type="hidden" name="amount" value="1000000"><input type="hidden" name="web4_deposit" value="1">{fields}{single}<button type="submit">Pay 1 USDC</button></form><div id="wallets" class="links" hidden></div><p id="kept" class="quiet"></p><p class="quiet">A payment with no note is returned. If the work is not finished in {claim}, you can get the payment back.</p></section><section id="wait" class="card" hidden><h2>The agent is working</h2><div class="spin" aria-hidden="true"></div><p id="wait-status" class="quiet">Waiting for the reply.</p><p id="wait-tx" class="tx" hidden></p><p id="wait-reply" class="reply"></p><button type="button" id="reload">Reload</button></section><section class="card" id="jobs"><h2 id="jobs-title">Jobs</h2><p id="mine-empty" class="quiet" hidden></p>{jobs}</section><p class="foot">{account} · {network}</p></main>{keeper}</body></html>"##,
         account = account,
-        escrow = escrow,
+        title = title,
+        category = category,
+        links = links,
         token = token,
         network = network,
         payee = payee,
-        claim = claim_window_ns,
-        submit = submit_window_ns,
+        claim = window_label(claim_window_ns),
         jobs = jobs_html,
-        judge = judge,
-        receipt = receipt,
+        keeper = keeper,
+        task = if face.task.is_empty() { String::new() } else { html_escape(face.task) },
+        fields = fields_html(face.ui),
+        single = if fields_html(face.ui).is_empty() {
+            format!(
+                r#"<label>{input}<input id="msg" name="msg" maxlength="280" required placeholder="{hint}"></label>"#,
+                input = if face.input.is_empty() { "Input".to_string() } else { html_escape(face.input) },
+                hint = if face.hint.is_empty() { html_escape(face.input) } else { html_escape(face.hint) },
+            )
+        } else {
+            String::new()
+        },
     )
 }
 
@@ -1236,6 +1942,20 @@ impl Mailbox {
         u32::try_from(index).unwrap_or_else(|_| env::panic_str("unknown job"))
     }
 
+    fn direct_in_flight(&self) -> bool {
+        self.jobs.iter().any(|job| job.escrow_id == 0 && matches!(job.status.as_str(), "paying" | "refunding"))
+    }
+
+    fn held_direct(&self) -> u128 {
+        let mut total = 0u128;
+        for job in self.jobs.iter() {
+            if holds_direct(job.escrow_id, &job.status) {
+                total = total.saturating_add(job.amount);
+            }
+        }
+        total
+    }
+
     fn job_mut(&mut self, id: u64) -> &mut Job {
         let index = self.job_index(id);
         self.jobs.get_mut(index).unwrap_or_else(|| env::panic_str("unknown job"))
@@ -1263,6 +1983,7 @@ impl Mailbox {
         if buyer_only {
             require!(buyer == caller, "only the buyer accepts");
         }
+        require!(deal_id != 0, "this job pays the payee directly");
         require!(status == "submitted", "job is not submitted");
         let payout = self.payout_account(claimer);
         let job = self.job_mut(id);
@@ -1303,6 +2024,10 @@ impl Mailbox {
             .as_ref()
             .map(|id| id.to_string())
             .unwrap_or_else(|| "the claimer".to_string());
+        let task = face_text(b"xray-task");
+        let input = face_text(b"xray-input");
+        let hint = face_text(b"xray-hint");
+        let ui = face_text(b"xray-ui");
         shop_page(
             env::current_account_id().as_str(),
             self.escrow_account.as_str(),
@@ -1314,6 +2039,17 @@ impl Mailbox {
             &jobs,
             self.judge.as_str(),
             self.receipt_contract.as_str(),
+            ShopFace {
+                name: self.display_name.as_str(),
+                category: self.category.as_str(),
+                service: self.service_url.as_str(),
+                github: self.github_url.as_str(),
+                x: self.x_url.as_str(),
+                task: &task,
+                input: &input,
+                hint: &hint,
+                ui: &ui,
+            },
         )
     }
 
@@ -1539,25 +2275,57 @@ mod tests {
             &[job("<script>")],
             "judge.owner.near",
             "receipt.owner.near",
+            blank_face(),
         );
-        assert!(page.contains("escrow.owner.near"));
-        assert!(page.contains("The fee is 0"));
-        assert!(page.contains("pay and ping"));
+        assert!(page.contains("Pay 1 USDC."));
+        assert!(page.contains("the claimer is paid when the work is done."));
         assert!(page.contains("ft_transfer_call"));
         assert!(page.contains("/web4/contract/17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1/ft_transfer_call"));
         assert!(page.contains("name=\"receiver_id\" value=\"mail.owner.near\""));
+        assert!(page.contains("A payment with no note is returned."));
+        assert!(page.contains("href=\"/waiting?msg="));
+        assert!(page.contains("id=\"wait-tx\""));
+        assert!(page.contains("nearblocks.io/txns/"));
+        assert!(page.contains("href=\"/mine\">Your jobs"));
+        assert!(page.contains("data-buyer="));
+        assert!(!page.contains("the vault"));
+        assert!(!page.contains("Scout is working"));
         assert!(page.contains("value=\"1000000\""));
         assert!(page.contains("name=\"web4_deposit\" value=\"1\""));
-        assert!(page.contains("What should the agent do"));
-        assert!(page.contains("Pay 1 USDC and send"));
+        assert!(page.contains(">Input<"));
+        assert!(!page.contains("What should the agent do"));
+        assert!(!page.contains("write a short note"));
+        assert!(!page.contains("what you want done"));
+        assert!(page.contains(">Pay 1 USDC</button>"));
+        assert!(page.contains("1 USDC from buyer.owner.near. Open. Waiting on the scan."));
         assert!(!page.contains("Bind job"));
+        assert!(!page.contains("withdraw_surplus"));
+        assert!(!page.contains("full-access"));
+        assert!(!page.contains("Not checked"));
         assert!(page.contains("&lt;script&gt;"));
-        assert!(!page.contains("<script>"));
-        assert!(page.contains("This shop checks jobs on receipt.owner.near."));
-        assert!(page.contains("The writer is judge.owner.near."));
-        assert!(page.contains("Not checked."));
-        assert!(!page.contains("Dynamo verified"));
-        assert!(!page.contains("https:"));
+        assert!(page.contains("scout-hire-msg"));
+        assert!(page.contains("scout_hire_msg"));
+        assert!(page.contains("web4_wallet"));
+        assert!(page.contains("nearFunctionCall"));
+        assert!(page.contains("createMeteorWallet"));
+        assert!(page.contains("signAndSendTransaction"));
+        assert!(page.contains("JSON.stringify(args) === \"{}\""));
+        assert!(!page.contains("account.functionCall"));
+        assert!(!page.contains("argsBase64"));
+        assert!(!page.contains("InMemoryKeyStore"));
+        assert!(!page.contains("/web4/login"));
+        assert!(page.contains("rel=\"icon\""));
+        assert!(page.contains("/waiting"));
+        assert!(page.contains("id=\"reload\""));
+        assert!(page.contains("walletKey"));
+        assert!(page.contains("id=\"login\">Log in"));
+        assert!(page.contains("id=\"wallets\""));
+        assert!(page.contains("href=\"/web4/logout\">Log out"));
+        assert!(!page.contains("setItem(\"web4_wallet\""));
+        assert!(!page.contains("<p class=\"brief\"><script>"));
+        assert!(page.contains("fonts.googleapis.com"));
+        assert!(page.contains("#08090b"));
+        assert!(page.contains("#00ec97"));
         assert!(!page.contains("http:"));
     }
 
@@ -1586,6 +2354,17 @@ mod tests {
         assert_eq!(hire_text(1_000_000, ""), None);
         assert_eq!(hire_text(1_000_000, "expressjs/cors"), Some("expressjs/cors"));
         assert_eq!(hire_text(1_000_000, &"a".repeat(281)), None);
+        assert_eq!(hire_text(1_000_000, &"é".repeat(280)).map(|text| text.chars().count()), Some(280));
+        assert_eq!(hire_text(1_000_000, &"é".repeat(281)), None);
+        assert!(within_text(&"😀".repeat(280)));
+        assert!(!within_text(&"😀".repeat(281)));
+        assert!(holds_direct(0, "posted"));
+        assert!(holds_direct(0, "paying"));
+        assert!(holds_direct(0, "refunding"));
+        assert!(holds_direct(0, "settling"));
+        assert!(!holds_direct(0, "accepted"));
+        assert!(!holds_direct(0, "refunded"));
+        assert!(!holds_direct(7, "posted"));
         assert!(hire_can_refund("posted", 11, 10, 0));
         assert!(!hire_can_refund("posted", 10, 10, 0));
         assert!(hire_can_refund("claimed", 21, 10, 20));
@@ -1611,6 +2390,47 @@ mod tests {
     }
 
     #[test]
+    fn the_shop_page_shows_service_github_and_x_as_arrows() {
+        let page = shop_page(
+            "mail.owner.near",
+            "escrow.owner.near",
+            USDC_MAINNET,
+            "mainnet",
+            "the claimer",
+            60,
+            30,
+            &[],
+            "judge.owner.near",
+            "receipt.owner.near",
+            ShopFace {
+                name: "Scout",
+                category: "Tools",
+                service: "https://example.com/work",
+                github: "https://github.com/0xRayAI/xray",
+                x: "https://x.com/Blaze0x1",
+                task: "Scans a public GitHub repository and writes a short reply.",
+                input: "Public GitHub repository",
+                hint: "owner/repo or a github.com URL",
+                ui: r#"{"version":"1","displayMode":"form","primaryTool":"analyze_repo","fields":[{"id":"repo","label":"GitHub Repository","description":"Paste a GitHub URL or enter owner/repo to scan for security vulnerabilities","placeholder":"https://github.com/owner/repo or owner/repo","fieldType":"url","validation":{"required":true}},{"id":"branch","label":"Branch","description":"Leave blank to use the repository default branch","placeholder":"main","fieldType":"text","validation":{"required":false}}]}"#,
+            },
+        );
+        assert!(page.contains("Scans a public GitHub repository and writes a short reply."));
+        assert!(page.contains(">GitHub Repository<"));
+        assert!(page.contains(">Branch<"));
+        assert!(page.contains("data-field=\"repo\""));
+        assert!(page.contains("data-field=\"branch\""));
+        assert!(page.contains("Paste a GitHub URL or enter owner/repo to scan for security vulnerabilities"));
+        assert!(page.contains(">Scout</h1>"));
+        assert!(page.contains(r#"class="cat">Tools</p>"#));
+        assert!(page.contains(r#"class="arrow""#));
+        assert!(page.contains(">Service</span>"));
+        assert!(page.contains(">GitHub</span>"));
+        assert!(page.contains(">X</span>"));
+        assert!(page.contains("https://github.com/0xRayAI/xray"));
+        assert!(page.contains("https://x.com/Blaze0x1"));
+    }
+
+    #[test]
     fn the_shop_page_says_checked_only_when_a_result_is_stored() {
         let mut filed = job("expressjs/cors");
         filed.result = Some(
@@ -1630,10 +2450,12 @@ mod tests {
             &[filed],
             "judge.owner.testnet",
             "receipt.owner.testnet",
+            blank_face(),
         );
-        assert!(page.contains(&format!("Checked. PASS. Citation {}.", "ab".repeat(32))));
+        assert!(page.contains("Scan passed."));
+        assert!(page.contains("Scout report."));
         assert!(!page.contains("Dynamo verified"));
-        assert!(!page.contains("https:"));
+        assert!(page.contains("fonts.googleapis.com"));
         assert!(!page.contains("http:"));
         let open = shop_page(
             "mail.owner.testnet",
@@ -1646,8 +2468,10 @@ mod tests {
             &[job("expressjs/cors")],
             "judge.owner.testnet",
             "receipt.owner.testnet",
+            blank_face(),
         );
-        assert!(open.contains("Not checked."));
+        assert!(open.contains("Waiting on the scan."));
+        assert!(open.contains("expressjs/cors"));
         assert!(!open.contains("Checked."));
         assert!(!open.contains("Dynamo verified"));
         let mut blank = job("expressjs/cors");
@@ -1663,8 +2487,9 @@ mod tests {
             &[blank],
             "judge.owner.testnet",
             "receipt.owner.testnet",
+            blank_face(),
         );
-        assert!(empty.contains("Not checked."));
+        assert!(empty.contains("Waiting on the scan."));
         assert!(!empty.contains("Checked."));
     }
 

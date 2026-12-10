@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const prompt = readFileSync(path.join(root, 'docs-site/static/earn/one-click.txt'), 'utf8');
 const page = readFileSync(path.join(root, 'docs-site/src/pages/earn.tsx'), 'utf8');
-const kit = 'npx --yes @0xray/grok-bot@0.1.30';
+const kit = 'npx --yes @0xray/grok-bot@0.1.33';
 const foundryCreate = `${kit} foundry-create --id <foundry-id> --seat <machine-name> --account <new-name>.testnet`;
 const nearStatus = `${kit} near-status`;
 const mainnetCreate = `NEAR_SPEND_GO=1 ${kit} foundry-create --id <foundry-id> --seat <machine-name> --account <account>.near --network mainnet`;
@@ -88,7 +88,7 @@ describe('earn site', () => {
     expect(page).toContain('It does not deploy a contract.');
     expect(page).toContain('static/earn/one-click.txt');
     expect(page).not.toContain('Loading the prompt');
-    expect(page).toContain('npx @0xray/grok-bot@0.1.30 near-status');
+    expect(page).toContain('npx @0xray/grok-bot@0.1.33 near-status');
     expect(page).toContain(foundryCreate);
     expect(page).toContain('grok-bot near-pay');
     expect(page).toContain('grok-bot near-cap');

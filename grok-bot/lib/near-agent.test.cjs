@@ -6,6 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 const agent = require('./near-agent.cjs');
+const kitVersion = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8')).version;
 
 function io() {
   const out = [];
@@ -249,14 +250,14 @@ test('guide writes the owner file and does not call the API', async () => {
     assert.match(text, /outlayer\.near/);
     assert.match(text, /signed_delegate/);
     assert.match(text, /PENDING_SIGNATURE/);
-    assert.match(text, /0\.1\.30/);
+    assert.match(text, new RegExp(kitVersion.replaceAll('.', '\\.')));
     assert.match(text, /mainnet account/);
     assert.match(text, /onboarding_expired/);
     assert.match(text, /near-agent submit/);
     assert.match(text, /read -rs NEAR_AGENT_API_KEY/);
     assert.equal(text.includes('bba09a999900d42cd0879b82709bb2401b59bf744d2d5cee7136abe6a275b438'), false);
     const skill = fs.readFileSync(path.join(__dirname, '../skills/near-agent-wallet/SKILL.md'), 'utf8');
-    for (const phrase of ['partners.near-intents.org', 'store_wallet_policy', 'signed_delegate', '0.1.30', 'onboarding_expired', '--out', '10 minutes']) {
+    for (const phrase of ['partners.near-intents.org', 'store_wallet_policy', 'signed_delegate', kitVersion, 'onboarding_expired', '--out', '10 minutes']) {
       assert.equal(skill.includes(phrase), true, phrase);
     }
     assert.equal(skill.includes('0xrayai.near'), false);
@@ -675,4 +676,18 @@ test('submit refuses a credentials file whose public_key does not match the priv
   assert.equal(result.code, 2);
   assert.match(result.streams.err(), /does not match/);
   assert.equal(result.posted, 0);
+});
+
+test('the default policy stays receive-only and flags can allow a transfer', () => {
+  const fresh = agent.defaultPolicy();
+  assert.deepEqual(fresh.actions, []);
+  assert.deepEqual(fresh.destinations.list, []);
+  const opened = agent.policyFromFlags({ actions: 'transfer', destinations: 'shop.near', perTx: '2000000', daily: '5' });
+  assert.deepEqual(opened.actions, ['transfer']);
+  assert.deepEqual(opened.destinations, { mode: 'only', list: ['shop.near'] });
+  assert.equal(Object.values(opened.limits.per_transaction)[0], '2000000');
+  assert.equal(opened.budget.daily_usd, '5');
+  assert.throws(() => agent.policyFromFlags({ actions: 'mint' }), /Unknown policy action/);
+  const body = agent.createBody('owner.near', 'Scout', '', opened);
+  assert.deepEqual(body.policy.actions, ['transfer']);
 });

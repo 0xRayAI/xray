@@ -18,7 +18,7 @@ The record is `.xray/state/foundry.json`:
 - `id` is the foundry id for this project
 - `receiver` is the near-seat account
 - `network` is `near:testnet` or `near:mainnet`
-- `shop.near` is the USDC choice for that network and `shop.base` is the Base mainnet USDC choice. They are stored apart. Testnet USDC is `3e2210e1184b45b64c8a434c0a7e7b23cc04ea7eb7a6c3c32520d03d4afcb8af`. Mainnet USDC is `17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1`. This command does not deploy a contract and does not call `new`. The shop deploy is `near-cap`, `near-escrow`, and `near-mailbox`. The owner signs
+- `shop.near` is the USDC choice for that network and `shop.base` is the Base mainnet USDC choice. They are stored apart. Testnet USDC is `3e2210e1184b45b64c8a434c0a7e7b23cc04ea7eb7a6c3c32520d03d4afcb8af`. Mainnet USDC is `17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1`. This command does not deploy a contract and does not call `new`. The shop deploy is `near-mailbox`. That contract is the vault. `near-cap` is an outbound spend limit. `near-escrow` is the older deal path. The owner signs
 
 `grok-bot doctor` prints `Foundry: <id> — receiver <account>`.
 

@@ -3,12 +3,11 @@
 const { escrowCall, escrowMessage } = require('./near-escrow.cjs');
 const { USDC, USDC_MAINNET, networkOf, usdcFor, readKeyFile, rememberRow, signHex, submit, viewFunction } = require('./near-tx.cjs');
 
-// The USDC price is locked in the Clearing escrow. The payee is chosen at init.
-// When no payee is set, the claimer is paid.
-// A plain transfer to the mailbox is refunded. Posting is bind_job.
-// The buyer calls refund_late on the escrow. refund_expired records that refund.
-// Accepted means the escrow released the deal and the foundry withdrew.
-// It does not prove the payee was paid. That transfer is a client step.
+// The shop is this mailbox. The vault is the same contract. The payee is set in new.
+// The hire form is ft_transfer_call of 1000000 with the text. A short, empty, or
+// over-280 message is returned. A plain transfer is not a job. withdraw_surplus
+// sends that leftover to the payee. Open jobs stay put. The list charges 0.
+// bind_job still posts a job funded on the escrow. refund_expired records that refund.
 
 const MAILBOX_USAGE = 'grok-bot near-mailbox <init|post|claim|submit|accept|refund|release|retry|jobs> --mailbox <account> --escrow <account> --signer <account> --key <cold.json> [--network testnet|mainnet]';
 const TESTNET_JUDGE = 'sc1203judge.testnet';
@@ -51,6 +50,13 @@ function parseNearMailboxArgs(argv) {
     foundryPk: null,
     judge: null,
     receipt: null,
+    directory: null,
+    displayName: null,
+    serviceUrl: null,
+    githubUrl: null,
+    xUrl: null,
+    category: null,
+    dynamoCitation: null,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -62,7 +68,7 @@ function parseNearMailboxArgs(argv) {
       out.action = arg;
       continue;
     }
-    const flags = ['--mailbox', '--escrow', '--signer', '--key', '--payout-key', '--creator', '--buyer', '--brief', '--price', '--deal', '--job', '--result', '--payee', '--payload', '--nonce', '--signature', '--network', '--cwd', '--foundry', '--foundry-pk', '--judge', '--receipt'];
+    const flags = ['--mailbox', '--escrow', '--signer', '--key', '--payout-key', '--creator', '--buyer', '--brief', '--price', '--deal', '--job', '--result', '--payee', '--payload', '--nonce', '--signature', '--network', '--cwd', '--foundry', '--foundry-pk', '--judge', '--receipt', '--directory', '--name', '--service', '--github', '--x', '--category', '--citation'];
     if (flags.includes(arg)) {
       const value = take(argv, i, arg);
       if (arg === '--mailbox') out.mailbox = value;
@@ -86,6 +92,13 @@ function parseNearMailboxArgs(argv) {
       else if (arg === '--foundry-pk') out.foundryPk = value;
       else if (arg === '--judge') out.judge = value;
       else if (arg === '--receipt') out.receipt = value;
+      else if (arg === '--directory') out.directory = value;
+      else if (arg === '--name') out.displayName = value;
+      else if (arg === '--service') out.serviceUrl = value;
+      else if (arg === '--github') out.githubUrl = value;
+      else if (arg === '--x') out.xUrl = value;
+      else if (arg === '--category') out.category = value;
+      else if (arg === '--citation') out.dynamoCitation = value;
       else out.cwd = value;
       i += 1;
       continue;
@@ -381,14 +394,15 @@ function shopHtml(state, jobs) {
     : `<ul>${rows.map((job) => `<li>#${job.id} ${htmlEscape(job.status)} ${job.amount == null ? '' : job.amount} ${htmlEscape(job.buyer)} ${htmlEscape(job.brief)}</li>`).join('')}</ul>`;
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${account}</title></head><body>\
 <h1>${account}</h1>\
-<p>This contract is the shop. The escrow is ${escrow}.</p>\
-<p>The client funds this escrow. The fee is 0. The deploy deletes the full-access key. The agent key can only pay and ping.</p>\
+<p>This contract is the shop and the vault. The escrow is ${escrow}.</p>\
+<p>The buyer pays this shop. This shop holds the USDC and pays the agent wallet. The fee is 0. The deploy deletes the full-access key. The agent key can only pay and ping.</p>\
 <p>This shop checks jobs on ${receipt}. The writer is ${judge}.</p>\
 <p>Network ${htmlEscape(network)}. Token ${token}. Payee ${payee}.</p>\
 <p>Claim window ${claim} ns. Submit window ${submitWindow} ns.</p>\
 <h2>Jobs</h2>${jobsHtml}\
 <h2>Hire</h2>\
-<p>One submit pays 1 USDC and sends the text the agent will act on.</p>\
+<p>One submit pays this shop 1 USDC and sends the text the agent will act on. This shop holds the USDC and pays the agent wallet.</p>\
+<p>A transfer that is not this form is not a job. It cannot be refunded to the sender. The foundry calls withdraw_surplus and that leftover goes to the payee. This list charges 0.</p>\
 <form method="post" action="/web4/contract/${token}/ft_transfer_call"><input type="hidden" name="receiver_id" value="${account}"><input type="hidden" name="amount" value="1000000"><input type="hidden" name="web4_deposit" value="1"><p><label>What should the agent do <input name="msg"></label></p><button type="submit">Pay 1 USDC and send</button></form>\
 </body></html>`;
 }
@@ -616,6 +630,13 @@ async function runNearMailboxCli(argv, io = {}) {
         judge: parsed.judge,
         receipt: parsed.receipt,
         payee: parsed.payee,
+        directory: parsed.directory,
+        displayName: parsed.displayName,
+        serviceUrl: parsed.serviceUrl,
+        githubUrl: parsed.githubUrl,
+        xUrl: parsed.xUrl,
+        category: parsed.category,
+        dynamoCitation: parsed.dynamoCitation,
       });
       stdout.write(`${JSON.stringify(args)}\n`);
       return 0;

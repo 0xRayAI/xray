@@ -25,7 +25,7 @@ import { execSync } from "child_process";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { getReleaseArtifactPaths } from "./version-manager.mjs";
+import { getReleaseArtifactPaths, kitReleaseTag } from "./version-manager.mjs";
 import {
   isXrayExoRepo,
   millScript,
@@ -68,6 +68,38 @@ function runMill(script, extraArgs, label) {
 
 function readVersion() {
   return JSON.parse(fs.readFileSync(path.join(rootDir, "package.json"), "utf-8")).version;
+}
+
+function releaseTag(version) {
+  return kitReleaseTag(packageName(), version);
+}
+
+function tagAndNote(version) {
+  const tag = releaseTag(version);
+  if (dryRun) {
+    say(`  would: git tag -a ${tag} && git push origin ${tag} && gh release create ${tag}`);
+    return;
+  }
+  try {
+    execSync(`git tag -a ${tag} -m "Release ${tag}"`, { cwd: rootDir, stdio: "inherit" });
+    say(`✅ Created tag ${tag}`);
+  } catch (e) {
+    const msg = String(e.stderr || e.message || "");
+    if (!msg.includes("already exists")) throw e;
+    say(`ℹ️  Tag ${tag} already exists`);
+  }
+  run(`git push origin ${tag}`, "push tag");
+  const title = packageName() === "@0xray/grok-bot" ? `@0xray/grok-bot ${version}` : tag;
+  try {
+    execSync(`gh release view ${tag}`, { cwd: rootDir, stdio: "ignore" });
+    say(`ℹ️  GitHub Release ${tag} already exists`);
+  } catch {
+    execSync(
+      `gh release create ${tag} --title ${JSON.stringify(title)} --notes ${JSON.stringify(`Release ${tag}`)}`,
+      { cwd: rootDir, stdio: "inherit" },
+    );
+    say(`✅ GitHub Release ${tag}`);
+  }
 }
 
 function packageName() {
@@ -179,18 +211,7 @@ async function main() {
       run("npm run build", "build");
     }
     publishIdempotent(version);
-    if (!dryRun) {
-      try {
-        execSync(`git tag -a v${version} -m "Release v${version}"`, {
-          cwd: rootDir,
-          stdio: "inherit",
-        });
-      } catch (e) {
-        const msg = String(e.stderr || e.message || "");
-        if (!msg.includes("already exists")) throw e;
-      }
-    }
-    run(`git push origin v${version}`, "push tag");
+    tagAndNote(version);
     say("Step 8: Gate D");
     runMill("release-gate.mjs", ["--prove-published"], "gate D");
     return;
@@ -267,22 +288,7 @@ async function main() {
 
   // 7. Tag after publish
   console.log("\n📦 Step 7: Tag");
-  if (!dryRun) {
-    try {
-      execSync(`git tag -a v${newVersion} -m "Release v${newVersion}"`, { cwd: rootDir, stdio: "inherit" });
-      console.log(`✅ Created tag v${newVersion}`);
-    } catch (e) {
-      const msg = String(e.stderr || e.message || "");
-      if (msg.includes("already exists")) {
-        console.log(`ℹ️  Tag v${newVersion} already exists`);
-      } else {
-        throw e;
-      }
-    }
-  } else {
-    console.log(`  would: git tag -a v${newVersion}`);
-  }
-  run(`git push origin v${newVersion}`, "push tag");
+  tagAndNote(newVersion);
   say("Step 8: Gate D");
   runMill("release-gate.mjs", ["--prove-published"], "gate D");
   if (dryRun) {
@@ -294,7 +300,7 @@ async function main() {
   console.log("║        ✅ Release Complete!                            ║");
   console.log("╚════════════════════════════════════════════════════════╝");
   if (!dryRun) {
-    process.stdout.write(`\n📦 ${packageName()}@${newVersion}  🏷  v${newVersion}\n`);
+    process.stdout.write(`\n📦 ${packageName()}@${newVersion}  🏷  ${releaseTag(newVersion)}\n`);
     if (isXrayExoRepo(rootDir)) {
       const tweetPath = path.join(rootDir, "tweets", `v${newVersion}.md`);
       if (!fs.existsSync(tweetPath)) {

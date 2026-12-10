@@ -19,6 +19,7 @@ import { execSync } from "child_process";
 import path from "path";
 import { fileURLToPath } from "url";
 import { isXrayExoRepo, millScript, readRootPackage, resolveMillRoot } from "./mill-root.mjs";
+import { kitReleaseTag } from "./version-manager.mjs";
 
 const rootDir = resolveMillRoot();
 const verifyOnly = process.argv.includes("--verify-only");
@@ -49,12 +50,13 @@ export function gateCRefusal(argv = process.argv) {
  */
 export function provePublishedRelease(proof) {
   const version = proof.version;
+  const tag = proof.tag || `v${version}`;
   const errors = [];
   if (proof.listed !== true) errors.push(`npm does not list ${version}`);
-  if (proof.tagAnnotated !== true) errors.push(`annotated tag v${version} is missing`);
-  if (proof.tagMatchesHead !== true) errors.push(`annotated tag v${version} does not point at HEAD`);
+  if (proof.tagAnnotated !== true) errors.push(`annotated tag ${tag} is missing`);
+  if (proof.tagMatchesHead !== true) errors.push(`annotated tag ${tag} does not point at HEAD`);
   if (typeof proof.releaseUrl !== "string" || proof.releaseUrl.length === 0) {
-    errors.push(`GitHub Release v${version} is missing`);
+    errors.push(`GitHub Release ${tag} is missing`);
   }
   return errors;
 }
@@ -74,6 +76,7 @@ function collectPublishedProof() {
   const pkg = readRootPackage(rootDir);
   const version = pkg.version;
   const name = pkg.name;
+  const tag = kitReleaseTag(name, version);
   let listed = false;
   try {
     const view = gitOut(`npm view ${name}@${version} version`);
@@ -84,8 +87,8 @@ function collectPublishedProof() {
   let tagAnnotated = false;
   let tagMatchesHead = false;
   try {
-    tagAnnotated = gitOut(`git cat-file -t v${version}`) === "tag";
-    const tagged = gitOut(`git rev-parse v${version}^{}`);
+    tagAnnotated = gitOut(`git cat-file -t ${tag}`) === "tag";
+    const tagged = gitOut(`git rev-parse ${tag}^{}`);
     const head = gitOut("git rev-parse HEAD");
     tagMatchesHead = tagAnnotated && tagged === head;
   } catch {
@@ -96,14 +99,14 @@ function collectPublishedProof() {
   try {
     const { owner, repo } = originSlug();
     const body = gitOut(
-      `curl -fsS -H "Accept: application/vnd.github+json" -H "User-Agent: 0xray-release-gate" https://api.github.com/repos/${owner}/${repo}/releases/tags/v${version}`,
+      `curl -fsS -H "Accept: application/vnd.github+json" -H "User-Agent: 0xray-release-gate" https://api.github.com/repos/${owner}/${repo}/releases/tags/${tag}`,
     );
     const parsed = JSON.parse(body);
     releaseUrl = typeof parsed.html_url === "string" ? parsed.html_url : "";
   } catch {
     releaseUrl = "";
   }
-  return { version, name, listed, tagAnnotated, tagMatchesHead, releaseUrl };
+  return { version, name, tag, listed, tagAnnotated, tagMatchesHead, releaseUrl };
 }
 
 function runProvePublished() {
@@ -116,7 +119,7 @@ function runProvePublished() {
     process.exit(1);
   }
   process.stdout.write(`✅ npm lists ${proof.version}\n`);
-  process.stdout.write(`✅ annotated tag v${proof.version} points at HEAD\n`);
+  process.stdout.write(`✅ annotated tag ${proof.tag || `v${proof.version}`} points at HEAD\n`);
   process.stdout.write(`✅ GitHub Release ${proof.releaseUrl}\n`);
   process.stdout.write("\n✅ GATE D PROVEN\n\n");
 }
