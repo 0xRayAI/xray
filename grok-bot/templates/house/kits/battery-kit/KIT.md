@@ -269,7 +269,7 @@ Write the result of each check in the table's "Coverage check" section: count ch
 A click that is followed by text on the page does not prove the control was selected. Every step records these reads. A missing read is a FAIL for the row, not "probably fine".
 
 1. **Action:** the control clicked (role and accessible name, or test id), the value typed, the file chosen.
-2. **Screenshot** after the click, saved as a file (section 8).
+2. **Text read** after the click: the exact labels, notices and state the page shows. No screenshot unless the owner asks for a visual check (then save it as a file, section 8).
 3. **Selected state** of the control just used: `aria-checked`, `aria-pressed`, `aria-selected` or `data-state`, plus the visible label. A click with no selected state counts as a fail even when the next text shows up.
 4. **Footer read:** which primary action is present (generate, regenerate, pay or approve, complete steps) and that the others are absent. Also the footer's build text.
 5. **Counts:** items, recipients, pages, marks, mark writes since the last read, flagged rows, and any totals the screen shows. Record counts, not names.
@@ -386,7 +386,7 @@ The whole battery is done when every box is ticked on one build id, or every unt
 
 Goal: one failing test goes green on the current build, with a hand-walk receipt. Never rerun the whole battery.
 
-1. A test that fails twice is never retried by script again. Stop. Hand walk it.
+1. The first real failure goes to a hand walk, with no scripted rerun. A clear transient (a login 429, a network blip, a session drop on the backend) gets exactly one retry after back-off.
 2. Read the failure first (error line, log). Do not rerun to see if it was a fluke.
 3. Walk by hand, recording a STEPS file, doing exactly what the test does. List every assertion and every wait the test makes, and check each against the screen.
 4. Classify (section 9).
@@ -418,7 +418,7 @@ This kit was built from them. Where wording differs, use this order: the owner's
 | Topic | Older source says | This kit uses |
 |---|---|---|
 | Fail kinds | Battery skill: five kinds (bad script, app changed on purpose, app bug, env or server, cascade) | Three row classes plus the housekeeping labels infra and cascade. "App changed on purpose, test stale" is "invalid test". "Bad test script" is "script bug" |
-| Rerun count | Hand-walk skill: fail twice then walk, at most 3 runs. Battery skill: the count was left pending | Fail twice, then hand walk. At most 3 runs per walk loop |
+| Rerun count | Hand-walk lean-gate skill: first real failure to a hand walk, one retry only for a clear transient. Battery skill: the count was left pending | First real failure, then hand walk; one retry only for a clear transient. At most 3 runs after a rewrite |
 | Verdicts | Older plans used a gate of "Critic ticks" | PASS or FIX only, on one sha |
 | Walk files | Hand-walk skill allows records beside the repo specs. Some walks keep records in a run folder | Run folder for the run's own records. A repo copy only when the spec writer commits a STEPS file next to the spec |
 | Pay on test environment | Early plan allowed walks to go through Pay on dev | The profile decides. Default is never |

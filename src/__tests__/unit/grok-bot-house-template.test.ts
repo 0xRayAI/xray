@@ -185,6 +185,7 @@ describe('grok-bot house template', () => {
     expect(boot).toContain('Its step 1 is station Full and its step 7 is the station way-out');
     expect(boot).toContain('runs station itself');
     const wake = readFileSync(path.join(kit, 'templates/house/fleet/WAKE-ROUTINE.md'), 'utf8');
+    expect(wake).not.toContain('--from blaze');
     expect(wake).toContain("trap 'inbox <seat> --peek || true; inbox <seat> --turn end --tag wake; inbox <seat> --release' EXIT");
     // Generic kit template (xray#1055, #1071): no default board, no fleet names, no xray checkout.
     expect(wake).toContain(': "${LIVE_URL:?set LIVE_URL to the board URL of this fleet}"');
@@ -197,13 +198,13 @@ describe('grok-bot house template', () => {
     expect(wake).toContain('It needs no repo checkout and puts nothing on `PATH`.');
     const steps = [...wake.matchAll(/^\d+\.\s+(.*)$/gm)].map((match) => match[1]);
     expect(steps[0]).toContain('live-inbox <seat> --prompt');
-    expect(steps[0]).toContain('--from owner');
+    expect(steps[0]).not.toContain('--from blaze');
     expect(steps[steps.length - 1]).toContain('live-inbox <seat> --turn end --tag wake');
     expect(steps[steps.length - 1].match(/--turn end/g)).toHaveLength(1);
     const bullet = (file: string) => {
       const line = readFileSync(file, 'utf8').split('\n').find((row) => row.includes('runs the station skill first'));
       expect(line, file).toBeTruthy();
-      expect(line).not.toMatch(/\bAda\b/);
+      expect(line).not.toMatch(/\b(Blaze|Ada|blaze)\b/);
     };
     bullet(path.join(kit, 'OP-PROC.md'));
     bullet(path.join(root, 'house/OP-PROC.md'));
