@@ -2,7 +2,7 @@
 
 Every file a new fleet edits to map its seats. Each section shows **ours** (Bifrost, 9 seats) beside the **kit default** a fresh install gets. Paths are under `house/live/`. Secrets never go in any of these files.
 
-Seats (ours): blinky, critic, forge, near, herald, magnet, nibbler, sound, arch1 (`feed/fleet-roster.json`).
+Seats (ours): blinky, critic, forge, near, herald, magnet, nibbler, sound, arch1 (`feed/fleet-roster.json`), plus two outside guest seats from another Grok Bot account: lookout (X research) and rivet (Grok template). Guest seats are listed in `outside` and are never wake-filtered or paused.
 
 ## Upgrade from 4.1.3
 
@@ -53,7 +53,7 @@ Precedence (`feed/live_collect.py`): `LIVE_NODE_MAP` env (JSON, set from this fi
 
 ## fleet-roster.json
 
-`feed/fleet-roster.json`: `seats` (who gets an inbox / key; the 9 above, including parked and Arch1) and `board` (the counted strip: blinky, critic, forge, near, nibbler, mill). Mill is drawn and counted. Mill is not an inbox seat, and a mill mention still lands on forge. A GitHub event credited to mill still marks mill active. `outside` is Arch1. `parked` (herald, magnet, sound) is not drawn. Kit default: no roster; the server uses `LIVE_FLEET_SEATS`, else the nodes in `LIVE_NODE_MAP` (`feed/live_fleet.py`).
+`feed/fleet-roster.json`: `seats` (who gets an inbox / key; the 9 above, including parked and Arch1) and `board` (the counted strip: blinky, critic, forge, near, nibbler, mill). Mill is drawn and counted. Mill is not an inbox seat, and a mill mention still lands on forge. A GitHub event credited to mill still marks mill active. `outside` is Arch1, lookout and rivet (guest seats: login null, own seat key, explicit @mention routes only). `parked` (herald, magnet, sound) is not drawn. Kit default: no roster; the server uses `LIVE_FLEET_SEATS`, else the nodes in `LIVE_NODE_MAP` (`feed/live_fleet.py`).
 
 ## site.json
 

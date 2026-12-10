@@ -105,6 +105,28 @@
       "role": "builder",
       "plane": "eng",
       "primary": false
+    },
+    "lookout": {
+      "login": null,
+      "aliases": [
+        "Lookout",
+        "lookout"
+      ],
+      "outside": true,
+      "role": "scout",
+      "plane": "dist",
+      "primary": false
+    },
+    "rivet": {
+      "login": null,
+      "aliases": [
+        "Rivet",
+        "rivet"
+      ],
+      "outside": true,
+      "role": "builder",
+      "plane": "eng",
+      "primary": false
     }
   },
   "planes": {
@@ -176,6 +198,18 @@
         "@arch10x"
       ],
       "reason": "explicit @arch10x ask for Arch1 (outside the fleet)"
+    },
+    "lookout": {
+      "needles": [
+        "@lookout"
+      ],
+      "reason": "explicit @lookout ask for Lookout (X research, outside the fleet)"
+    },
+    "rivet": {
+      "needles": [
+        "@rivet"
+      ],
+      "reason": "explicit @rivet ask for Rivet (Grok template, outside the fleet)"
     },
     "forge": {
       "kinds": [
