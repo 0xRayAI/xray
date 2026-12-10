@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- `near-mailbox deploy` prints the shop deploy. `storage` prints the USDC storage deposit. `withdraw` prints `withdraw_paid`. `prove` says an outside shop cannot store a proof on `registry.0xrayai.near`. None of them send unless the owner sets `NEAR_SPEND_GO=1` and `--yes`. The shop deploy does not delete the full-access key.
 
 ## [0.1.33] - 2026-12-09
 
