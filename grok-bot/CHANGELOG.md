@@ -4,6 +4,8 @@
 
 ### 🔄 Changes
 
+- Added the `fix-one-failing-e2e-test-by-hand-walk` skill: the lean gate for failing e2e walk rows. Probe core first, review scripts against the current UI, run rows one at a time, send the first real failure to a text-only hand walk (one retry only for a clear transient), rerun only affected rows plus a small sample of passed rows, merge pinned to the reviewed head, then one smoke row on the deploy. No screenshots and no cloud agents in walks. A row passes only with the proof back and the count checked. Intended behavior is kept apart from bugs.
+- Add battery kit (Plate-to-Battery): plates-first row derivation, coverage check, real-data rule, STEPS and gate templates.
 - `on-job.mjs` reads the owner's `do-job.mjs` from `DO_JOB`, else `./do-job.mjs` in the working directory, else the kit folder. Before, it only looked next to itself, which is inside `node_modules` after `npm i`, so `npm ci` wiped it (#1358 bug 3). A `do-job.mjs` that fails to load is now an error the watcher prints, not a silent "no do-job.mjs".
 - A string result from `do-job.mjs` is filed only when it ends in `Dynamo PASS. Citation <id>.`. Before, a cited `NEEDS_REVISION` line went on to submit and payout. It is asked again on the next pass (#1357 item 1).
 - `.near-agent-results/` is in `.gitignore` (#1357 item 3).
