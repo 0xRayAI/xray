@@ -1142,7 +1142,13 @@ if ack == "all" and not handled:
     # A blind ack of everything is how a seat clears work it never did. Work lines need an id each, or --handled.
     got = call("GET", f"/inbox/{seat}", exit_on_error=False)
     rows = got.get("lines") if isinstance(got, dict) else None
-    work = [l for l in rows or [] if isinstance(l, dict) and str(l.get("type") or "").lower() not in ("nudge", "beat")]
+    if not isinstance(rows, list) or got.get("ok") is False or got.get("error"):
+        # Fail closed: an unreadable inbox is not an empty one, so the bulk ack needs --handled.
+        why = str(got.get("error") or "no lines in the reply") if isinstance(got, dict) else "unreadable reply"
+        print(f"live-inbox: --ack all could not read the inbox to check for open work ({why}). "
+              f"Nothing was acked. Ack each id after its work (--ack <id>), or pass --handled when every one is done.", file=sys.stderr)
+        sys.exit(2)
+    work = [l for l in rows if isinstance(l, dict) and str(l.get("type") or "").lower() not in ("nudge", "beat")]
     if work:
         ids = ", ".join(str(l.get("id") or "?") for l in work[:8]) + (" ..." if len(work) > 8 else "")
         print(f"live-inbox: --ack all would close {len(work)} open work line(s) with no receipt: {ids}. "

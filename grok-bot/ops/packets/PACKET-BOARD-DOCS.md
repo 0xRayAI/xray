@@ -27,7 +27,7 @@ Three things a fleet has to read before the next grok-bot release. Two more stay
 
 The three sentences the follow-up pastes, unchanged, into the section named for each file:
 
-Board rule. On every owner message run `live-inbox <seat> --prompt --from owner --note "<gist>"`. Ack a handled line with `live-inbox <seat> --ack <id>`, or `live-inbox <seat> --ack all` once every open line is handled. A cloud agent run uses `live-inbox <seat> --turn start --tag "bc-<first8> <track>"` and `live-inbox <seat> --turn end --tag "bc-<first8>"`. `--from owner` is required today.
+Board rule. On every owner message run `live-inbox <seat> --prompt --from owner --note "<gist>"`. Ack a handled line with `live-inbox <seat> --ack <id>`, or `live-inbox <seat> --ack all --handled` once every open line is handled. A cloud agent run uses `live-inbox <seat> --turn start --tag "bc-<first8> <track>"` and `live-inbox <seat> --turn end --tag "bc-<first8>"`. `--from owner` is required today.
 
 Kanban note. The live page shows a read-only kanban above Activity. Columns are open, review, fix, merge, retest, and done. The deep link is `?card=`.
 
@@ -109,7 +109,7 @@ The test reads each path below except `PACKET-KANBAN.md` and `BOARD-DATA-MAP.md`
 
 #488 is a section check, not a whole-file check. A whole-file `toContain` already passes for `HOUSE.md` and `grok-bot/skills/board-prompt/SKILL.md` because other lines in those files have the #484 wording. The same test, and an added case in `src/__tests__/unit/owner-prompt-interim.test.ts`, use these slices:
 
-- `grok-bot/templates/house/BOARD-PROMPT.md` step 3, the line that starts `3. `. It must contain `live-inbox <seat> --prompt --from owner --note "<gist>"`, `--ack <id>`, `--ack all`, `--turn start --tag "bc-<first8> <track>"`, and `--turn end --tag "bc-<first8>"`. It must not contain `--tag wake`, `with no `--from``, or `--turn end --tag "bc-<first8> <track>"`.
+- `grok-bot/templates/house/BOARD-PROMPT.md` step 3, the line that starts `3. `. It must contain `live-inbox <seat> --prompt --from owner --note "<gist>"`, `--ack <id>`, `--ack all --handled`, `--turn start --tag "bc-<first8> <track>"`, and `--turn end --tag "bc-<first8>"`. It must not contain `--tag wake`, `with no `--from``, or `--turn end --tag "bc-<first8> <track>"`.
 - `grok-bot/templates/house/HOUSE.md` `## Cadence` live-mesh bullet, the line that contains `Live mesh`. Same five phrases as step 3. It must not leave the owner prompt as `live-inbox <seat> --prompt` without `--from owner`, and it must not contain `--turn end --tag "bc-<first8> <track>"`.
 - `grok-bot/skills/board-prompt/SKILL.md` `## Note`. The note must require `--note "<gist>"` on an owner message and must not say omitting `--note` is the usual post. This slice does not assert `--ack` or a turn tag.
 - `grok-bot/skills/board-prompt/SKILL.md` `## Order` step 5, the line that starts `5. `. This slice asserts only the finish tag `--turn end --tag "bc-<first8>"`. It fails when that line contains `--turn end --tag "bc-<first8> <track>"`, the prompt command, or `--ack`. Step 5 is the cloud finish only, so the line must not say the finish runs on every exit.

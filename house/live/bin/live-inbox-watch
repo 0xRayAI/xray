@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # live-inbox-watch [seat] [interval_s]: poll a seat's inbox for a CLI seat with no webhook (Arch1 on Blaze's Mac).
 # Runs `live-inbox <seat>` every interval (default arch1, 60s) and prints any open asks. Never acks: ack with
-# `live-inbox <seat> --ack <id>` after the PR receipt for that line. `--ack stale` lists settled lines and waits for `--apply`. `--upto <id>` acks the stored prefix, including live lines. `--ack all` acks every open line. Env: LIVE_URL, SEAT_KEYS_DIR=~/.burst/seat-keys.
+# `live-inbox <seat> --ack <id>` after the PR receipt for that line. `--ack stale` lists settled lines and waits for `--apply`. `--upto <id>` acks the stored prefix, including live lines. `--ack all --handled` acks every open line. Env: LIVE_URL, SEAT_KEYS_DIR=~/.burst/seat-keys.
 # The tool is main's house/live/tools/live-inbox (XRAY_MAIN, or the tools directory beside this script). Not a copy under ~/.burst/bin.
 # The cursor folder rule is grok-bot/OP-PROC.md#cursor-folder. The key is never read or printed here.
 # An approved exception to the no-local-watchers rule (Arch1's inbox poll; approved by Blaze 2026-10-13).
