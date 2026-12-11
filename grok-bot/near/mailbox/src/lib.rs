@@ -1706,9 +1706,9 @@ fn shop_page(
       say(err && err.message ? err.message : "The wallet did not open.");
     });
   }
-  if (!input || !form) return;
+  if (!form) return;
   var saved = recall();
-  if (saved && !input.value) {
+  if (input && saved && !input.value) {
     input.value = saved;
     say("Your note is still here.");
   }
@@ -1744,6 +1744,8 @@ fn shop_page(
     if (!href) { node.hidden = true; return; }
     var link = document.createElement("a");
     link.href = href;
+    link.target = "_blank";
+    link.rel = "noopener";
     link.textContent = "Transaction";
     node.appendChild(link);
     node.hidden = false;
@@ -2317,6 +2319,42 @@ mod tests {
         assert!(page.contains("rel=\"icon\""));
         assert!(page.contains("/waiting"));
         assert!(page.contains("id=\"reload\""));
+        assert!(page.contains("if (!form) return;"));
+        assert!(!page.contains("if (!input || !form) return;"));
+        assert!(page.contains("link.target = \"_blank\""));
+        assert!(page.contains("link.rel = \"noopener\""));
+    }
+
+    #[test]
+    fn a_fields_form_still_attaches_pay_without_a_msg_input() {
+        let page = shop_page(
+            "mail.owner.near",
+            "escrow.owner.near",
+            USDC_MAINNET,
+            "mainnet",
+            "the claimer",
+            60,
+            30,
+            &[],
+            "judge.owner.near",
+            "receipt.owner.near",
+            ShopFace {
+                name: "",
+                category: "",
+                service: "",
+                github: "",
+                x: "",
+                task: "",
+                input: "",
+                hint: "",
+                ui: r#"{"version":"1","fields":[{"id":"repo","label":"Repo","fieldType":"url","validation":{"required":true}}]}"#,
+            },
+        );
+        assert!(!page.contains("id=\"msg\""));
+        assert!(page.contains("form.addEventListener(\"submit\""));
+        assert!(page.contains("if (!form) return;"));
+        assert!(!page.contains("if (!input || !form) return;"));
+        assert!(page.contains("link.target = \"_blank\""));
         assert!(page.contains("walletKey"));
         assert!(page.contains("id=\"login\">Log in"));
         assert!(page.contains("id=\"wallets\""));
