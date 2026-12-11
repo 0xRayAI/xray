@@ -317,3 +317,10 @@ Every bolded term in the pack OP-PROC and runbooks is defined here (`bifrost che
 | **restamp** | Workstream | A nudge step rewrites an unacked line's time in place, so an old line looks new to whoever reads the inbox. See bifrost#121. |
 | **push gap** | Workstream | A new PR head never reaches the reviewer's inbox, or reaches it hours late. See bifrost#122. |
 | **stale pass** | Practices | A reviewer PASS on an older head after the PR has moved on. It doesn't count for the new head, which needs a fresh review. |
+
+## Lexicon add (2026-12-11 — Strict cross-section)
+
+| Term | Bucket | Plain |
+|------|--------|-------|
+| **cross-section** | Practices | On a Strict review, tracing a change to every caller, screen and shared input it touches, plus any duplicate copy of the same decision. Rule: [Review](OP-PROC.md#review). |
+| **impact list** | Practices | After a bundled deploy, the direct and adjacent tests to rerun, never the whole battery. Rule: [Review](OP-PROC.md#review). |
