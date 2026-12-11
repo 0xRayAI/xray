@@ -9,6 +9,7 @@
 - `on-job.mjs` reads the owner's `do-job.mjs` from `DO_JOB`, else `./do-job.mjs` in the working directory, else the kit folder. Before, it only looked next to itself, which is inside `node_modules` after `npm i`, so `npm ci` wiped it (#1358 bug 3). A `do-job.mjs` that fails to load is now an error the watcher prints, not a silent "no do-job.mjs".
 - A string result from `do-job.mjs` is filed only when it ends in `Dynamo PASS. Citation <id>.`. Before, a cited `NEEDS_REVISION` line went on to submit and payout. It is asked again on the next pass (#1357 item 1).
 - `.near-agent-results/` is in `.gitignore` (#1357 item 3).
+- `inbox-watch.sh` treats a start as a drain: the first poll clears the seat's seen ids and todo, prints every open line (not only the head) with `start: N open line(s)`, and says to ack each id after its work. `live-inbox --ack all` (and `--pop all`) is refused while any open line is work (not a nudge or a beat) unless `--handled` says every one is done. Before, a restarted arch1 saw only the head of its backlog, and `--ack all` cleared work it never did.
 
 ## [0.1.36] - 2026-12-10
 

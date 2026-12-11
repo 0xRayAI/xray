@@ -14,7 +14,7 @@ and its --turn end post nothing and leave the claim file unchanged. `--release` 
 nothing. The wake trap posts `--turn end` and then runs `--release` on any shell exit, so a crash still closes the turn.
 Before that post, WAKE-ROUTINE step 7 asks "anything new without a card?" and files each new item as a card (`From:`, `Waiting on:`, `Owner:`). This command posts the turn line. It does not open the card.
 A read never acks. The ack is the receipt (the pop) and a seat sends it after it handles the line, with
---ack or --pop <id> (one line) or --ack all / --pop all (everything open). A kind=merge handoff on an open pull is rejected unless
+--ack or --pop <id> (one line) or --ack all / --pop all (everything open). --ack all is refused while any open line is work (not a nudge or a beat) unless --handled says every one is done. A kind=merge handoff on an open pull is rejected unless
 --review is a review or comment URL on that pull, and the acked line stores the link. A merged or closed pull acks with no review link and stores the pull URL. Other kinds ack as today.
 --ack stale lists lines with a close or merge event on GitHub, and does not ack them. A done or closed board card while the pull is open is not stale. A missing card stays. --ack stale --apply acks the ids just listed, including a merge handoff whose pull is already closed.
 --ack merged asks GitHub once per card and acks every open line whose issue or pull is CLOSED or MERGED, including a merge handoff. An open card stays. An open merge handoff stays until it has a review link.
@@ -362,6 +362,9 @@ def take(flag):
 apply = "--apply" in argv
 if apply:
     argv.remove("--apply")
+handled = "--handled" in argv
+if handled:
+    argv.remove("--handled")
 upto = take("--upto")
 pass_id = take("--pass")
 ack = None
@@ -425,6 +428,8 @@ if agent is not None and cloud is None:
     sys.exit(USAGE)
 busy = ack is not None or upto is not None or prompt or handoff_to is not None or card_raw is not None or start_after is not None or release or handled_lookup
 if apply and ack != "stale":
+    sys.exit(USAGE)
+if handled and ack != "all":
     sys.exit(USAGE)
 if upto is not None and ack is not None:
     sys.exit(USAGE)
@@ -1133,6 +1138,16 @@ if ack == "merged":
         receipt["error"] = failed
     print(json.dumps(receipt))
     sys.exit(0 if failed is None else 1)
+if ack == "all" and not handled:
+    # A blind ack of everything is how a seat clears work it never did. Work lines need an id each, or --handled.
+    got = call("GET", f"/inbox/{seat}", exit_on_error=False)
+    rows = got.get("lines") if isinstance(got, dict) else None
+    work = [l for l in rows or [] if isinstance(l, dict) and str(l.get("type") or "").lower() not in ("nudge", "beat")]
+    if work:
+        ids = ", ".join(str(l.get("id") or "?") for l in work[:8]) + (" ..." if len(work) > 8 else "")
+        print(f"live-inbox: --ack all would close {len(work)} open work line(s) with no receipt: {ids}. "
+              f"Ack each id after its work (--ack <id>), or pass --handled when every one is done.", file=sys.stderr)
+        sys.exit(2)
 if ack is not None:
     body = {"all": True} if ack == "all" else {"id": ack}
     if review is not None:
