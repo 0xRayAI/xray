@@ -113,11 +113,7 @@ export function makeOnJob({ env = process.env, run = runNearMailboxCli, work = n
 
     if ((status === 'posted' || status === 'claimed') && !job.result) {
       if (typeof work !== 'function') throw new Error(`${status} job ${id} waits: no do-job.mjs`)
-      const cap = Number(env.DYNAMO_MAX_ASKS || 5)
       const waitMs = env.DYNAMO_BACKOFF_MS == null ? 60000 : Number(env.DYNAMO_BACKOFF_MS)
-      if (askCount(kept.file) >= cap) {
-        throw new Error(`job ${id}: Dynamo asked ${cap} times, not filed. refund-hire`)
-      }
       if (waitAsk(kept.file, waitMs)) return
       // The work runs before the claim, so a job this agent cannot do is never claimed.
       const out = kept.text ? null : await work(job)
@@ -151,7 +147,8 @@ export function makeOnJob({ env = process.env, run = runNearMailboxCli, work = n
           const verdict = String(out.verdict || '').trim()
           if (!proposal || !verdict) throw new Error(`do-job.mjs returned no proposal or verdict for job ${id}`)
           if (!env.JUDGE_SIGNER || !env.JUDGE_KEY_FILE) throw new Error(`job ${id}: a proposal needs JUDGE_SIGNER and JUDGE_KEY_FILE`)
-          const receipt = env.RECEIPT || 'agentdir.near'
+          // A proposal is stored on the shared registry. A cited string below is proved on agentdir.near. Set RECEIPT to use one contract for both.
+          const receipt = env.RECEIPT || 'registry.0xrayai.near'
           const res = await step(run, ['prove', ...base, '--receipt', receipt, '--signer', env.JUDGE_SIGNER, '--key', env.JUDGE_KEY_FILE, '--proposal', proposal, '--verdict', verdict])
           if (res.code !== 0) throw failed('prove', id, res)
           const line = res.out.split('\n').find((row) => row.startsWith('Result: '))

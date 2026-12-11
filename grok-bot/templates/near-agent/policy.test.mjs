@@ -216,16 +216,16 @@ test('a cited line that is not a PASS is not claimed, filed or paid, and is aske
   assert.deepEqual(calls.map((argv) => argv[0]), ['claim', 'prove', 'submit', 'withdraw'])
 })
 
-test('a job stops being asked after the cap so the buyer can be refunded', async () => {
+test('a job is asked again after the old cap and the verdicts are logged', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'onjob-'))
   const run = async () => 0
   let asked = 0
   const work = async () => { asked += 1; return { proposal: 'p.', verdict: 'NEEDS_REVISION' } }
-  const onJob = makeOnJob({ env: { ...shopEnv(dir), DYNAMO_MAX_ASKS: '2', DYNAMO_BACKOFF_MS: '0' }, run, work })
-  await assert.rejects(onJob({ id: 13, status: 'posted', escrow_id: 0 }), /not filed/)
-  await assert.rejects(onJob({ id: 13, status: 'posted', escrow_id: 0 }), /not filed/)
-  await assert.rejects(onJob({ id: 13, status: 'posted', escrow_id: 0 }), /refund-hire/)
-  assert.equal(asked, 2)
+  const onJob = makeOnJob({ env: { ...shopEnv(dir), DYNAMO_BACKOFF_MS: '0' }, run, work })
+  for (let i = 0; i < 6; i += 1) {
+    await assert.rejects(onJob({ id: 13, status: 'posted', escrow_id: 0 }), /not filed/)
+  }
+  assert.equal(asked, 6)
   const log = fs.readFileSync(path.join(dir, 'shop.testnet-13.txt.verdicts'), 'utf8')
-  assert.match(log, /NEEDS_REVISION/)
+  assert.equal(log.trim().split('\n').length, 6)
 })
