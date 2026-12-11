@@ -6,6 +6,7 @@
 
 - Added the `fix-one-failing-e2e-test-by-hand-walk` skill: the lean gate for failing e2e walk rows. Probe core first, review scripts against the current UI, run rows one at a time, send the first real failure to a text-only hand walk (one retry only for a clear transient), rerun only affected rows plus a small sample of passed rows, merge pinned to the reviewed head, then one smoke row on the deploy. No screenshots and no cloud agents in walks. A row passes only with the proof back and the count checked. Intended behavior is kept apart from bugs.
 - Add battery kit (Plate-to-Battery): plates-first row derivation, coverage check, real-data rule, STEPS and gate templates.
+- `inbox-watch.sh` treats a start as a drain: the first poll clears the seat's seen ids and todo, prints every open line (not only the head) with `start: N open line(s)`, and says to ack each id after its work. `live-inbox --ack all` (and `--pop all`) is refused while any open line is work (not a nudge or a beat) unless `--handled` says every one is done. Before, a restarted arch1 saw only the head of its backlog, and `--ack all` cleared work it never did.
 
 ## [0.1.36] - 2026-12-10
 

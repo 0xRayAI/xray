@@ -228,6 +228,50 @@ esac
         self.assertEqual(calls.count("--turn start --tag wake"), 2)
         self.assertNotIn("--turn end", calls)
 
+    def test_a_start_drains_every_open_line_and_rebuilds_the_todo(self):
+        """A restart forgets the last run: every open line prints, not only the head, and the todo lists only what is open."""
+        one = '{"id":"open-a","repo":"0xRayAI/xray","number":701,"title":"first","type":"issue_comment"}'
+        two = '{"id":"open-b","repo":"0xRayAI/xray","number":702,"title":"second","type":"issue_comment"}'
+        body = """
+if [[ "$*" == *"--turn"* || "$*" == *"--ack"* ]]; then exit 0; fi
+echo '%s'
+echo '%s'
+exit 0
+""" % (one, two)
+        with tempfile.TemporaryDirectory() as d:
+            todo_dir = Path(d) / "todo"
+            todo_dir.mkdir()
+            (todo_dir / "arch1.seen").write_text("open-a\nopen-b\ngone-c\n")
+            (todo_dir / "arch1.md").write_text("# inbox todo arch1\n\n- [ ] id=gone-c repo=0xRayAI/xray number=9 type=x title=acked last run\n")
+            hooks = self._hooks(d, "printf 'open\\t\\tbug\\n'")
+            r, calls = self._run(body, ["arch1"], dict({"INBOX_WATCH_MAX": "2", "INBOX_TODO_DIR": str(todo_dir)}, **hooks))
+            todo = (todo_dir / "arch1.md").read_text()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("unfinished:2", r.stdout)
+        self.assertIn("start: 2 open line(s) from before this start", r.stdout)
+        self.assertIn("live-inbox arch1 --ack <id>", r.stdout)
+        self.assertIn("open-a", r.stdout)
+        self.assertIn("open-b", r.stdout)
+        self.assertEqual(r.stdout.count("start: "), 1)
+        self.assertEqual(todo.count("id=open-a"), 1)
+        self.assertEqual(todo.count("id=open-b"), 1)
+        self.assertNotIn("gone-c", todo)
+        self.assertNotIn("--ack", calls)
+
+    def test_a_start_with_an_empty_inbox_clears_the_old_todo(self):
+        with tempfile.TemporaryDirectory() as d:
+            todo_dir = Path(d) / "todo"
+            todo_dir.mkdir()
+            (todo_dir / "arch1.seen").write_text("gone-c\n")
+            (todo_dir / "arch1.md").write_text("# inbox todo arch1\n\n- [ ] id=gone-c repo=0xRayAI/xray number=9 type=x title=acked last run\n")
+            r, _calls = self._run("exit 0", ["arch1"], {"INBOX_WATCH_ONCE": "1", "INBOX_TODO_DIR": str(todo_dir)})
+            todo = (todo_dir / "arch1.md").read_text()
+            seen = (todo_dir / "arch1.seen").read_text()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout, "")
+        self.assertNotIn("gone-c", todo)
+        self.assertEqual(seen, "")
+
     def test_held_card_listed_once(self):
         held_line = '{"id":"held-card","repo":"0xRayAI/xray","number":416,"title":"card"}'
         body = """
