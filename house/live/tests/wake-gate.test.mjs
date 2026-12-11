@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { listenPort } from './free-port.mjs';
 import {
   ROLLING_HOUR_MS, wakeConfig, createWakeState, classifyBatch, gateLine, noteSent, releaseDue, defaultIssueSeat,
-  publicStats, fullStats, isP1Issue, hasSha, startTurn, restoreWakeBook,
+  publicStats, fullStats, isP1Issue, hasSha, startTurn, restoreWakeBook, isStationWake,
 } from '../app/wake-gate.mjs';
 
 const cfg = wakeConfig({ WAKE_KIND_COOLDOWN_S: '900', WAKE_MAX_PER_HOUR: '6', LIVE_TURN_OPEN_MIN: '20', WAKE_BATCH_S: '0' });
@@ -65,6 +65,20 @@ test('handoff to, card owner, unassigned, ack, turn, and own post', () => {
   assert.equal(classifyBatch([line({ id: 'a', seat: 'forge', type: 'ack', reason: 'ack' })]).skips[0].reason, 'ack');
   assert.equal(classifyBatch([line({ id: 't', seat: 'forge', type: 'turn', reason: 'turn' })]).skips[0].reason, 'turn');
   assert.equal(classifyBatch([line({ id: 'o', seat: 'forge', from: 'forge', type: 'pr_comment', reason: 'mine' })]).skips[0].reason, 'own_post');
+});
+
+test('a station line from the target seat still wakes it; other own posts stay skipped', () => {
+  const sentence = 'Run station and re-read OP-PROC';
+  const byKind = classifyBatch([line({ id: 'nudge:station:forge:2026-10-26T13', seat: 'forge', from: 'forge', to: 'forge', type: 'nudge', kind: 'station', reason: sentence })]);
+  assert.deepEqual(byKind.wakes.map(w => w.seat), ['forge']);
+  assert.equal(byKind.skips.length, 0);
+  const byId = classifyBatch([line({ id: 'nudge:station:critic:2026-10-26T13', seat: 'critic', from: 'critic', type: 'nudge', reason: sentence })]);
+  assert.deepEqual(byId.wakes.map(w => w.seat), ['critic']);
+  const fromOther = classifyBatch([line({ id: 'nudge:station:forge:2026-10-26T14', seat: 'forge', from: 'arch1', type: 'nudge', kind: 'station', reason: sentence })]);
+  assert.deepEqual(fromOther.wakes.map(w => w.seat), ['forge']);
+  const nudge = classifyBatch([line({ id: 'n-own', seat: 'forge', from: 'forge', type: 'nudge', kind: 'l1', reason: 'mine' })]);
+  assert.equal(nudge.skips[0].reason, 'own_post');
+  assert.equal(isStationWake(line({ id: 'x', type: 'pr_comment' })), false);
 });
 
 test('unassigned issue_open wakes arch1 when forge is dark', () => {

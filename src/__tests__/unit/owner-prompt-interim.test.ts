@@ -7,7 +7,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 
 const PROMPT = 'live-inbox <seat> --prompt --from owner --note "<gist>"';
 const ACK = 'live-inbox <seat> --ack <id>';
-const ACK_ALL = '--ack all';
+const ACK_ALL = '--ack all --handled';
 const TURN_START = 'live-inbox <seat> --turn start --tag "bc-<first8> <track>"';
 const TURN_END = 'live-inbox <seat> --turn end --tag "bc-<first8>"';
 

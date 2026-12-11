@@ -163,7 +163,7 @@ Don't confuse: watcher ≠ Dist; workstream ≠ product; workstream ≠ planes.
 Every bolded term in the pack OP-PROC and runbooks is defined here (`bifrost check --only lexicon`).
 | Term | Bucket | Plain |
 |------|--------|-------|
-| **ack** | Workstream | The receipt a seat sends after it handles an inbox line (`live-inbox <seat> --ack <id>`). `--ack stale` lists lines with a close or merge event, or a closed or done card, and does not ack until `--apply`. A missing card stays, and so does an old handoff on a live card. `--upto <id>` acks the stored prefix through that id, including live lines. `--ack all` acks every open line. Plain seat-key call, never an approval card. |
+| **ack** | Workstream | The receipt a seat sends after it handles an inbox line (`live-inbox <seat> --ack <id>`). `--ack stale` lists lines with a close or merge event, or a closed or done card, and does not ack until `--apply`. A missing card stays, and so does an old handoff on a live card. `--upto <id>` acks the stored prefix through that id, including live lines. `--ack all --handled` acks every open line. Plain seat-key call, never an approval card. |
 | **cursor folder** | Workstream | The handled-key file for a seat. A read does not write it. Only `--remember` does. The rule is [Cursor folder](OP-PROC.md#cursor-folder). |
 | **coordinator** | Workstream | The CoS role (blinky): plans the next wave at each close, paces burn, friend-tests Lane H and writes Dist packets, and onboards seats. Bifrost keeps the board. |
 | **coordinator never** | Workstream | What the coordinator never does: deploy, publish, change production, launch cloud agents, post in public, spend, merge. |
@@ -323,4 +323,9 @@ Every bolded term in the pack OP-PROC and runbooks is defined here (`bifrost che
 | Term | Bucket | Plain |
 |------|--------|-------|
 | **cross-section** | Practices | On a Strict review, tracing a change to every caller, screen and shared input it touches, plus any duplicate copy of the same decision. Rule: [Review](OP-PROC.md#review). |
+| **duplicate logic** | Practices | On a Strict review, a second piece of code that makes the same decision. Patching only one copy is a FIX. If merging the copies is too big, that merge is its own card. Rule: [Review](OP-PROC.md#review). |
+| **bundle check** | Practices | When fixes ship together, check each against the others and name which pull owns each combined test. Rule: [Review](OP-PROC.md#review). |
 | **impact list** | Practices | After a bundled deploy, the direct and adjacent tests to rerun, never the whole battery. Rule: [Review](OP-PROC.md#review). |
+| **usage burn** | Practices | Stop when the same error happens twice and say why. A clear transient gets one retry. No screenshot unless asked. Plan an image, video, or voice job and get an OK. A long chat writes a handover. Rule: [Usage burn](OP-PROC.md#usage-burn). |
+| **shared box browsers** | Practices | A seat desktop owns its display. Walks and headed tests use a reserved high-numbered Xvfb, not a seat display. Parallel chains get their own login, directory, and env file. Rule: [Shared box browsers](OP-PROC.md#shared-box-browsers). |
+| **strict cross-section** | Practices | The Strict review step that runs cross-section, duplicate logic, bundle check, and impact list, and looks for the head's cross-section map. Rule: [CRITIC](runbooks/CRITIC.md). |

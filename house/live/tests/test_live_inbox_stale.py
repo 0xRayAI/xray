@@ -30,7 +30,22 @@ class Inbox(BaseHTTPRequestHandler):
     ]
     rows = default_rows
 
+    get_status = 200
+    get_body = None
+
     def do_GET(self):
+        if Inbox.get_status != 200 or Inbox.get_body is not None:
+            Inbox.calls.append({"method": "GET", "path": self.path, "auth": self.headers.get("Authorization")})
+            if Inbox.get_status != 200:
+                raw = b'{"error":"down"}'
+                self.send_response(Inbox.get_status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+            else:
+                self._ok(Inbox.get_body)
+            return
         Inbox.calls.append({"method": "GET", "path": self.path, "auth": self.headers.get("Authorization")})
         self._ok({"seat": "arch1", "lines": Inbox.rows})
 
@@ -55,6 +70,8 @@ class StaleAck(unittest.TestCase):
         Inbox.calls = []
         Inbox.rows = list(Inbox.default_rows)
         Inbox.fail_ids = set()
+        Inbox.get_status = 200
+        Inbox.get_body = None
         self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), Inbox)
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
         self.thread.start()
@@ -136,6 +153,29 @@ class StaleAck(unittest.TestCase):
     def test_ack_all_clears_nudges_and_beats_without_the_flag(self):
         Inbox.rows = [{"id": "nudge:station:arch1:1", "type": "nudge"}, {"id": "beat:1", "type": "beat"}]
         done = self.run_tool("--ack", "all")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(Inbox.calls[-1]["body"], {"all": True})
+
+    def test_ack_all_fails_closed_when_the_inbox_read_fails(self):
+        for status, body in ((500, None), (404, None), (200, {"seat": "arch1"}), (200, {"lines": "nope"})):
+            for flag in ("--ack", "--pop"):
+                Inbox.calls = []
+                Inbox.get_status, Inbox.get_body = status, body
+                refused = self.run_tool(flag, "all")
+                self.assertEqual(refused.returncode, 2, (status, body, flag, refused.stderr))
+                self.assertIn("could not read the inbox", refused.stderr)
+                self.assertIn("--handled", refused.stderr)
+                self.assertEqual({c["method"] for c in Inbox.calls}, {"GET"}, (status, body, flag))
+
+    def test_ack_all_fails_closed_when_the_board_is_unreachable(self):
+        env = {**self.env, "LIVE_URL": "http://127.0.0.1:1", "LIVE_INBOX_TIMEOUT": "0.3"}
+        refused = subprocess.run([str(TOOL), "arch1", "--ack", "all"], env=env, capture_output=True, text=True)
+        self.assertEqual(refused.returncode, 2, refused.stderr)
+        self.assertIn("could not read the inbox", refused.stderr)
+
+    def test_ack_all_with_handled_acks_even_when_the_read_would_fail(self):
+        Inbox.get_status = 500
+        done = self.run_tool("--ack", "all", "--handled")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(Inbox.calls[-1]["body"], {"all": True})
 
