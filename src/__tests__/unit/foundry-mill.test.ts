@@ -441,7 +441,7 @@ describe('foundry mill — gate and scripts', () => {
     );
   });
 
-  it('mill plant fastens mill+inspect and wears the catalog', () => {
+  it('mill plant fastens mill+inspect and does not wear the catalog', () => {
     const { mintConsumerSuit, wantsCostume } = requireCjs(
       path.join(root, 'scripts/foundry/mint-suit.cjs'),
     ) as {
@@ -473,9 +473,9 @@ describe('foundry mill — gate and scripts', () => {
       );
       expect(existsSync(path.join(tmp, '.opencode/agents/mill.yml'))).toBe(true);
       expect(existsSync(path.join(tmp, '.opencode/agents/inspect.yml'))).toBe(true);
-      expect(existsSync(path.join(tmp, '.opencode/skills/enforcer/SKILL.md'))).toBe(true);
-      expect(existsSync(path.join(tmp, '.opencode/skills/ui-ux-design/SKILL.md'))).toBe(true);
-      expect(existsSync(path.join(tmp, '.opencode/agents/boot-orchestrator.yml'))).toBe(true);
+      expect(existsSync(path.join(tmp, '.opencode/skills/enforcer/SKILL.md'))).toBe(false);
+      expect(existsSync(path.join(tmp, '.opencode/skills/ui-ux-design/SKILL.md'))).toBe(false);
+      expect(existsSync(path.join(tmp, '.opencode/agents/boot-orchestrator.yml'))).toBe(false);
       expect(existsSync(path.join(tmp, '.grok/plugins/0xray/skills/inspect/SKILL.md'))).toBe(true);
       expect(existsSync(path.join(tmp, '.hermes/plugins/xray-hermes/skills/mill/SKILL.md'))).toBe(
         true,
