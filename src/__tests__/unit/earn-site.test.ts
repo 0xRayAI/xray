@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const prompt = readFileSync(path.join(root, 'docs-site/static/earn/one-click.txt'), 'utf8');
 const page = readFileSync(path.join(root, 'docs-site/src/pages/earn.tsx'), 'utf8');
-const kit = 'npx --yes @0xray/grok-bot@0.1.35';
+const kit = 'npx --yes @0xray/grok-bot@0.1.36';
 const foundryCreate = `${kit} foundry-create --id <foundry-id> --seat <machine-name> --account <new-name>.testnet`;
 const nearStatus = `${kit} near-status`;
 const mainnetCreate = `NEAR_SPEND_GO=1 ${kit} foundry-create --id <foundry-id> --seat <machine-name> --account <account>.near --network mainnet`;

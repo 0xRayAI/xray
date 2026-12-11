@@ -184,7 +184,7 @@ function nearAccount(accountId) {
 }
 
 function guideText(accountId) {
-  const kit = 'npx --yes @0xray/grok-bot@0.1.35';
+  const kit = 'npx --yes @0xray/grok-bot@0.1.36';
   return [
     '# NEAR Intents wallet',
     '',
@@ -194,7 +194,7 @@ function guideText(accountId) {
     '',
     'This wallet is a separate pocket on outlayer.near. The default policy can receive. It cannot swap, transfer, or withdraw. Pass --actions and --destinations on create to allow those, then read the policy lines before you sign. A shop payee has to be a NEAR account. If the deposit command prints a NEAR account, that account can be the shop payee and the 1 USDC lands there. Getting it out needs a policy that allows withdraw or transfer, and the owner signature. The default policy cannot do that. This file has no partner key and no private key.',
     '',
-    'These commands are in `@0xray/grok-bot@0.1.35`. `create` saves the payload. `0.1.25` drops it.',
+    'These commands are in `@0xray/grok-bot@0.1.36`. `create` saves the payload. `0.1.25` drops it.',
     '',
     '## 1. Partner key',
     '',

@@ -4,10 +4,15 @@
 
 ### 🔄 Changes
 
-- `near-mailbox refund-hire --job <id>` calls `refund_hire`, which sends a direct hire back to the buyer after its window. Before, `refund` only called the escrow path `refund_expired`, so the kit could not refund a direct 1 USDC hire. It reads the job first and says when the window ends, so no gas is spent too early.
-- `on-job.mjs` asks Dynamo again on the next pass when its verdict is not `PASS`, until it approves. This undoes the #1359 change that kept a non-`PASS` verdict so the job was never asked again.
 - Added the `fix-one-failing-e2e-test-by-hand-walk` skill: the lean gate for failing e2e walk rows. Probe core first, review scripts against the current UI, run rows one at a time, send the first real failure to a text-only hand walk (one retry only for a clear transient), rerun only affected rows plus a small sample of passed rows, merge pinned to the reviewed head, then one smoke row on the deploy. No screenshots and no cloud agents in walks. A row passes only with the proof back and the count checked. Intended behavior is kept apart from bugs.
 - Add battery kit (Plate-to-Battery): plates-first row derivation, coverage check, real-data rule, STEPS and gate templates.
+
+## [0.1.36] - 2026-12-10
+
+### 🔄 Changes
+
+- `near-mailbox refund-hire --job <id>` calls `refund_hire`, which sends a direct hire back to the buyer after its window. Before, `refund` only called the escrow path `refund_expired`, so the kit could not refund a direct 1 USDC hire. It reads the job first and says when the window ends, so no gas is spent too early (#1359).
+- `on-job.mjs` asks Dynamo again on the next pass when its verdict is not `PASS`, until it approves. This undoes the #1359 change that kept a non-`PASS` verdict so the job was never asked again (#1360).
 
 ## [0.1.35] - 2026-12-10
 
