@@ -34,7 +34,7 @@ function walkMd(dir: string): string[] {
   return out;
 }
 
-describe('grok-bot house template — USMail docs', () => {
+describe('grok-bot house template', () => {
   it('banners every ops markdown as a 0xRay house example', () => {
     const files = walkMd(path.join(kit, 'ops'));
     expect(files.length).toBeGreaterThan(0);
@@ -97,6 +97,14 @@ describe('grok-bot house template — USMail docs', () => {
         'fleet/WAKE-ROUTINE.md',
         'fleet/activity.jsonl',
         'fleet/prompts.jsonl',
+        'kits/battery-kit/KIT.md',
+        'kits/battery-kit/templates/GATE-CHECKLIST.md',
+        'kits/battery-kit/templates/OPTIONS-INVENTORY.md',
+        'kits/battery-kit/templates/PAIRINGS.md',
+        'kits/battery-kit/templates/PLATES.md',
+        'kits/battery-kit/templates/ROW-TABLE.md',
+        'kits/battery-kit/templates/STEPS-TEMPLATE.md',
+        'kits/battery-kit/templates/WALK-LOG.md',
         'watchers/issue-sweep-last.txt',
         'watchers/merge-queue.md',
         'watchers/review-sent.log',
