@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { keepPass, keepReport, receiptStillOpen, replayPass, verdictSettled } from './dynamo-retry.mjs'
 import { jobNeedsWork, pollMs, watchInbox } from './inbox-monitor.mjs'
-import { makeOnJob } from './on-job.mjs'
+import { makeOnJob, findDoJob } from './on-job.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -186,4 +186,32 @@ test('a NEEDS_REVISION on pass 1 is asked again on pass 2 and a PASS then files 
   assert.equal(asked, 2)
   assert.deepEqual(calls.map((argv) => argv[0]), ['claim', 'prove', 'submit', 'withdraw'])
   assert.equal(fs.existsSync(path.join(dir, 'shop.testnet-12.txt.verdict')), false)
+})
+
+test('do-job.mjs is found at DO_JOB, then the working directory, then the kit folder', () => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'dojob-cwd-'))
+  const here = fs.mkdtempSync(path.join(os.tmpdir(), 'dojob-kit-'))
+  assert.equal(findDoJob({ env: {}, cwd, here }), null)
+  fs.writeFileSync(path.join(here, 'do-job.mjs'), 'export default async () => "x"\n')
+  assert.equal(findDoJob({ env: {}, cwd, here }), path.join(here, 'do-job.mjs'))
+  fs.writeFileSync(path.join(cwd, 'do-job.mjs'), 'export default async () => "x"\n')
+  assert.equal(findDoJob({ env: {}, cwd, here }), path.join(cwd, 'do-job.mjs'))
+  fs.mkdirSync(path.join(cwd, 'work'))
+  fs.writeFileSync(path.join(cwd, 'work', 'mine.mjs'), 'export default async () => "x"\n')
+  assert.equal(findDoJob({ env: { DO_JOB: 'work/mine.mjs' }, cwd, here }), path.join(cwd, 'work', 'mine.mjs'))
+  assert.throws(() => findDoJob({ env: { DO_JOB: 'nope.mjs' }, cwd, here }), /DO_JOB .*nope\.mjs does not exist/)
+})
+
+test('a cited line that is not a PASS is not claimed, filed or paid, and is asked again', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'onjob-'))
+  const calls = []
+  const run = async (argv) => { calls.push(argv); return 0 }
+  let asked = 0
+  const work = async () => { asked += 1; return asked === 1 ? 'bad. Dynamo NEEDS_REVISION. Citation ab.' : 'good. Dynamo PASS. Citation cd.' }
+  const onJob = makeOnJob({ env: shopEnv(dir), run, work })
+  await assert.rejects(onJob({ id: 14, status: 'posted', escrow_id: 0 }), /Dynamo NEEDS_REVISION, not filed/)
+  assert.equal(calls.length, 0)
+  await onJob({ id: 14, status: 'posted', escrow_id: 0 })
+  assert.equal(asked, 2)
+  assert.deepEqual(calls.map((argv) => argv[0]), ['claim', 'prove', 'submit', 'withdraw'])
 })

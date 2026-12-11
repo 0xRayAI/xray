@@ -29,6 +29,7 @@ fleet/inbox/
 *.out
 near-agent-grant
 .near-agent/
+.near-agent-results/
 rerun-*/
 rerun_*/
 0xray-*.tgz

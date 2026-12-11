@@ -1,12 +1,15 @@
 /**
  * Carry one job from posted to paid: claim, do the work, store the proof, submit, withdraw.
  * The owner supplies do-job.mjs. Its default export takes the job and returns the result line.
+ * It is found at DO_JOB (a path, relative to the working directory), else ./do-job.mjs in the
+ * working directory, else next to this file. Keep it outside node_modules so npm ci keeps it.
  * Every step's exit code is checked. A failed step throws, so the watcher logs it and the next
  * pass tries again. The result line is kept on disk, so a retry stores the same text.
  */
 import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const require = createRequire(import.meta.url)
 const { runNearMailboxCli } = require('../../lib/near-mailbox.cjs')
@@ -48,6 +51,22 @@ function keptResult(dir, mailbox, id) {
   return { file, text: fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '' }
 }
 
+// A string result is the full cited line. Only one that ends in a Dynamo PASS citation is filed.
+export function citedPass(text) {
+  return /Dynamo PASS\. Citation \S+\.$/.test(String(text || '').trim())
+}
+
+// Where the owner's do-job.mjs is. DO_JOB wins and must exist. Then the working directory,
+// then this folder (inside node_modules after npm i, which npm ci wipes).
+export function findDoJob({ env = process.env, cwd = process.cwd(), here = path.dirname(fileURLToPath(import.meta.url)) } = {}) {
+  if (env.DO_JOB) {
+    const file = path.resolve(cwd, env.DO_JOB)
+    if (!fs.existsSync(file)) throw new Error(`DO_JOB ${file} does not exist`)
+    return file
+  }
+  return [path.join(cwd, 'do-job.mjs'), path.join(here, 'do-job.mjs')].find((file) => fs.existsSync(file)) || null
+}
+
 export function makeOnJob({ env = process.env, run = runNearMailboxCli, work = null, log = () => {} } = {}) {
   return async function onJob(job) {
     const mailbox = env.MAILBOX
@@ -77,6 +96,11 @@ export function makeOnJob({ env = process.env, run = runNearMailboxCli, work = n
       if (out && typeof out === 'object' && String(out.verdict || '').trim() !== 'PASS') {
         // NEEDS_REVISION is asked again on the next pass. Anything but PASS is not filed or paid.
         throw new Error(`job ${id}: Dynamo ${String(out.verdict || 'no verdict').trim()}, not filed`)
+      }
+      if (typeof out === 'string' && !citedPass(out)) {
+        // A cited line that is not a PASS is not filed either. The next pass asks again.
+        const verdict = (out.match(/Dynamo ([A-Z_]+)\./) || [])[1] || 'no PASS citation'
+        throw new Error(`job ${id}: Dynamo ${verdict}, not filed`)
       }
       if (status === 'posted') {
         const res = await step(run, ['claim', ...asShop])
@@ -135,11 +159,11 @@ export function makeOnJob({ env = process.env, run = runNearMailboxCli, work = n
 }
 
 let work = null
-try {
-  const mod = await import('./do-job.mjs')
+const doJob = findDoJob()
+if (doJob) {
+  // A do-job.mjs that exists but fails to load is an error to see, not a silent "no do-job.mjs".
+  const mod = await import(pathToFileURL(doJob).href)
   if (typeof mod.default === 'function') work = mod.default
-} catch {
-  work = null
 }
 
 export default makeOnJob({
