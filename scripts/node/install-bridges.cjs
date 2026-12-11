@@ -346,11 +346,8 @@ function inventorySkillAllow(targetDir) {
   }
 }
 
-function syncCostumeSkills(targetSkillsDir, packageRoot, targetDir) {
-  // A blip or sound seat keeps its plant. A mill suit wears the catalog on
-  // every wear, so an inventory written by the first wear cannot shrink it.
-  if (targetDir && !plantIncludesMill(targetDir, packageRoot)) return 0;
-  return syncBuiltinSkills(targetSkillsDir, packageRoot, null);
+function syncCostumeSkills(_targetSkillsDir, _packageRoot, _targetDir) {
+  return 0;
 }
 
 function copyTree(src, dest, relPath = "") {
@@ -611,8 +608,7 @@ function installOpencodeBridge(targetDir, packageRoot, log) {
   } else {
     fs.mkdirSync(opencodeDest, { recursive: true });
     if (millSuit) {
-      copyRoleAgentFiles(packageRoot, opencodeDest, null);
-      log("opencode-bridge", "mill suit — role files, not the costume tree", "info");
+      log("opencode-bridge", "mill suit — plant files only", "info");
     } else {
       log("opencode-bridge", "plant seat — plugin only", "info");
     }
@@ -716,33 +712,9 @@ function listTreeFiles(root) {
   return files;
 }
 
-/** Catalog SKILL.md files syncBuiltinSkills copies onto a mill plugin. */
-function catalogSkillBodies(packageRoot) {
-  const bodies = new Map();
-  const dirs = [path.join(packageRoot, "dist", "skills"), path.join(packageRoot, "src", "skills")];
-  const sourceDir = dirs.find((dir) => fs.existsSync(dir));
-  if (!sourceDir) return bodies;
-  let names;
-  try {
-    names = fs.readdirSync(sourceDir, { withFileTypes: true });
-  } catch {
-    return bodies;
-  }
-  for (const entry of names) {
-    let linkedDir = false;
-    if (entry.isSymbolicLink()) {
-      try {
-        linkedDir = fs.statSync(path.join(sourceDir, entry.name)).isDirectory();
-      } catch {
-        linkedDir = false;
-      }
-    }
-    if (!entry.isDirectory() && !linkedDir) continue;
-    const skillMd = path.join(sourceDir, entry.name, "SKILL.md");
-    if (!fs.existsSync(skillMd)) continue;
-    bodies.set(`skills/${entry.name}/SKILL.md`, fs.readFileSync(skillMd));
-  }
-  return bodies;
+/** The mill plugin does not receive the catalog. Skills stay in the package and are read by path. */
+function catalogSkillBodies(_packageRoot) {
+  return new Map();
 }
 
 /** Dest already holds the post-patch plugin, so a repeat wear must not rm+cp it. */

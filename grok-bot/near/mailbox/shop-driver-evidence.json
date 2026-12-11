@@ -1,0 +1,20 @@
+{
+  "surface": "https://0xscout.near.page/",
+  "path": [
+    "hire",
+    "pay",
+    "waiting",
+    "transaction in a new window"
+  ],
+  "launch": "cargo test --offline -- the_hire_path_replay_counts_five_steps",
+  "doctor": "local mailbox crate; SHOP_DRIVER_LIVE is refused",
+  "steps": 5,
+  "cargoMs": 21353,
+  "pass": true,
+  "catalog": false,
+  "loaded": [
+    "xray/codex.json",
+    ".xray/state/STATION.md",
+    "grok-bot/skills/near-mill/SKILL.md"
+  ]
+}
