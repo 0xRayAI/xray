@@ -161,29 +161,13 @@ function suitCatalogApplies(targetDir, millPlant, packageRoot) {
   return kinds.includes("mill");
 }
 
-/** Every catalog skill and role file. An existing file stays. */
-function wearCatalog(packageRoot, targetDir) {
-  const source = catalogSkillDir(packageRoot);
-  if (source) {
-    for (const dir of writableProjectSkillDirs(targetDir)) {
-      for (const name of catalogSkillNames(packageRoot)) {
-        const src = path.join(source, name, "SKILL.md");
-        const dest = path.join(dir, name, "SKILL.md");
-        if (!fs.existsSync(src) || fs.existsSync(dest)) continue;
-        fs.mkdirSync(path.dirname(dest), { recursive: true });
-        fs.copyFileSync(src, dest);
-      }
-    }
-  }
-  const agentsDest = path.join(targetDir, ".opencode", "agents");
-  for (const dir of catalogAgentDirs(packageRoot)) {
-    for (const file of listAgentFilesAt(dir)) {
-      const dest = path.join(agentsDest, file);
-      if (fs.existsSync(dest)) continue;
-      fs.mkdirSync(agentsDest, { recursive: true });
-      fs.copyFileSync(path.join(dir, file), dest);
-    }
-  }
+/**
+ * A mill plant does not copy the catalog or the role files.
+ * The shop turn reads grok-bot/skills/near-mill/SKILL.md by path.
+ * Mill and inspect still come from the fastened plant.
+ */
+function wearCatalog(_packageRoot, _targetDir) {
+  return;
 }
 
 function millPlantDir(millPackageRoot) {

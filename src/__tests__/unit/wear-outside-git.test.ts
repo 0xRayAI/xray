@@ -108,39 +108,13 @@ function listFiles(root: string): string[] {
   return out.sort();
 }
 
-const CATALOG_SKILL_ROOTS = [
-  '.grok/plugins/0xray/skills',
-  '.hermes/plugins/xray-hermes/skills',
-  '.openclaw/skills',
-  '.opencode/skills',
-];
-
-function catalogSkillNames(): string[] {
-  const dir = path.join(repoRoot, 'src', 'skills');
-  return readdirSync(dir)
-    .filter((name) => existsSync(path.join(dir, name, 'SKILL.md')))
-    .sort();
-}
-
-function catalogAgentNames(): string[] {
-  const dir = path.join(repoRoot, 'src', 'opencode', 'agents');
-  return readdirSync(dir).filter((name) => name.endsWith('.yml')).sort();
-}
-
-/** Mill suit: the 4.0.28 project files plus every catalog skill and role file. */
+/** Mill suit: the plant files only. The catalog and the role files stay out. */
 function wornSuit(): string[] {
-  const skills = catalogSkillNames();
-  const agents = catalogAgentNames();
-  const catalog = [
-    ...CATALOG_SKILL_ROOTS.flatMap((root) => skills.map((name) => `${root}/${name}/SKILL.md`)),
-    ...agents.map((name) => `.opencode/agents/${name}`),
-  ];
-  return [...new Set([...SUIT_WITHOUT_CURSOR_HOOKS, ...catalog, 'dist', 'scripts'])].sort();
+  return [...new Set([...SUIT_WITHOUT_CURSOR_HOOKS, 'dist', 'scripts'])].sort();
 }
 
 function homeFromWear(): string[] {
-  const skills = catalogSkillNames().map((name) => `.grok/plugins/0xray/skills/${name}/SKILL.md`);
-  return [...HOME_FROM_428, ...skills].sort();
+  return [...HOME_FROM_428].sort();
 }
 
 function linkStdout(): string {
@@ -339,7 +313,7 @@ describe('wear and setup outside a git checkout', () => {
       expect(existsSync(path.join(project, '.cursor', 'hooks', 'pre-tool-use.sh'))).toBe(true);
       expect(existsSync(path.join(project, '.opencode', 'skills', 'mill', 'SKILL.md'))).toBe(true);
       expect(existsSync(path.join(project, '.opencode', 'skills', 'inspect', 'SKILL.md'))).toBe(true);
-      expect(existsSync(path.join(project, '.opencode', 'skills', 'orchestrator', 'SKILL.md'))).toBe(true);
+      expect(existsSync(path.join(project, '.opencode', 'skills', 'orchestrator', 'SKILL.md'))).toBe(false);
       const inspected = runInspect(project, home);
       expect(inspected.status, `${inspected.stdout}\n${inspected.stderr}`).toBe(0);
       mkdirSync(path.join(project, ".opencode", "skills", "orchestrator"), { recursive: true });
@@ -371,7 +345,7 @@ describe('wear and setup outside a git checkout', () => {
       rmSync(path.dirname(editedSkill), { recursive: true, force: true });
       const restored = runNode(wearScript, [project], project, home);
       expect(restored.status).toBe(0);
-      expect(existsSync(path.join(project, ".opencode", "skills", "orchestrator", "SKILL.md"))).toBe(true);
+      expect(existsSync(path.join(project, ".opencode", "skills", "orchestrator", "SKILL.md"))).toBe(false);
       expect(lstatSync(path.join(project, 'dist')).isSymbolicLink()).toBe(true);
       expect(lstatSync(path.join(project, 'scripts')).isSymbolicLink()).toBe(true);
       expect(readFileSync(path.join(project, 'AGENTS.md'), 'utf8')).toContain('node_modules/0xray/SKILLS.md');

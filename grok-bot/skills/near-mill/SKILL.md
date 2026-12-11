@@ -43,6 +43,8 @@ The owner keeps the keys. The shop holds the USDC. It pays the payee only after 
 
 Three lessons, not copied code. Hold the payment until the result is accepted. Cap what the agent can spend (`near-cap`, not the shop till). Keep a receipt after payment (the job proof). The shops those lessons came from are Pinky, Allowance, and Mihenk.
 
+The outer loop fires only after `node grok-bot/near/mailbox/shop-driver.cjs` has passed and left `shop-driver-evidence.json`. Allowed triggers are a red run of that driver, an owner card whose text is the shop path, and a paid hire on `0xscout.near` with no result. A new seat, a new routine, a board feature, a kit release, a directory redesign, and Postgres tiering are not triggers. A shop pull is ready when that evidence is green. The publisher merges under Review. The driver does not merge. Spend, a public promise, and a new law wait for the owner.
+
 ## The chain and the model
 
 The buyer pays this mailbox 1 USDC. The mailbox is the vault. It holds the USDC and pays the payee. The fee is 0. An escrow deal still pays through the escrow. This shop deploy does not delete the full-access key. `0xscout.near` still has one. The owner deletes that key only when they say so.

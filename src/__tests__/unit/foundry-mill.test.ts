@@ -522,12 +522,8 @@ describe('foundry mill — gate and scripts', () => {
         `${JSON.stringify({ name: 'acme-app', version: '1.0.0' }, null, 2)}\n`,
       );
       mintConsumerSuit(mill, consumer, () => undefined);
-      expect(readFileSync(path.join(consumer, '.opencode/skills/enforcer/SKILL.md'), 'utf8')).toBe(
-        'COSTUME ENFORCER\n',
-      );
-      expect(readFileSync(path.join(consumer, '.opencode/agents/orchestrator.yml'), 'utf8')).toBe(
-        'name: costume-orch\n',
-      );
+      expect(existsSync(path.join(consumer, '.opencode/skills/enforcer/SKILL.md'))).toBe(false);
+      expect(existsSync(path.join(consumer, '.opencode/agents/orchestrator.yml'))).toBe(false);
       expect(readFileSync(path.join(consumer, '.opencode/skills/mill/SKILL.md'), 'utf8')).toBe(
         'MILL PLANT\n',
       );
