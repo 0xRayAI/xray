@@ -61,3 +61,19 @@ describe('WAKE-ROUTINE — a wake never answers a nudge or another seat on GitHu
   });
 });
 
+
+describe('WAKE-ROUTINE — a station nudge audits the main chat session (#1319)', () => {
+  for (const rel of ['grok-bot/templates/house/fleet/WAKE-ROUTINE.md', 'house/fleet/WAKE-ROUTINE.md']) {
+    it(`${rel} reads the transcript, backfills prompts with --at, and reminds the chat`, () => {
+      const text = read(rel);
+      const line = text.split('\n').find((row) => row.startsWith('On a `nudge:station` line, also audit')) ?? '';
+      expect(line).toContain("audit the seat's main chat session");
+      expect(line).toContain('Read the host\'s transcript');
+      expect(line).toContain('window since the last `nudge:station` line');
+      expect(line).toContain('`--prompt` line, post the missing line with `--at <ISO time of that message>`');
+      expect(line).toContain('`--turn` has no `--at`');
+      expect(line).toContain('send one short line into the main chat');
+      expect(line).toContain('never paste transcript text onto the board');
+    });
+  }
+});
