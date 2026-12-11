@@ -13,7 +13,7 @@
 # An empty poll does not end the turn. The seat posts the turn end when the chat finishes.
 # A start is a drain (arch1 inbox cleanup on restart): the first poll prints every open line, not only the head, and
 # rebuilds the seat todo and seen files from the open set, so an acked or closed id does not linger from the last run.
-# Never prints the key. Never uses --ack all. A gh miss still delivers the line onto the todo and does not ack it.
+# Never prints the key. Never bulk-acks. A gh miss still delivers the line onto the todo and does not ack it.
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
 seat="${1:-arch1}"
