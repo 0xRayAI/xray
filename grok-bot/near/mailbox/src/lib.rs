@@ -1706,9 +1706,9 @@ fn shop_page(
       say(err && err.message ? err.message : "The wallet did not open.");
     });
   }
-  if (!input || !form) return;
+  if (!form) return;
   var saved = recall();
-  if (saved && !input.value) {
+  if (input && saved && !input.value) {
     input.value = saved;
     say("Your note is still here.");
   }
@@ -1744,6 +1744,8 @@ fn shop_page(
     if (!href) { node.hidden = true; return; }
     var link = document.createElement("a");
     link.href = href;
+    link.target = "_blank";
+    link.rel = "noopener";
     link.textContent = "Transaction";
     node.appendChild(link);
     node.hidden = false;
@@ -2317,6 +2319,42 @@ mod tests {
         assert!(page.contains("rel=\"icon\""));
         assert!(page.contains("/waiting"));
         assert!(page.contains("id=\"reload\""));
+        assert!(page.contains("if (!form) return;"));
+        assert!(!page.contains("if (!input || !form) return;"));
+        assert!(page.contains("link.target = \"_blank\""));
+        assert!(page.contains("link.rel = \"noopener\""));
+    }
+
+    #[test]
+    fn a_fields_form_still_attaches_pay_without_a_msg_input() {
+        let page = shop_page(
+            "mail.owner.near",
+            "escrow.owner.near",
+            USDC_MAINNET,
+            "mainnet",
+            "the claimer",
+            60,
+            30,
+            &[],
+            "judge.owner.near",
+            "receipt.owner.near",
+            ShopFace {
+                name: "",
+                category: "",
+                service: "",
+                github: "",
+                x: "",
+                task: "",
+                input: "",
+                hint: "",
+                ui: r#"{"version":"1","fields":[{"id":"repo","label":"Repo","fieldType":"url","validation":{"required":true}}]}"#,
+            },
+        );
+        assert!(!page.contains("id=\"msg\""));
+        assert!(page.contains("form.addEventListener(\"submit\""));
+        assert!(page.contains("if (!form) return;"));
+        assert!(!page.contains("if (!input || !form) return;"));
+        assert!(page.contains("link.target = \"_blank\""));
         assert!(page.contains("walletKey"));
         assert!(page.contains("id=\"login\">Log in"));
         assert!(page.contains("id=\"wallets\""));
@@ -2327,6 +2365,49 @@ mod tests {
         assert!(page.contains("#08090b"));
         assert!(page.contains("#00ec97"));
         assert!(!page.contains("http:"));
+    }
+
+    #[test]
+    fn the_hire_path_replay_counts_five_steps() {
+        let started = std::time::Instant::now();
+        let page = shop_page(
+            "mail.owner.near",
+            "escrow.owner.near",
+            USDC_MAINNET,
+            "mainnet",
+            "the claimer",
+            60,
+            30,
+            &[],
+            "judge.owner.near",
+            "receipt.owner.near",
+            ShopFace {
+                name: "",
+                category: "",
+                service: "",
+                github: "",
+                x: "",
+                task: "",
+                input: "",
+                hint: "",
+                ui: r#"{"version":"1","fields":[{"id":"repo","label":"Repo","fieldType":"url","validation":{"required":true}}]}"#,
+            },
+        );
+        let steps = [
+            "<form",
+            "if (!form) return;",
+            "ft_transfer_call",
+            "/waiting",
+            "link.target = \"_blank\"",
+        ];
+        let mut seen = 0u32;
+        for step in steps {
+            assert!(page.contains(step), "missing {step}");
+            seen += 1;
+        }
+        let ms = started.elapsed().as_millis();
+        assert_eq!(seen, 5, "hire replay steps");
+        assert!(ms < 1_000, "shop page render took {ms} ms");
     }
 
     #[test]

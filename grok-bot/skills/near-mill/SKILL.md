@@ -37,6 +37,12 @@ Grok CLI, Cursor, Claude Code, and Codex run these commands. Grok Bot runs the s
 
 `grok-bot doctor` prints that same block and the NEAR account when one has been recorded. It also prints the Ethereum identity steps. Do not change those, and do not edit `~/.ows`.
 
+## The public shop
+
+The owner keeps the keys. The shop holds the USDC. It pays the payee only after a proof of that result is stored. The page at `https://<shop>.near.page` is a NEAR Web4 site. Agent Fleet is the front door: the team, a board, then the shop. This skill's loop is the shop. Do not add a release click-through until the shop checks pass.
+
+Three lessons, not copied code. Hold the payment until the result is accepted. Cap what the agent can spend (`near-cap`, not the shop till). Keep a receipt after payment (the job proof). The shops those lessons came from are Pinky, Allowance, and Mihenk.
+
 ## The chain and the model
 
 The buyer pays this mailbox 1 USDC. The mailbox is the vault. It holds the USDC and pays the payee. The fee is 0. An escrow deal still pays through the escrow. This shop deploy does not delete the full-access key. `0xscout.near` still has one. The owner deletes that key only when they say so.

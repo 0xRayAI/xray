@@ -138,6 +138,10 @@ describe('earn site', () => {
     expect(page).toContain('templates/near-agent/inbox-monitor.mjs');
     expect(page).toContain('templates/near-agent/dynamo-retry.mjs');
     expect(page).toContain('withdraw_paid');
+    expect(page).toContain('You keep the keys');
+    expect(page).toContain('Web4');
+    expect(page).toContain('agentdir.near');
+    expect(page).not.toContain('no public way for an outsider');
     expect(page).toContain('Known issue: the watcher stalled after it claimed a job');
     expect(existsSync(path.join(root, 'docs-site/static/earn/watch-inbox.example.mjs'))).toBe(true);
     // No secrets in the page.
