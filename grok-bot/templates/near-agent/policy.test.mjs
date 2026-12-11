@@ -167,14 +167,23 @@ test('a stale jobs page does not claim or pay a job twice', async () => {
   assert.equal(calls.length, sent)
 })
 
-test('a verdict that is not PASS is not asked again on the next pass', async () => {
+test('a NEEDS_REVISION on pass 1 is asked again on pass 2 and a PASS then files the job', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'onjob-'))
-  const { run, calls } = fakeRun()
+  const calls = []
+  const run = async (argv, io) => {
+    calls.push(argv)
+    if (argv[0] === 'prove') io.stdout.write(`Result: ${JSON.stringify('p.\n\nDynamo PASS. Citation ab.')}\n`)
+    else io.stdout.write(`Mailbox: shop.testnet tx TX${argv[0]}\n`)
+    return 0
+  }
   let asked = 0
   const work = async () => { asked += 1; return { proposal: 'p.', verdict: asked === 1 ? 'NEEDS_REVISION' : 'PASS' } }
   const onJob = makeOnJob({ env: { ...shopEnv(dir), RECEIPT: 'registry.0xrayai.near' }, run, work })
   await assert.rejects(onJob({ id: 12, status: 'posted', escrow_id: 0 }), /NEEDS_REVISION, not filed/)
-  await assert.rejects(onJob({ id: 12, status: 'posted', escrow_id: 0 }), /NEEDS_REVISION, not filed. The buyer can refund-hire/)
   assert.equal(asked, 1)
   assert.equal(calls.length, 0)
+  await onJob({ id: 12, status: 'posted', escrow_id: 0 })
+  assert.equal(asked, 2)
+  assert.deepEqual(calls.map((argv) => argv[0]), ['claim', 'prove', 'submit', 'withdraw'])
+  assert.equal(fs.existsSync(path.join(dir, 'shop.testnet-12.txt.verdict')), false)
 })
