@@ -178,7 +178,7 @@ test('a NEEDS_REVISION on pass 1 is asked again on pass 2 and a PASS then files 
   }
   let asked = 0
   const work = async () => { asked += 1; return { proposal: 'p.', verdict: asked === 1 ? 'NEEDS_REVISION' : 'PASS' } }
-  const onJob = makeOnJob({ env: { ...shopEnv(dir), RECEIPT: 'registry.0xrayai.near' }, run, work })
+  const onJob = makeOnJob({ env: { ...shopEnv(dir), RECEIPT: 'registry.0xrayai.near', DYNAMO_BACKOFF_MS: '0' }, run, work })
   await assert.rejects(onJob({ id: 12, status: 'posted', escrow_id: 0 }), /NEEDS_REVISION, not filed/)
   assert.equal(asked, 1)
   assert.equal(calls.length, 0)
@@ -208,10 +208,24 @@ test('a cited line that is not a PASS is not claimed, filed or paid, and is aske
   const run = async (argv) => { calls.push(argv); return 0 }
   let asked = 0
   const work = async () => { asked += 1; return asked === 1 ? 'bad. Dynamo NEEDS_REVISION. Citation ab.' : 'good. Dynamo PASS. Citation cd.' }
-  const onJob = makeOnJob({ env: shopEnv(dir), run, work })
+  const onJob = makeOnJob({ env: { ...shopEnv(dir), DYNAMO_BACKOFF_MS: '0' }, run, work })
   await assert.rejects(onJob({ id: 14, status: 'posted', escrow_id: 0 }), /Dynamo NEEDS_REVISION, not filed/)
   assert.equal(calls.length, 0)
   await onJob({ id: 14, status: 'posted', escrow_id: 0 })
   assert.equal(asked, 2)
   assert.deepEqual(calls.map((argv) => argv[0]), ['claim', 'prove', 'submit', 'withdraw'])
+})
+
+test('a job is asked again after the old cap and the verdicts are logged', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'onjob-'))
+  const run = async () => 0
+  let asked = 0
+  const work = async () => { asked += 1; return { proposal: 'p.', verdict: 'NEEDS_REVISION' } }
+  const onJob = makeOnJob({ env: { ...shopEnv(dir), DYNAMO_BACKOFF_MS: '0' }, run, work })
+  for (let i = 0; i < 6; i += 1) {
+    await assert.rejects(onJob({ id: 13, status: 'posted', escrow_id: 0 }), /not filed/)
+  }
+  assert.equal(asked, 6)
+  const log = fs.readFileSync(path.join(dir, 'shop.testnet-13.txt.verdicts'), 'utf8')
+  assert.equal(log.trim().split('\n').length, 6)
 })

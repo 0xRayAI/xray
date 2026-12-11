@@ -56,6 +56,28 @@ export function citedPass(text) {
   return /Dynamo PASS\. Citation \S+\.$/.test(String(text || '').trim())
 }
 
+function askCount(file) {
+  const mark = `${file}.asks`
+  if (!fs.existsSync(mark)) return 0
+  const n = Number(fs.readFileSync(mark, 'utf8'))
+  return Number.isFinite(n) ? n : 0
+}
+
+function noteAsk(file, verdict) {
+  const n = askCount(file) + 1
+  fs.writeFileSync(`${file}.asks`, String(n), { mode: 0o600 })
+  fs.writeFileSync(`${file}.asked`, String(Date.now()), { mode: 0o600 })
+  fs.appendFileSync(`${file}.verdicts`, `${new Date().toISOString()} ${verdict}\n`)
+  return n
+}
+
+function waitAsk(file, waitMs) {
+  const mark = `${file}.asked`
+  if (!waitMs || !fs.existsSync(mark)) return false
+  const at = Number(fs.readFileSync(mark, 'utf8'))
+  return Number.isFinite(at) && Date.now() - at < waitMs
+}
+
 // Where the owner's do-job.mjs is. DO_JOB wins and must exist. Then the working directory,
 // then this folder (inside node_modules after npm i, which npm ci wipes).
 export function findDoJob({ env = process.env, cwd = process.cwd(), here = path.dirname(fileURLToPath(import.meta.url)) } = {}) {
@@ -91,15 +113,22 @@ export function makeOnJob({ env = process.env, run = runNearMailboxCli, work = n
 
     if ((status === 'posted' || status === 'claimed') && !job.result) {
       if (typeof work !== 'function') throw new Error(`${status} job ${id} waits: no do-job.mjs`)
+      const waitMs = env.DYNAMO_BACKOFF_MS == null ? 60000 : Number(env.DYNAMO_BACKOFF_MS)
+      if (waitAsk(kept.file, waitMs)) return
       // The work runs before the claim, so a job this agent cannot do is never claimed.
       const out = kept.text ? null : await work(job)
       if (out && typeof out === 'object' && String(out.verdict || '').trim() !== 'PASS') {
-        // NEEDS_REVISION is asked again on the next pass. Anything but PASS is not filed or paid.
-        throw new Error(`job ${id}: Dynamo ${String(out.verdict || 'no verdict').trim()}, not filed`)
+        const verdict = String(out.verdict || 'no verdict').trim()
+        const n = noteAsk(kept.file, verdict)
+        log({ job: id, step: 'verdict', verdict, ask: n })
+        // NEEDS_REVISION is asked again on the next pass, until the cap. Anything but PASS is not filed or paid.
+        throw new Error(`job ${id}: Dynamo ${verdict}, not filed`)
       }
       if (typeof out === 'string' && !citedPass(out)) {
-        // A cited line that is not a PASS is not filed either. The next pass asks again.
+        // A cited line that is not a PASS is not filed either. The next pass asks again, until the cap.
         const verdict = (out.match(/Dynamo ([A-Z_]+)\./) || [])[1] || 'no PASS citation'
+        const n = noteAsk(kept.file, verdict)
+        log({ job: id, step: 'verdict', verdict, ask: n })
         throw new Error(`job ${id}: Dynamo ${verdict}, not filed`)
       }
       if (status === 'posted') {
@@ -118,6 +147,7 @@ export function makeOnJob({ env = process.env, run = runNearMailboxCli, work = n
           const verdict = String(out.verdict || '').trim()
           if (!proposal || !verdict) throw new Error(`do-job.mjs returned no proposal or verdict for job ${id}`)
           if (!env.JUDGE_SIGNER || !env.JUDGE_KEY_FILE) throw new Error(`job ${id}: a proposal needs JUDGE_SIGNER and JUDGE_KEY_FILE`)
+          // A proposal is stored on the shared registry. A cited string below is proved on agentdir.near. Set RECEIPT to use one contract for both.
           const receipt = env.RECEIPT || 'registry.0xrayai.near'
           const res = await step(run, ['prove', ...base, '--receipt', receipt, '--signer', env.JUDGE_SIGNER, '--key', env.JUDGE_KEY_FILE, '--proposal', proposal, '--verdict', verdict])
           if (res.code !== 0) throw failed('prove', id, res)
@@ -130,6 +160,7 @@ export function makeOnJob({ env = process.env, run = runNearMailboxCli, work = n
           result = String(out || '').trim()
         }
         if (!result) throw new Error(`do-job.mjs returned no result for job ${id}`)
+        if (!citedPass(result)) throw new Error(`job ${id}: result is not a Dynamo PASS, not filed`)
         fs.writeFileSync(kept.file, result, { mode: 0o600 })
       } else {
         proved = fs.existsSync(`${kept.file}.proved`)
