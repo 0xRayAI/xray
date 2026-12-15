@@ -2,10 +2,9 @@
 
 ## [Unreleased]
 
+- `ai-agent-on-near` and `templates/near-agent` step 3 no longer tell a new shop to set `receipt_contract` to `registry.0xrayai.near` and `judge` to `0xrayai.near`. Mainnet `near-mailbox init` refuses until the owner passes `--receipt agentdir.near` and `--judge` as their own account. The shared registry still stores a proof only when `0xrayai.near` signs.
 
 ## [0.1.37] - 2026-12-15
-
-### 🔄 Changes
 
 ### 🔄 Changes
 
