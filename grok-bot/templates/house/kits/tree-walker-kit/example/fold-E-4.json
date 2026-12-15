@@ -1,0 +1,22 @@
+{
+ "id": "E-4",
+ "base": "build 0002-example",
+ "ruling": "Owner, entry E-4: a title is at most 80 characters.",
+ "ops": [
+  {
+   "op": "set",
+   "leaf": "T1-AD-04",
+   "fields": {
+    "path": "F > type 100 characters > press Add",
+    "expected": "rule: the title box shows 'Keep it under 80 characters' and nothing is added (owner ruling, entry E-4). Code today: the task is added with the full title.",
+    "gap": "CODE-DRIFT",
+    "gapStatus": "RULED entry E-4"
+   }
+  },
+  {
+   "op": "note",
+   "choice": "T1-ADD",
+   "text": "RULED entry E-4: maximum title length 80. Builder card filed; leaf T1-AD-04 is ready-red until it ships."
+  }
+ ]
+}
