@@ -24,6 +24,7 @@ npm install 0xray
 
 - [Introduction](./introduction) — what the suit is
 - [Getting started](./guides/getting-started) — wear, four chat bridges + Cursor hooks, seven MCP
+- [Riemann bridge](./guides/riemann-bridge) — Lean 4 community check, separate from the Dynamo service
 - [Integrations](./guides/integrations) — Grok, OpenCode, Hermes, OpenClaw
 - [Grok floor](./architecture/GROK_GUIDE) — Read the station card; do not thicken the exo
 - [Consumer migration](./guides/consumer-migration) — upgrade from 3.x

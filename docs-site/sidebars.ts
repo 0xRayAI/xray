@@ -45,6 +45,7 @@ const sidebars: SidebarsConfig = {
         'guides/user-asides',
         'guides/parallel-work-tracks',
         'guides/self-hosting-dynamo',
+        'guides/riemann-bridge',
         'guides/house',
       ],
     },

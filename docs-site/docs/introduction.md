@@ -83,4 +83,5 @@ Patch notes are in the changelog. The guide is [Features since 3.1](./guides/fea
 - [Bifrost](plates/bifrost) — collector board, nudges, and the seat wake
 - [Consumer Migration](guides/consumer-migration) — v3.4+ integrators
 - [Self-Hosting Dynamo](guides/self-hosting-dynamo) — External governance service
+- [Riemann bridge](guides/riemann-bridge) — Lean 4 community check, 15 Dec 2026
 - [GitHub](https://github.com/0xRayAI/xray) · [npm](https://www.npmjs.com/package/0xray)
