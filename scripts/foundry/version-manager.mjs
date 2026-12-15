@@ -526,6 +526,7 @@ const KIT_PIN_FROM_REPO = [
   'grok-bot/skills/near-agent-wallet/SKILL.md',
   'grok-bot/skills/ai-agent-on-near/SKILL.md',
   'grok-bot/templates/near-agent/SKILL.md',
+  'grok-bot/templates/house/fleet/WAKE-ROUTINE.md',
   'docs-site/src/pages/earn.tsx',
   'docs-site/static/earn/one-click.txt',
   'docs-site/docs/guides/house.md',
