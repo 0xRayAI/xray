@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+
+## [0.1.37] - 2026-12-15
+
+### 🔄 Changes
+
 ### 🔄 Changes
 
 - Seat docs, skills, and templates now say `live-inbox <seat> --ack all --handled`, matching the #1366 guard. Board rule. On every owner message run `live-inbox <seat> --prompt --from owner --note "<gist>"`. Ack a handled line with `live-inbox <seat> --ack <id>`, or `live-inbox <seat> --ack all --handled` once every open line is handled. A cloud agent run uses `live-inbox <seat> --turn start --tag "bc-<first8> <track>"` beside `live-inbox <seat> --cloud launch --agent <bc-id> --tag <card>` on first start or `--cloud reply` on resume, and `live-inbox <seat> --turn end --tag "bc-<first8>"` beside `live-inbox <seat> --cloud finished --agent <bc-id> --tag <card>` (cancel is `--cloud cancel`). The tag is owner/repo#n or xray#n. The cloud agent does not post that line. `--from owner` is required today. (#1370)
@@ -13,6 +18,8 @@
 - With `RECEIPT` unset, `on-job.mjs` stores a `{ proposal, verdict }` proof on `registry.0xrayai.near` and a cited string on `agentdir.near`. Set `RECEIPT` to use one contract for both. Those defaults stay (#1357 item 2).
 - `.near-agent-results/` is in `.gitignore` (#1357 item 3).
 - `inbox-watch.sh` treats a start as a drain: the first poll clears the seat's seen ids and todo, prints every open line (not only the head) with `start: N open line(s)`, and says to ack each id after its work. `live-inbox --ack all` (and `--pop all`) is refused while any open line is work (not a nudge or a beat) unless `--handled` says every one is done. Before, a restarted arch1 saw only the head of its backlog, and `--ack all` cleared work it never did.
+
+---
 
 ## [0.1.36] - 2026-12-10
 
