@@ -103,3 +103,7 @@ Dynamo runs as the middle layer of the three-subsystem architecture:
 ```
 
 See [Governance Model](https://github.com/0xRayAI/xray/blob/main/docs/architecture/governance-model.md) for the Dynamo SSOT.
+
+## Lean 4
+
+The Dynamo checker is Lean `v4.36.0`. The Riemann limit-frame bridge is a separate Lean 4 project. Its community edition was checked on 15 Dec 2026 in Lean `v4.37.0-rc1`, and `#print axioms` reported only `propext`, `Classical.choice`, and `Quot.sound`. The live service does not call the bridge. See [Riemann bridge](./riemann-bridge).
