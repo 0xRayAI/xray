@@ -151,7 +151,7 @@ Keep a short list of places where two sources disagree and which one wins (the n
 
 ### 5.1 Who walks what
 - **Builders** walk only the leaf they changed, red on the old build then green on theirs, and attach that record to the handoff. It catches cheap misses. It is not the gate.
-- **The reviewer** checks the builder's leaf record against the cited rule before any walk that gates a card.
+- **The reviewer** checks the builder's leaf record against the cited rule before any walk that gates a card. `node tools/tree-tool.mjs check` must pass first. A missing use case, or an expected value that does not cite a rule, is a failed check. That check is the gate. It is not a new agent and not a hook on every tool call.
 - **The walker** walks the full tree once after the deploy, including alternate and exception paths. That walk is the gate. The walker is never the one who wrote the code.
 - **No double walks.** The walker does not repeat a leaf the operator or a builder already walked for that deploy. Builders do not run the full tree.
 - A change users cannot see, covered by a unit test that goes red then green, merges with no walk.

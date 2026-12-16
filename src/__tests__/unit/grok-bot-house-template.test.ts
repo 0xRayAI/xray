@@ -118,6 +118,7 @@ describe('grok-bot house template', () => {
         'kits/tree-walker-kit/templates/STEPS-TEMPLATE.md',
         'kits/tree-walker-kit/templates/WALK-REPORT.md',
         'kits/tree-walker-kit/tools/tree-tool.mjs',
+        'kits/tree-walker-kit/tools/tree-tool.test.mjs',
         'watchers/issue-sweep-last.txt',
         'watchers/merge-queue.md',
         'watchers/review-sent.log',
