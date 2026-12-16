@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 - Add tree-walker kit (Rule-to-Receipt) under `templates/house/kits/tree-walker-kit/`: the eight-point walker guide, the leaf schema and walk classes, the hashed (Merkle) tree, the STEPS record with its hash chain and receipt, the rulings log and rule-question batching, the coordinator duties, owner routing, wave flow and release sync, plus a dependency-free `tree-tool.mjs` (check, report, fold, diff, verify) and a to-do-app example. No product data.
-
+- OP-PROC: test tiers with one owner each, a harness-only lane, live-hygiene for wait timers, and a ten-line handoff header. Two CADENCE rows name the implementer and the reviewer (#1376).
 
 ## [0.1.38] - 2026-12-15
 

@@ -62,6 +62,8 @@ R = does it, A = answers for it, C = consulted before, I = told after. Every sea
 | Board row change and drift check | I | A/R | C | C |
 | OP-PROC text (Twice to disk) | C | A | R | R |
 | Daily digest | I | R | A/R | R |
+| Tier 0 fast gates | I | C | A/R | I |
+| Tier 2 live rows | I | C | R | A |
 
 ## Seat loop
 Moved from the house template Cadence section (xray#1066). These are the defaults; a house sets only its own values (watcher owners, stall thresholds, cloud cap) in its HOUSE.md `## Cadence` section. Station boot, the station nudge, the owner-chat line, the board rule, and the kanban and history notes are in [OP-PROC](OP-PROC.md#station-boot).

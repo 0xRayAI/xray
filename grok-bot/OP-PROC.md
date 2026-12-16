@@ -97,6 +97,10 @@ One line, when the job is short: `goal: … · constraints: … · path: … · 
 | <a id="cloud-prompts"></a>Cloud prompts | Written in plain English. The report ends with the Fell out list in `grok-bot/ops/cloud-memory/PROMPT-FOOTER.md`. |
 
 
+## Test tiers, harness lane and handoff header <a id="test-tiers"></a>
+
+#1376. One owner per tier. #1286 wins where they overlap. Tier 0, implementer: typecheck, targeted tests, one regression red on base and green on head. No full suite on a solo branch when a bundle follows. Tier 1, reviewer: rule tables, one owner per decision, the cross-section check, a revert proof on the targeted suite. The full suite runs once, on the bundle head, before merge. Tier 2, live-test seat: touched rows plus adjacent rows. A full sweep only for a bundle or release candidate, pinned to one sha. Product lane: full Strict, bundled before deploy. Harness lane: zero product lines, one pull for one sweep, one commit per issue. The reviewer reviews the pushed head once. Check zero product lines, every selector or test id at a file and line, typecheck, a list-only run, and no weakened assertion. Any product line moves the pull to the product lane. A wait uses a monotonic clock. A host pause is the environment, not an app stall, until measured again. Handoff header, at most ten lines, or it goes back unread: Scope, Ref, Cause, Gates, Rerun, Next owner. The tree-walker kit keeps its own walk handoff.
+
 ## Fleet rules (Blaze, 2026-11-09) <a id="fleet-rules"></a>
 
 - **No-context tests.** <a id="no-context-tests"></a> Blaze, 2026-11-09: "you are going to have to use the newb/dummy bot/cloud to fully test these cases you all know to much." A fit receipt counts only from a newly created bot that has never seen a pack (one per pack), or a fresh cloud with no seat checkout. A session started in a seat's own checkout still has context. The test bot gets only the shipped package and its docs; anything it had to be told in the prompt fails that item. It must stay inside its own empty folder, and its logs must show that. Enforcement: critic gives no fit PASS without that receipt.
