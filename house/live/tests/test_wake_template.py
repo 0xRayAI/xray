@@ -263,6 +263,7 @@ class TurnFlag(unittest.TestCase):
         lesser = self.run_turn("--prompt", "--note", "ship it < main")
         self.assertNotEqual(lesser.returncode, 0)
         self.assertIn("short plain line", lesser.stderr)
+        self.assertIn("rejected: <", lesser.stderr)
         self.assertEqual(len(self.srv.hits), before)
         bad = self.run_turn("--prompt", "--note", "x" * 241)
         self.assertNotEqual(bad.returncode, 0)
