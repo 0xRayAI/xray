@@ -97,6 +97,32 @@ One line, when the job is short: `goal: … · constraints: … · path: … · 
 | <a id="cloud-prompts"></a>Cloud prompts | Written in plain English. The report ends with the Fell out list in `grok-bot/ops/cloud-memory/PROMPT-FOOTER.md`. |
 
 
+## Test tiers, harness lane and handoff header <a id="test-tiers"></a>
+
+One owner per tier. A solo branch does not run the full suite when a bundle follows. #1286 and the Review stanza win where they overlap.
+
+**Tiers.**
+- **Tier 0, implementer.** Typecheck, the targeted tests for the changed code, and one new regression test shown red on the base and green on the head. No full suite on a solo branch when a bundle follows.
+- **Tier 1, reviewer.** Business-rule tables, one owner per decision, the cross-section check, and a revert proof for each moved decision on the targeted suite. The full suite runs once, on the combined bundle head, before merge.
+- **Tier 2, live-test seat.** Only the rows a fix touches, plus the adjacent rows. A full serial sweep runs only for a combined bundle or a release candidate, pinned to one build sha.
+
+**Lanes, set by the diff.**
+- **Product lane.** Full Strict review, bundled before deploy.
+- **Harness lane.** Zero product lines. Every harness fix from one failure sweep goes in one pull, one commit per issue. The pushing seat pushes first. The reviewer reviews that pushed head once and leaves one pinned approval. No local review, then a remake, then a second review. The reviewer checks that the diff has zero product lines, that every selector, label, or test id exists in product source as a file and line, that typecheck and a list-only run passed, and that no assertion was weakened. Any product line moves the pull to the product lane.
+
+**Live hygiene.** A wait helper uses a monotonic clock. After a known long wait, reset or shorten the timer. A stall log names the last progress marker and the monotonic time since it. A timeout that spans a host or VM pause is the environment, not an app stall, until it is measured again once.
+
+**Handoff header.** At most ten lines, in the card or the pull body, and the same words in chat. A handoff missing a field goes back unread.
+
+- Scope: product or harness-only, the diff size, and the product-line count.
+- Ref: repo and number, branch, and base..head.
+- Cause: one line.
+- Gates: what ran, and the receipt path.
+- Rerun: the affected rows only.
+- Next owner: the seat and the ask.
+
+The tree-walker kit keeps its own walk handoff. This header is the seat handoff after a compact. It does not replace that kit.
+
 ## Fleet rules (Blaze, 2026-11-09) <a id="fleet-rules"></a>
 
 - **No-context tests.** <a id="no-context-tests"></a> Blaze, 2026-11-09: "you are going to have to use the newb/dummy bot/cloud to fully test these cases you all know to much." A fit receipt counts only from a newly created bot that has never seen a pack (one per pack), or a fresh cloud with no seat checkout. A session started in a seat's own checkout still has context. The test bot gets only the shipped package and its docs; anything it had to be told in the prompt fails that item. It must stay inside its own empty folder, and its logs must show that. Enforcement: critic gives no fit PASS without that receipt.
