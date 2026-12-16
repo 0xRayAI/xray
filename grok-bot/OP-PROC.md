@@ -99,29 +99,7 @@ One line, when the job is short: `goal: … · constraints: … · path: … · 
 
 ## Test tiers, harness lane and handoff header <a id="test-tiers"></a>
 
-One owner per tier. A solo branch does not run the full suite when a bundle follows. #1286 and the Review stanza win where they overlap.
-
-**Tiers.**
-- **Tier 0, implementer.** Typecheck, the targeted tests for the changed code, and one new regression test shown red on the base and green on the head. No full suite on a solo branch when a bundle follows.
-- **Tier 1, reviewer.** Business-rule tables, one owner per decision, the cross-section check, and a revert proof for each moved decision on the targeted suite. The full suite runs once, on the combined bundle head, before merge.
-- **Tier 2, live-test seat.** Only the rows a fix touches, plus the adjacent rows. A full serial sweep runs only for a combined bundle or a release candidate, pinned to one build sha.
-
-**Lanes, set by the diff.**
-- **Product lane.** Full Strict review, bundled before deploy.
-- **Harness lane.** Zero product lines. Every harness fix from one failure sweep goes in one pull, one commit per issue. The pushing seat pushes first. The reviewer reviews that pushed head once and leaves one pinned approval. No local review, then a remake, then a second review. The reviewer checks that the diff has zero product lines, that every selector, label, or test id exists in product source as a file and line, that typecheck and a list-only run passed, and that no assertion was weakened. Any product line moves the pull to the product lane.
-
-**Live hygiene.** A wait helper uses a monotonic clock. After a known long wait, reset or shorten the timer. A stall log names the last progress marker and the monotonic time since it. A timeout that spans a host or VM pause is the environment, not an app stall, until it is measured again once.
-
-**Handoff header.** At most ten lines, in the card or the pull body, and the same words in chat. A handoff missing a field goes back unread.
-
-- Scope: product or harness-only, the diff size, and the product-line count.
-- Ref: repo and number, branch, and base..head.
-- Cause: one line.
-- Gates: what ran, and the receipt path.
-- Rerun: the affected rows only.
-- Next owner: the seat and the ask.
-
-The tree-walker kit keeps its own walk handoff. This header is the seat handoff after a compact. It does not replace that kit.
+#1376. One owner per tier. #1286 wins where they overlap. **Tier 0, implementer:** typecheck, targeted tests, one regression red on base and green on head. No full suite on a solo branch when a bundle follows. **Tier 1, reviewer:** rule tables, one owner per decision, the cross-section check, a revert proof on the targeted suite. The full suite runs once, on the bundle head, before merge. **Tier 2, live-test seat:** touched rows plus adjacent rows. A full sweep only for a bundle or release candidate, pinned to one sha. **Product lane:** full Strict, bundled before deploy. **Harness lane:** zero product lines, one pull for one sweep, one commit per issue. The reviewer reviews the pushed head once. Check zero product lines, every selector or test id at a file and line, typecheck, a list-only run, and no weakened assertion. Any product line moves the pull to the product lane. A wait uses a monotonic clock. A host pause is the environment, not an app stall, until measured again. **Handoff header,** at most ten lines, or it goes back unread: Scope, Ref, Cause, Gates, Rerun, Next owner. The tree-walker kit keeps its own walk handoff.
 
 ## Fleet rules (Blaze, 2026-11-09) <a id="fleet-rules"></a>
 
