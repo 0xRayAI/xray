@@ -53,12 +53,19 @@ export function build(t) {
   const issues = [];
   const ids = new Set(leavesOf(t).map(({ l }) => l.id));
   const seen = new Set();
+  const seenPath = new Map();
   for (const c of t.components) {
     for (const x of c.choices) {
+      checkUse(x, issues);
       for (const l of x.leaves) {
         if (seen.has(l.id)) issues.push('duplicate leaf id ' + l.id);
         seen.add(l.id);
         for (const f of ['id', 'path', 'expected']) if (!l[f]) issues.push('leaf ' + (l.id || '?') + ' has no ' + f);
+        citeRule(x, l, issues);
+        if (l.path) {
+          if (seenPath.has(l.path)) issues.push('leaf ' + l.id + ' repeats the path of ' + seenPath.get(l.path));
+          else seenPath.set(l.path, l.id);
+        }
         if (l.gap && !GAPS.includes(l.gap)) issues.push('leaf ' + l.id + ' has unknown gap ' + l.gap);
         if (l.gap === 'RULE-GAP' && !GAP_FIRST_WORDS.includes(firstWord(l.gapStatus))) issues.push('leaf ' + l.id + ' gapStatus must start with one of ' + GAP_FIRST_WORDS.join(', ') + ' (read as OPEN otherwise)');
         if (!l.gap && /^ASK OWNER/i.test(l.expected || '')) issues.push('leaf ' + l.id + ' says ASK OWNER but has no RULE-GAP flag');
@@ -74,6 +81,26 @@ export function build(t) {
   t.meta = t.meta || {};
   t.meta.root = sha(t.components.slice().sort((a, b) => a.id.localeCompare(b.id)).map((c) => c.hash).join('|')).slice(0, 16);
   return issues;
+}
+
+// A choice is a use case. Main is required. An alternate or an exception is required.
+// A walked leaf cites its rule: the choice has a rule id, and expected starts with "rule:"
+// or contains that id. A RULE-GAP may say ASK OWNER instead.
+function checkUse(x, issues) {
+  const u = x.usecases || {};
+  const alt = Array.isArray(u.alt) ? u.alt.filter((s) => String(s || '').trim()) : [];
+  const exc = Array.isArray(u.exc) ? u.exc.filter((s) => String(s || '').trim()) : [];
+  if (!String(u.main || '').trim()) issues.push('choice ' + (x.id || '?') + ' has no main use case');
+  if (alt.length + exc.length < 1) issues.push('choice ' + (x.id || '?') + ' has no alternate or exception path');
+}
+
+function citeRule(x, l, issues) {
+  if (l.gap === 'RULE-GAP' || l.gap === 'UNDECOMPOSED') return;
+  const rule = String(x.rule || '');
+  const exp = String(l.expected || '');
+  if (!/^R-[A-Za-z0-9-]+$/.test(rule)) issues.push('choice ' + (x.id || '?') + ' has no rule id');
+  const cites = exp.toLowerCase().startsWith('rule:') || (rule && exp.includes(rule));
+  if (!cites) issues.push('leaf ' + l.id + ' expected does not cite a rule');
 }
 
 function counts(t) {
