@@ -494,8 +494,15 @@ if frm is not None and not TAG.fullmatch(frm):
     sys.exit("from must be a short plain id")
 if room is not None and not TAG.fullmatch(room):
     sys.exit("room must be a short plain id")
+NOTE_CHARS = re.compile(r"""[A-Za-z0-9 ._:@#+/?'",;!()>-]""")
 if note is not None and not re.fullmatch(r"""[A-Za-z0-9 ._:@#+/?'",;!()>-]{1,240}""", note):
-    sys.exit("note must be a short plain line")
+    rejected = "".join(dict.fromkeys(ch for ch in note if NOTE_CHARS.fullmatch(ch) is None))
+    why = rejected if rejected else "length"
+    sys.exit(
+        "note must be a short plain line (1-240). "
+        "allowed: letters, digits, space, ._:@#+/?'\",;!()>-. "
+        f"rejected: {why}"
+    )
 if peek and busy:
     sys.exit(USAGE)
 if station and (busy or turn is not None or cloud is not None or peek):
