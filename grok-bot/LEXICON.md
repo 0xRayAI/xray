@@ -317,3 +317,15 @@ Every bolded term in the pack OP-PROC and runbooks is defined here (`bifrost che
 | **restamp** | Workstream | A nudge step rewrites an unacked line's time in place, so an old line looks new to whoever reads the inbox. See bifrost#121. |
 | **push gap** | Workstream | A new PR head never reaches the reviewer's inbox, or reaches it hours late. See bifrost#122. |
 | **stale pass** | Practices | A reviewer PASS on an older head after the PR has moved on. It doesn't count for the new head, which needs a fresh review. |
+
+## Lexicon add (2026-12-11 — Strict cross-section)
+
+| Term | Bucket | Plain |
+|------|--------|-------|
+| **cross-section** | Practices | On a Strict review, tracing a change to every caller, screen and shared input it touches, plus any duplicate copy of the same decision. Rule: [Review](OP-PROC.md#review). |
+| **duplicate logic** | Practices | On a Strict review, a second piece of code that makes the same decision. Patching only one copy is a FIX. If merging the copies is too big, that merge is its own card. Rule: [Review](OP-PROC.md#review). |
+| **bundle check** | Practices | When fixes ship together, check each against the others and name which pull owns each combined test. Rule: [Review](OP-PROC.md#review). |
+| **impact list** | Practices | After a bundled deploy, the direct and adjacent tests to rerun, never the whole battery. Rule: [Review](OP-PROC.md#review). |
+| **usage burn** | Practices | Stop when the same error happens twice and say why. A clear transient gets one retry. No screenshot unless asked. Plan an image, video, or voice job and get an OK. A long chat writes a handover. Rule: [Usage burn](OP-PROC.md#usage-burn). |
+| **shared box browsers** | Practices | A seat desktop owns its display. Walks and headed tests use a reserved high-numbered Xvfb, not a seat display. Parallel chains get their own login, directory, and env file. Rule: [Shared box browsers](OP-PROC.md#shared-box-browsers). |
+| **strict cross-section** | Practices | The Strict review step that runs cross-section, duplicate logic, bundle check, and impact list, and looks for the head's cross-section map. Rule: [CRITIC](runbooks/CRITIC.md). |
