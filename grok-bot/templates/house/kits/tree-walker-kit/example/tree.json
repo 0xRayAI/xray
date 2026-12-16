@@ -1,0 +1,216 @@
+{
+ "meta": {
+  "name": "Example: a small to-do app",
+  "base": "build 0001-example",
+  "note": "Invented example. Replace with your own product.",
+  "root": "7d02ea3e2b059e14"
+ },
+ "components": [
+  {
+   "id": "T1",
+   "name": "Add a task",
+   "owner": "builder-a",
+   "choices": [
+    {
+     "id": "T1-ADD",
+     "name": "Add by typing a title",
+     "kind": "form",
+     "rule": "R-ADD",
+     "ruleText": "A task needs a non-empty title. The title is trimmed. (owner ruling, entry E-1)",
+     "usecases": {
+      "main": "User types a title and presses Add; the task appears at the top of the list.",
+      "alt": [
+       "User presses Enter instead of Add."
+      ],
+      "exc": [
+       "User adds an empty title.",
+       "User adds a title of only spaces."
+      ]
+     },
+     "options": [
+      "Add button",
+      "Enter press"
+     ],
+     "gaps": [],
+     "leaves": [
+      {
+       "id": "T1-AD-01",
+       "path": "F > type 'Buy milk' > press Add",
+       "expected": "rule: the list shows one task 'Buy milk' at the top; the count reads 1 item left. Code today: same.",
+       "code": "addTask() in the task list module",
+       "gap": null,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "922be87fc3674f9b"
+      },
+      {
+       "id": "T1-AD-02",
+       "path": "F > type 'Buy milk' > press Enter",
+       "expected": "rule: same as pressing Add. Code today: same.",
+       "code": "",
+       "gap": null,
+       "alias": "T1-AD-01",
+       "walk": "alias",
+       "walkWhy": "walk it as T1-AD-01",
+       "hash": "df0d66a6210a35ce"
+      },
+      {
+       "id": "T1-AD-03",
+       "path": "F > press Add with an empty title",
+       "expected": "rule: nothing is added and the title box shows 'Give the task a title'. Code today: the task is added with an empty title.",
+       "code": "addTask() validation",
+       "gap": "CODE-DRIFT",
+       "gapStatus": "RULED entry E-1",
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "ab71431042a77df0"
+      },
+      {
+       "id": "T1-AD-04",
+       "path": "F > type 100 characters > press Add",
+       "expected": "ASK OWNER: is there a maximum title length?",
+       "code": "addTask()",
+       "gap": "RULE-GAP",
+       "gapStatus": "OPEN",
+       "walk": "blocked-rule",
+       "walkWhy": "open rule question for the owner",
+       "hash": "3a1d43c797716dbf"
+      }
+     ],
+     "hash": "0ba63d53573efc8f"
+    }
+   ],
+   "hash": "9b72cfb93f66906e"
+  },
+  {
+   "id": "T2",
+   "name": "Complete and delete",
+   "owner": "builder-b",
+   "choices": [
+    {
+     "id": "T2-DONE",
+     "name": "Complete a task",
+     "kind": "button",
+     "rule": "R-DONE",
+     "ruleText": "Completing moves the task to the Done section and lowers the items-left count. (owner ruling, entry E-2)",
+     "usecases": {
+      "main": "User ticks a task.",
+      "alt": [
+       "User unticks a done task."
+      ],
+      "exc": [
+       "User ticks while offline."
+      ]
+     },
+     "options": [
+      "tick",
+      "untick"
+     ],
+     "gaps": [],
+     "leaves": [
+      {
+       "id": "T2-DN-01",
+       "path": "F > add 'Buy milk' > tick it",
+       "expected": "rule: the task moves to Done; items left reads 0. Code today: same.",
+       "code": "toggleDone()",
+       "gap": null,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "cb1f0eb4bc4b609a"
+      },
+      {
+       "id": "T2-DN-02",
+       "path": "F > add 'Buy milk' > tick it > untick it",
+       "expected": "rule: the task returns to the top list; items left reads 1. Code today: same.",
+       "code": "toggleDone()",
+       "gap": null,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "a444d5451ba492ab"
+      },
+      {
+       "id": "T2-DN-03",
+       "path": "F > add 'Buy milk' > go offline > tick it",
+       "expected": "rule: the tick is kept and syncs later. Code today: the design note only says 'should work offline'.",
+       "code": "sync queue",
+       "gap": "RULE-GAP",
+       "gapStatus": "ANSWERED-DOC design note 7",
+       "walk": "ready-doc",
+       "walkWhy": "only a design doc states the rule; the owner has not accepted it yet",
+       "hash": "356ad99d0541eb7f"
+      }
+     ],
+     "hash": "30b43bea7ea20dc5"
+    },
+    {
+     "id": "T2-DEL",
+     "name": "Delete a task",
+     "kind": "button",
+     "rule": "R-DEL",
+     "ruleText": "Delete asks for a confirm that names the task. Confirm removes it; Cancel keeps it. (owner ruling, entry E-3)",
+     "usecases": {
+      "main": "User deletes and confirms.",
+      "alt": [
+       "User cancels."
+      ],
+      "exc": [
+       "Delete the last task."
+      ]
+     },
+     "options": [
+      "Delete",
+      "Confirm",
+      "Cancel"
+     ],
+     "gaps": [],
+     "leaves": [
+      {
+       "id": "T2-DL-01",
+       "path": "F > add 'Buy milk' > Delete > Confirm",
+       "expected": "rule: the task is gone and the list shows the empty message. Code today: same.",
+       "code": "deleteTask()",
+       "gap": null,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "5985fcecfa58022c"
+      },
+      {
+       "id": "T2-DL-02",
+       "path": "F > add 'Buy milk' > Delete > Cancel",
+       "expected": "rule: the task stays. Code today: same.",
+       "code": "deleteTask()",
+       "gap": null,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "b657edca6f7034cc"
+      },
+      {
+       "id": "T2-DL-03",
+       "path": "F > sync a task from the server > Delete",
+       "expected": "rule: the server copy is removed too. Needs a second device.",
+       "code": "sync",
+       "gap": "UNWALKABLE",
+       "reason": "needs a second device the test environment does not have",
+       "walk": "unwalkable",
+       "walkWhy": "needs a second device the test environment does not have",
+       "hash": "30e0ade07b07b961"
+      },
+      {
+       "id": "T2-DL-04",
+       "path": "F > add a task > unit: deleteTask removes only the matching id",
+       "expected": "rule: other tasks keep their order. Not visible to users.",
+       "code": "deleteTask() unit test",
+       "gap": null,
+       "gate": "unit",
+       "walk": "unit-only",
+       "walkWhy": "users cannot see the change; the unit test going red then green is the gate",
+       "hash": "800812db93f48483"
+      }
+     ],
+     "hash": "ae4a80355d632a77"
+    }
+   ],
+   "hash": "254ce79b92f8560c"
+  }
+ ]
+}
