@@ -214,14 +214,14 @@ describe('packed tarball file list against 0xray@4.0.28', () => {
         const plainMissing = oldPlain.filter((rel) => !packedPlain.includes(rel) && keep(rel));
         const plainExtra = packedPlain.filter((rel) => !oldPlain.includes(rel) && keep(rel));
         const plainAgents = roleAgentFiles(packedPlain).filter((rel) => !oldPlain.includes(rel));
-        expect(plainAgents.length).toBeGreaterThan(30);
+        expect(plainAgents.length).toBe(0);
         // Mill and inspect agent files were already on 4.0.28. The rest of the role
         // files are the mill suit. Hooks and init.sh stay off unless costume is on.
         // Wear seeds the station ticket and the notes page on every suit.
         const seededPages = ['.xray/state/NOTES.md', '.xray/state/STATION.md'];
         const wornBundle = '.grok/plugins/0xray/bundle.md';
         expect(plainExtra).toEqual(
-          ['.cursor/mcp.json', '.grok/config.toml', wornBundle, ...seededPages, ...GIT_HOOK_SNAPSHOT, ...plainAgents].sort(),
+          ['.cursor/mcp.json', '.grok/config.toml', wornBundle, ...seededPages, ...GIT_HOOK_SNAPSHOT].sort(),
         );
         expect(plainMissing).toEqual([]);
 

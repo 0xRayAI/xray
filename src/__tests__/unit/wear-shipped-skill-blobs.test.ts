@@ -179,12 +179,26 @@ describe('wear strips catalog skill bodies shipped since v4.0.0', () => {
     wearAndProve(path.join(repoRoot, 'src/skills/orchestrator/SKILL.md'), 'current');
   }, 120000);
 
-  it('refreshes each shipped orchestrator body in every skill dir of a mill suit', () => {
+  it('does not copy the orchestrator skill into a mill suit', () => {
     const current = path.join(repoRoot, 'src/skills/orchestrator/SKILL.md');
-    for (const { blob, since } of pinned.skills.orchestrator) {
-      wearMillAndProve(fixtureFor('orchestrator', blob), current, `mill ${since} ${blob}`);
+    const project = plantSoundSuit(current, 'mill');
+    const home = mkdtempSync(path.join(tmpdir(), 'xray-shipped-home-'));
+    const machine = mkdtempSync(path.join(tmpdir(), 'xray-shipped-machine-'));
+    try {
+      const ran = spawnSync(process.execPath, [wearScript, project], {
+        cwd: project,
+        encoding: 'utf8',
+        env: { ...process.env, HOME: home, USERPROFILE: home, FOUNDRY_MACHINE_HOME: machine },
+      });
+      expect(ran.status, `${ran.stdout}\n${ran.stderr}`).toBe(0);
+      expect(existsSync(path.join(project, '.grok/plugins/0xray/skills/orchestrator/SKILL.md'))).toBe(false);
+      expect(existsSync(path.join(project, '.opencode/skills/mill/SKILL.md'))).toBe(true);
+    } finally {
+      rmSync(project, { recursive: true, force: true });
+      rmSync(home, { recursive: true, force: true });
+      rmSync(machine, { recursive: true, force: true });
     }
-  }, 600000);
+  }, 120000);
 
   // Bridges recopy .opencode/.grok/.hermes; .openclaw/skills is touched only by the refresh pass.
   it("keeps a mill seat's own orchestrator text in .openclaw/skills", () => {
