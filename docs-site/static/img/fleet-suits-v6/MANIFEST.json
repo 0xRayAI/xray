@@ -1,0 +1,162 @@
+{
+  "version": "v6-final-2026-12-18-rev3",
+  "active_bots": [
+    {
+      "slug": "lookout",
+      "avatar": {
+        "file": "avatars/lookout-avatar.png",
+        "width": 1024,
+        "height": 1024,
+        "bytes": 1362987,
+        "sha256": "a803107e83dcd8fd0b3c01bf60977dd7f456d48187409d1b9f5be226dcc2edb9"
+      },
+      "card": {
+        "file": "cards/lookout-suit-card.png",
+        "width": 1600,
+        "height": 900,
+        "bytes": 1087596,
+        "sha256": "e1c43f6336c650183dc234b3621efa26bb988d1fdc3b4c00c6e63f36b3580b6e"
+      }
+    },
+    {
+      "slug": "forge",
+      "avatar": {
+        "file": "avatars/forge-avatar.png",
+        "width": 1024,
+        "height": 1024,
+        "bytes": 1429329,
+        "sha256": "5a74eaea2507f1180540842d90d42823a55f1d82f1aa77a7b897fb6f21cf480c"
+      },
+      "card": {
+        "file": "cards/forge-suit-card.png",
+        "width": 1600,
+        "height": 900,
+        "bytes": 1263402,
+        "sha256": "3e6aee18527dc8d778ec77474e52ee6503d8385a06e051db494e66ea923d91a0"
+      }
+    },
+    {
+      "slug": "critic",
+      "avatar": {
+        "file": "avatars/critic-avatar.png",
+        "width": 1024,
+        "height": 1024,
+        "bytes": 1361897,
+        "sha256": "4b6dced87a7a37bd4102b808428fe33b279f37420ad0ddaf1e4f74ab7f23fd33"
+      },
+      "card": {
+        "file": "cards/critic-suit-card.png",
+        "width": 1600,
+        "height": 900,
+        "bytes": 1211942,
+        "sha256": "1c1cdb41d3d8d069056b6107dd25b2254d0a08d97a3cbe7183dae4f14d458ee1"
+      }
+    },
+    {
+      "slug": "rivet",
+      "avatar": {
+        "file": "avatars/rivet-avatar.png",
+        "width": 1024,
+        "height": 1024,
+        "bytes": 1541234,
+        "sha256": "05ef494d2862e5f5b3fa9af2a1c3ab379ce86c1d029b0cb2abba093393071e73"
+      },
+      "card": {
+        "file": "cards/rivet-suit-card.png",
+        "width": 1600,
+        "height": 900,
+        "bytes": 1329026,
+        "sha256": "ec0d26ceb0e76643090e411dfc7df8a3e5b5ae9c7e559495302f0063a3b5e1a3"
+      }
+    },
+    {
+      "slug": "dynamo",
+      "avatar": {
+        "file": "avatars/dynamo-avatar.png",
+        "width": 1024,
+        "height": 1024,
+        "bytes": 1303146,
+        "sha256": "9fdca3b8822915dc633889cd4238c69a63d0dcec5975c521578196c3826a98de"
+      },
+      "card": {
+        "file": "cards/dynamo-suit-card.png",
+        "width": 1600,
+        "height": 900,
+        "bytes": 1067066,
+        "sha256": "9a96d57df1e9220a5dda02e9709a281773f999f263f84457cc038012051ff5a5"
+      }
+    },
+    {
+      "slug": "herald",
+      "avatar": {
+        "file": "avatars/herald-avatar.png",
+        "width": 1024,
+        "height": 1024,
+        "bytes": 1340932,
+        "sha256": "4dc76ac2990211f93867249fd58e7324c89e08ed393c3193f0457b410e973f94"
+      },
+      "card": {
+        "file": "cards/herald-suit-card.png",
+        "width": 1600,
+        "height": 900,
+        "bytes": 1223168,
+        "sha256": "04053fdc134ff53aadbc92275a32dc57a56796cf861e53cc3a6a4280ae530d2d"
+      }
+    },
+    {
+      "slug": "voice",
+      "avatar": {
+        "file": "avatars/voice-avatar.png",
+        "width": 1024,
+        "height": 1024,
+        "bytes": 1299819,
+        "sha256": "66387a1dd7b5547010867436249274287ba1ba31df8cc0f37175563a5c484190"
+      },
+      "card": {
+        "file": "cards/voice-suit-card.png",
+        "width": 1600,
+        "height": 900,
+        "bytes": 1198185,
+        "sha256": "1d3ae5a498bfd6cbd1196440934c28cd8e6b00327813db96a0d4b67414f5bb6c"
+      }
+    },
+    {
+      "slug": "x-growth",
+      "avatar": {
+        "file": "avatars/x-growth-avatar.png",
+        "width": 1024,
+        "height": 1024,
+        "bytes": 1612584,
+        "sha256": "183952948d1c0febb11c532a6e54301231c3ee1ee54726ab9aa359d0226da3db"
+      },
+      "card": {
+        "file": "cards/x-growth-suit-card.png",
+        "width": 1600,
+        "height": 900,
+        "bytes": 1357699,
+        "sha256": "98679b1799271092b5ec33203f1b9b2a01875f2aed70bd4aa71fb1ed4b422476"
+      }
+    },
+    {
+      "slug": "nibbler",
+      "avatar": {
+        "file": "avatars/nibbler-avatar.png",
+        "width": 1024,
+        "height": 1024,
+        "bytes": 1332582,
+        "sha256": "e61f54b98c4624c96d5694af9cc2b6965f27c863afcfd1a4b3e51fe3e20fae93"
+      },
+      "card": {
+        "file": "cards/nibbler-suit-card.png",
+        "width": 1600,
+        "height": 900,
+        "bytes": 1198250,
+        "sha256": "cdda1b5f5e8abb9068585a1a07438935826eb9aa46f5bccce4b88ea8d7a397ca"
+      }
+    }
+  ],
+  "excluded_archived": [
+    "bot-watch",
+    "post-qa"
+  ]
+}
