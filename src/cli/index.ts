@@ -951,6 +951,25 @@ program
   }
   });
 
+// Witness command (record-only, strictly downstream of green CI + Critic Strict PASS)
+program
+  .command('witness')
+  .description('Record an independently verified solar witness receipt (record-only, downstream of green CI + Critic Strict PASS)')
+  .requiredOption('--pr <number>', 'Pull request number')
+  .requiredOption('--head <sha>', 'Exact PR head commit SHA (7-40 hex chars)')
+  .option('--repo <owner/repo>', 'Repository slug (defaults to git origin or 0xRayAI/xray)')
+  .option('--action <text>', 'Canonical action/proposal text to witness')
+  .option('--ci-green', 'Attest that CI is green at exact head SHA')
+  .option('--critic-pass', 'Attest that Critic Strict PASS is posted at exact head SHA')
+  .option('--base-url <url>', 'Witness endpoint base URL (default: https://hammer.rippel.ai)')
+  .option('--dry-run', 'Request witness with dryRun: true (also enabled by DRY_RUN=1)')
+  .option('--project-root <dir>', 'Project root for .xray/state receipt storage')
+  .option('--json', 'Output JSON')
+  .action(async (options) => {
+    const { witnessCommand } = await import('./commands/witness.js');
+    const exitCode = await witnessCommand(options);
+    if (exitCode !== 0) process.exit(exitCode);
+  });
 // Publish agent command
 program
   .command('publish-agent')

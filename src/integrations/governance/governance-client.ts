@@ -7,8 +7,17 @@
  * @since 2026-05-11
  */
 
+import { createHash, createPublicKey, verify, type JsonWebKey } from 'node:crypto';
 import type {
   GovernanceCheckResponse,
+  SolarStabilityBand,
+  WitnessJwksResponse,
+  WitnessPublicJwk,
+  WitnessReceipt,
+  WitnessVerificationInput,
+  WitnessVerificationResult,
+  WitnessWithSolarRequest,
+  WitnessWithSolarResponse,
   SolarGovernanceCheckRequest,
   SolarGovernanceCheckResponse,
   GovernanceClientConfig,
@@ -19,6 +28,8 @@ import {
   GovernanceErrorCode,
   GovernanceTimeoutError,
   GovernanceNetworkError,
+  WITNESS_RECEIPT_SCHEMA,
+  resolveWitnessBaseUrl,
 } from './types.js';
 import { frameworkLogger } from '../../core/framework-logger.js';
 
@@ -453,6 +464,401 @@ export class GovernanceClient {
       errors: 0,
     };
   }
+
+  /**
+   * Fetch active Ed25519 witness public keys from /.well-known/witness-keys.json
+   */
+  async fetchWitnessKeys(options: { baseUrl?: string; timeoutMs?: number } = {}): Promise<WitnessJwksResponse> {
+    const baseUrl = options.baseUrl ?? (this.config.baseUrl || undefined);
+    return fetchWitnessKeys({
+      ...(baseUrl ? { baseUrl } : {}),
+      timeoutMs: options.timeoutMs ?? this.config.timeoutMs,
+    });
+  }
+
+  /**
+   * Request a signed solar witness receipt from POST /witness_with_solar
+   */
+  async witnessWithSolar(request: WitnessWithSolarRequest): Promise<WitnessWithSolarResponse> {
+    const baseUrl = request.baseUrl ?? (this.config.baseUrl || undefined);
+    return witnessWithSolar({
+      ...request,
+      ...(baseUrl ? { baseUrl } : {}),
+      timeoutMs: request.timeoutMs ?? this.config.timeoutMs,
+    });
+  }
+
+  /**
+   * Independently verify a witness receipt locally against a JWKS keyset
+   */
+  verifyWitnessReceiptLocally(
+    payload: WitnessVerificationInput,
+    jwks: WitnessJwksResponse,
+  ): WitnessVerificationResult {
+    return verifyWitnessReceiptLocally(payload, jwks);
+  }
+}
+// ============================================================================
+// Witness Not Judge Helpers (single-definition SSOT)
+// ============================================================================
+
+const TELEMETRY_WINDOW_MS = 5 * 60 * 1000;
+const VALID_SOLAR_BANDS: readonly SolarStabilityBand[] = ['QUIET', 'MODERATE', 'ACTIVE', 'STORM'];
+const VALID_FLARE_CLASSES = new Set(['A', 'B', 'C', 'M', 'X']);
+const DEFAULT_WITNESS_TIMEOUT_MS = 10000;
+
+/**
+ * Deterministic canonical JSON matching chrono-warp-drive's witness signing format.
+ */
+export function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => canonicalJson(item)).join(',')}]`;
+  }
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) =>
+      a < b ? -1 : a > b ? 1 : 0,
+    );
+    return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item)}`).join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'null';
 }
 
+function sha256Hex(text: string): string {
+  return createHash('sha256').update(text, 'utf8').digest('hex');
+}
 
+function decodeBase64Url(value: string): Buffer | null {
+  if (!/^[A-Za-z0-9_-]+$/.test(value)) return null;
+  const pad = value.length % 4 === 0 ? '' : '='.repeat(4 - (value.length % 4));
+  const buf = Buffer.from(value.replace(/-/g, '+').replace(/_/g, '/') + pad, 'base64');
+  return buf.length > 0 ? buf : null;
+}
+
+function computeTelemetryWindowId(observedAtMs: number): string {
+  const start = Math.floor(observedAtMs / TELEMETRY_WINDOW_MS) * TELEMETRY_WINDOW_MS;
+  return new Date(start).toISOString();
+}
+
+function isDryRunEnvEnabled(): boolean {
+  const raw = (process.env.DRY_RUN || '').trim().toLowerCase();
+  return raw === '1' || raw === 'true';
+}
+
+function isValidWitnessReceiptShape(value: unknown): value is WitnessReceipt {
+  if (!value || typeof value !== 'object') return false;
+  const row = value as Record<string, unknown>;
+  const provenance = row.solarProvenance as Record<string, unknown> | undefined;
+  const trust = row.trust as Record<string, unknown> | undefined;
+  return (
+    row.schema === WITNESS_RECEIPT_SCHEMA &&
+    row.kind === 'witness' &&
+    typeof row.witnessId === 'string' &&
+    row.witnessId.length > 0 &&
+    typeof row.evaluatedAtMs === 'number' &&
+    Number.isFinite(row.evaluatedAtMs) &&
+    typeof row.evaluatedAt === 'string' &&
+    row.evaluatedAt.length > 0 &&
+    typeof row.canonicalAction === 'string' &&
+    row.canonicalAction.length > 0 &&
+    typeof row.actionHash === 'string' &&
+    row.actionHash.length > 0 &&
+    typeof row.telemetryWindow === 'string' &&
+    row.telemetryWindow.length > 0 &&
+    typeof row.solarStabilityBand === 'string' &&
+    (VALID_SOLAR_BANDS as readonly string[]).includes(row.solarStabilityBand) &&
+    typeof row.keyId === 'string' &&
+    row.keyId.length > 0 &&
+    row.alg === 'EdDSA' &&
+    Boolean(provenance && typeof provenance === 'object') &&
+    typeof provenance?.snapshotHash === 'string' &&
+    typeof provenance?.observedAt === 'string' &&
+    typeof provenance?.telemetryWindow === 'string' &&
+    Boolean(provenance?.values && typeof provenance.values === 'object') &&
+    Boolean(trust && typeof trust === 'object')
+  );
+}
+
+/**
+ * Fetch Ed25519 witness JWKS from GET /.well-known/witness-keys.json.
+ */
+export async function fetchWitnessKeys(
+  options: { baseUrl?: string; timeoutMs?: number } = {},
+): Promise<WitnessJwksResponse> {
+  const baseUrl = resolveWitnessBaseUrl(options.baseUrl);
+  const timeoutMs = options.timeoutMs ?? DEFAULT_WITNESS_TIMEOUT_MS;
+  const url = `${baseUrl}/.well-known/witness-keys.json`;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal: controller.signal,
+    });
+    clearTimeout(timeoutId);
+
+    if (!response.ok) {
+      throw new GovernanceError(
+        `HTTP ${response.status}: ${response.statusText}`,
+        GovernanceErrorCode.REQUEST_FAILED,
+        response.status >= 500,
+        { url, status: response.status, statusText: response.statusText },
+      );
+    }
+
+    const json = (await response.json()) as Partial<WitnessJwksResponse>;
+    if (!json || typeof json !== 'object' || !Array.isArray(json.keys)) {
+      throw new GovernanceError(
+        'Invalid witness JWKS response: keys array required',
+        GovernanceErrorCode.INVALID_RESPONSE,
+        false,
+        { url },
+      );
+    }
+    return { keys: json.keys as WitnessPublicJwk[] };
+  } catch (error) {
+    clearTimeout(timeoutId);
+    if (error instanceof GovernanceError) throw error;
+    if (error instanceof Error) {
+      if (error.name === 'AbortError') throw new GovernanceTimeoutError(timeoutMs);
+      throw new GovernanceNetworkError(url, error);
+    }
+    throw new GovernanceError(String(error), GovernanceErrorCode.REQUEST_FAILED, true);
+  }
+}
+
+/**
+ * Call POST /witness_with_solar to obtain a signed solar witness receipt.
+ * Supports dryRun option and DRY_RUN env var; defaults to resolveWitnessBaseUrl().
+ */
+export async function witnessWithSolar(
+  request: WitnessWithSolarRequest,
+): Promise<WitnessWithSolarResponse> {
+  const proposalText = (request.proposal ?? request.action ?? '').trim();
+  if (!proposalText) {
+    throw new GovernanceError(
+      'Witness proposal text is required',
+      GovernanceErrorCode.CONFIG_INVALID,
+      false,
+    );
+  }
+
+  const baseUrl = resolveWitnessBaseUrl(request.baseUrl);
+  const timeoutMs = request.timeoutMs ?? DEFAULT_WITNESS_TIMEOUT_MS;
+  const dryRun = request.dryRun ?? isDryRunEnvEnabled();
+  const url = `${baseUrl}/witness_with_solar`;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        proposal: proposalText,
+        ...(dryRun ? { dryRun: true } : {}),
+      }),
+      signal: controller.signal,
+    });
+    clearTimeout(timeoutId);
+
+    if (!response.ok) {
+      throw new GovernanceError(
+        `HTTP ${response.status}: ${response.statusText}`,
+        GovernanceErrorCode.REQUEST_FAILED,
+        response.status >= 500,
+        { url, status: response.status, statusText: response.statusText },
+      );
+    }
+
+    const json = (await response.json()) as Partial<WitnessWithSolarResponse>;
+    if (
+      !json ||
+      json.witness !== true ||
+      !json.receipt ||
+      typeof json.signature !== 'string' ||
+      json.signature.length === 0 ||
+      typeof json.keyId !== 'string' ||
+      json.keyId.length === 0
+    ) {
+      throw new GovernanceError(
+        'Invalid witness_with_solar response structure',
+        GovernanceErrorCode.INVALID_RESPONSE,
+        false,
+        { url },
+      );
+    }
+
+    return json as WitnessWithSolarResponse;
+  } catch (error) {
+    clearTimeout(timeoutId);
+    if (error instanceof GovernanceError) throw error;
+    if (error instanceof Error) {
+      if (error.name === 'AbortError') throw new GovernanceTimeoutError(timeoutMs);
+      throw new GovernanceNetworkError(url, error);
+    }
+    throw new GovernanceError(String(error), GovernanceErrorCode.REQUEST_FAILED, true);
+  }
+}
+
+/**
+ * Independently verify a witness receipt locally using canonical JSON and Node's Ed25519 crypto.
+ * Checks receipt shape, trust flags (safetyAuthority === false, signedFeed === false),
+ * actionHash, snapshotHash + telemetryWindow, kid match, Ed25519 key type, and detached signature.
+ */
+export function verifyWitnessReceiptLocally(
+  payload: WitnessVerificationInput,
+  jwks: WitnessJwksResponse,
+): WitnessVerificationResult {
+  if (
+    !payload ||
+    !isValidWitnessReceiptShape(payload.receipt) ||
+    typeof payload.signature !== 'string' ||
+    payload.signature.length === 0
+  ) {
+    return { verified: false, reason: 'malformed', error: 'receipt and signature are required' };
+  }
+
+  const receipt = payload.receipt;
+  const trust = receipt.trust as unknown as Record<string, unknown>;
+  if (
+    trust.safetyAuthority !== false ||
+    trust.signedFeed !== false ||
+    typeof trust.disclosure !== 'string' ||
+    trust.disclosure.trim().length === 0
+  ) {
+    return {
+      verified: false,
+      reason: 'invalid_trust',
+      error: 'receipt trust metadata must assert safetyAuthority === false and signedFeed === false',
+    };
+  }
+
+  if (sha256Hex(receipt.canonicalAction) !== receipt.actionHash) {
+    return { verified: false, reason: 'tampered_action', error: 'actionHash does not match canonicalAction' };
+  }
+
+  const values = receipt.solarProvenance.values;
+  const observedAtMs = Date.parse(receipt.solarProvenance.observedAt);
+  const numericValues = [
+    values.kpIndex,
+    values.xrayFlux,
+    values.xrayShort,
+    values.protonFlux,
+    values.imfBz,
+  ];
+  if (
+    !VALID_FLARE_CLASSES.has(values.flareClass) ||
+    !Number.isFinite(observedAtMs) ||
+    numericValues.some((v) => typeof v !== 'number' || !Number.isFinite(v))
+  ) {
+    return { verified: false, reason: 'malformed', error: 'telemetry values are incomplete' };
+  }
+
+  const { bzSource, bzObservedAt } = receipt.solarProvenance;
+  if (
+    (bzSource !== undefined && typeof bzSource !== 'string') ||
+    (bzObservedAt !== undefined && typeof bzObservedAt !== 'string')
+  ) {
+    return { verified: false, reason: 'malformed', error: 'telemetry Bz provenance is malformed' };
+  }
+
+  const snapshotBody: Record<string, unknown> = {
+    observedAt: receipt.solarProvenance.observedAt,
+    telemetryWindow: receipt.telemetryWindow,
+    values: {
+      kpIndex: values.kpIndex,
+      flareClass: values.flareClass,
+      xrayFlux: values.xrayFlux,
+      xrayShort: values.xrayShort,
+      protonFlux: values.protonFlux,
+      imfBz: values.imfBz,
+    },
+  };
+  if (typeof bzObservedAt === 'string') snapshotBody.bzObservedAt = bzObservedAt;
+  if (typeof bzSource === 'string') snapshotBody.bzSource = bzSource;
+
+  const recomputedSnapshotHash = sha256Hex(canonicalJson(snapshotBody));
+  const expectedWindow = computeTelemetryWindowId(observedAtMs);
+  if (
+    expectedWindow !== receipt.telemetryWindow ||
+    receipt.solarProvenance.telemetryWindow !== receipt.telemetryWindow ||
+    recomputedSnapshotHash !== receipt.solarProvenance.snapshotHash
+  ) {
+    return {
+      verified: false,
+      reason: 'tampered_telemetry',
+      error: 'snapshotHash or telemetryWindow does not match solarProvenance',
+    };
+  }
+
+  const presentedKeyId =
+    typeof payload.keyId === 'string' && payload.keyId.length > 0 ? payload.keyId : receipt.keyId;
+  if (presentedKeyId !== receipt.keyId) {
+    return { verified: false, reason: 'unknown_key', error: 'envelope keyId does not match receipt.keyId' };
+  }
+
+  const keys = Array.isArray(jwks?.keys) ? jwks.keys : [];
+  const matchingJwk = keys.find((k) => k && typeof k.kid === 'string' && k.kid === receipt.keyId);
+  if (!matchingJwk) {
+    return { verified: false, reason: 'unknown_key', error: `no JWKS key found for kid ${receipt.keyId}` };
+  }
+
+  if (
+    matchingJwk.kty !== 'OKP' ||
+    matchingJwk.crv !== 'Ed25519' ||
+    typeof matchingJwk.x !== 'string' ||
+    matchingJwk.x.length === 0
+  ) {
+    return {
+      verified: false,
+      reason: 'invalid_key_type',
+      error: 'matching JWK is not an Ed25519 OKP public key',
+    };
+  }
+
+  let publicKey;
+  try {
+    publicKey = createPublicKey({ key: matchingJwk as JsonWebKey, format: 'jwk' });
+  } catch {
+    return { verified: false, reason: 'invalid_key_type', error: 'failed to parse Ed25519 JWK' };
+  }
+
+  if (publicKey.asymmetricKeyType !== 'ed25519') {
+    return {
+      verified: false,
+      reason: 'invalid_key_type',
+      error: `expected ed25519 key, got ${String(publicKey.asymmetricKeyType)}`,
+    };
+  }
+
+  const sigBytes = decodeBase64Url(payload.signature);
+  if (!sigBytes || sigBytes.length !== 64) {
+    return { verified: false, reason: 'bad_signature', error: 'signature must be 64-byte base64url Ed25519' };
+  }
+
+  const canonicalBytes = Buffer.from(canonicalJson(receipt), 'utf8');
+  let ok = false;
+  try {
+    ok = verify(null, canonicalBytes, publicKey, sigBytes);
+  } catch {
+    ok = false;
+  }
+
+  if (!ok) {
+    return { verified: false, reason: 'bad_signature', error: 'Ed25519 signature verification failed' };
+  }
+
+  return {
+    verified: true,
+    keyId: receipt.keyId,
+    witnessId: receipt.witnessId,
+    actionHash: receipt.actionHash,
+    snapshotHash: receipt.solarProvenance.snapshotHash,
+    solarStabilityBand: receipt.solarStabilityBand,
+  };
+}
