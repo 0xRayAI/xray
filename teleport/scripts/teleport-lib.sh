@@ -38,7 +38,11 @@ teleport_forbidden_reason() {
 # ---- secret content patterns ----------------------------------------------
 # Each entry: <rule-name><TAB><extended regex>. Deliberately broad; fix a false
 # positive by editing the file, or name the path with --allow-secret after review.
-# Names may carry any prefix (CRITIC_GITHUB_APP_PRIVATE_KEY, FORGE_..._KEY).
+# key-secret-token-b64 / key-hex-assign: KEY/SECRET/TOKEN must be a whole name-part
+# (case-insensitive), preceded by start-of-name or a non-alphanumeric char (_, -, .)
+# or by a lowercase-to-Uppercase camelCase transition (authToken, apiKey), and followed by
+# end-of-name then = or :. Plain words (monkey, donkey, turkey, token_count) do not match.
+# Name-part spelling: KEY/SECRET/TOKEN, Key/Secret/Token, or all caps. Other mixed case is not matched.
 teleport_secret_rules() {
   printf '%s\t%s\n' \
     pem-block            '-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY( BLOCK)?-----' \
@@ -51,8 +55,8 @@ teleport_secret_rules() {
     npm-token            'npm_[A-Za-z0-9]{36}' \
     jwt                  'eyJ[A-Za-z0-9_-]{10,}\\.eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}' \
     private-key-assign   '[A-Za-z0-9_-]*[Pp][Rr][Ii][Vv][Aa][Tt][Ee][_-]?[Kk][Ee][Yy]["'"'"']?[[:space:]]*[=:][[:space:]]*["'"'"']?[A-Za-z0-9+/_=-]{16,}' \
-    key-secret-token-b64 '(^|[^A-Za-z0-9])([A-Za-z0-9]+[_-])?([Kk][Ee][Yy]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Tt][Oo][Kk][Ee][Nn])["'"'"']?[[:space:]]*[=:][[:space:]]*["'"'"']?[A-Za-z0-9+/_=-]{40,}' \
-    key-hex-assign       '(^|[^A-Za-z0-9])([A-Za-z0-9]+[_-])?[Kk][Ee][Yy]["'"'"']?[[:space:]]*[=:][[:space:]]*["'"'"']?[0-9a-fA-F]{32,}' \
+    key-secret-token-b64 '((([^A-Za-z0-9]|^)([Kk][Ee][Yy]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Tt][Oo][Kk][Ee][Nn]))|([a-z](Key|KEY|Secret|SECRET|Token|TOKEN)))["'"''"'"]?[[:space:]]*[=:][[:space:]]*["'"''"'"]?[A-Za-z0-9+/_=-]{40,}' \
+    key-hex-assign       '((([^A-Za-z0-9]|^)[Kk][Ee][Yy])|([a-z](Key|KEY)))["'"''"'"]?[[:space:]]*[=:][[:space:]]*["'"''"'"]?[0-9a-fA-F]{32,}' \
     token-assign         '(RAILWAY_(API_)?TOKEN|WEBHOOK_SECRET[A-Z0-9_]*|[A-Z0-9_]*WAKE_KEY)[[:space:]]*[=:][[:space:]]*["'"'"']?[A-Za-z0-9+/_=-]{16,}' \
     secret-assign        '([Pp]assword|[Pp]asswd|[Ss]ecret|[Aa]pi[_-]?[Kk]ey|[Aa]ccess[_-]?[Tt]oken|[Ww]ebhook[_-]?[Ss]ecret|[Cc]lient[_-]?[Ss]ecret)["'"'"']?[[:space:]]*[=:][[:space:]]*["'"'"']?[A-Za-z0-9+/_.=-]{16,}'
 }
