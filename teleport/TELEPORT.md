@@ -53,7 +53,16 @@ cd /workspace/teleport/scripts
 ./teleport-pack.sh --root /workspace --manifest /workspace/<child>-scope-manifest.md --out /workspace/<child>-teleport-bundle.tar.gz
 ./teleport-verify.sh /workspace/<child>-teleport-bundle.tar.gz
 ```
-Pack prints `EXCLUDED <reason> <path>` for every forbidden path it left out, fails (exit 5) on secret-looking content, and prints `SHA256` and `SIZE`. Record both. Keep the bundle `chmod 600`. Stay under the 100 MiB copy cap.
+Pack prints `EXCLUDED <reason> <path>` for every forbidden path it left out, fails (exit 5) on secret-looking content, and prints `SHA256` and `SIZE`. Record both. Keep the bundle `chmod 600`.
+
+**Scan rules (pack and verify use the same ones):**
+- Forbidden paths are matched case-insensitively and include backups: `SEAT.PEM`, `.ENV`, `SEAT_KEYS/`, `critic.key.bak`, `app.pem.bak`, `*.key.*`, `*.pem.*`, `.env.*` (except `.env.example`/`.sample`/`.template`).
+- Content scan flags PEM blocks, known token formats, and any name ending in `KEY`, `SECRET` or `TOKEN` (any prefix, e.g. `CRITIC_GITHUB_APP_PRIVATE_KEY=<base64>`) assigned a value of 40+ base64 chars, or a `*_KEY` name assigned 32+ hex chars. It also flags 64-hex values in `SEAT_KEYS` JSON and bare 64-hex lines.
+- sha256 hashes in docs and receipts do **not** trip the hex rules when the same line labels them (`sha256`, `sha-256`, `shasum`) or when they are in shasum/sha256sum output form (`<64hex>  <filename>`). A bare 64-hex line with no label is treated as a seat key.
+- `--allow-secret <path>` (reviewed false positives only) is accepted by pack, verify and unpack. Pack records the allowed paths in `.teleport-allow-secret` at the bundle root, and verify/unpack honor that list.
+- Symlinks that escape the tree, are absolute, dangle, or point at an excluded path are dropped and listed.
+- The scripts need `python3` and run on bash 3.2+ with GNU tar or bsdtar.
+ Stay under the 100 MiB copy cap.
 Write the KT from `KT.template.md` and the child getting-started skill from `getting-started/SKILL.template.md`. Scan them too:
 ```bash
 mkdir -p /tmp/ktcheck && cp /workspace/<child>-handover-kt.md /tmp/ktcheck/ && bash -c '. ./teleport-lib.sh; teleport_scan_dir /tmp/ktcheck && echo KT-SCAN-CLEAN'

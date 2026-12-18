@@ -7,6 +7,10 @@ Rules: every routine, skill, ops file and board card appears **once**, under MOV
 - Shared box: <yes/no> · Shared suit path: /workspace/<parent>-suit
 - House TRACKS path (one for both): /workspace/<house-suit>/ops/cloud-memory/TRACKS.md
 - Board card for this port: <repo#n or card id>
+- **Seat-name decision (required):** <takeover | new-seat>
+  - `takeover`: the child takes over the parent board seat name. At cutover, `SEAT_KEYS.<parent>` = [child primary sha256, parent secondary sha256].
+  - `new-seat`: the child gets its own board seat name `<child>`. At cutover, add `SEAT_KEYS.<child>` = [child sha256] (plus a secondary if wanted); the parent `SEAT_KEYS.<parent>` entry stays as is.
+  - Chosen: <takeover | new-seat> · Child board seat name: <name> · Reason: <why>
 - Written: <YYYY-MM-DD HH:MM CT> by <parent>
 
 ## 1. Role slices

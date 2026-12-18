@@ -4,7 +4,7 @@ Cutover uses **dual keys**, never copied `.key` files. Forge (with Critic) does 
 
 Entry condition: Critic Phase 5 PASS (`AUDIT-PHASE5.md`), gap check closed, child has reported its own key sha256.
 
-In a **partial self-port**, "seat" below is the board seat name whose moved slices the child now serves. If the child gets its **own** board seat name, add a new `SEAT_KEYS.<child>` entry instead of rewriting the parent's; the parent's entry stays as is. Which one applies is written in the scope manifest. (Placeholder: decide per port.)
+In a **partial self-port**, "seat" below is the board seat name whose moved slices the child now serves. If the child gets its **own** board seat name, add a new `SEAT_KEYS.<child>` entry instead of rewriting the parent's; the parent's entry stays as is. Which one applies is the **Seat-name decision** field (`takeover` or `new-seat`) in the scope manifest (`SCOPE-MANIFEST.template.md`). Read it before step 1; if it is blank, stop and ask the parent to fill it.
 
 ## Order
 

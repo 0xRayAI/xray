@@ -29,6 +29,7 @@ Reusable kit for moving a Grok Bot seat, or part of one, to a new bot, on the sa
 | `scripts/teleport-pack.sh` | Build bundle from manifest, exclude forbidden paths, secret scan, print sha256 |
 | `scripts/teleport-verify.sh` | gzip test, forbidden paths, links, secret scan, sha256 |
 | `scripts/teleport-unpack.sh` | Verify, then unpack |
+| `scripts/teleport-selftest.sh` | Regression test for every review finding (Linux + macOS) |
 
 ## Hard rules
-No secrets in a bundle, chat or printed output; secrets move only through the vault env_secret form; only sha256 hashes are reported. Dual keys, never copied `.key` files. Two seats never run the same wake routine at once. Everything the child depends on is in the bundle or checked in.
+No secrets in a bundle, chat or printed output; secrets move only through the vault env_secret form; only sha256 hashes are reported. Dual keys, never copied `.key` files. The scripts need `python3` (member and link checks). Two seats never run the same wake routine at once. Everything the child depends on is in the bundle or checked in.
