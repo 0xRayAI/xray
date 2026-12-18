@@ -120,7 +120,7 @@ expect_rc 5 "FU6 fixture without allow fails pack" bash "$PACK" --root "$D" --ma
 expect_rc 0 "FU6 pack --allow-secret" bash "$PACK" --root "$D" --manifest "$D/manifest.md" --out "$T/allow.tgz" --allow-secret suit/fixture.md
 expect_rc 1 "#1391 verify does NOT trust recorded allow list" bash "$VERIFY" "$T/allow.tgz"
 expect_out 'INFO bundle receipt .teleport-allow-secret claims' "#1391 verify prints in-bundle receipt as INFO"
-rm -rf "$T/u-allow"; rm -rf "$T/u-allow"; expect_rc 1 "#1391 unpack does NOT trust recorded allow list" bash "$UNPACK" "$T/allow.tgz" --dest "$T/u-allow"
+rm -rf "$T/u-allow"; expect_rc 1 "#1391 unpack does NOT trust recorded allow list" bash "$UNPACK" "$T/allow.tgz" --dest "$T/u-allow"
 [ ! -e "$T/u-allow/suit/fixture.md" ] && ok "#1391 refused unpack wrote nothing" || bad "#1391 refused unpack wrote files"
 rm -rf "$T/u-allow3"; expect_rc 0 "#1391 unpack passes with explicit --allow-secret" bash "$UNPACK" "$T/allow.tgz" --dest "$T/u-allow3" --allow-secret suit/fixture.md
 expect_rc 0 "#1391 verify passes with explicit --allow-secret" bash "$VERIFY" "$T/allow.tgz" --allow-secret suit/fixture.md
@@ -186,6 +186,46 @@ for nm in API_KEY KEY MONKEY_KEY SERVICE_TOKEN APP_SECRET; do
 done
 printf 'monkey_key=%s\n' "$H" > "$D/suit/words.txt"
 expect_rc 5 "#1391 monkey_key=<hex> fails pack (underscore boundary)" bash "$PACK" --root "$D" --manifest "$D/manifest.md" --out "$T/bound.tgz"
+
+# ---------- #1392: camelCase and prefixed names are caught again ----------
+for nm in authToken refreshToken accessToken apiKey clientSecret privateKey githubAppPrivateKey x-api-key clientKey signingToken authTOKEN; do
+  printf '%s = "%s"
+' "$nm" "$B64" > "$D/suit/words.txt"
+  expect_rc 5 "#1392 $nm=<40+ chars> fails pack" bash "$PACK" --root "$D" --manifest "$D/manifest.md" --out "$T/bound.tgz"
+done
+printf 'config:
+  accessToken: "%s"
+  "refreshToken": "%s"
+  app.apiKey = %s
+' "$B64" "$B64" "$B64" > "$D/suit/words.txt"
+expect_rc 5 "#1392 YAML/JSON/dotted camelCase names fail pack" bash "$PACK" --root "$D" --manifest "$D/manifest.md" --out "$T/bound.tgz"
+for nm in apiKey authToken privateKey; do
+  printf '%s=%s
+' "$nm" "$H" > "$D/suit/words.txt"
+  expect_rc 5 "#1392 $nm=<64 hex> fails pack" bash "$PACK" --root "$D" --manifest "$D/manifest.md" --out "$T/bound.tgz"
+done
+# negatives: plain words and continued names still pack
+printf 'monkey = "%s"
+donkey: %s
+turkey = "%s"
+turnkey=%s
+token_count = %s
+keyboard: %s
+tokenizer = "%s"
+' "$B64" "$B64" "$B64" "$B64" "$B64" "$B64" "$B64" > "$D/suit/words.txt"
+expect_rc 0 "#1392 monkey/donkey/turkey/turnkey/token_count/keyboard/tokenizer do not trip the scan" bash "$PACK" --root "$D" --manifest "$D/manifest.md" --out "$T/bound.tgz"
+printf 'monkey=%s
+' "$H" > "$D/suit/words.txt"
+expect_rc 0 "#1392 monkey=<hex> does not trip the scan" bash "$PACK" --root "$D" --manifest "$D/manifest.md" --out "$T/bound.tgz"
+# a hand-built bundle carrying a camelCase secret must fail verify too
+printf 'authToken=%s
+' "$B64" > "$D/suit/words.txt"
+bash "$PACK" --root "$D" --manifest "$D/manifest.md" --out "$T/bound2.tgz" --allow-secret suit/words.txt >/dev/null 2>&1
+rm -rf "$T/camel"; mkdir -p "$T/camel"; tar -xzf "$T/bound2.tgz" -C "$T/camel"
+rm -f "$T/camel/.teleport-allow-secret"
+tar -czf "$T/camel.tgz" -C "$T/camel" .
+expect_rc 1 "#1392 hand-built bundle with authToken fails verify" bash "$VERIFY" "$T/camel.tgz"
+expect_out 'SECRET key-secret-token-b64 suit/words.txt' "#1392 verify names key-secret-token-b64 for authToken"
 
 # ---------- #1391: missing python3 fails pack before writing ----------
 PB="$T/nopy"; mkdir -p "$PB"
