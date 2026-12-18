@@ -140,6 +140,7 @@ export async function runWitnessCommand(
       keyId: witnessResponse.keyId,
     },
     jwks,
+    { expectedProposal: proposal },
   );
 
   if (!verification.verified) {

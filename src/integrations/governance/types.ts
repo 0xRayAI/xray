@@ -455,10 +455,19 @@ export type WitnessVerificationFailureReason =
   | 'malformed'
   | 'invalid_trust'
   | 'tampered_action'
+  | 'action_mismatch'
   | 'tampered_telemetry'
   | 'unknown_key'
   | 'invalid_key_type'
   | 'bad_signature';
+
+export interface WitnessVerificationOptions {
+  /**
+   * Proposal/action the caller requested. When provided, the signed receipt must
+   * carry exactly canonicalizeWitnessAction(expectedProposal) and its sha256 hash.
+   */
+  expectedProposal?: string;
+}
 
 export interface WitnessVerificationResult {
   verified: boolean;

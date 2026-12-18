@@ -15,6 +15,7 @@ import type {
   WitnessPublicJwk,
   WitnessReceipt,
   WitnessVerificationInput,
+  WitnessVerificationOptions,
   WitnessVerificationResult,
   WitnessWithSolarRequest,
   WitnessWithSolarResponse,
@@ -494,8 +495,9 @@ export class GovernanceClient {
   verifyWitnessReceiptLocally(
     payload: WitnessVerificationInput,
     jwks: WitnessJwksResponse,
+    options: WitnessVerificationOptions = {},
   ): WitnessVerificationResult {
-    return verifyWitnessReceiptLocally(payload, jwks);
+    return verifyWitnessReceiptLocally(payload, jwks, options);
   }
 }
 // ============================================================================
@@ -523,6 +525,14 @@ export function canonicalJson(value: unknown): string {
   return JSON.stringify(value) ?? 'null';
 }
 
+/**
+ * Canonicalize witness action text exactly as chrono-warp-drive does
+ * (witnessSolar.ts normalizeActionText): Unicode NFC, trim, collapse whitespace.
+ */
+export function canonicalizeWitnessAction(proposal: string): string {
+  return proposal.normalize('NFC').trim().replace(/\s+/g, ' ');
+}
+
 function sha256Hex(text: string): string {
   return createHash('sha256').update(text, 'utf8').digest('hex');
 }
@@ -537,6 +547,66 @@ function decodeBase64Url(value: string): Buffer | null {
 function computeTelemetryWindowId(observedAtMs: number): string {
   const start = Math.floor(observedAtMs / TELEMETRY_WINDOW_MS) * TELEMETRY_WINDOW_MS;
   return new Date(start).toISOString();
+}
+
+export const MAX_WITNESS_RESPONSE_BYTES = 1024 * 1024;
+
+/**
+ * Parse a JSON response body, rejecting payloads over MAX_WITNESS_RESPONSE_BYTES.
+ * Reads the body stream chunk by chunk so an oversized body is aborted early.
+ * Falls back to response.json() only when no readable body stream exists.
+ */
+async function readCappedJson(response: Response, url: string): Promise<unknown> {
+  const tooLarge = () =>
+    new GovernanceError(
+      `Witness response body exceeds ${MAX_WITNESS_RESPONSE_BYTES} bytes`,
+      GovernanceErrorCode.INVALID_RESPONSE,
+      false,
+      { url, maxBytes: MAX_WITNESS_RESPONSE_BYTES },
+    );
+
+  const declared = Number(response.headers?.get?.('content-length') ?? '');
+  if (Number.isFinite(declared) && declared > MAX_WITNESS_RESPONSE_BYTES) throw tooLarge();
+
+  let bytes: Uint8Array;
+  if (response.body && typeof response.body.getReader === 'function') {
+    const reader = response.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > MAX_WITNESS_RESPONSE_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        throw tooLarge();
+      }
+      chunks.push(value);
+    }
+    bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+  } else if (typeof response.arrayBuffer === 'function') {
+    bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.byteLength > MAX_WITNESS_RESPONSE_BYTES) throw tooLarge();
+  } else {
+    return response.json();
+  }
+
+  try {
+    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+  } catch {
+    throw new GovernanceError(
+      'Witness response body is not valid JSON',
+      GovernanceErrorCode.INVALID_RESPONSE,
+      false,
+      { url },
+    );
+  }
 }
 
 function isDryRunEnvEnabled(): boolean {
@@ -596,8 +666,6 @@ export async function fetchWitnessKeys(
       headers: { Accept: 'application/json' },
       signal: controller.signal,
     });
-    clearTimeout(timeoutId);
-
     if (!response.ok) {
       throw new GovernanceError(
         `HTTP ${response.status}: ${response.statusText}`,
@@ -607,7 +675,7 @@ export async function fetchWitnessKeys(
       );
     }
 
-    const json = (await response.json()) as Partial<WitnessJwksResponse>;
+    const json = (await readCappedJson(response, url)) as Partial<WitnessJwksResponse>;
     if (!json || typeof json !== 'object' || !Array.isArray(json.keys)) {
       throw new GovernanceError(
         'Invalid witness JWKS response: keys array required',
@@ -618,13 +686,14 @@ export async function fetchWitnessKeys(
     }
     return { keys: json.keys as WitnessPublicJwk[] };
   } catch (error) {
-    clearTimeout(timeoutId);
     if (error instanceof GovernanceError) throw error;
     if (error instanceof Error) {
       if (error.name === 'AbortError') throw new GovernanceTimeoutError(timeoutMs);
       throw new GovernanceNetworkError(url, error);
     }
     throw new GovernanceError(String(error), GovernanceErrorCode.REQUEST_FAILED, true);
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 
@@ -664,8 +733,6 @@ export async function witnessWithSolar(
       }),
       signal: controller.signal,
     });
-    clearTimeout(timeoutId);
-
     if (!response.ok) {
       throw new GovernanceError(
         `HTTP ${response.status}: ${response.statusText}`,
@@ -675,7 +742,7 @@ export async function witnessWithSolar(
       );
     }
 
-    const json = (await response.json()) as Partial<WitnessWithSolarResponse>;
+    const json = (await readCappedJson(response, url)) as Partial<WitnessWithSolarResponse>;
     if (
       !json ||
       json.witness !== true ||
@@ -695,13 +762,14 @@ export async function witnessWithSolar(
 
     return json as WitnessWithSolarResponse;
   } catch (error) {
-    clearTimeout(timeoutId);
     if (error instanceof GovernanceError) throw error;
     if (error instanceof Error) {
       if (error.name === 'AbortError') throw new GovernanceTimeoutError(timeoutMs);
       throw new GovernanceNetworkError(url, error);
     }
     throw new GovernanceError(String(error), GovernanceErrorCode.REQUEST_FAILED, true);
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 
@@ -713,6 +781,7 @@ export async function witnessWithSolar(
 export function verifyWitnessReceiptLocally(
   payload: WitnessVerificationInput,
   jwks: WitnessJwksResponse,
+  options: WitnessVerificationOptions = {},
 ): WitnessVerificationResult {
   if (
     !payload ||
@@ -851,6 +920,22 @@ export function verifyWitnessReceiptLocally(
 
   if (!ok) {
     return { verified: false, reason: 'bad_signature', error: 'Ed25519 signature verification failed' };
+  }
+
+  // Bind the signed receipt to the action the caller actually requested (receipt substitution guard).
+  if (options.expectedProposal !== undefined) {
+    const expectedCanonicalAction = canonicalizeWitnessAction(options.expectedProposal);
+    if (
+      expectedCanonicalAction.length === 0 ||
+      receipt.canonicalAction !== expectedCanonicalAction ||
+      receipt.actionHash !== sha256Hex(expectedCanonicalAction)
+    ) {
+      return {
+        verified: false,
+        reason: 'action_mismatch',
+        error: 'receipt canonicalAction/actionHash does not match the requested proposal',
+      };
+    }
   }
 
   return {

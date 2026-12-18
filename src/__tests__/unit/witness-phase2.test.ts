@@ -19,6 +19,8 @@ import {
   fetchWitnessKeys,
   witnessWithSolar,
   verifyWitnessReceiptLocally,
+  canonicalizeWitnessAction,
+  MAX_WITNESS_RESPONSE_BYTES,
   witnessReceiptPath,
   writeWitnessReceipt,
   loadWitnessReceipt,
@@ -40,7 +42,10 @@ function sha256Hex(text: string): string {
   return createHash('sha256').update(text, 'utf8').digest('hex');
 }
 
-function makeSignedFixture(overrides?: Partial<WitnessReceipt>) {
+function makeSignedFixture(
+  overrides?: Partial<WitnessReceipt>,
+  action = 'Witness record for 0xRayAI/xray#1402 @ abcdef1',
+) {
   const { publicKey, privateKey } = generateKeyPairSync('ed25519');
   const exported = publicKey.export({ format: 'jwk' }) as { kty: string; crv: string; x: string };
   const kid = 'test-ed25519-kid-01';
@@ -76,7 +81,7 @@ function makeSignedFixture(overrides?: Partial<WitnessReceipt>) {
     }),
   );
 
-  const canonicalAction = 'Witness record for 0xRayAI/xray#1402 @ abcdef1';
+  const canonicalAction = action;
   const receipt: WitnessReceipt = {
     schema: WITNESS_RECEIPT_SCHEMA,
     kind: 'witness',
@@ -588,6 +593,7 @@ describe('Phase 2 CLI 0xray witness gate enforcement', () => {
         pr: '1402',
         head: 'abcdef123456',
         repo: '0xRayAI/xray',
+        action: 'Witness record for 0xRayAI/xray#1402 @ abcdef1',
         ciGreen: true,
         criticPass: true,
         dryRun: true,
@@ -615,5 +621,175 @@ describe('Phase 2 CLI 0xray witness gate enforcement', () => {
     expect(saved?.verifiedLocally).toBe(true);
     expect(saved?.jwksKid).toBe(response.keyId);
     expect(outputs.join('\n')).toContain('record-only, non-gating');
+  });
+});
+
+describe('Phase 2 Critic fix — requested-action binding (receipt substitution)', () => {
+  let tmpRoot: string;
+
+  beforeEach(() => {
+    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'xray-witness-bind-'));
+  });
+
+  afterEach(() => {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  });
+
+  it('canonicalizeWitnessAction matches Phase 1 (NFC, trim, collapse whitespace)', () => {
+    expect(canonicalizeWitnessAction('  merge   PR\t1403\nat b7759590 ')).toBe('merge PR 1403 at b7759590');
+    expect(canonicalizeWitnessAction('cafe\u0301')).toBe('caf\u00e9');
+  });
+
+  it('accepts a valid receipt bound to the requested proposal', () => {
+    const { response, jwks } = makeSignedFixture();
+    expect(
+      verifyWitnessReceiptLocally(response, jwks, {
+        expectedProposal: 'Witness record for 0xRayAI/xray#1402 @ abcdef1',
+      }).verified,
+    ).toBe(true);
+  });
+
+  it('rejects a validly signed receipt for a different action with action_mismatch', () => {
+    const { response, jwks } = makeSignedFixture(
+      undefined,
+      'Totally unrelated action: delete production database',
+    );
+    // Signature itself is valid; only the requested-action binding catches substitution.
+    expect(verifyWitnessReceiptLocally(response, jwks).verified).toBe(true);
+    expect(
+      verifyWitnessReceiptLocally(response, jwks, { expectedProposal: 'merge PR 1403 at b7759590' }),
+    ).toMatchObject({ verified: false, reason: 'action_mismatch' });
+    const client = new GovernanceClient();
+    expect(
+      client.verifyWitnessReceiptLocally(response, jwks, { expectedProposal: 'merge PR 1403 at b7759590' }),
+    ).toMatchObject({ verified: false, reason: 'action_mismatch' });
+  });
+
+  it('rejects an empty expectedProposal (fails closed)', () => {
+    const { response, jwks } = makeSignedFixture();
+    expect(verifyWitnessReceiptLocally(response, jwks, { expectedProposal: '   ' })).toMatchObject({
+      verified: false,
+      reason: 'action_mismatch',
+    });
+  });
+
+  it('accepts whitespace/Unicode-NFD variants equivalent to the signed NFC action', () => {
+    const { response, jwks } = makeSignedFixture(undefined, 'Witness caf\u00e9 deploy of PR 1403');
+    const res = verifyWitnessReceiptLocally(response, jwks, {
+      expectedProposal: '  Witness   cafe\u0301\tdeploy\nof   PR 1403  ',
+    });
+    expect(res.verified).toBe(true);
+  });
+
+  it('0xray witness exits non-zero and writes nothing when the server substitutes a receipt for another action', async () => {
+    const { response, jwks } = makeSignedFixture(
+      undefined,
+      'Totally unrelated action: delete production database',
+    );
+    const errors: string[] = [];
+    const result = await runWitnessCommand(
+      {
+        pr: '1403',
+        head: 'b7759590',
+        repo: '0xRayAI/xray',
+        action: 'merge PR 1403 at b7759590',
+        ciGreen: true,
+        criticPass: true,
+        projectRoot: tmpRoot,
+      },
+      {
+        witnessWithSolar: vi.fn().mockResolvedValue(response),
+        fetchWitnessKeys: vi.fn().mockResolvedValue(jwks),
+        stderr: (line) => errors.push(line),
+      },
+    );
+    expect(result.ok).toBe(false);
+    expect(result.exitCode).toBe(1);
+    expect(errors.join('\n')).toContain('action_mismatch');
+    expect(loadWitnessReceipt(1403, 'b7759590', tmpRoot)).toBeNull();
+    const stateDir = path.join(tmpRoot, '.xray', 'state');
+    expect(fs.existsSync(stateDir) ? fs.readdirSync(stateDir) : []).toEqual([]);
+  });
+
+  it('0xray witness binds the default proposal and accepts an equivalent NFD/whitespace variant', async () => {
+    const defaultAction = 'Witness record for 0xRayAI/xray#1403 @ b7759590 (CI green + Critic Strict PASS)';
+    const { response, jwks } = makeSignedFixture(undefined, defaultAction);
+    const result = await runWitnessCommand(
+      { pr: '1403', head: 'b7759590', repo: '0xRayAI/xray', ciGreen: true, criticPass: true, projectRoot: tmpRoot },
+      { witnessWithSolar: vi.fn().mockResolvedValue(response), fetchWitnessKeys: vi.fn().mockResolvedValue(jwks) },
+    );
+    expect(result.ok).toBe(true);
+
+    const nfd = makeSignedFixture(undefined, 'Witness caf\u00e9 deploy');
+    const nfdResult = await runWitnessCommand(
+      {
+        pr: '1404',
+        head: 'b7759590',
+        repo: '0xRayAI/xray',
+        action: ' Witness  cafe\u0301   deploy ',
+        ciGreen: true,
+        criticPass: true,
+        projectRoot: tmpRoot,
+      },
+      { witnessWithSolar: vi.fn().mockResolvedValue(nfd.response), fetchWitnessKeys: vi.fn().mockResolvedValue(nfd.jwks) },
+    );
+    expect(nfdResult.ok).toBe(true);
+    expect(loadWitnessReceipt(1404, 'b7759590', tmpRoot)).not.toBeNull();
+  });
+});
+
+describe('Phase 2 witness response body cap', () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    vi.restoreAllMocks();
+  });
+
+  function streamResponse(text: string, headers: Record<string, string> = {}): Response {
+    const bytes = new TextEncoder().encode(text);
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let i = 0; i < bytes.byteLength; i += 65536) {
+          controller.enqueue(bytes.slice(i, i + 65536));
+        }
+        controller.close();
+      },
+    });
+    return { ok: true, status: 200, statusText: 'OK', headers: new Headers(headers), body } as unknown as Response;
+  }
+
+  it('caps witness responses at 1 MB', () => {
+    expect(MAX_WITNESS_RESPONSE_BYTES).toBe(1024 * 1024);
+  });
+
+  it('rejects an oversized streamed JWKS body cleanly', async () => {
+    const { jwks } = makeSignedFixture();
+    const padded = JSON.stringify({ ...jwks, pad: 'x'.repeat(MAX_WITNESS_RESPONSE_BYTES) });
+    globalThis.fetch = vi.fn().mockResolvedValue(streamResponse(padded)) as unknown as typeof fetch;
+    await expect(fetchWitnessKeys({ baseUrl: 'https://witness.example.test' })).rejects.toThrow(
+      /exceeds 1048576 bytes/,
+    );
+  });
+
+  it('rejects an oversized witness_with_solar body declared via content-length', async () => {
+    const { response } = makeSignedFixture();
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      streamResponse(JSON.stringify(response), { 'content-length': String(MAX_WITNESS_RESPONSE_BYTES + 1) }),
+    ) as unknown as typeof fetch;
+    await expect(
+      witnessWithSolar({ proposal: 'test witness', baseUrl: 'https://witness.example.test' }),
+    ).rejects.toThrow(/exceeds 1048576 bytes/);
+  });
+
+  it('parses a normal streamed body within the cap', async () => {
+    const { jwks } = makeSignedFixture();
+    globalThis.fetch = vi.fn().mockResolvedValue(streamResponse(JSON.stringify(jwks))) as unknown as typeof fetch;
+    await expect(fetchWitnessKeys({ baseUrl: 'https://witness.example.test' })).resolves.toEqual(jwks);
+
+    const { response } = makeSignedFixture();
+    globalThis.fetch = vi.fn().mockResolvedValue(streamResponse(JSON.stringify(response))) as unknown as typeof fetch;
+    const res = await witnessWithSolar({ proposal: 'test witness', baseUrl: 'https://witness.example.test' });
+    expect(res.receipt.witnessId).toBe(response.receipt.witnessId);
   });
 });
