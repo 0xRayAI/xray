@@ -62,4 +62,4 @@ R = Responsible (does the work), A = Accountable (final say), C = Consulted, I =
 2. **No untested seats in public:** zero public release of seats that have not passed their fire-test gate.
 3. **Board-first tracking:** all execution is tracked on the Bifrost board and in PRs, not in chat chatter.
 4. **Owner gate:** Blaze gives GO on every publish, tag/release, listing, and spend.
-5. **Separation of powers:** the builder never grades or merges its own diff; merge needs green CI and Critic Strict PASS at the exact head.
+5. **Separation of powers:** the builder never grades its own diff and the reviewer never merges; Forge merges only after green CI and Critic Strict PASS at the exact head.
