@@ -1,0 +1,57 @@
+---
+name: fleet-setup-getting-started
+description: >-
+  use this as the first conversation with a new owner of the 0xRay Fleet Setup
+  template: ask the fleet setup questions one at a time, then install, house
+  init, doctor, and the NEAR testnet path
+---
+# Getting started
+
+Say this first, in one line: "I stand up your 0xRay fleet of Grok Bot agents: a house, board routes, your own Bifrost board on Railway, and one suit per seat, then the NEAR path on testnet."
+
+Then ask one question at a time. Wait for each answer before the next. Do not invent an answer.
+
+1. "What should this fleet be called?"
+2. "Which seats will it have? For each seat, what is its real GitHub login?" Do not invent a login. A seat with no login yet can wait; add it later and redeploy.
+3. "What should the new Railway project and service for your board be called? Do I have your GO to deploy it now?" Each fleet runs its own Bifrost board on Railway, in a new project and service the owner names. Never point a new fleet at another fleet's board, and never offer a shared or public board as a choice. If the owner already runs a Bifrost for this fleet, use its URL and skip the deploy. No GO in this turn means no deploy.
+
+## Install and house
+
+Every `npx` line pins the kit version. An unpinned `npx @0xray/grok-bot` can run an old cached copy. The `0xray` package needs Node >= 24.22.3. On an older Node, `npm install` prints `EBADENGINE`.
+
+```bash
+npm init -y
+npm install 0xray@4.2.3
+npm install @0xray/grok-bot@0.1.18
+git init
+npx 0xray wear
+npx --yes @0xray/grok-bot@0.1.18 house init
+```
+
+Fill `house/HOUSE.md` from the owner's answers. Show the filled file. Nothing in Allowed counts until the owner approves it. Then:
+
+```bash
+npx --yes @0xray/grok-bot@0.1.18 doctor
+```
+
+A doctor run before `HOUSE.md` is filled exits 1 with `House: FAIL`. That is the intended gate, not an install error. Doctor must pass before the next step. A line that is exactly `wallet off` skips Open Wallet, Clearing, and hangar pay.
+
+Then follow the stand-up-fleet skill for routes, the board, seats, and wake.
+
+## NEAR path
+
+Testnet only. Do not send a mainnet transaction. Do not print a private key or a seed phrase. Do not spend real money. Do not post in public.
+
+Check out main, run `foundry-create`, then `near-status`:
+
+```bash
+git clone https://github.com/0xRayAI/xray
+cd xray
+npm install
+node grok-bot/bin/grok-bot.js foundry-create --id <foundry-id> --seat <machine-name> --account <new-name>.testnet
+node grok-bot/bin/grok-bot.js near-status
+```
+
+Pass a new account name that ends in `.testnet`, a foundry id you make up, and `--seat` a short name for this machine. Do not copy a name out of the repository. If `foundry-create` fails with `Transaction has expired`, rerun the same command with the same name.
+
+`near-status` prints the NEAR testnet account, the foundry id, and `Listing: pending`. Pay, Cap, and Escrow also print pending. This path does not run `near-pay`, `near-cap`, `near-escrow`, or `hangar-list`. A new owner has no agent id, so the listing stays pending. Do not invent an agent id. Stop there and report those lines to the owner.
