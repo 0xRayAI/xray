@@ -19,6 +19,7 @@ Reusable kit for moving a Grok Bot seat, or part of one, to a new bot, on the sa
 | File | Purpose |
 |---|---|
 | `TELEPORT.md` | Runbook |
+| `ONBOARDING.md` | Index of fleet onboarding packets and when a child seat uses each |
 | `SCOPE-MANIFEST.template.md` | Partial self-port scope: MOVE / STAY, routines, writers, identity |
 | `KT.template.md` | Private handover KT, zero secrets |
 | `getting-started/SKILL.template.md` | Child seat getting-started skill |
@@ -30,6 +31,8 @@ Reusable kit for moving a Grok Bot seat, or part of one, to a new bot, on the sa
 | `scripts/teleport-verify.sh` | gzip test, forbidden paths, links, secret scan, sha256 |
 | `scripts/teleport-unpack.sh` | Verify, then unpack |
 | `scripts/teleport-selftest.sh` | Regression test for every review finding (Linux + macOS) |
+| `scripts/teleport-check-onboarding.sh` | Checks every repo path named in `ONBOARDING.md` exists |
+| `onboarding/<slug>/SKILL.md` | Seat getting-started skills checked in from the box skill library |
 
 ## Hard rules
 No secrets in a bundle, chat or printed output; secrets move only through the vault env_secret form; only sha256 hashes are reported. Dual keys, never copied `.key` files. The scripts need `python3` (member and link checks). Two seats never run the same wake routine at once. Everything the child depends on is in the bundle or checked in.

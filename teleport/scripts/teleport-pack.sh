@@ -14,8 +14,7 @@
 # that escape the tree, dangle, or point at an excluded path are dropped and
 # reported. Any secret-looking CONTENT in what remains fails the pack unless that
 # path is named with --allow-secret (only for a reviewed false positive). Allowed
-# paths are recorded in .teleport-allow-secret at the bundle root so verify and
-# unpack honor the same list.
+# paths are recorded in .teleport-allow-secret at the bundle root as an informational receipt only;
 # Output: excluded list, sha256, size. Never prints file content.
 # Portable: bash 3.2+, GNU or BSD tools, python3.
 set -euo pipefail
@@ -42,6 +41,7 @@ if [ -z "$ROOT" ] || [ -z "$MANIFEST" ] || [ -z "$OUT" ]; then usage; exit 2; fi
 [ -d "$ROOT" ] || { echo "root not found: $ROOT" >&2; exit 2; }
 [ -f "$MANIFEST" ] || { echo "manifest not found: $MANIFEST" >&2; exit 2; }
 ROOT="$(cd "$ROOT" && pwd -P)"
+command -v python3 >/dev/null 2>&1 || { echo "PACK FAIL: python3 is required (member and link checks); nothing written" >&2; exit 7; }
 
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
@@ -109,7 +109,8 @@ while [ "$changed" -eq 1 ]; do
   done < <(find "$TREE" -type l -print0)
 done
 
-# Record allowed paths inside the bundle (FU6 parity).
+# Write allowed paths inside the bundle as an informational receipt only.
+# verify/unpack do NOT trust it; the auditor passes --allow-secret explicitly (#1391).
 if [ "${#ALLOW[@]}" -gt 0 ]; then
   printf '%s\n' "${ALLOW[@]}" > "$TREE/$TELEPORT_ALLOW_FILE"
 fi

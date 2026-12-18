@@ -118,8 +118,12 @@ expect_rc 5 "FU4 *_KEY assigned 32 hex fails pack" bash "$PACK" --root "$D" --ma
 D="$T/allow"; mkdir -p "$D/suit"; printf 'MOVE suit\n' > "$D/manifest.md"; printf 'pass%s = "FAKE-PLACEHOLDER-VALUE-123"\n' word > "$D/suit/fixture.md"
 expect_rc 5 "FU6 fixture without allow fails pack" bash "$PACK" --root "$D" --manifest "$D/manifest.md" --out "$T/allow0.tgz"
 expect_rc 0 "FU6 pack --allow-secret" bash "$PACK" --root "$D" --manifest "$D/manifest.md" --out "$T/allow.tgz" --allow-secret suit/fixture.md
-expect_rc 0 "FU6 verify honors recorded allow list" bash "$VERIFY" "$T/allow.tgz"
-rm -rf "$T/u-allow"; expect_rc 0 "FU6 unpack honors recorded allow list" bash "$UNPACK" "$T/allow.tgz" --dest "$T/u-allow"
+expect_rc 1 "#1391 verify does NOT trust recorded allow list" bash "$VERIFY" "$T/allow.tgz"
+expect_out 'INFO bundle receipt .teleport-allow-secret claims' "#1391 verify prints in-bundle receipt as INFO"
+rm -rf "$T/u-allow"; rm -rf "$T/u-allow"; expect_rc 1 "#1391 unpack does NOT trust recorded allow list" bash "$UNPACK" "$T/allow.tgz" --dest "$T/u-allow"
+[ ! -e "$T/u-allow/suit/fixture.md" ] && ok "#1391 refused unpack wrote nothing" || bad "#1391 refused unpack wrote files"
+rm -rf "$T/u-allow3"; expect_rc 0 "#1391 unpack passes with explicit --allow-secret" bash "$UNPACK" "$T/allow.tgz" --dest "$T/u-allow3" --allow-secret suit/fixture.md
+expect_rc 0 "#1391 verify passes with explicit --allow-secret" bash "$VERIFY" "$T/allow.tgz" --allow-secret suit/fixture.md
 tar -czf "$T/allow-raw.tgz" -C "$D" suit
 expect_rc 1 "FU6 unrecorded fixture fails verify" bash "$VERIFY" "$T/allow-raw.tgz"
 expect_rc 0 "FU6 verify --allow-secret flag" bash "$VERIFY" "$T/allow-raw.tgz" --allow-secret suit/fixture.md
@@ -159,6 +163,57 @@ expect_out 'FAIL gzip integrity' "FU8 corrupt bundle reports gzip failure"
 mkdir -p "$T/u-full"; echo x > "$T/u-full/x"; expect_rc 3 "unpack refuses non-empty dest" bash "$UNPACK" "$T/clean.tgz" --dest "$T/u-full"
 # wrong sha refused
 expect_rc 1 "verify wrong --sha256 fails" bash "$VERIFY" "$T/clean.tgz" --sha256 0000
+
+# ---------- #1391: hand-built bundle shipping its own allow list ----------
+D="$T/evil"; mkdir -p "$D/suit"
+printf 'CRITIC_GITHUB_APP_PRIVATE_KEY=%s\n' "$B64" > "$D/suit/leak.txt"
+printf 'suit/leak.txt\n' > "$D/.teleport-allow-secret"
+tar -czf "$T/evil.tgz" -C "$D" .
+expect_rc 1 "#1391 hand-built bundle with own allow list fails verify" bash "$VERIFY" "$T/evil.tgz"
+expect_out 'SECRET .* suit/leak.txt' "#1391 shipped allow list does not clear the secret"
+rm -rf "$T/u-evil"; expect_rc 1 "#1391 hand-built bundle with own allow list refused by unpack" bash "$UNPACK" "$T/evil.tgz" --dest "$T/u-evil"
+[ ! -e "$T/u-evil" ] && ok "#1391 refused unpack left no dest" || bad "#1391 refused unpack created dest"
+expect_rc 0 "#1391 same bundle passes verify with explicit --allow-secret" bash "$VERIFY" "$T/evil.tgz" --allow-secret suit/leak.txt
+rm -rf "$T/u-evil2"; expect_rc 0 "#1391 same bundle unpacks with explicit --allow-secret" bash "$UNPACK" "$T/evil.tgz" --dest "$T/u-evil2" --allow-secret suit/leak.txt
+
+# ---------- #1391: key/secret/token word boundary ----------
+D="$T/bound"; mkdir -p "$D/suit"; printf 'MOVE suit\n' > "$D/manifest.md"
+printf 'monkey = "%s"\ndonkey: %s\nturkey = "%s"\n' "$B64" "$B64" "$B64" > "$D/suit/words.txt"
+expect_rc 0 "#1391 words ending in key (monkey/donkey/turkey) do not trip the scan" bash "$PACK" --root "$D" --manifest "$D/manifest.md" --out "$T/bound.tgz"
+for nm in API_KEY KEY MONKEY_KEY SERVICE_TOKEN APP_SECRET; do
+  printf '%s=%s\n' "$nm" "$B64" > "$D/suit/words.txt"
+  expect_rc 5 "#1391 $nm=<40+ chars> still fails pack" bash "$PACK" --root "$D" --manifest "$D/manifest.md" --out "$T/bound.tgz"
+done
+printf 'monkey_key=%s\n' "$H" > "$D/suit/words.txt"
+expect_rc 5 "#1391 monkey_key=<hex> fails pack (underscore boundary)" bash "$PACK" --root "$D" --manifest "$D/manifest.md" --out "$T/bound.tgz"
+
+# ---------- #1391: missing python3 fails pack before writing ----------
+PB="$T/nopy"; mkdir -p "$PB"
+for tool in bash sh tar gzip gunzip grep find sed awk mktemp wc tr cat cp rm mkdir chmod dirname basename readlink od head ln ls env sort cut stat id date uname touch mv expr; do
+  tp="$(command -v "$tool" 2>/dev/null)" && ln -sf "$tp" "$PB/$tool"
+done
+if PATH="$PB" command -v python3 >/dev/null 2>&1; then bad "#1391 could not simulate missing python3"; else
+  rm -f "$T/nopy.tgz"
+  expect_rc 7 "#1391 pack without python3 fails closed" env PATH="$PB" bash "$PACK" --root "$C" --manifest "$C/manifest.md" --out "$T/nopy.tgz"
+  expect_out 'python3 is required' "#1391 missing python3 reported"
+  [ ! -e "$T/nopy.tgz" ] && ok "#1391 missing python3 left no tarball behind" || bad "#1391 missing python3 left a tarball"
+  # existing output must not be replaced by a partial file
+  cp "$T/clean.tgz" "$T/nopy-existing.tgz"
+  env PATH="$PB" bash "$PACK" --root "$C" --manifest "$C/manifest.md" --out "$T/nopy-existing.tgz" >/dev/null 2>&1
+  cmp -s "$T/clean.tgz" "$T/nopy-existing.tgz" && ok "#1391 missing python3 left an existing output unchanged" || bad "#1391 existing output changed"
+fi
+
+# ---------- onboarding index: every referenced repo path exists ----------
+if [ -d "$KIT/../grok-bot" ]; then
+  expect_rc 0 "onboarding refs all exist in repo" bash "$HERE/teleport-check-onboarding.sh"
+  expect_out 'ONBOARDING REFS: [0-9]* checked, 0 missing' "onboarding ref check reports 0 missing"
+  FAKE="$T/fakeroot"; mkdir -p "$FAKE"; cp -R "$KIT/.."/. "$FAKE/" 2>/dev/null || true
+  rm -f "$FAKE/house/live/docs/fleet-setup.md"
+  expect_rc 1 "onboarding ref check fails on a missing referenced path" bash "$HERE/teleport-check-onboarding.sh" "$FAKE"
+  expect_out 'MISSING house/live/docs/fleet-setup.md' "onboarding ref check names the missing path"
+else
+  echo "SKIP onboarding ref check (not inside a repo checkout)"
+fi
 
 echo "----"
 echo "SELFTEST: $pass passed, $fail failed"

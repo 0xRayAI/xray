@@ -10,8 +10,8 @@
 #      seat-keys, ops/private, browser profiles, .git; case-insensitive), absolute
 #      or .. member paths, links that escape the tree, special entries
 #   3. secret content scan of the extracted files (paths + rule names only);
-#      paths listed in the bundle's .teleport-allow-secret (written by pack
-#      --allow-secret) or named with --allow-secret are reported as ALLOWED
+#      ONLY paths named with --allow-secret on this command line are allowed.
+#      An in-bundle .teleport-allow-secret is an informational receipt only.
 #   4. sha256 of the tarball (compared with --sha256 when given)
 # Exit 0 = PASS, non-zero = FAIL. Never prints file content.
 # Works with GNU tar and macOS bsdtar. Needs bash 3.2+, tar, gzip, python3,
@@ -46,11 +46,14 @@ if [ "$fail" -eq 0 ]; then
   X="$(mktemp -d)"
   trap 'rm -rf "$X"' EXIT
   if tar -xzf "$TB" -C "$X"; then
-    recorded=""
-    [ -f "$X/$TELEPORT_ALLOW_FILE" ] && recorded="$(cat "$X/$TELEPORT_ALLOW_FILE")"
-    TELEPORT_ALLOW="$(printf '%s\n%s\n' "$recorded" "$(printf '%s\n' "${ALLOW[@]+"${ALLOW[@]}"}")" | sed '/^$/d')"
+    # Trust boundary (#1391): allowances come ONLY from --allow-secret on this
+    # command line. An in-bundle .teleport-allow-secret is printed as INFO only.
+    if [ -f "$X/$TELEPORT_ALLOW_FILE" ]; then
+      printf 'INFO bundle receipt %s claims (not trusted; pass --allow-secret to allow): %s\n' "$TELEPORT_ALLOW_FILE" "$(sed '/^$/d' "$X/$TELEPORT_ALLOW_FILE" | tr '\n' ' ')"
+    fi
+    TELEPORT_ALLOW="$(printf '%s\n' "${ALLOW[@]+"${ALLOW[@]}"}" | sed '/^$/d')"
     export TELEPORT_ALLOW
-    [ -n "$TELEPORT_ALLOW" ] && printf 'INFO allow-secret paths: %s\n' "$(printf '%s' "$TELEPORT_ALLOW" | tr '\n' ' ')"
+    [ -n "$TELEPORT_ALLOW" ] && printf 'INFO allow-secret paths (command line): %s\n' "$(printf '%s' "$TELEPORT_ALLOW" | tr '\n' ' ')"
     scan="$(teleport_scan_dir "$X" || true)"
     bad_scan="$(printf '%s\n' "$scan" | grep '^SECRET ' || true)"
     printf '%s\n' "$scan" | grep '^ALLOWED ' || true

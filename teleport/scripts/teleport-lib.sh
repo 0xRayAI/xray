@@ -6,7 +6,7 @@
 # Portable: bash 3.2+ (macOS), GNU tar or bsdtar, python3 (member + link checks).
 
 # Name of the optional file pack writes into the bundle root listing the paths
-# that were allowed with --allow-secret, so verify and unpack honor the same list.
+# that were allowed with --allow-secret (informational receipt only; verify and unpack do not trust it).
 TELEPORT_ALLOW_FILE=".teleport-allow-secret"
 
 # ---- forbidden paths -------------------------------------------------------
@@ -51,8 +51,8 @@ teleport_secret_rules() {
     npm-token            'npm_[A-Za-z0-9]{36}' \
     jwt                  'eyJ[A-Za-z0-9_-]{10,}\\.eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}' \
     private-key-assign   '[A-Za-z0-9_-]*[Pp][Rr][Ii][Vv][Aa][Tt][Ee][_-]?[Kk][Ee][Yy]["'"'"']?[[:space:]]*[=:][[:space:]]*["'"'"']?[A-Za-z0-9+/_=-]{16,}' \
-    key-secret-token-b64 '[A-Za-z0-9_-]*([Kk][Ee][Yy]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Tt][Oo][Kk][Ee][Nn])["'"'"']?[[:space:]]*[=:][[:space:]]*["'"'"']?[A-Za-z0-9+/_=-]{40,}' \
-    key-hex-assign       '[A-Za-z0-9_-]*[Kk][Ee][Yy]["'"'"']?[[:space:]]*[=:][[:space:]]*["'"'"']?[0-9a-fA-F]{32,}' \
+    key-secret-token-b64 '(^|[^A-Za-z0-9])([A-Za-z0-9]+[_-])?([Kk][Ee][Yy]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Tt][Oo][Kk][Ee][Nn])["'"'"']?[[:space:]]*[=:][[:space:]]*["'"'"']?[A-Za-z0-9+/_=-]{40,}' \
+    key-hex-assign       '(^|[^A-Za-z0-9])([A-Za-z0-9]+[_-])?[Kk][Ee][Yy]["'"'"']?[[:space:]]*[=:][[:space:]]*["'"'"']?[0-9a-fA-F]{32,}' \
     token-assign         '(RAILWAY_(API_)?TOKEN|WEBHOOK_SECRET[A-Z0-9_]*|[A-Z0-9_]*WAKE_KEY)[[:space:]]*[=:][[:space:]]*["'"'"']?[A-Za-z0-9+/_=-]{16,}' \
     secret-assign        '([Pp]assword|[Pp]asswd|[Ss]ecret|[Aa]pi[_-]?[Kk]ey|[Aa]ccess[_-]?[Tt]oken|[Ww]ebhook[_-]?[Ss]ecret|[Cc]lient[_-]?[Ss]ecret)["'"'"']?[[:space:]]*[=:][[:space:]]*["'"'"']?[A-Za-z0-9+/_.=-]{16,}'
 }
