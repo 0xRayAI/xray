@@ -520,3 +520,4 @@ export async function shutdownGovernanceIntegration(): Promise<void> {
 
 export * from './types.js';
 export * from './governance-client.js';
+export * from './witness-receipt.js';

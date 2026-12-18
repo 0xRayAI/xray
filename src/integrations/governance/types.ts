@@ -351,3 +351,143 @@ export function isGovernanceError(error: unknown): error is GovernanceError {
     (error instanceof Error && error.name === 'GovernanceError')
   );
 }
+
+// ============================================================================
+// Witness Not Judge Types (witness_with_solar + Ed25519 JWKS verification)
+// ============================================================================
+
+export const DEFAULT_WITNESS_BASE_URL = 'https://hammer.rippel.ai';
+export const WITNESS_RECEIPT_SCHEMA = 'witness-receipt-v1';
+export const WITNESS_TRUST_DISCLOSURE =
+  'Telemetry is an operator-attested TLS observation of NOAA SWPC. NOAA SWPC feeds are unsigned TLS. This receipt records that observation and does not claim safety authority.';
+
+export type SolarStabilityBand = 'QUIET' | 'MODERATE' | 'ACTIVE' | 'STORM';
+
+export interface WitnessPublicJwk {
+  kty: string;
+  crv?: string;
+  x?: string;
+  kid?: string;
+  use?: string;
+  alg?: string;
+  [key: string]: unknown;
+}
+
+export interface WitnessJwksResponse {
+  keys: WitnessPublicJwk[];
+}
+
+export interface WitnessSolarProvenance {
+  snapshotHash: string;
+  source: string;
+  transport: string;
+  signedBySource: boolean;
+  telemetryWindow: string;
+  observedAt: string;
+  bzSource?: string;
+  bzObservedAt?: string;
+  values: {
+    kpIndex: number;
+    flareClass: string;
+    xrayFlux: number;
+    xrayShort: number;
+    protonFlux: number;
+    imfBz: number;
+  };
+}
+
+export interface WitnessTrustMetadata {
+  kind: string;
+  source: string;
+  signedFeed: false;
+  safetyAuthority: false;
+  disclosure: string;
+}
+
+export interface WitnessReceipt {
+  schema: typeof WITNESS_RECEIPT_SCHEMA;
+  kind: 'witness';
+  witnessId: string;
+  evaluatedAtMs: number;
+  evaluatedAt: string;
+  canonicalAction: string;
+  actionHash: string;
+  telemetryWindow: string;
+  solarStabilityBand: SolarStabilityBand;
+  solarProvenance: WitnessSolarProvenance;
+  trust: WitnessTrustMetadata;
+  keyId: string;
+  alg: 'EdDSA';
+}
+
+export interface WitnessWithSolarRequest {
+  /** Action or proposal description to witness */
+  proposal: string;
+  /** Optional alias for proposal */
+  action?: string;
+  /** When true, request a non-persisted witness receipt (also enabled by DRY_RUN=1|true) */
+  dryRun?: boolean;
+  /** Optional custom witness service base URL (defaults to WITNESS_ENDPOINT / GOVERNANCE_ENDPOINT / https://hammer.rippel.ai) */
+  baseUrl?: string;
+  /** Optional timeout in milliseconds */
+  timeoutMs?: number;
+}
+
+export interface WitnessWithSolarResponse {
+  success?: boolean;
+  witness: true;
+  receipt: WitnessReceipt;
+  signature: string;
+  keyId: string;
+  persistence?: {
+    recorded: boolean;
+    [key: string]: unknown;
+  };
+}
+
+export interface WitnessVerificationInput {
+  receipt: unknown;
+  signature: unknown;
+  keyId?: unknown;
+}
+
+export type WitnessVerificationFailureReason =
+  | 'malformed'
+  | 'invalid_trust'
+  | 'tampered_action'
+  | 'action_mismatch'
+  | 'tampered_telemetry'
+  | 'unknown_key'
+  | 'invalid_key_type'
+  | 'bad_signature';
+
+export interface WitnessVerificationOptions {
+  /**
+   * Proposal/action the caller requested. When provided, the signed receipt must
+   * carry exactly canonicalizeWitnessAction(expectedProposal) and its sha256 hash.
+   */
+  expectedProposal?: string;
+}
+
+export interface WitnessVerificationResult {
+  verified: boolean;
+  keyId?: string;
+  witnessId?: string;
+  actionHash?: string;
+  snapshotHash?: string;
+  solarStabilityBand?: SolarStabilityBand;
+  reason?: WitnessVerificationFailureReason;
+  error?: string;
+}
+
+/**
+ * Resolve witness service base URL.
+ * Preference: explicit baseUrl, WITNESS_ENDPOINT, GOVERNANCE_ENDPOINT, then https://hammer.rippel.ai.
+ */
+export function resolveWitnessBaseUrl(configured?: string): string {
+  const fromConfig = (configured || '').trim();
+  const fromWitnessEnv = (process.env.WITNESS_ENDPOINT || '').trim();
+  const fromGovEnv = (process.env.GOVERNANCE_ENDPOINT || '').trim();
+  const raw = fromConfig || fromWitnessEnv || fromGovEnv || DEFAULT_WITNESS_BASE_URL;
+  return raw.replace(/\/governance\/?$/, '').replace(/\/+$/, '');
+}
