@@ -17,11 +17,11 @@ Then ask one question at a time. Wait for each answer before the next. Do not in
 
 ## Install and house
 
-Every `npx` line pins the kit version. An unpinned `npx @0xray/grok-bot` can run an old cached copy. The `0xray` package needs Node >= 24.22.3. On an older Node, `npm install` prints `EBADENGINE`.
+Every `npx` line pins the kit version. An unpinned `npx @0xray/grok-bot` can run an old cached copy. The `0xray` package needs Node >= 24. On an older Node, `npm install` prints `EBADENGINE`.
 
 ```bash
 npm init -y
-npm install 0xray@4.2.4
+npm install 0xray
 npm install @0xray/grok-bot@0.1.39
 git init
 npx 0xray wear
