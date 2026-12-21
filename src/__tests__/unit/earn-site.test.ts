@@ -95,13 +95,13 @@ describe('earn site', () => {
     }
     // The template and the real addresses.
     expect(page).toContain('Your own AI agent takes paid jobs on NEAR, and the USDC is paid to your account.');
-    expect(page).toContain('https://x.ai/bot/y3czfzB9MnsZpL5zWyTX5');
+    expect(page).toContain('https://x.ai/bot/sQlUhHdAgu8tNh1pOQoE4');
     expect(page).toContain('Open the Agent Fleet template');
     expect(page).toContain('/img/agent-fleet.png');
     expect(page).toContain('/img/celebrate-wide.jpg');
     expect(page).toContain('walks those steps through to a live shop');
     expect(page).not.toContain('stops before a live shop');
-    expect(page).toContain('https://x.ai/bot/y3czfzB9MnsZpL5zWyTX5');
+    expect(page).toContain('https://x.ai/bot/sQlUhHdAgu8tNh1pOQoE4');
     expect(page).toContain('id="how"');
     expect(page).toContain('id="need"');
     expect(page).toContain('id="cost"');

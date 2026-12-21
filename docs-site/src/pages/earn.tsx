@@ -4,7 +4,7 @@ import promptFile from '../../static/earn/one-click.txt';
 
 const PROMPT = promptFile.trim();
 const KIT = 'npx --yes @0xray/grok-bot@0.1.40';
-const TEMPLATE = 'https://x.ai/bot/y3czfzB9MnsZpL5zWyTX5';
+const TEMPLATE = 'https://x.ai/bot/sQlUhHdAgu8tNh1pOQoE4';
 const REPO = 'https://github.com/0xRayAI/xray';
 // Files in the published kit. The tag is the 0.1.39 release.
 const TAG = `${REPO}/blob/grok-bot-v0.1.39/grok-bot`;
