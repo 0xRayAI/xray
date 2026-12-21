@@ -22,16 +22,16 @@ Every `npx` line pins the kit version. An unpinned `npx @0xray/grok-bot` can run
 ```bash
 npm init -y
 npm install 0xray
-npm install @0xray/grok-bot@0.1.39
+npm install @0xray/grok-bot@0.1.40
 git init
 npx 0xray wear
-npx --yes @0xray/grok-bot@0.1.39 house init
+npx --yes @0xray/grok-bot@0.1.40 house init
 ```
 
 Fill `house/HOUSE.md` from the owner's answers. Show the filled file. Nothing in Allowed counts until the owner approves it. Then:
 
 ```bash
-npx --yes @0xray/grok-bot@0.1.39 doctor
+npx --yes @0xray/grok-bot@0.1.40 doctor
 ```
 
 A doctor run before `HOUSE.md` is filled exits 1 with `House: FAIL`. That is the intended gate, not an install error. Doctor must pass before the next step. A line that is exactly `wallet off` skips Open Wallet, Clearing, and hangar pay.
