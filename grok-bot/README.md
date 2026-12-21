@@ -155,7 +155,7 @@ npx @0xray/grok-bot hangar-list --agent-id <id> --url <https-shop>
 
 `near-escrow` uses its own account, never the foundry account. `hangar-list` checks a listing only when the owner already has an agent id. It does not pay.
 
-`near-1click` sets up a ledger. Its quote helper asks for a mainnet quote from Base USDC to NEAR USDC, capped at 1 USDC. The command only runs `init --ledger` and does not spend. It does not send that transfer.
+`near-1click` is ledger init plus a capped mainnet quote helper. Its quote helper asks for a mainnet quote from Base USDC to NEAR USDC, capped at 1 USDC. The command only runs `init --ledger` and does not spend. It does not send that transfer.
 
 `grok-bot near-agent` is the owner's NEAR Intents wallet step. `guide --owner <account>` writes `~/.near-agent/GUIDE.md` and does not call the API. `status` and `terms` stay local. `quote` and `read` call `GET /v1/tokens` and send no key. `create` and `submit` are mainnet and refuse unless `NEAR_SPEND_GO=1` and `--yes`. The partner key is `NEAR_AGENT_API_KEY`, and it is never printed. The owner gets a key at https://partners.near-intents.org. The grant file is `~/.near-agent/grant`, mode 0600.
 
