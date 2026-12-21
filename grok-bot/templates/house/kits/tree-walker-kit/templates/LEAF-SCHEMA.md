@@ -58,7 +58,7 @@ GAP is a walk outcome, not a class: see KIT.md section 3.1.
 - When top-level `rules` is present, every choice `rule` (including `R-A+R-B` composites) must resolve in `rules`.
 - `coverage: "covered"` requires non-empty `coverageFiles`; `coverage: "uncovered"` forbids `coverageFiles`.
 - With `--repo <dir>`, file paths in `owner`, `code`, and `coverageFiles` must exist on disk.
-- `--strict` enforces strict validation; `--json` emits machine-readable `{ ok, root, leaves, counts, issues }`.
+- `--strict` is accepted as an explicit CI compatibility flag (`check` already exits 1 on any issue); `--json` emits machine-readable `{ ok, root, leaves, counts, issues }`.
 
 ## Writing a good leaf
 - One click path, one expected state. Names a rule.

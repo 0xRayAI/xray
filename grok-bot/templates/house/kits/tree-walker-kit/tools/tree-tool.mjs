@@ -23,14 +23,17 @@ const leavesOf = (t) => t.components.flatMap((c) => c.choices.flatMap((x) => x.l
 const firstWord = (s) => String(s || '').split(/[\s:]/)[0] || 'OPEN';
 const fail = (msg) => { console.error(msg); process.exit(1); };
 
-// Extract repo-relative file path from an owner/code string such as "src/lib/foo.ts:bar",
-// "src/lib/foo.ts#bar", "src/lib/foo.ts (bar)", or plain "src/lib/foo.ts".
-function extractFilePath(ref) {
-  const s = String(ref || '').trim();
-  if (!s) return null;
-  const head = s.split(/[\s:#(]/)[0];
-  if (!head || !head.includes('/') && !/\.[a-z0-9]+$/i.test(head)) return null;
-  return head;
+// Extract repo-relative file paths from an owner/code string such as "src/lib/foo.ts:bar",
+// "src/lib/foo.ts#bar; src/lib/baz.ts:qux", or plain "src/lib/foo.ts". Ignores prose like "N/A".
+function extractFilePaths(ref) {
+  const raw = String(ref || '').trim();
+  if (!raw) return [];
+  const out = [];
+  for (const seg of raw.split(/[;,]/)) {
+    const token = seg.trim().split(/[\s:#(]/)[0].replace(/[.,;:'"\)]+$/, '');
+    if (token && /\.[a-z0-9]{1,8}$/i.test(token)) out.push(token);
+  }
+  return out;
 }
 
 // The first word of gapStatus is read by the tool. An unknown first word counts as OPEN, on purpose:
@@ -117,9 +120,10 @@ function checkCoverageAndRepo(l, repoDir, issues) {
   }
   if (!repoDir) return;
   for (const field of ['owner', 'code']) {
-    const filePath = extractFilePath(l[field]);
-    if (filePath && !existsSync(resolve(repoDir, filePath))) {
-      issues.push('leaf ' + l.id + ' ' + field + ' file not found: ' + filePath);
+    for (const filePath of extractFilePaths(l[field])) {
+      if (!existsSync(resolve(repoDir, filePath))) {
+        issues.push('leaf ' + l.id + ' ' + field + ' file not found: ' + filePath);
+      }
     }
   }
   for (const cf of covFiles) {
@@ -142,10 +146,10 @@ function checkUse(x, issues) {
 
 function citeRule(x, l, issues) {
   if (l.gap === 'RULE-GAP' || l.gap === 'UNDECOMPOSED') return;
-  const rule = String(x.rule || '');
+  const parts = String(x.rule || '').split('+').map((s) => s.trim()).filter(Boolean);
+  const rule = parts.join('+');
   const exp = String(l.expected || '');
-  if (!/^R-[A-Za-z0-9-]+(\+R-[A-Za-z0-9-]+)*$/.test(rule)) issues.push('choice ' + (x.id || '?') + ' has no rule id');
-  const parts = rule.split('+').filter(Boolean);
+  if (parts.length === 0 || !parts.every((p) => /^R-[A-Za-z0-9-]+$/.test(p))) issues.push('choice ' + (x.id || '?') + ' has no rule id');
   const cites = exp.toLowerCase().startsWith('rule:') || (rule && (exp.includes(rule) || parts.some((p) => exp.includes(p))));
   if (!cites) issues.push('leaf ' + l.id + ' expected does not cite a rule');
 }
@@ -199,10 +203,11 @@ export function parseSteps(text) {
     if (p[0].startsWith('NODE ')) {
       const action = get('action') || get('click');
       const row = { id: p[0].slice(5), prev: get('prev'), action, observed: get('observed'), hash: get('hash') };
-      if (!seenHashes.has(row.prev)) errors.push('node ' + row.id + ': prev ' + row.prev + ' is not a prior verified node hash');
+      const prevOk = seenHashes.has(row.prev);
+      if (!prevOk) errors.push('node ' + row.id + ': prev ' + row.prev + ' is not a prior verified node hash');
       const want = sha(row.prev + '|' + row.action + '|' + row.observed).slice(0, 12);
       if (row.hash !== want) errors.push('node ' + row.id + ': hash ' + row.hash + ' but the line hashes to ' + want);
-      else seenHashes.add(row.hash);
+      else if (prevOk) seenHashes.add(row.hash);
       nodes.push(row);
     } else if (p[0].startsWith('LEAF ')) {
       const id = p[0].slice(5); const last = get('last');
@@ -221,24 +226,31 @@ export function receiptOf(leafList) {
 
 function parseCliArgs(argv) {
   const positional = [];
-  const opts = { write: false, strict: false, json: false, repo: null };
+  const opts = { write: false, strict: false, json: false, repo: null, usageError: null };
   for (let i = 0; i < argv.length; i++) {
     const tok = argv[i];
     if (tok === '--write') opts.write = true;
     else if (tok === '--strict') opts.strict = true;
     else if (tok === '--json') opts.json = true;
-    else if (tok === '--repo' && i + 1 < argv.length) opts.repo = argv[++i];
-    else if (tok.startsWith('--repo=')) opts.repo = tok.slice('--repo='.length);
-    else positional.push(tok);
+    else if (tok === '--repo') {
+      const next = argv[i + 1];
+      if (!next || next.startsWith('--')) { opts.usageError = '--repo requires a directory path'; break; }
+      opts.repo = argv[++i];
+    } else if (tok.startsWith('--repo=')) {
+      const val = tok.slice('--repo='.length);
+      if (!val) { opts.usageError = '--repo requires a directory path'; break; }
+      opts.repo = val;
+    } else positional.push(tok);
   }
   return { positional, opts };
 }
 
 if (process.argv[1] && process.argv[1].endsWith('tree-tool.mjs')) {
   const { positional, opts } = parseCliArgs(process.argv.slice(2));
+  if (opts.usageError) { console.error('usage error: ' + opts.usageError); process.exit(2); }
   const [cmd, a, b, c3] = positional;
   if (cmd === 'check' && a) {
-    const t = load(a); const issues = build(t, { repo: opts.repo, strict: opts.strict });
+    const t = load(a); const issues = build(t, { repo: opts.repo });
     if (opts.json) {
       console.log(JSON.stringify({ ok: issues.length === 0, root: t.meta.root, leaves: leavesOf(t).length, counts: counts(t), issues }, null, 2));
     } else {

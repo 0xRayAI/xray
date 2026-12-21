@@ -169,3 +169,50 @@ test('verify accepts click alias and valid branching prev, and rejects dangling 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('--repo handles multi-file semicolon/comma refs and ignores slash prose like N/A', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tree-tool-multi-'));
+  try {
+    mkdirSync(join(dir, 'src'), { recursive: true });
+    writeFileSync(join(dir, 'src/a.ts'), 'export const a = 1;\n');
+    writeFileSync(join(dir, 'src/b.ts'), 'export const b = 2;\n');
+
+    const okMulti = tree({
+      leaf: {
+        owner: 'src/a.ts:10; src/b.ts:20',
+        code: 'src/a.ts, src/b.ts (helper)',
+      },
+    });
+    assert.deepEqual(build(okMulti, { repo: dir }), []);
+
+    const missingSecond = tree({
+      leaf: { owner: 'src/a.ts:10; src/nope.ts:20' },
+    });
+    const issues = build(missingSecond, { repo: dir });
+    assert.ok(issues.some((m) => m.includes('owner file not found: src/nope.ts')));
+
+    const prose = tree({ leaf: { owner: 'N/A', code: 'UI only / no backend' } });
+    assert.deepEqual(build(prose, { repo: dir }), []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('verify does not allow a node with a dangling prev to act as a valid parent', () => {
+  const bad1 = nodeHash('deadbeef1234', 'step1', 'obs1');
+  const child = nodeHash(bad1, 'step2', 'obs2');
+  const parsed = parseSteps([
+    `NODE N1 | prev deadbeef1234 | action step1 | observed obs1 | hash ${bad1}`,
+    `NODE N2 | prev ${bad1} | action step2 | observed obs2 | hash ${child}`,
+  ].join('\n'));
+  assert.equal(parsed.errors.length, 2);
+  assert.ok(parsed.errors[0].includes('node N1'));
+  assert.ok(parsed.errors[1].includes('node N2'));
+});
+
+test('CLI rejects --repo with a missing value with exit code 2', () => {
+  const res1 = spawnSync(process.execPath, [toolPath, 'check', 'tree.json', '--repo'], { encoding: 'utf8' });
+  assert.equal(res1.status, 2);
+  const res2 = spawnSync(process.execPath, [toolPath, 'check', 'tree.json', '--repo', '--strict'], { encoding: 'utf8' });
+  assert.equal(res2.status, 2);
+});
