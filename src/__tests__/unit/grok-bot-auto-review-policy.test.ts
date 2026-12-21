@@ -10,15 +10,13 @@ function readKit(rel: string): string {
 }
 
 describe('grok-bot Auto Review ops pack', () => {
-  it('pins the wake routine to the kit version', () => {
+  it('runs the wake routine from @latest, not a copied kit version', () => {
     const pkg = JSON.parse(readKit('package.json')) as { name: string; version: string };
     expect(pkg.name).toBe('@0xray/grok-bot');
     expect(pkg.version).toMatch(/^\d+\.\d+\.\d+$/);
     const wake = readKit('templates/house/fleet/WAKE-ROUTINE.md');
-    const pin = `@0xray/grok-bot@${pkg.version}`;
-    const pins = wake.match(/@0xray\/grok-bot@\d+\.\d+\.\d+/g) ?? [];
-    expect(pins.length).toBeGreaterThan(0);
-    expect(pins.every((item) => item === pin)).toBe(true);
+    expect(wake).toContain('@0xray/grok-bot@latest');
+    expect(wake).not.toMatch(/@0xray\/grok-bot@\d+\.\d+\.\d+/);
   });
 
   it('locks Ask-first capital rules and Dist/git Allow', () => {
