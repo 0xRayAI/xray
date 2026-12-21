@@ -30,7 +30,7 @@ describe('apex site', () => {
     expect(page).toContain('kit/tokens.css');
     expect(page).toContain('kit/plate.css');
     expect(page).toContain('kit/stamp.js');
-    expect(page).toContain('>A power suit for AI agents</h1>');
+    expect(page).toContain('>AI OS for Agent Fleets and Factories</h1>');
     expect(page).toContain('assets/suit.webp');
     expect(page).toContain('assets/suit.png');
     expect(page).toContain('0xRay v4.0 suit, hand raised');
