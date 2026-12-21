@@ -1,6 +1,6 @@
 # 0xRay
 
-**Rules, memory, and review gates for AI coding agents.**
+**AI OS for Agent Fleets and Factories.**
 
 **4.2** — a suit that survives the context window.
 
@@ -73,7 +73,7 @@ Cursor is set up by `npx 0xray wear`.
 
 ## For maintainers
 
-Wear writes the bridges through `install-bridges.cjs`. Factory hangar shops (`shop-extract`, `shop-witness`, `shop-pin`) can sit beside the mill plant, and `foundry.json` `shopPlant` names more shops.
+Wear writes the bridges through `install-bridges.cjs`. Factory hangar shops (`shop-extract`, `shop-witness`, `shop-pin`) can sit beside the mill plant, and `foundry.json` `shopPlant` names more shops. `foundry.json` `"plant": "@0xray/blip"` (aliases `"plant": "blip"` / `"plant": "sound"`) fastens whatever that mill package declares. A blip or sound seat fastens that plant only.
 
 Before an upload, run the release gate:
 
