@@ -15,15 +15,15 @@ We win the empty **governed harness** slot with one flagship listing backed by l
 
 ### Phase 1 — Claim the Flagship Slot (This Week)
 
-- **Ship:** one flagship **Agent Fleet v13** listing with the battle-tested OG seats only: **Forge, Critic, Herald, Nibbler + NEAR**.
+- **Ship:** one flagship **Agent Fleet** listing with the battle-tested OG seats only: **Forge, Critic, Herald, Nibbler + NEAR**.
 - **Hold internal:** **Lookout, Rivet, Dynamo**.
 - **Gate (in order):**
   1. Forge prepares the `@0xray/grok-bot@0.1.40` candidate and the Forge seat link.
-  2. Critic runs a fresh-bot cold-test on the v13 pack and posts PASS.
+  2. Critic runs a fresh-bot cold-test on the Agent Fleet pack and posts PASS.
   3. Blaze gives GO.
-  4. Agent Fleet publishes v13; Lookout submits the directory/marketplace listings.
+  4. Agent Fleet publishes the flagship listing; Lookout submits the directory/marketplace listings.
 - **Distribution:** X Growth + 0xRay Voice anchor daily `@0xRayAI` posts and replies to that single flagship URL, using sanitized live receipts.
-- **Exit bar:** Critic fresh-install cold-test PASS on v13, live directory/marketplace listing, daily proof posts anchored to the one URL.
+- **Exit bar:** Critic fresh-install cold-test PASS on the Agent Fleet listing, live directory/marketplace listing, daily proof posts anchored to the one URL.
 
 ### Phase 2 — Fire-Test the Next Seats Internally (Weeks 1–2)
 
@@ -32,7 +32,7 @@ We win the empty **governed harness** slot with one flagship listing backed by l
 - **Dynamo** stays internal.
 - **Exit bar:** Critic signs off on Rivet's real-vs-false-positive scorecard across the live repos; Lookout runs a full clean week with zero babysitting or drift.
 
-### Phase 3 — Lock the Category (v14 / Weeks 2–4)
+### Phase 3 — Lock the Category (Weeks 2–4)
 
 - Promote certified **Rivet** (React/Express/MCP Security Gate) into the public release.
 - Add **Base** as a second on-chain commerce rail alongside NEAR.
@@ -46,14 +46,14 @@ R = Responsible (does the work), A = Accountable (final say), C = Consulted, I =
 |---|---|---|---|---|---|
 | **Blaze** | Owner | **A** | **A** | **A** | GO on every publish, tag/release, listing, and spend |
 | **Forge** | Engineering primary | R | R | R | Code PRs, `@0xray/grok-bot@0.1.40` candidate, Forge seat link, Rivet fire-test wiring, Bifrost board tracking |
-| **Critic** | Independent reviewer | R | R | C | Strict PASS/FAIL on PRs, `0.1.40` + v13 cold-tests, Rivet real-vs-false-positive scorecard |
-| **Agent Fleet** | Flagship pack | R | I | R | Agent Fleet v13 flagship pack (v14 pack in Phase 3) |
+| **Critic** | Independent reviewer | R | R | C | Strict PASS/FAIL on PRs, `0.1.40` + Agent Fleet cold-tests, Rivet real-vs-false-positive scorecard |
+| **Agent Fleet** | Flagship pack | R | I | R | Agent Fleet flagship pack (next pack in Phase 3) |
 | **Lookout** | Curator / router | R | R | C | Daily 8 AM CT watch, curation, directory/marketplace submissions on Blaze GO |
 | **X Growth** | Growth / reach | R | I | I | Daily `@0xRayAI` post and reply drafts, staged via Herald, posted only on Blaze approval |
 | **0xRay Voice** | Voice / visuals | R | I | I | Voice review of drafts and sanitized proof visuals |
 | **Herald** | Comms staging | C | I | I | Stages outbound copy for Blaze approval; never posts unapproved |
 | **Rivet** | Security auditor (internal) | I | R | C | Read-only audits on live internal repos (Phase 2) |
-| **Nibbler** | OG seat (flagship) | I | I | I | Included in the v13 flagship seat set |
+| **Nibbler** | OG seat (flagship) | I | I | I | Included in the flagship seat set |
 | **Dynamo** | Product eng (internal) | I | I | I | Stays internal |
 
 ## Non-Negotiables
