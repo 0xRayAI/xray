@@ -3,6 +3,12 @@
 ## [Unreleased]
 
 
+## [0.1.40] - 2026-12-21
+
+### 🔄 Changes
+
+- `near-mill` says the outer loop fires only after `node grok-bot/near/mailbox/shop-driver.cjs` has passed and left `shop-driver-evidence.json`. A shop pull is ready when that evidence is green. The publisher merges under Review. The driver does not merge.
+
 ## [0.1.39] - 2026-12-17
 
 ### 🔄 Changes
