@@ -14,7 +14,7 @@ Run this once for the fleet. Sections 1-6 stand the fleet up. Section 7 is the N
 
 Each fleet runs its own Bifrost board on Railway, in a Railway project and service the owner names. Its `LIVE_URL` is that service's Railway URL. Never point a new fleet at another fleet's board, and never offer a shared or public board as a choice. Section 3 checks the signed-in account and an existing project name before `railway init`.
 
-Every `npx` line pins the kit version. An unpinned `npx @0xray/grok-bot` can run an old cached copy.
+Every `npx` line uses `@0xray/grok-bot@latest`. `@latest` runs the current published kit, and an unpinned `npx @0xray/grok-bot` can run an old cached copy.
 
 ## 1. House
 
