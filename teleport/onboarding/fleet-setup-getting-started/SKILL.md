@@ -17,21 +17,21 @@ Then ask one question at a time. Wait for each answer before the next. Do not in
 
 ## Install and house
 
-Every `npx` line pins the kit version. An unpinned `npx @0xray/grok-bot` can run an old cached copy. The `0xray` package needs Node >= 24. On an older Node, `npm install` prints `EBADENGINE`.
+Every `npx` line uses `@0xray/grok-bot@latest`. `@latest` runs the current published kit, and an unpinned `npx @0xray/grok-bot` can run an old cached copy. The `0xray` package needs Node >= 24. On an older Node, `npm install` prints `EBADENGINE`.
 
 ```bash
 npm init -y
 npm install 0xray
-npm install @0xray/grok-bot@0.1.40
+npm install @0xray/grok-bot@latest
 git init
 npx 0xray wear
-npx --yes @0xray/grok-bot@0.1.40 house init
+npx --yes @0xray/grok-bot@latest house init
 ```
 
 Fill `house/HOUSE.md` from the owner's answers. Show the filled file. Nothing in Allowed counts until the owner approves it. Then:
 
 ```bash
-npx --yes @0xray/grok-bot@0.1.40 doctor
+npx --yes @0xray/grok-bot@latest doctor
 ```
 
 A doctor run before `HOUSE.md` is filled exits 1 with `House: FAIL`. That is the intended gate, not an install error. Doctor must pass before the next step. A line that is exactly `wallet off` skips Open Wallet, Clearing, and hangar pay.

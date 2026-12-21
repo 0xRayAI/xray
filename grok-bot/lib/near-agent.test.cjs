@@ -250,16 +250,17 @@ test('guide writes the owner file and does not call the API', async () => {
     assert.match(text, /outlayer\.near/);
     assert.match(text, /signed_delegate/);
     assert.match(text, /PENDING_SIGNATURE/);
-    assert.match(text, new RegExp(kitVersion.replaceAll('.', '\\.')));
+    assert.equal(text.includes(`@0xray/grok-bot@${kitVersion}`), false);
     assert.match(text, /mainnet account/);
     assert.match(text, /onboarding_expired/);
     assert.match(text, /near-agent submit/);
     assert.match(text, /read -rs NEAR_AGENT_API_KEY/);
     assert.equal(text.includes('bba09a999900d42cd0879b82709bb2401b59bf744d2d5cee7136abe6a275b438'), false);
     const skill = fs.readFileSync(path.join(__dirname, '../skills/near-agent-wallet/SKILL.md'), 'utf8');
-    for (const phrase of ['partners.near-intents.org', 'store_wallet_policy', 'signed_delegate', kitVersion, 'onboarding_expired', '--out', '10 minutes']) {
+    for (const phrase of ['partners.near-intents.org', 'store_wallet_policy', 'signed_delegate', 'onboarding_expired', '--out', '10 minutes']) {
       assert.equal(skill.includes(phrase), true, phrase);
     }
+    assert.equal(skill.includes(`@0xray/grok-bot@${kitVersion}`), false);
     assert.equal(skill.includes('0xrayai.near'), false);
     assert.equal(skill.includes('9TGw6gVXfP4S4S63gSBcZ2g9mXAMirFfhpTkKang7Kb7'), false);
   } finally {

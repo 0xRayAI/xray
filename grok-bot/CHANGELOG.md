@@ -3,6 +3,14 @@
 ## [Unreleased]
 
 
+## [0.1.41] - 2026-12-21
+
+### 🔄 Changes
+
+- README rewritten for a new reader: it opens with what the kit is and the Agent Fleet template, then Install, Check, Upgrade, and a new fleet.
+- The Agent Fleet template link is https://x.ai/bot/sQlUhHdAgu8tNh1pOQoE4.
+- Current install commands use `@latest` instead of a copied version. The version stays in `grok-bot/package.json`.
+
 ## [0.1.40] - 2026-12-21
 
 ### 🔄 Changes
