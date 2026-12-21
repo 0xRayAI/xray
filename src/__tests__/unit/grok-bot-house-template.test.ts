@@ -111,6 +111,7 @@ describe('grok-bot house template', () => {
         'kits/tree-walker-kit/example/tree.json',
         'kits/tree-walker-kit/templates/HANDOFF-AND-CARDS.md',
         'kits/tree-walker-kit/templates/LEAF-SCHEMA.md',
+        'kits/tree-walker-kit/templates/PRE-CODE-PREVIEW.md',
         'kits/tree-walker-kit/templates/PROFILE-TEMPLATE.md',
         'kits/tree-walker-kit/templates/RELEASE-SYNC.md',
         'kits/tree-walker-kit/templates/RULE-QUESTIONS.md',

@@ -34,3 +34,11 @@ After a re-check only an original unfixed blocker can be FIX. A new finding is P
 
 ## Agree it once
 Write the sync into the role map. If a seat stops sending lines, ask it once; do not poll.
+
+## Clean-baseline rollback and reverted-leaf diff
+
+When a wave must be rolled back before re-bundling:
+1. Revert cleanly to the last verified baseline commit first (no partial hand-edits on top of a broken wave).
+2. Run `node tools/tree-tool.mjs diff <pre-revert-tree.json> <baseline-tree.json>` to list every leaf added, changed, or removed by the revert.
+3. Carry forward any independently verified rule fixes, single code owners, and coverage metadata into the new Track 2 preview (`PRE-CODE-PREVIEW.md`) before re-bundling so merged fixes are never silently dropped.
+4. Re-run `node tools/tree-tool.mjs check <tree.json> --strict --repo <repo-root>` and confirm 0 issues before opening the replacement bundle PR.

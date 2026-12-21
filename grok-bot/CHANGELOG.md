@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Tree-walker kit v2 & OP-PROC change gate: added binary Track 1 (Fast Direct) vs Track 2 (Mandatory Pre-Code Tree-Preview Gate) routing, `templates/PRE-CODE-PREVIEW.md`, parallel-UI SSOT guardrails, single authoritative deep review, clean-baseline rollback with reverted-leaf diff (`RELEASE-SYNC.md`), and additive `tree-tool.mjs` checks (`--repo`, `--strict`, `--json`, top-level `rules` + `R-A+R-B` composites, `coverage`/`coverageFiles`, `verify` `click` alias and branching `prev`).
+
 
 ## [0.1.41] - 2026-12-21
 
