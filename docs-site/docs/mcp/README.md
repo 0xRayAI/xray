@@ -1,6 +1,6 @@
 # MCP Servers
 
-**4.1** — a suit that survives the context window
+**4.2** — a suit that survives the context window
 
 0xRay exposes **7 consumer MCP servers** on the published package surface. All run via `npx -y 0xray mcp <cmd>` — no `dist/` path hacks.
 

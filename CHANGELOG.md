@@ -5,6 +5,20 @@
 
 ### 🔄 Changes
 
+- feat(governance): Phase 2 Witness Not Judge client, Ed25519 verification & `0xray witness` CLI. `0xray witness --pr <number> --head <sha>` fetches a signed receipt from `/witness_with_solar`, verifies the Ed25519 signature locally against `/.well-known/witness-keys.json`, and writes `.xray/state/witness-{pr}-{headSha}.json`. Verification fails closed with `action_mismatch` when the signed receipt does not match the requested action. Fetch timeouts stay active through body reads, and responses over 1 MB are rejected. It is record-only and never changes a merge decision. (#1403)
+- A mill wear no longer copies the catalog skills or the OpenCode role files. Mill and inspect stay the plant. `shop-driver.cjs` renders the hire path in the local crate and writes `shop-driver-evidence.json`. (#1379)
+- `live-inbox <seat> --subagent start|end [--tag <tag>]` posts a `subagent` activity line to the board. (#1278)
+- `live-inbox` retries `429`, `502`, `503`, and `504` on board calls up to three times with a short backoff, so a turn or prompt during a board redeploy is not dropped on the first `502`. (#1277)
+- `live-inbox <seat> --remember --note "..."` posts a board line, and the wake names its board. (#1347)
+- `inbox-watch.sh` treats a start as a drain: the first poll prints every open line, not only the head. `live-inbox --ack all` (and `--pop all`) is refused while any open line is work unless `--handled` says every one is done. (#1366)
+- `live-inbox --ack all` / `--pop all` fails closed (exit 2, asks for `--handled`) when the inbox read fails or returns no `lines`, instead of acking everything. (#1369, #1374)
+- `live-inbox --note` names the rejected characters in its error. `->` stays allowed. (#1388)
+- The `@0xray/grok-bot` kit in this repository moved from 0.1.19 to 0.1.39: the NEAR Intents owner wallet, the mailbox and directory shop path, the unattended watcher, `refund-hire`, the tree-walker kit, and station boot for owner, peer, routine, and self turns. Its own notes are in `grok-bot/CHANGELOG.md`.
+- Teleport, a seat port kit for moving a Grok Bot seat or part of one to a new bot on the same compute and compact cycle, with a fix for its camelCase token scan. (#1390, #1393)
+- Docs: the governed multi-agent harness 3-phase plan and RACI (`docs/strategy/2026-12-governed-harness-plan.md`). (#1396)
+- Assets: the locked 9-bot v6 fleet suits bundle and the `0xray-chat-card` and `0xray-suited-bot` visual skills. (#1401)
+- The npm README is rewritten for a new reader: what 0xRay is, one install block, and links to the changelog and guides on GitHub, because those files and the hero image are not in the npm package.
+
 - Seat docs, skills, and templates now say `live-inbox <seat> --ack all --handled`, matching the #1366 guard. Board rule. On every owner message run `live-inbox <seat> --prompt --from owner --note "<gist>"`. Ack a handled line with `live-inbox <seat> --ack <id>`, or `live-inbox <seat> --ack all --handled` once every open line is handled. A cloud agent run uses `live-inbox <seat> --turn start --tag "bc-<first8> <track>"` beside `live-inbox <seat> --cloud launch --agent <bc-id> --tag <card>` on first start or `--cloud reply` on resume, and `live-inbox <seat> --turn end --tag "bc-<first8>"` beside `live-inbox <seat> --cloud finished --agent <bc-id> --tag <card>` (cancel is `--cloud cancel`). The tag is owner/repo#n or xray#n. The cloud agent does not post that line. `--from owner` is required today. (#1370)
 - The earn page and its one-click prompt use `npx --yes @0xray/grok-bot@0.1.27` for `foundry-create` and `near-status`, and for the mainnet command the owner runs later (`NEAR_SPEND_GO=1`, never set by the paste). No checkout of the repository is needed. The earn-site test asserts that prompt.
 - `foundry-create --network testnet|mainnet` defaults to testnet. Mainnet reuses the `NEAR_SPEND_GO=1` gate, does not call the faucet, and records an existing account after the owner creates it and puts the JSON key file in place. The print names the account, the network, the key file, the foundry record, and `Listing: pending`. It does not send a payment or list a gig.

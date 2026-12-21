@@ -1,6 +1,6 @@
 # 0xRay — a suit for coding agents
 
-**4.1** — a suit that survives the context window
+**4.2** — a suit that survives the context window
 
 ![0xRay Bifrost. The suit wears the board. One card, one seat. Inbox wakes. Rules stay on.](/img/readme-hero.jpg)
 
