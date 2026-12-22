@@ -1,0 +1,1175 @@
+{
+ "meta": {
+  "domain": "domain1-hooks-station-gate",
+  "repo": "0xRayAI/xray",
+  "commit": "2f1d687b2bcb07443720ce86d43ecbc2f9667c4b",
+  "rulesFile": "RULES.md",
+  "useCasesFile": "USE-CASES.md",
+  "leafCount": 52,
+  "overlay": "merkle-overlay-3part+stale-receipts",
+  "invariantsHash": "7f63f50aed497fa4",
+  "root": "7e9b11f5ff02645a"
+ },
+ "components": [
+  {
+   "id": "C1",
+   "name": "shared-hook-runtime",
+   "choices": [
+    {
+     "id": "C1.1",
+     "name": "Station Boot, Heat & Compaction Preservation",
+     "rule": "R-D1-01",
+     "ruleText": "Station .xray/state/STATION.md is durable recovery SSOT; hooks heat/refresh without clobbering preserved lines.",
+     "usecases": {
+      "main": "UC-D1-01: Hook boots/heats .xray/state/STATION.md preserving durable lines and updating intent/plan/working state.",
+      "alt": [
+       "Fresh station boot skips redundant rewrite when stationBootNeedsRefresh is false."
+      ],
+      "exc": [
+       "Corrupted or unwritable state dir degrades safely without erasing preserved lines."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "C1.1-L1",
+       "path": "station.boot.refresh",
+       "expected": "rule: R-D1-01 — writeStationMarkdown merges durable preserved lines and refreshes STATION.md when stale.",
+       "sites": [
+        "src/integrations/hooks/station-hook-runtime.cjs:1554#writeStationMarkdown"
+       ],
+       "scenario": "D1:C1.1-L1:station.boot.refresh",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "8e8915a22c1a59df",
+       "codeHash": "7f8f52a78af8"
+      },
+      {
+       "id": "C1.1-L2",
+       "path": "station.boot.skip_fresh",
+       "expected": "rule: R-D1-01 — stationBootNeedsRefresh returns false when current boot matches git head and intent.",
+       "sites": [
+        "src/integrations/hooks/station-hook-runtime.cjs:1554#writeStationMarkdown"
+       ],
+       "scenario": "D1:C1.1-L2:station.boot.skip_fresh",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "216105651041066b",
+       "codeHash": "7f8f52a78af8"
+      },
+      {
+       "id": "C1.1-L3",
+       "path": "station.exports.hygiene",
+       "expected": "rule: R-D1-01 R-D1-04 — station-hook-runtime.cjs exports only active cross-module API (no 23 unused internal exports).",
+       "sites": [
+        "src/integrations/hooks/station-hook-runtime.cjs:1627#module"
+       ],
+       "scenario": "D1:C1.1-L3:station.exports.hygiene",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "03a5e10b53169f4c",
+       "codeHash": "7f8f52a78af8"
+      }
+     ],
+     "hash": "f70da52f21a98376"
+    },
+    {
+     "id": "C1.2",
+     "name": "Pre-Tool Speak & Repertoire Routing",
+     "rule": "R-D1-03",
+     "ruleText": "pre-tool-speak.mjs is the shared pre-tool lens + repertoire speak; repertoire speaks only on agent override.",
+     "usecases": {
+      "main": "UC-D1-02: pre-tool-speak.mjs runs lensDecision and repertoireRoute, speaking only on Repertoire agent override.",
+      "alt": [
+       "Matching route without override stays quiet (returns null)."
+      ],
+      "exc": [
+       "Missing dist/nucleus/thin-dispatch.js returns null instead of throwing."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "C1.2-L1",
+       "path": "speak.repertoire.override",
+       "expected": "rule: R-D1-03 — repertoireDecisionFields returns PreToolUse additionalContext only when memoryRouting.overridden is true.",
+       "sites": [
+        "src/integrations/hooks/pre-tool-speak.mjs:55#repertoireRoute"
+       ],
+       "scenario": "D1:C1.2-L1:speak.repertoire.override",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "81bbd664cb7b7910",
+       "codeHash": "e26176e981ca"
+      },
+      {
+       "id": "C1.2-L2",
+       "path": "speak.repertoire.quiet",
+       "expected": "rule: R-D1-03 — repertoireDecisionFields returns null when no override occurred or thin-dispatch is absent.",
+       "sites": [
+        "src/integrations/hooks/pre-tool-speak.mjs:39#repertoireDecisionFields"
+       ],
+       "scenario": "D1:C1.2-L2:speak.repertoire.quiet",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "9c7c9dca0751e3d5",
+       "codeHash": "e26176e981ca"
+      },
+      {
+       "id": "C1.2-L3",
+       "path": "speak.lens.safe_wrap",
+       "expected": "rule: R-D1-03 R-D1-08 — lensDecision catches lens errors and returns null rather than crashing host hooks.",
+       "sites": [
+        "src/integrations/hooks/pre-tool-speak.mjs:68#lensDecision"
+       ],
+       "scenario": "D1:C1.2-L3:speak.lens.safe_wrap",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "ec3b059964ead471",
+       "codeHash": "e26176e981ca"
+      }
+     ],
+     "hash": "65c1bfa5842f3b4e"
+    },
+    {
+     "id": "C1.3",
+     "name": "Shared Plates, Bridge Wiring & Repo Hygiene",
+     "rule": "R-D1-02",
+     "ruleText": "Single owner per hook decision (tool classification, event extraction, plates, bridge wiring); hosts delegate instead of duplicating.",
+     "usecases": {
+      "main": "UC-D1-03: plates.cjs and scripts/node/bridge-mcp-wiring.cjs act as single canonical owners for plates and MCP wiring.",
+      "alt": [
+       "Consumer repo without local plates dir returns empty cleanly."
+      ],
+      "exc": [
+       "Checked-in .pyc bytecode, runtime logs, or orphan modules under src/integrations/ violate hygiene."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "C1.3-L1",
+       "path": "plates.single_owner",
+       "expected": "rule: R-D1-02 — src/memory-routing/plates.ts delegates to src/integrations/hooks/plates.cjs with zero drift.",
+       "sites": [
+        "src/integrations/hooks/plates.cjs:422#platesDir"
+       ],
+       "scenario": "D1:C1.3-L1:plates.single_owner",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "5e1ec63d3950e613",
+       "codeHash": "f2b0a44e97f9"
+      },
+      {
+       "id": "C1.3-L2",
+       "path": "bridge.single_owner",
+       "expected": "rule: R-D1-02 — all host installers (grok, hermes, openclaw, opencode) import scripts/node/bridge-mcp-wiring.cjs.",
+       "sites": [
+        "scripts/node/bridge-mcp-wiring.cjs:36#resolveRepertoireMcp"
+       ],
+       "scenario": "D1:C1.3-L2:bridge.single_owner",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "9c3bd9f1bd29cb29",
+       "codeHash": "6b9d61188aae"
+      },
+      {
+       "id": "C1.3-L3",
+       "path": "integrations.no_tracked_artifacts",
+       "expected": "rule: R-D1-04 — src/integrations/ contains zero git-tracked __pycache__/*.pyc or logs/framework/*.json files.",
+       "sites": [
+        ".gitignore:24#__pycache__",
+        ".gitignore:165#hermes-agent"
+       ],
+       "scenario": "D1:C1.3-L3:integrations.no_tracked_artifacts",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "e88add986d00ce75",
+       "codeHash": "dfe5c3599945"
+      },
+      {
+       "id": "C1.3-L4",
+       "path": "integrations.host_truth_live",
+       "expected": "rule: R-D1-04 R-D1-12 — host-truth.mjs is either wired into doctor/CLI or explicitly scoped as docs contract.",
+       "gap": "RULE-GAP",
+       "gapStatus": "OPEN — RQ-D1-02: wire host-truth.mjs into doctor or prune",
+       "sites": [
+        "src/integrations/hooks/host-truth.mjs:10#HOST_TRUTH"
+       ],
+       "scenario": "D1:C1.3-L4:integrations.host_truth_live",
+       "covered": false,
+       "walk": "blocked-rule",
+       "walkWhy": "open rule question for the owner",
+       "hash": "c5a09d1535cb2595",
+       "codeHash": "82d49ba65cf5"
+      }
+     ],
+     "hash": "abd48d61b31352d9"
+    }
+   ],
+   "hash": "b9540b5ca4df0362"
+  },
+  {
+   "id": "C2",
+   "name": "goggles-lens-hooks",
+   "choices": [
+    {
+     "id": "C2.1",
+     "name": "Read-Only Lens Inspection (look / lookCards / MCP)",
+     "rule": "R-D1-05",
+     "ruleText": "Goggles look, lookCards, and MCP answerLook/status_lens are pure read-only with zero disk writes.",
+     "usecases": {
+      "main": "UC-D1-04: look, lookCards, and MCP answerLook/status_lens return card/plane text with zero disk writes.",
+      "alt": [
+       "CLI isMain xray look explicitly opts into holding the plane."
+      ],
+      "exc": [
+       "Any read-only query writes LENS.md or plane.json or leaks xray internals on a consumer repo."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "C2.1-L1",
+       "path": "goggles.look.readonly",
+       "expected": "rule: R-D1-05 — look() and lookCards() perform zero writes to .xray/state/LENS.md or plane.json.",
+       "sites": [
+        "src/integrations/hooks/goggles-pipeline.mjs:1436#look"
+       ],
+       "scenario": "D1:C2.1-L1:goggles.look.readonly",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "9c1734744dc3c0af",
+       "codeHash": "e5b0a22969c2"
+      },
+      {
+       "id": "C2.1-L2",
+       "path": "goggles.mcp.readonly",
+       "expected": "rule: R-D1-05 — goggles-mcp.mjs answerLook and status_lens perform zero disk writes.",
+       "sites": [
+        "src/integrations/hooks/goggles-mcp.mjs:115#answerLook"
+       ],
+       "scenario": "D1:C2.1-L2:goggles.mcp.readonly",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "2447a5efb4d4f940",
+       "codeHash": "91dc9e251f2b"
+      },
+      {
+       "id": "C2.1-L3",
+       "path": "goggles.consumer.no_leak_look",
+       "expected": "rule: R-D1-06 — look/lookCards on a consumer repo hide xray 68 internal cards and bundled docs-site/docs/plates/.",
+       "sites": [
+        "src/integrations/hooks/goggles-pipeline.mjs:536#lookCards"
+       ],
+       "scenario": "D1:C2.1-L3:goggles.consumer.no_leak_look",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "2304be3238857ab4",
+       "codeHash": "e5b0a22969c2"
+      },
+      {
+       "id": "C2.1-L4",
+       "path": "goggles.drift.project_root",
+       "expected": "rule: R-D1-07 — presentCard passes target projectRoot to liveDrift, never installed package root.",
+       "sites": [
+        "src/integrations/hooks/goggles-pipeline.mjs:437#liveDrift"
+       ],
+       "scenario": "D1:C2.1-L4:goggles.drift.project_root",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "5aba034068842938",
+       "codeHash": "e5b0a22969c2"
+      }
+     ],
+     "hash": "8833f03df92dad10"
+    },
+    {
+     "id": "C2.2",
+     "name": "Adjacent Hook Lens Maintenance & Research Gate",
+     "rule": "R-D1-06",
+     "ruleText": "Consumer repos never see xray internal cards or bundled docs-site/docs/plates/ across look, fillLensCard, maintainLens, lensBeforeResearch.",
+     "usecases": {
+      "main": "UC-D1-05: lensBeforeResearch, fillLensCard, and maintainLens stay strictly isolated to projectRoot.",
+      "alt": [
+       "Search targeting one adjacent card switches held card and allows with card text."
+      ],
+      "exc": [
+       "fillLensCard calling isCardName(plane) without root leaks xray internal cards into consumer LENS.md."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "C2.2-L1",
+       "path": "goggles.fillLensCard.root_scoped",
+       "expected": "rule: R-D1-06 — fillLensCard(root, id) passes root to isCardName(plane, root) so consumer repos cannot materialize xray internal cards.",
+       "sites": [
+        "src/integrations/hooks/goggles-pipeline.mjs:1597#fillLensCard",
+        "src/integrations/hooks/goggles-pipeline.mjs:1599#isCardName"
+       ],
+       "scenario": "D1:C2.2-L1:goggles.fillLensCard.root_scoped",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "a978a9dda9d246d3",
+       "codeHash": "e5b0a22969c2"
+      },
+      {
+       "id": "C2.2-L2",
+       "path": "goggles.lensBeforeResearch.stay",
+       "expected": "rule: R-D1-08 — lensBeforeResearch returns null when search/read stays on the held card.",
+       "sites": [
+        "src/integrations/hooks/goggles-pipeline.mjs:1332#lensBeforeResearch"
+       ],
+       "scenario": "D1:C2.2-L2:goggles.lensBeforeResearch.stay",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "34bf770a965deeb9",
+       "codeHash": "e5b0a22969c2"
+      },
+      {
+       "id": "C2.2-L3",
+       "path": "goggles.lensBeforeResearch.switch",
+       "expected": "rule: R-D1-08 — lensBeforeResearch switches held card and allows when targeting exactly one adjacent card.",
+       "sites": [
+        "src/integrations/hooks/goggles-pipeline.mjs:1332#lensBeforeResearch"
+       ],
+       "scenario": "D1:C2.2-L3:goggles.lensBeforeResearch.switch",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "85c32eb87401aaa3",
+       "codeHash": "e5b0a22969c2"
+      },
+      {
+       "id": "C2.2-L4",
+       "path": "goggles.lensBeforeResearch.wide_deny",
+       "expected": "rule: R-D1-08 — lensBeforeResearch denies wide/multi-card search with current card text.",
+       "sites": [
+        "src/integrations/hooks/goggles-pipeline.mjs:1332#lensBeforeResearch"
+       ],
+       "scenario": "D1:C2.2-L4:goggles.lensBeforeResearch.wide_deny",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "f12b8adccb3dd731",
+       "codeHash": "e5b0a22969c2"
+      }
+     ],
+     "hash": "e8e367c98e474c3e"
+    }
+   ],
+   "hash": "015685fda8efdd81"
+  },
+  {
+   "id": "C3",
+   "name": "host-adapters-parity",
+   "choices": [
+    {
+     "id": "C3.1",
+     "name": "Grok & Cursor PreToolUse Fail-Closed & Input Extraction",
+     "rule": "R-D1-09",
+     "ruleText": "Every blocking host PreToolUse fails closed on bad input, missing gate modules, or hook error (except documented bootstrap/EACCES).",
+     "usecases": {
+      "main": "UC-D1-06: Grok and Cursor PreToolUse load gate dynamically inside try, reject bad stdin, extract all write fields, and return valid JSON.",
+      "alt": [
+       "Cursor allows exact bootstrap build commands on ERR_MODULE_NOT_FOUND and fails open only on err.code === EACCES."
+      ],
+      "exc": [
+       "Static top-level imports crash before try; empty stdin silently allows; missing toolInput.content bypasses Codex 2/7."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "C3.1-L1",
+       "path": "cursor.pretool.fail_closed",
+       "expected": "rule: R-D1-09 — cursor/hooks/pre-tool-use.js dynamically imports gate inside try, denies empty/malformed stdin, and handles bootstrap/EACCES.",
+       "sites": [
+        "src/integrations/cursor/hooks/pre-tool-use.js:13#denyHard"
+       ],
+       "scenario": "D1:C3.1-L1:cursor.pretool.fail_closed",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "2e5d3e0a79c0d0e2",
+       "codeHash": "37d9c0305718"
+      },
+      {
+       "id": "C3.1-L2",
+       "path": "grok.pretool.dynamic_import",
+       "expected": "rule: R-D1-09 — grok/hooks/pre-tool-use.js loads delegation-gate-runtime inside try so missing dist/ emits deny JSON instead of crashing.",
+       "sites": [
+        "src/integrations/grok/hooks/pre-tool-use.js:7#evaluatePreToolGate"
+       ],
+       "scenario": "D1:C3.1-L2:grok.pretool.dynamic_import",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "4df2e3bb3bd03c85",
+       "codeHash": "b5966c48e55c"
+      },
+      {
+       "id": "C3.1-L3",
+       "path": "grok.pretool.bad_stdin_deny",
+       "expected": "rule: R-D1-09 — grok/hooks/pre-tool-use.js denies empty or malformed stdin instead of allowing toolName=unknown.",
+       "sites": [
+        "src/integrations/grok/hooks/pre-tool-use.js:68#readStdinJson"
+       ],
+       "scenario": "D1:C3.1-L3:grok.pretool.bad_stdin_deny",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "5adcc142b1d7c05b",
+       "codeHash": "b5966c48e55c"
+      },
+      {
+       "id": "C3.1-L4",
+       "path": "grok_cursor.extract.content_field",
+       "expected": "rule: R-D1-11 — grok extractFromEvent/extractToolContext and cursorToolContext extract toolInput.content (singular) and target_file.",
+       "sites": [
+        "src/integrations/grok/hooks/grok-hook-utils.js:190#extractToolContext",
+        "src/integrations/cursor/hooks/cursor-hook-utils.js:292#cursorToolContext"
+       ],
+       "scenario": "D1:C3.1-L4:grok_cursor.extract.content_field",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "3f6f48c3ba638dd4",
+       "codeHash": "5a1e57ffb74b"
+      }
+     ],
+     "hash": "0b2b17f7bff1449e"
+    },
+    {
+     "id": "C3.2",
+     "name": "Installed OpenClaw & Hermes PreToolUse Self-Contained Resolution",
+     "rule": "R-D1-10",
+     "ruleText": "Installed host hooks (~/.openclaw/hooks/, ~/.hermes/plugins/) resolve 0xray modules from resolved package root, never fragile repo-relative ../hooks/.",
+     "usecases": {
+      "main": "UC-D1-07: Installed OpenClaw (~/.openclaw/hooks/xray-pre-tool.mjs) and Hermes (~/.hermes/plugins/xray-hermes/bridge.mjs) resolve pre-tool-speak.mjs from resolved xrayRoot.",
+      "alt": [
+       "OpenClaw SDK plugin xray-pre-tool/index.js resolves pre-tool-speak.mjs from xrayRoot."
+      ],
+      "exc": [
+       "Fragile relative import ../../hooks/pre-tool-speak.mjs or ../hooks/pre-tool-speak.mjs throws ERR_MODULE_NOT_FOUND and blocks every allowed tool call."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "C3.2-L1",
+       "path": "openclaw.runtime.installed_speak_path",
+       "expected": "rule: R-D1-10 R-D1-09 — openclaw/hooks/pre-tool-gate-runtime.mjs resolves pre-tool-speak.mjs via resolved xrayRoot, not ../../hooks/.",
+       "sites": [
+        "src/integrations/openclaw/hooks/pre-tool-gate-runtime.mjs:75#pre-tool-speak",
+        "src/integrations/openclaw/hooks/pre-tool-gate-runtime.mjs:15#resolveGate"
+       ],
+       "scenario": "D1:C3.2-L1:openclaw.runtime.installed_speak_path",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "74d548bfa818e510",
+       "codeHash": "c129331dd74f"
+      },
+      {
+       "id": "C3.2-L2",
+       "path": "hermes.bridge.installed_speak_path",
+       "expected": "rule: R-D1-10 R-D1-09 — hermes-agent/bridge.mjs resolves pre-tool-speak.mjs via resolved xrayRoot, not ../hooks/.",
+       "sites": [
+        "src/integrations/hermes-agent/bridge.mjs:930#pre-tool-speak",
+        "src/integrations/hermes-agent/bridge.mjs:48#resolveFindProjectRootPath"
+       ],
+       "scenario": "D1:C3.2-L2:hermes.bridge.installed_speak_path",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "24d91d054a3d7e92",
+       "codeHash": "c9df2f6b2ac0"
+      },
+      {
+       "id": "C3.2-L3",
+       "path": "openclaw.plugin.resolved_speak_path",
+       "expected": "rule: R-D1-10 — openclaw/plugin/xray-pre-tool/index.js resolves pre-tool-speak.mjs via xrayRoot.",
+       "sites": [
+        "src/integrations/openclaw/plugin/xray-pre-tool/index.js:15#resolveXrayRoot"
+       ],
+       "scenario": "D1:C3.2-L3:openclaw.plugin.resolved_speak_path",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "7e812774d646f1b9",
+       "codeHash": "aa759ee4a2d0"
+      },
+      {
+       "id": "C3.2-L4",
+       "path": "openclaw.single_adapter",
+       "expected": "rule: R-D1-02 — OpenClaw consolidates its 3 PreToolUse adapters onto one shared helper.",
+       "gap": "RULE-GAP",
+       "gapStatus": "OPEN — RQ-D1-03: keep CLI hook runtime or consolidate onto plugin",
+       "sites": [
+        "src/integrations/openclaw/pre-tool-gate.ts:26#evaluateOpenClawHostPreTool"
+       ],
+       "scenario": "D1:C3.2-L4:openclaw.single_adapter",
+       "covered": false,
+       "walk": "blocked-rule",
+       "walkWhy": "open rule question for the owner",
+       "hash": "354ff251be81b5df",
+       "codeHash": "f30aeade7b30"
+      }
+     ],
+     "hash": "ee8b991b6343ae7d"
+    },
+    {
+     "id": "C3.3",
+     "name": "Cross-Host Parity, Deduplication & Host Truth",
+     "rule": "R-D1-02",
+     "ruleText": "Single owner per hook decision (tool classification, event extraction, plates, bridge wiring); hosts delegate instead of duplicating.",
+     "usecases": {
+      "main": "UC-D1-08: All 5 hosts delegate tool classifiers and event extraction to SSOT; OpenCode blocks via throw; host-truth matches wired hooks.",
+      "alt": [
+       "Grok PostToolUse satisfies pending delegations and runs light postprocessor on writes."
+      ],
+      "exc": [
+       "Duplicate isWriteTool, duplicate extractFromEvent/extractToolContext, redundant isOrchestrateToolEvent OR, and Codex 2/7 Grok-only drift."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "C3.3-L1",
+       "path": "grok.isWriteTool.ssot",
+       "expected": "rule: R-D1-02 — grok-hook-utils.js re-exports isWriteTool from delegation-gate-runtime instead of a drifting local copy missing patch/notebook/!isReadOnlyTool.",
+       "sites": [
+        "src/integrations/grok/hooks/grok-hook-utils.js:234#isWriteTool"
+       ],
+       "scenario": "D1:C3.3-L1:grok.isWriteTool.ssot",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "cc12f34ed7a457e5",
+       "codeHash": "d7cb988b7aba"
+      },
+      {
+       "id": "C3.3-L2",
+       "path": "grok.extract.single_owner",
+       "expected": "rule: R-D1-02 R-D1-11 — grok/hooks/pre-tool-use.js uses shared extractToolContext instead of duplicate extractFromEvent.",
+       "sites": [
+        "src/integrations/grok/hooks/pre-tool-use.js:150#extractFromEvent"
+       ],
+       "scenario": "D1:C3.3-L2:grok.extract.single_owner",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "9a6720d8422ece30",
+       "codeHash": "b5966c48e55c"
+      },
+      {
+       "id": "C3.3-L3",
+       "path": "grok.posttool.no_redundant_or",
+       "expected": "rule: R-D1-02 — grok/hooks/post-tool-use.js calls isOrchestrateToolEvent once (not || gateIsOrchestrateToolEvent).",
+       "sites": [
+        "src/integrations/grok/hooks/post-tool-use.js:42#isOrchestrateToolEvent"
+       ],
+       "scenario": "D1:C3.3-L3:grok.posttool.no_redundant_or",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "6ea808b75d988caf",
+       "codeHash": "a1e4e821dc00"
+      },
+      {
+       "id": "C3.3-L4",
+       "path": "opencode.pretool.parity",
+       "expected": "rule: R-D1-09 R-D1-10 — src/plugin/xray-codex-injection.ts runs evaluatePreToolGate + lensDecision + repertoireRoute and throws DELEGATION GATE on deny.",
+       "sites": [
+        "src/plugin/xray-codex-injection.ts:167#evaluatePreToolGate"
+       ],
+       "scenario": "D1:C3.3-L4:opencode.pretool.parity",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "69db0baece34f428",
+       "codeHash": "401aa24e2f55"
+      },
+      {
+       "id": "C3.3-L5",
+       "path": "hosts.codex_2_7_parity",
+       "expected": "rule: R-D1-11 — Codex 2/7 enforcement across all 5 hosts is explicitly aligned.",
+       "gap": "RULE-GAP",
+       "gapStatus": "OPEN — RQ-D1-01: move Codex 2/7 into delegation-gate.ts or keep Grok-only",
+       "sites": [
+        "src/integrations/grok/hooks/pre-tool-use.js:98#evaluatePreToolGate"
+       ],
+       "scenario": "D1:C3.3-L5:hosts.codex_2_7_parity",
+       "covered": false,
+       "walk": "blocked-rule",
+       "walkWhy": "open rule question for the owner",
+       "hash": "3253d9065062802c",
+       "codeHash": "b5966c48e55c"
+      },
+      {
+       "id": "C3.3-L6",
+       "path": "host_truth.matches_hooks_json",
+       "expected": "rule: R-D1-12 — host-truth.mjs accurately lists hooks wired by Grok (incl. PostCompact/Stop/UserPromptSubmit), Cursor, OpenClaw, Hermes, OpenCode.",
+       "sites": [
+        "src/integrations/hooks/host-truth.mjs:10#HOST_TRUTH"
+       ],
+       "scenario": "D1:C3.3-L6:host_truth.matches_hooks_json",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "e3d45471ef7a2fc9",
+       "codeHash": "82d49ba65cf5"
+      }
+     ],
+     "hash": "eafb1bb13bbfd8bd"
+    }
+   ],
+   "hash": "2c5eecd35327a3b9"
+  },
+  {
+   "id": "C4",
+   "name": "delegation-gate-ssot",
+   "choices": [
+    {
+     "id": "C4.1",
+     "name": "Constitution Gate (Codex 11, 29, 69 & Destructive Shell)",
+     "rule": "R-D1-13",
+     "ruleText": "evaluateConstitutionGate always blocks Codex 11 (any/@ts-ignore), Codex 29 (eval), and Codex 69 (new MCP/skill/handler surface) regardless of ceremony.",
+     "usecases": {
+      "main": "UC-D1-09: evaluateConstitutionGate blocks Codex 11 (any/@ts-ignore), Codex 29 (eval), Codex 69 (new surface), and destructive shell commands.",
+      "alt": [
+       "Editing an existing MCP/skill/handler file passes Codex 69 because fs.existsSync(abs) is true."
+      ],
+      "exc": [
+       "Malformed fork-bomb regex and rigid rm -rf / regex allow :(){ :|:& };:, rm -fr /, and rm -rf /* through."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "C4.1-L1",
+       "path": "gate.codex11.any_ts_ignore",
+       "expected": "rule: R-D1-13 — evaluateConstitutionGate denies : any, as any, @ts-ignore, @ts-expect-error on writes.",
+       "sites": [
+        "src/nucleus/delegation-gate.ts:594#CONSTITUTION_ANY"
+       ],
+       "scenario": "D1:C4.1-L1:gate.codex11.any_ts_ignore",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "84b2962e7d6de1d6",
+       "codeHash": "c823b3266767"
+      },
+      {
+       "id": "C4.1-L2",
+       "path": "gate.codex29.eval",
+       "expected": "rule: R-D1-13 — evaluateConstitutionGate denies eval( on writes.",
+       "sites": [
+        "src/nucleus/delegation-gate.ts:596#CONSTITUTION_EVAL"
+       ],
+       "scenario": "D1:C4.1-L2:gate.codex29.eval",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "83577d79a0740063",
+       "codeHash": "c823b3266767"
+      },
+      {
+       "id": "C4.1-L3",
+       "path": "gate.codex69.new_surface",
+       "expected": "rule: R-D1-13 — evaluateConstitutionGate denies creating new MCP/skill/handler files while allowing edits to existing ones.",
+       "sites": [
+        "src/nucleus/delegation-gate.ts:916#evaluateConstitutionGate"
+       ],
+       "scenario": "D1:C4.1-L3:gate.codex69.new_surface",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "8de442e0a3abcc26",
+       "codeHash": "c823b3266767"
+      },
+      {
+       "id": "C4.1-L4",
+       "path": "gate.destructive.shell",
+       "expected": "rule: R-D1-14 — CONSTITUTION_DESTRUCTIVE matches :(){ :|:& };:, rm -rf /, rm -fr /, rm -rf /*, mkfs, and dd if=.",
+       "sites": [
+        "src/nucleus/delegation-gate.ts:597#CONSTITUTION_DESTRUCTIVE"
+       ],
+       "scenario": "D1:C4.1-L4:gate.destructive.shell",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "c07c4899e8371df7",
+       "codeHash": "c823b3266767"
+      }
+     ],
+     "hash": "5b162228ca9474a2"
+    },
+    {
+     "id": "C4.2",
+     "name": "Cite-Before-Edit, Pattern Gate & Ceremony Gates",
+     "rule": "R-D1-15",
+     "ruleText": "Implementation edits require prior session read citation (cite) and pattern sibling or packet pattern declaration.",
+     "usecases": {
+      "main": "UC-D1-10: Read tools record cite reads; implementation writes pass cite + pattern gates; full ceremony enforces synthesis, pending delegations, and spawn plan.",
+      "alt": [
+       "Lite ceremony (frontier) skips synthesis and pending delegation gates while keeping constitution active."
+      ],
+      "exc": [
+       "Uncited implementation edit or unplanned subagent spawn under guided/strict is denied."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "C4.2-L1",
+       "path": "gate.cite.read_then_write",
+       "expected": "rule: R-D1-15 — rememberCiteRead logs read paths and citeWriteReason blocks uncited implementation edits.",
+       "sites": [
+        "src/nucleus/delegation-gate.ts:733#citeLogFile"
+       ],
+       "scenario": "D1:C4.2-L1:gate.cite.read_then_write",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "112c2e892bff0756",
+       "codeHash": "c823b3266767"
+      },
+      {
+       "id": "C4.2-L2",
+       "path": "gate.pattern.sibling_or_packet",
+       "expected": "rule: R-D1-15 — patternWriteReason allows test/non-impl files and requires sibling or packet pattern for new impl files.",
+       "sites": [
+        "src/nucleus/delegation-gate.ts:638#PATTERN_FIELD"
+       ],
+       "scenario": "D1:C4.2-L2:gate.pattern.sibling_or_packet",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "aa37df674fa97553",
+       "codeHash": "c823b3266767"
+      },
+      {
+       "id": "C4.2-L3",
+       "path": "gate.ceremony.full_gates",
+       "expected": "rule: R-D1-16 — full ceremony enforces evaluateSynthesisGate, evaluatePendingDelegationGate, and evaluateSpawnPlanGate.",
+       "sites": [
+        "src/nucleus/delegation-gate.ts:996#evaluatePreToolGate"
+       ],
+       "scenario": "D1:C4.2-L3:gate.ceremony.full_gates",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "c23dedaa39c0758c",
+       "codeHash": "c823b3266767"
+      },
+      {
+       "id": "C4.2-L4",
+       "path": "gate.ceremony.lite_skips",
+       "expected": "rule: R-D1-16 R-D1-18 — lite ceremony skips synthesis and pending delegation gates while still running constitution and spawn plan.",
+       "sites": [
+        "src/nucleus/delegation-gate.ts:234#ceremonyForProfile"
+       ],
+       "scenario": "D1:C4.2-L4:gate.ceremony.lite_skips",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "29289f6fa7df2557",
+       "codeHash": "c823b3266767"
+      }
+     ],
+     "hash": "cf4014ba63e7c650"
+    }
+   ],
+   "hash": "5bf98fc6d6664d0f"
+  },
+  {
+   "id": "C5",
+   "name": "freshness-temperament",
+   "choices": [
+    {
+     "id": "C5.1",
+     "name": "Codex 70 Work Freshness Gate",
+     "rule": "R-D1-17",
+     "ruleText": "Codex 70 blocks workspace edits when behind origin/main or worn package < target; outside-repo and temp dirs exempt.",
+     "usecases": {
+      "main": "UC-D1-11: work-freshness.mjs snapshots git behind count and worn vs published 0xray version; staleWriteReason blocks stale workspace edits.",
+      "alt": [
+       "Paths outside the repo or inside a temp dir within the repo are exempt."
+      ],
+      "exc": [
+       "Git/npm unavailable degrades safely without false stale blocks."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "C5.1-L1",
+       "path": "freshness.behind_main_blocks",
+       "expected": "rule: R-D1-17 — decideFreshness marks stale=true when behind > 0 against origin/main.",
+       "sites": [
+        "src/nucleus/delegation-gate.ts:41#staleWriteReason"
+       ],
+       "scenario": "D1:C5.1-L1:freshness.behind_main_blocks",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "d5846038242e022a",
+       "codeHash": "c823b3266767"
+      },
+      {
+       "id": "C5.1-L2",
+       "path": "freshness.older_pkg_blocks",
+       "expected": "rule: R-D1-17 — decideFreshness marks stale=true when wornSuit < published/target version.",
+       "sites": [
+        "src/nucleus/delegation-gate.ts:41#staleWriteReason"
+       ],
+       "scenario": "D1:C5.1-L2:freshness.older_pkg_blocks",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "c4efed32ce654789",
+       "codeHash": "c823b3266767"
+      },
+      {
+       "id": "C5.1-L3",
+       "path": "freshness.outside_or_tmp_exempt",
+       "expected": "rule: R-D1-17 — staleWriteReason exempts paths outside projectRoot and temp directories.",
+       "sites": [
+        "src/nucleus/delegation-gate.ts:41#copyRootForWrite"
+       ],
+       "scenario": "D1:C5.1-L3:freshness.outside_or_tmp_exempt",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "193f83c8dc340619",
+       "codeHash": "c823b3266767"
+      }
+     ],
+     "hash": "15edd85d90140ee4"
+    },
+    {
+     "id": "C5.2",
+     "name": "Suit Temperament Profile Resolution",
+     "rule": "R-D1-18",
+     "ruleText": "Suit temperament defaults missing profile to guided; frontier runs lite ceremony + soft spawn warn; constitution always stays on.",
+     "usecases": {
+      "main": "UC-D1-12: suit-temperament.ts resolves missing profile to guided, named profile as-is, and auto via host table.",
+      "alt": [
+       "Frontier profile sets lite ceremony and soft spawn warning while keeping constitution enabled."
+      ],
+      "exc": [
+       "Unknown profile falls back safely to guided."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "C5.2-L1",
+       "path": "temperament.default_guided",
+       "expected": "rule: R-D1-18 — missing or unknown suit_temperament resolves to guided with full ceremony and spawn deny.",
+       "sites": [
+        "src/nucleus/delegation-gate.ts:253#resolveSuitProfile"
+       ],
+       "scenario": "D1:C5.2-L1:temperament.default_guided",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "212455c651fb5f2a",
+       "codeHash": "c823b3266767"
+      },
+      {
+       "id": "C5.2-L2",
+       "path": "temperament.frontier_lite",
+       "expected": "rule: R-D1-18 — frontier resolves to lite ceremony with spawn warn and constitution still enforced.",
+       "sites": [
+        "src/nucleus/delegation-gate.ts:234#ceremonyForProfile"
+       ],
+       "scenario": "D1:C5.2-L2:temperament.frontier_lite",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "98895d3ac9fecd4a",
+       "codeHash": "c823b3266767"
+      }
+     ],
+     "hash": "a8902bb6e5ebeade"
+    }
+   ],
+   "hash": "8204df5d6c69d15a"
+  },
+  {
+   "id": "C6",
+   "name": "grok-bot-doctor-exit-wake",
+   "choices": [
+    {
+     "id": "C6.1",
+     "name": "Packed Exit Gate & Turn-Leave Verification",
+     "rule": "R-D1-19",
+     "ruleText": "Every CLI tool packed in root package.json files ships all its runtime dependencies (packet-body.mjs, cloud_line.py).",
+     "usecases": {
+      "main": "UC-D1-13: exit-gate.mjs runs cleanly both in repo and from node_modules/0xray/house/live/tools/exit-gate.mjs, enforcing defect/RACI/merge/git checks.",
+      "alt": [
+       "@0xray/grok-bot kit ships lib/exit-gate.mjs alongside lib/packet-body.mjs."
+      ],
+      "exc": [
+       "Root package.json packs exit-gate.mjs without packet-body.mjs, throwing ERR_MODULE_NOT_FOUND in consumer suits."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "C6.1-L1",
+       "path": "pack.exit_gate.has_packet_body",
+       "expected": "rule: R-D1-19 — root package.json files includes house/live/tools/packet-body.mjs alongside exit-gate.mjs (or doctor delegates to @0xray/grok-bot).",
+       "sites": [
+        "package.json:229#exit-gate.mjs",
+        "house/live/tools/exit-gate.mjs:6#packet-body"
+       ],
+       "scenario": "D1:C6.1-L1:pack.exit_gate.has_packet_body",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "e248a5b9f451d89a",
+       "codeHash": "8ec695f712b5"
+      },
+      {
+       "id": "C6.1-L2",
+       "path": "exit_gate.checks_defects_raci_git",
+       "expected": "rule: R-D1-20 — exit-gate.mjs rejects unbacked defects, open cards missing RACI, unclosed fix refs after merge, and dirty git residue under --git.",
+       "sites": [
+        "house/live/tools/exit-gate.mjs:6#openCardsMissingRaci"
+       ],
+       "scenario": "D1:C6.1-L2:exit_gate.checks_defects_raci_git",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "b53414a24c56abfc",
+       "codeHash": "966cddaebe22"
+      }
+     ],
+     "hash": "b7da5dd94b681e77"
+    },
+    {
+     "id": "C6.2",
+     "name": "Seat Doctor vs Validate Parity & Bridge Audit",
+     "rule": "R-D1-21",
+     "ruleText": "seat-doctor.cjs and validate.ts agree on healthy suit plant checks and audit all supported host bridge configs.",
+     "usecases": {
+      "main": "UC-D1-14: seat-doctor.cjs and validate.ts agree on suit plant health and audit pinned XRAY_ROOT across all host bridge configs.",
+      "alt": [
+       "Non-git folders skip Cursor hook checks cleanly via HOOKS_SKIPPED_DETAIL."
+      ],
+      "exc": [
+       "seat-doctor.cjs checks only goggles-pipeline.mjs (vs 26 paths in validate.ts) and omits OpenClaw/OpenCode in probeBridges."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "C6.2-L1",
+       "path": "doctor_validate.plant_parity",
+       "expected": "rule: R-D1-21 — seat-doctor.cjs and validate.ts check consistent core plant files (not 1 file vs 26 files).",
+       "sites": [
+        "grok-bot/lib/seat-doctor.cjs:992#plantOk",
+        "src/cli/commands/validate.ts:22#REQUIRED_PACK_PATHS"
+       ],
+       "scenario": "D1:C6.2-L1:doctor_validate.plant_parity",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "8a1ee33ed97f6c01",
+       "codeHash": "70e5079c0739"
+      },
+      {
+       "id": "C6.2-L2",
+       "path": "doctor.bridges.all_hosts",
+       "expected": "rule: R-D1-21 — seat-doctor.cjs probeBridges checks OpenClaw and OpenCode configs in addition to .mcp.json/Grok/Cursor/Hermes.",
+       "sites": [
+        "grok-bot/lib/seat-doctor.cjs:928#bridgeFiles",
+        "grok-bot/lib/seat-doctor.cjs:949#probeBridges"
+       ],
+       "scenario": "D1:C6.2-L2:doctor.bridges.all_hosts",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "b9903ea519e9512c",
+       "codeHash": "b9e88f97178f"
+      }
+     ],
+     "hash": "4f8694257e7a55f3"
+    },
+    {
+     "id": "C6.3",
+     "name": "Live-Inbox Fail-Closed Bulk Ack, Cloud-Line & OP-PROC SSOT",
+     "rule": "R-D1-22",
+     "ruleText": "live-inbox --ack all fails closed without --handled when open work exists or inbox is unreadable, and refuses split cursors.",
+     "usecases": {
+      "main": "UC-D1-15: live-inbox refuses --ack all without --handled on open work or unreadable inbox, refuses split cursors, and OP-PROC files stay aligned.",
+      "alt": [
+       "Single-id --ack <id> clears one line without --handled."
+      ],
+      "exc": [
+       "Root package.json omits cloud_line.py so --turn cloud enrichment silently degrades when invoked from node_modules/0xray/."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "C6.3-L1",
+       "path": "live_inbox.ack_all_fail_closed",
+       "expected": "rule: R-D1-22 — live-inbox --ack all refuses open work or unreadable inbox unless --handled is passed, and refuses split cursors.",
+       "sites": [
+        "house/live/tools/live-inbox:365#handled"
+       ],
+       "scenario": "D1:C6.3-L1:live_inbox.ack_all_fail_closed",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "428b0674d4674cf0",
+       "codeHash": "65052d3612d5"
+      },
+      {
+       "id": "C6.3-L2",
+       "path": "pack.live_inbox.cloud_line",
+       "expected": "rule: R-D1-19 R-D1-22 — live-inbox packed in 0xray has access to cloud_line.py for --turn enrichment (or delegates to @0xray/grok-bot).",
+       "sites": [
+        "package.json:230#live-inbox",
+        "house/live/tools/live-inbox:990#load_cloud_line"
+       ],
+       "scenario": "D1:C6.3-L2:pack.live_inbox.cloud_line",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "058f9a2296606f7c",
+       "codeHash": "e9f9b7833f68"
+      },
+      {
+       "id": "C6.3-L3",
+       "path": "op_proc.ssot_no_contradiction",
+       "expected": "rule: R-D1-23 — grok-bot/OP-PROC.md (generic) and house/OP-PROC.md (house-only) stay non-contradictory with templates linking to stanzas.",
+       "sites": [
+        "grok-bot/OP-PROC.md:1",
+        "house/OP-PROC.md:1"
+       ],
+       "scenario": "D1:C6.3-L3:op_proc.ssot_no_contradiction",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "92794efef013910d",
+       "codeHash": "8a4308bae170"
+      }
+     ],
+     "hash": "ca2206c3ffd90fad"
+    }
+   ],
+   "hash": "4fd0624c3d48b064"
+  }
+ ],
+ "invariants": [
+  {
+   "id": "INV-D1-01",
+   "rule": "R-D1-06",
+   "carries": "the consumer project root survives every Goggles card lookup, so isCardName never falls back to xray internal cards",
+   "sites": [
+    "src/integrations/hooks/goggles-pipeline.mjs:205#isCardName",
+    "src/integrations/hooks/goggles-pipeline.mjs:272#isCardName",
+    "src/integrations/hooks/goggles-pipeline.mjs:536#lookCards",
+    "src/integrations/hooks/goggles-pipeline.mjs:563#isCardName",
+    "src/integrations/hooks/goggles-pipeline.mjs:437#liveDrift",
+    "src/integrations/hooks/goggles-pipeline.mjs:1517#lensCards",
+    "src/integrations/hooks/goggles-pipeline.mjs:1523#isCardName",
+    "src/integrations/hooks/goggles-pipeline.mjs:1597#fillLensCard",
+    "src/integrations/hooks/goggles-pipeline.mjs:1599#isCardName",
+    "src/integrations/hooks/goggles-pipeline.mjs:1610#maintainLens"
+   ],
+   "edges": [
+    "consumer repo with no grok-bot or docs-site",
+    "0 cards on the lens / empty lens block",
+    "root omitted by the caller",
+    "card name that is an xray internal plane",
+    "lookCards path and fillLensCard/maintainLens write path"
+   ],
+   "status": "broken",
+   "finding": "C2.2-L1",
+   "hash": "89c1eff2446c50c9",
+   "codeHash": "e5b0a22969c2"
+  },
+  {
+   "id": "INV-D1-02",
+   "rule": "R-D1-11",
+   "carries": "every write-content field (new_string, contents, content, command, prompt) and path field (path, file_path, filePath, target_file, target_notebook) reaches the gate from each host extractor",
+   "sites": [
+    "src/integrations/cursor/hooks/cursor-hook-utils.js:292#cursorToolContext",
+    "src/integrations/grok/hooks/grok-hook-utils.js:190#extractToolContext",
+    "src/integrations/grok/hooks/pre-tool-use.js:150#extractFromEvent",
+    "src/integrations/cursor/hooks/pre-tool-use.js:99#evaluatePreToolGate",
+    "src/integrations/grok/hooks/pre-tool-use.js:80#evaluatePreToolGate",
+    "src/plugin/xray-codex-injection.ts:167#evaluatePreToolGate",
+    "src/nucleus/delegation-gate.ts:607#collectWriteContent",
+    "src/nucleus/delegation-gate.ts:620#collectWritePaths"
+   ],
+   "edges": [
+    "toolInput.content singular only",
+    "0 write-content fields present (empty content)",
+    "target_file only",
+    "filePath only",
+    "event.tool_input fallback"
+   ],
+   "status": "broken",
+   "finding": "C3.1-L4",
+   "hash": "0bec15551a048617",
+   "codeHash": "490e919613c5"
+  },
+  {
+   "id": "INV-D1-03",
+   "rule": "R-D1-10",
+   "carries": "the resolved 0xray package root used to load the gate also loads pre-tool-speak.mjs after the hook is installed under ~/.openclaw or ~/.hermes",
+   "sites": [
+    "src/integrations/openclaw/hooks/pre-tool-gate-runtime.mjs:15#resolveGate",
+    "src/integrations/openclaw/hooks/pre-tool-gate-runtime.mjs:75#pre-tool-speak",
+    "src/integrations/openclaw/plugin/xray-pre-tool/index.js:15#resolveXrayRoot",
+    "src/integrations/openclaw/plugin/xray-pre-tool/index.js:65#speakPath",
+    "src/integrations/hermes-agent/bridge.mjs:48#resolveFindProjectRootPath",
+    "src/integrations/hermes-agent/bridge.mjs:930#pre-tool-speak"
+   ],
+   "edges": [
+    "installed copy outside the repo",
+    "0 candidate roots resolve (missing gate module)",
+    "xray-consumer-root.txt marker present",
+    "XRAY_AI_PATH set",
+    "no dist/ built"
+   ],
+   "status": "broken",
+   "finding": "C3.2-L1",
+   "hash": "2fa077acfba74be7",
+   "codeHash": "81e4b85d55e4"
+  },
+  {
+   "id": "INV-D1-04",
+   "rule": "R-D1-19",
+   "carries": "every runtime dependency of a packed house tool ships in the same root 0xray tarball",
+   "sites": [
+    "package.json:229#exit-gate.mjs",
+    "house/live/tools/exit-gate.mjs:6#packet-body",
+    "src/cli/commands/doctor.ts:74#exit-gate.mjs",
+    "package.json:230#live-inbox",
+    "house/live/tools/live-inbox:990#load_cloud_line",
+    "scripts/foundry/assert-packed-dist-cli.mjs:17#REQUIRED_PACK_PATHS"
+   ],
+   "edges": [
+    "run from node_modules/0xray",
+    "0 defects named in NOTES (empty section)",
+    "packet-body.mjs missing (crash)",
+    "cloud_line.py missing (silent degrade)",
+    "packed-tarball smoke"
+   ],
+   "status": "broken",
+   "finding": "C6.1-L1",
+   "hash": "452bd15f18bc9e5d",
+   "codeHash": "2d45ba73946b"
+  }
+ ]
+}

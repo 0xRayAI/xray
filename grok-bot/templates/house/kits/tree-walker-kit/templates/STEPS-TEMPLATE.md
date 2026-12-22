@@ -14,8 +14,8 @@ Header, one line each:
 
 ```
 NODE <id> | prev <prevHash> | action <selector or role+name> | expected <state> (rule <R-x>) | observed <labels; test ids; counts; build=<short id>> | hash <nodeHash> | <PASS | FAIL: expected X, observed Y | NOT RUN: blocked by <node>>
-LEAF <leaf id> | last <nodeHash of the last node on its path> | <PASS | FAIL | NOT RUN | GAP: <one-line reason>>
-RECEIPT <use case or card> | build <short id> | leaves <leafId>=<hash> ... | receipt <H> | <PASS | NOT ISSUED>
+LEAF <leaf id> | last <nodeHash of the last node on its path> | build <sha_or_tarball> | scenario <scenario_id> | leafHash <leaf.hash> | codeHash <leaf.codeHash> | <PASS | FAIL | NOT RUN | GAP: <one-line reason>>
+RECEIPT <use case or card> | build <sha_or_tarball> | root <meta.root> | leaves <leafId>=<hash> ... | receipt <H> | <PASS | NOT ISSUED>
 TRACE <rule R-x> -> <use case> -> <branches> | <covered | GAP>
 ```
 
@@ -26,6 +26,12 @@ TRACE <rule R-x> -> <use case> -> <branches> | <covered | GAP>
 - A leaf's hash is the hash of the last node of its path. Shared prefix nodes are written once; later leaves carry on from the node they branch at.
 - Receipt = first 12 hex of sha256 of the leaf hashes in leaf-id order, joined with "|". It is issued (PASS) only when every LEAF line in the group is PASS on the pinned build. Otherwise write NOT ISSUED.
 - Compute a hash with `node tools/tree-tool.mjs nodehash <prevHash> "<action>" "<observed>"`. Check a whole record with `node tools/tree-tool.mjs verify <file>`.
+
+### Bound, expiring receipts
+
+`verify --tree <tree.json> [--repo <dir>]` binds every LEAF and RECEIPT to the tree: `leaf_id` must be a leaf in the tree, and `build`, `scenario`, `root`, `leafHash`, and (with `--repo`) `codeHash` must match. A missing or mismatched `leaf_id`, `build`, `scenario`, or `root` fails.
+
+Stale receipts expire automatically: when verified with `--tree <tree.json> --repo <dir>`, `verify` fails with `STALE RECEIPT: leafHash expired` if the tree leaf changed, and with `STALE RECEIPT: codeHash expired` if any covered source file changed.
 
 ## Reads to write down for each node
 - Selected state: the aria state or data state, plus the label.

@@ -160,3 +160,6 @@ grok-bot/lib/bifrost-init.py
 # packed copies of house/live/tools/live-inbox and exit-gate.mjs (grok-bot prepack, xray#1071)
 grok-bot/lib/live-inbox.py
 grok-bot/lib/exit-gate.mjs
+
+# hermes-agent runtime logs
+src/integrations/hermes-agent/logs/

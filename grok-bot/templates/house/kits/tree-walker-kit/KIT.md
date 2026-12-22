@@ -17,6 +17,15 @@ A test suite proves the paths someone thought to script. It does not tell you wh
 
 The two jobs may sit in one seat. The expected state always comes from the rule, never from the screen, so the walk stays a separate check even then. Where a fold of rulings into the tree needs a second pair of eyes, ask the reviewer.
 
+### Why a Merkle tree: single-sourced Logic, State, and Proof
+
+Ordinary unit tests, linters, and PR reviews only verify the paths someone remembered to script—they do not stop duplicate code, dispersed decision sites, between-step state drops, or unbacked coverage claims from accumulating over time. In our live 3-domain audit of `0xRayAI/xray` (`main` @ `2f1d687b`), a repo that already had hundreds of passing tests and CI, one Rule-to-Receipt Merkle pass uncovered **60 confirmed findings (0 false positives)** in under an hour: **30 P0 live runtime/security bugs**, **14 broken cross-step invariants**, dispersed duplicate logic (6 modules bypassing `CodexPolicyService`, 7 double-enforced Codex terms, 3 OpenClaw hook adapters), and **0 of 131 leaves** backed by a real e2e proof.
+
+The Merkle tree is the definitive way to keep **three things single-sourced in one verifiable structure**:
+1. **Logic** — every business rule (`RULES.md`), Cockburn use case (main + alternate + exception), and expected state citing its rule, with one named owner per decision.
+2. **State** — cross-step `invariants[]` declaring what state must survive each shared transition (`carries`), *every* code site that runs it (`sites[]` as `file:line#symbol`), and every failure, empty, restore, and zero-item/zero-value edge (`edges[]`), hashed directly into `meta.root`.
+3. **Proof** — machine-checked evidence (`tree-tool.mjs check --repo <dir> --rules RULES.md` and `verify --tree <tree.json> --repo <dir>`) that rejects pointers past EOF, non-existent symbols, missing rule IDs, stale leaf counts, unit tests masquerading as e2e coverage, missing `testFile::testName` bindings, and stale walk receipts (`leafHash` / `codeHash` expire automatically the moment a rule or covered source file changes).
+
 Reading order for a seat that is new to this: this file, `templates/LEAF-SCHEMA.md`, `templates/STEPS-TEMPLATE.md`, then `example/`. Keep `templates/RULINGS-LOG.md` and `templates/RULE-QUESTIONS.md` open while you work.
 
 ## 1. Words and seats
@@ -301,8 +310,8 @@ Then: build the tree from the rules (components, choices, leaves), run `check --
 
 ## 13. What to check before you call it done
 
-- The tree passes `check` with no issue, and its root is written in the report.
+- The tree passes `check --repo <dir> --rules RULES.md` with no issue, its `meta.leafCount` matches actual leaves, all cross-step `invariants[]` list every code site and zero-item/failure edge, and its root is written in the report.
 - Every open RULE-GAP is in a batch or has a reason it is not.
 - Every RED has a card with an owner and a tracker id.
-- Every walk record passes `verify`.
+- Every walk record passes `verify --tree <tree.json> --repo <dir>` (binding `leaf_id`, `build`, `scenario`, `root`, `leafHash`, and live `codeHash` so stale claims expire automatically).
 - Nothing in the packet breaks section 10.

@@ -3,7 +3,8 @@
 The tree is one JSON file, `tree.json`. It is the source of truth. Every report, owner map and open-gaps list is built from it by `tools/tree-tool.mjs`. A working example is `../example/tree.json`.
 
 ```
-{ "meta": { "name", "base", "root", "folds": [] },
+{ "meta": { "name", "base", "root", "folds": [], "leafCount", "invariantsHash" },
+  "invariants": [ { "id", "rule", "carries", "sites": [], "edges": [], "status", "finding", "hash", "codeHash" } ],
   "components": [ { "id", "name", "owner",
     "choices": [ { "id", "name", "kind", "rule", "ruleText",
       "usecases": { "main", "alt": [], "exc": [] },
@@ -26,6 +27,23 @@ The tree is one JSON file, `tree.json`. It is the source of truth. Every report,
 | alias | The id of a leaf with the same state. |
 | walk, walkWhy | Derived by the tool: the walk class and why. **This is the field the walker acts on.** Do not edit by hand. |
 | hash | Derived: first 16 hex of sha256(choice ruleText, "|", path, "|", expected). Changes when the leaf changes. |
+| sites | Array of verified `file:line#symbol` code locations. With `--repo`, each file must exist, `1 <= line <= EOF`, and the symbol must exist in the file. |
+| scenario | Exact scenario ID required on live-walk receipts, so a simpler walk cannot pass for a harder leaf. |
+| covered / proof | `{ tier: "unit" \| "integration" \| "e2e" \| "live-walk", test: "testFile::testName" }`. `check --repo` rejects a `proof.tier` weaker than the leaf's required `gate` (default `e2e` unless `gate: "unit"`), and verifies that `testFile` and `testName` exist in the repo. |
+| codeHash | Derived under `--repo`: first 12 hex of sha256 over the contents of the leaf's sorted `sites[]` files. Invalidates stale receipts when source code changes. |
+
+### Top-level fields added by the 3-part overlay (Logic, State, Proof)
+
+- `meta.leafCount`: exact integer count of leaves. A stale count fails `check` and is not repaired by `--write`.
+- `meta.invariantsHash`: derived when `invariants[]` is present, and folded into `meta.root`.
+- `invariants[]`: cross-step state that must survive shared transitions. Each entry has:
+  - `id`: unique, for example `INV-D1-01`.
+  - `rule`: an `R-*` id defined in `RULES.md`.
+  - `carries`: the state that must survive across steps.
+  - `sites[]`: `file:line#symbol`, or `{ file, line, symbol }`, for every code site that runs it.
+  - `edges[]`: a non-empty list covering failure, empty, restore, and zero-item/zero-value outcomes.
+  - `status` (optional): `ok` or `broken`. `finding` is required when `broken`.
+  - `hash` and `codeHash`: derived.
 
 A choice also carries its `rule` id and `ruleText` (the rule in plain words with its source). The tool adds a hash to each choice and component, and a root to `meta`.
 
@@ -51,6 +69,9 @@ GAP is a walk outcome, not a class: see KIT.md section 3.1.
 - A known gap value; a RULE-GAP whose gapStatus starts with a known word.
 - A leaf whose expected state starts with "ASK OWNER" must carry the RULE-GAP flag.
 - An alias must name a leaf that exists.
+- `meta.leafCount` matches the actual leaf count (not auto-repaired by `--write`).
+- With `--rules <RULES.md>`: every `choice.rule`, `invariant.rule`, and cited `R-*` id exists in `RULES.md`.
+- With `--repo <dir>`: every `sites[]` file exists, the line or range is within EOF, and the symbol exists in the file; every `covered` leaf meets its required `gate` tier and binds an existing `testFile::testName`.
 
 ## Writing a good leaf
 - One click path, one expected state. Names a rule.
