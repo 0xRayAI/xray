@@ -79,6 +79,18 @@ const SKILL_ROOTS = [
  * so those paths stay out of the project-file diff. Role agent files are not
  * in this filter.
  */
+/**
+ * 4.0.28 shipped tracked Hermes bytecode and a runtime log file; those were
+ * removed in D1-4 hygiene so they stay out of the 4.0.28 missing-file diff.
+ */
+function isDroppedHermesArtifact(rel: string): boolean {
+  const pathOnly = rel.split(" -> ")[0];
+  return (
+    pathOnly.startsWith(".hermes/plugins/xray-hermes/__pycache__/") ||
+    pathOnly === ".hermes/plugins/xray-hermes/logs/framework/routing-outcomes.json"
+  );
+}
+
 function isDroppedRoleSkill(rel: string): boolean {
   const pathOnly = rel.split(' -> ')[0];
   return SKILL_ROOTS.some((root) => {
@@ -210,7 +222,15 @@ describe('packed tarball file list against 0xray@4.0.28', () => {
           path.join(work, 'new-git-home'),
         );
 
-        const keep = (rel: string) => !isRootSuitLink(rel) && !isDroppedRoleSkill(rel);
+        // D1-4 hygiene removed these tracked hermes-agent build/runtime artifacts (Batch 4).
+        const retiredArtifacts = [
+          '.hermes/plugins/xray-hermes/__pycache__/__init__.cpython-313.pyc',
+          '.hermes/plugins/xray-hermes/__pycache__/schemas.cpython-313.pyc',
+          '.hermes/plugins/xray-hermes/__pycache__/tools.cpython-313.pyc',
+          '.hermes/plugins/xray-hermes/logs/framework/routing-outcomes.json',
+        ];
+        const keep = (rel: string) =>
+          !isRootSuitLink(rel) && !isDroppedRoleSkill(rel) && !retiredArtifacts.includes(rel);
         const plainMissing = oldPlain.filter((rel) => !packedPlain.includes(rel) && keep(rel));
         const plainExtra = packedPlain.filter((rel) => !oldPlain.includes(rel) && keep(rel));
         const plainAgents = roleAgentFiles(packedPlain).filter((rel) => !oldPlain.includes(rel));
