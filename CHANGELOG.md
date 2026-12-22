@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- `handleGovernRequest` keeps `timeoutMs`, `maxAbstentionThreshold`, and `metamorphosisThreshold` from the caller. A direct option still overrides the request (INV-D2-01).
+- The published package includes `house/live/tools/packet-body.mjs` and `house/live/feed/cloud_line.py` next to `exit-gate.mjs` and `live-inbox` (INV-D1-04).
 - A Critical moral reject and a unanimous reject stay reject when the metamorphosis score is low. The score only moves an approve down to needs_revision (INV-D2-02).
 - `archive-logs --dry-run` passes dry-run into `archiveLogFiles` and does not copy, compress, or delete logs (INV-D3-02).
 - A read-only `/govern` no longer leaves `skipApply` on the shared inference cycle. The next `getInstance` call with no options clears it, so a later `/apply` can apply. An explicit later option such as `force` still keeps `skipApply` (INV-D3-01).

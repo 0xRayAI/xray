@@ -7,8 +7,8 @@
   "useCasesFile": "USE-CASES.md",
   "leafCount": 52,
   "overlay": "merkle-overlay-3part+stale-receipts",
-  "invariantsHash": "7f63f50aed497fa4",
-  "root": "7e9b11f5ff02645a"
+  "invariantsHash": "d6e538897c9d7c07",
+  "root": "b1038fd885810507"
  },
  "components": [
   {
@@ -416,7 +416,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "4df2e3bb3bd03c85",
-       "codeHash": "b5966c48e55c"
+       "codeHash": "6a41ff2ef0c3"
       },
       {
        "id": "C3.1-L3",
@@ -430,7 +430,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "5adcc142b1d7c05b",
-       "codeHash": "b5966c48e55c"
+       "codeHash": "6a41ff2ef0c3"
       },
       {
        "id": "C3.1-L4",
@@ -569,7 +569,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "9a6720d8422ece30",
-       "codeHash": "b5966c48e55c"
+       "codeHash": "6a41ff2ef0c3"
       },
       {
        "id": "C3.3-L3",
@@ -613,7 +613,7 @@
        "walk": "blocked-rule",
        "walkWhy": "open rule question for the owner",
        "hash": "3253d9065062802c",
-       "codeHash": "b5966c48e55c"
+       "codeHash": "6a41ff2ef0c3"
       },
       {
        "id": "C3.3-L6",
@@ -935,7 +935,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "e248a5b9f451d89a",
-       "codeHash": "8ec695f712b5"
+       "codeHash": "aee9b7ee07b4"
       },
       {
        "id": "C6.1-L2",
@@ -1029,7 +1029,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "428b0674d4674cf0",
-       "codeHash": "65052d3612d5"
+       "codeHash": "89f3d8e3b5ae"
       },
       {
        "id": "C6.3-L2",
@@ -1044,7 +1044,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "058f9a2296606f7c",
-       "codeHash": "e9f9b7833f68"
+       "codeHash": "c9b1c6bdba22"
       },
       {
        "id": "C6.3-L3",
@@ -1059,7 +1059,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "92794efef013910d",
-       "codeHash": "8a4308bae170"
+       "codeHash": "731d53845ee8"
       }
      ],
      "hash": "ca2206c3ffd90fad"
@@ -1121,7 +1121,7 @@
    "status": "broken",
    "finding": "C3.1-L4",
    "hash": "0bec15551a048617",
-   "codeHash": "490e919613c5"
+   "codeHash": "d40243d0a9c6"
   },
   {
    "id": "INV-D1-03",
@@ -1153,11 +1153,10 @@
    "carries": "every runtime dependency of a packed house tool ships in the same root 0xray tarball",
    "sites": [
     "package.json:229#exit-gate.mjs",
+    "package.json:230#packet-body.mjs",
+    "package.json:231#cloud_line.py",
     "house/live/tools/exit-gate.mjs:6#packet-body",
-    "src/cli/commands/doctor.ts:74#exit-gate.mjs",
-    "package.json:230#live-inbox",
-    "house/live/tools/live-inbox:990#load_cloud_line",
-    "scripts/foundry/assert-packed-dist-cli.mjs:17#REQUIRED_PACK_PATHS"
+    "house/live/tools/live-inbox:1026#load_cloud_line"
    ],
    "edges": [
     "run from node_modules/0xray",
@@ -1166,10 +1165,9 @@
     "cloud_line.py missing (silent degrade)",
     "packed-tarball smoke"
    ],
-   "status": "broken",
-   "finding": "C6.1-L1",
-   "hash": "452bd15f18bc9e5d",
-   "codeHash": "2d45ba73946b"
+   "status": "ok",
+   "hash": "95b0c3167f438670",
+   "codeHash": "3ed8690aac79"
   }
  ]
 }

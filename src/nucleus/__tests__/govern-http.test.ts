@@ -84,6 +84,41 @@ describe('handleGovernRequest (pure kernel handler)', () => {
     expect(calledWith.context).toEqual({ project: 'test' });
   });
 
+  it('keeps timeout, abstention, and metamorphosis options on the govern call', async () => {
+    const body = {
+      proposals: [{ id: 'p1', type: 'fix', title: 't', description: 'd', source: 'manual' }],
+      options: {
+        timeoutMs: 12000,
+        maxAbstentionThreshold: 0.4,
+        metamorphosisThreshold: 0.7,
+        requireExternalDynamo: false,
+      },
+    };
+
+    await handleGovernRequest(body);
+
+    expect(mockGovern.mock.calls[0][0].options).toEqual({
+      timeoutMs: 12000,
+      maxAbstentionThreshold: 0.4,
+      metamorphosisThreshold: 0.7,
+      requireExternalDynamo: false,
+    });
+  });
+
+  it('caller timeout overrides the request timeout', async () => {
+    const body = {
+      proposals: [{ id: 'p1', type: 'fix', title: 't', description: 'd', source: 'manual' }],
+      options: { timeoutMs: 12000, requireExternalDynamo: false },
+    };
+
+    await handleGovernRequest(body, { timeoutMs: 3000 });
+
+    expect(mockGovern.mock.calls[0][0].options).toEqual({
+      timeoutMs: 3000,
+      requireExternalDynamo: false,
+    });
+  });
+
   it('caller-supplied requireExternalDynamo overrides request-level option', async () => {
     const body = {
       proposals: [{ id: 'p1', type: 'fix', title: 't', description: 'd', source: 'manual' }],
