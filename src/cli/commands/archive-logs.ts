@@ -37,7 +37,8 @@ const DEFAULT_CONFIG: LogArchiveConfig = {
  */
 export async function archiveLogFiles(
   config: LogArchiveConfig = DEFAULT_CONFIG,
-  jobId: string = `archive-${Date.now()}`
+  jobId: string = `archive-${Date.now()}`,
+  dryRun = false,
 ): Promise<ArchiveResult> {
   const result: ArchiveResult = { archived: 0, errors: [] };
   const cwd = process.cwd();
@@ -51,7 +52,9 @@ export async function archiveLogFiles(
       stats.size > config.maxFileSizeMB * 1024 * 1024 ||
       Date.now() - stats.mtime.getTime() > config.rotationIntervalHours * 60 * 60 * 1000;
 
-    if (shouldArchive) {
+    if (shouldArchive && dryRun) {
+      process.stdout.write(`[${jobId}] Dry run: would archive activity.log\n`);
+    } else if (shouldArchive) {
       const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
       const archiveName = `framework-activity-${timestamp}.log`;
       const archivePath = path.join(cwd, "logs", "framework", archiveName);
@@ -113,8 +116,7 @@ export async function archiveLogFiles(
     }
   }
 
-  // Cleanup old archives
-  cleanupOldArchives(config.maxArchives);
+  if (!dryRun) cleanupOldArchives(config.maxArchives);
 
   return result;
 }
@@ -166,11 +168,7 @@ async function main(): Promise<void> {
     console.log("(Dry run mode - no changes will be made)");
   }
 
-  const config = dryRun
-    ? { ...DEFAULT_CONFIG, maxFileSizeMB: 0.001 } // Force archive in dry-run
-    : DEFAULT_CONFIG;
-
-  const result = await archiveLogFiles(config);
+  const result = await archiveLogFiles(DEFAULT_CONFIG, `archive-${Date.now()}`, dryRun);
 
   console.log("\n📊 Results:");
   console.log(`  Archived: ${result.archived} files`);

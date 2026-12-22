@@ -111,9 +111,9 @@ describe('GovernanceService metamorphosis + PHI/TAU wiring', () => {
     }
   });
 
-  it('downgrades metamorphosis proposals below threshold to needs_revision', async () => {
+  it('downgrades an approved metamorphosis proposal below threshold to needs_revision', async () => {
     (mcpClientManager.callServerTool as ReturnType<typeof vi.fn>).mockResolvedValue(
-      makeTextResponse('abstain', '0.2', 'low confidence'),
+      makeTextResponse('approve', '0.8', 'ok'),
     );
 
     const service = new GovernanceService();
@@ -128,10 +128,86 @@ describe('GovernanceService metamorphosis + PHI/TAU wiring', () => {
           confidence: 0.2,
         },
       ],
-      options: { requireExternalDynamo: false, metamorphosisThreshold: 0.9 },
+      options: { requireExternalDynamo: false, metamorphosisThreshold: 0.99 },
     });
 
     expect(response.results[0]?.finalDecision).toBe('needs_revision');
-    expect(response.results[0]?.metamorphosisScore).toBeLessThan(0.9);
+    expect(response.results[0]?.metamorphosisScore).toBeLessThan(0.99);
+  });
+
+  it('leaves an all-abstain metamorphosis ballot as abstain', async () => {
+    (mcpClientManager.callServerTool as ReturnType<typeof vi.fn>).mockResolvedValue(
+      makeTextResponse('abstain', '0.2', 'low confidence'),
+    );
+
+    const service = new GovernanceService();
+    const response = await service.govern({
+      proposals: [
+        {
+          id: 'meta-abstain',
+          type: 'metamorphosis',
+          title: 'No vote',
+          description: 'Everyone abstains',
+          source: 'metamorphosis',
+        },
+      ],
+      options: { requireExternalDynamo: false, metamorphosisThreshold: 0.99 },
+    });
+
+    expect(response.results[0]?.finalDecision).toBe('abstain');
+  });
+
+  it('does not soften a Critical moral reject when the metamorphosis score is low', async () => {
+    (getGovernanceIntegration as ReturnType<typeof vi.fn>).mockReturnValue({
+      isAvailable: () => true,
+      checkProposal: vi.fn().mockResolvedValue({
+        vote: 'NO',
+        reason: 'Critical moral tension',
+        passed: false,
+        governanceResponse: { confidence: 0.2 },
+        moralTension: 'Critical',
+        moralScore: 0.1,
+        moralFusion: 0.2,
+      }),
+    });
+
+    const service = new GovernanceService();
+    const response = await service.govern({
+      proposals: [
+        {
+          id: 'meta-moral',
+          type: 'metamorphosis',
+          title: 'Risky self change',
+          description: 'Must stay rejected',
+          source: 'metamorphosis',
+        },
+      ],
+      options: { requireExternalDynamo: false, metamorphosisThreshold: 0.99 },
+    });
+
+    expect(response.results[0]?.finalDecision).toBe('reject');
+    expect(response.results[0]?.moralOverride).toBe('rejected_critical');
+  });
+
+  it('does not soften a unanimous reject when the metamorphosis score is low', async () => {
+    (mcpClientManager.callServerTool as ReturnType<typeof vi.fn>).mockResolvedValue(
+      makeTextResponse('reject', '0.9', 'no'),
+    );
+
+    const service = new GovernanceService();
+    const response = await service.govern({
+      proposals: [
+        {
+          id: 'meta-reject',
+          type: 'metamorphosis',
+          title: 'Rejected tweak',
+          description: 'Every vote rejects',
+          source: 'metamorphosis',
+        },
+      ],
+      options: { requireExternalDynamo: false, metamorphosisThreshold: 0.99 },
+    });
+
+    expect(response.results[0]?.finalDecision).toBe('reject');
   });
 });

@@ -9,8 +9,8 @@
   "findingsFile": "FINDINGS.md",
   "leafCount": 44,
   "overlay": "merkle-overlay-3part+stale-receipts",
-  "invariantsHash": "34aa5445ada91fb8",
-  "root": "3b54ed8c24f8464c"
+  "invariantsHash": "35234115c464f199",
+  "root": "c1ba4a25e8edba56"
  },
  "components": [
   {
@@ -579,36 +579,35 @@
      "leaves": [
       {
        "id": "L-D2-23",
-       "path": "src/governance/governance-core.ts:182-203 -> mergeVotes all-abstain votes collapse to reject",
+       "path": "src/governance/governance-core.ts:167-210 -> mergeVotes keeps abstain and needs_revision",
        "expected": "rule: R-D2-09 when all votes are abstain (zero approvals, zero rejects, e.g. unconfigured localConferVote), mergeVotes returns abstain or needs_revision, never reject.",
-       "gap": "CODE-DRIFT",
-       "note": "BUG: approveWeight=0 / weightedConfidenceSum>0 => approveRatio=0 < 0.33 => finalDecision=\"reject\" on all-abstain.",
+       "note": "PASS: all-abstain returns abstain. All needs_revision stays needs_revision. Only a reject majority above 0.66 rejects.",
        "sites": [
-        "src/governance/governance-core.ts:182-203#approveWeight"
+        "src/governance/governance-core.ts:167#mergeVotes",
+        "src/governance/governance-core.ts:204#abstain"
        ],
-       "scenario": "D2:L-D2-23:src/governance/governance-core.ts:182-203",
+       "scenario": "D2:L-D2-23:mergeVotes-keeps-abstain",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "2b2fc8675398dcab",
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "a588573e72feb18f",
        "codeHash": "c9842b089bf4"
       },
       {
        "id": "L-D2-24",
-       "path": "src/governance/governance-service.ts:211-212,238-240 -> metamorphosis threshold overwrites REJECT with needs_revision",
+       "path": "src/governance/governance-service.ts:260-266 -> metamorphosis does not soften a reject",
        "expected": "rule: R-D2-10 metamorphosisScore < metamorphosisThreshold only downgrades approve to needs_revision and never upgrades a Critical moral or unanimous reject to needs_revision.",
-       "gap": "CODE-DRIFT",
-       "note": "BUG: line 239 unconditionally sets finalDecision = \"needs_revision\", overwriting Critical moral REJECT.",
+       "note": "PASS: a score under the threshold moves only an approve to needs_revision. A Critical moral reject and a unanimous reject stay reject.",
        "sites": [
-        "src/governance/governance-service.ts:211-212#matrix",
-        "src/governance/governance-service.ts:238-240#metamorphosisInput"
+        "src/governance/governance-service.ts:263#approve",
+        "src/governance/governance-core.ts:74#Critical"
        ],
-       "scenario": "D2:L-D2-24:src/governance/governance-service.ts:211-212,238-240",
+       "scenario": "D2:L-D2-24:reject-stays-reject",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "73764f063bae7ff5",
-       "codeHash": "434df5d6dafe"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "6724f536b8579808",
+       "codeHash": "41758fba5e99"
       },
       {
        "id": "L-D2-25",
@@ -622,10 +621,10 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "0480d61f9e31a541",
-       "codeHash": "434df5d6dafe"
+       "codeHash": "6c3138494bc1"
       }
      ],
-     "hash": "fba31bf079125977"
+     "hash": "8e4b607e284795b1"
     },
     {
      "id": "CH-D2-04C",
@@ -657,7 +656,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "4fc85d9258d539cb",
-       "codeHash": "ea50655a73db"
+       "codeHash": "2f190b203cf6"
       },
       {
        "id": "L-D2-27",
@@ -690,7 +689,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "7c16b60076265fe2",
-       "codeHash": "434df5d6dafe"
+       "codeHash": "6c3138494bc1"
       },
       {
        "id": "L-D2-29",
@@ -706,7 +705,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "276d7ff0f90d473e",
-       "codeHash": "434df5d6dafe"
+       "codeHash": "6c3138494bc1"
       },
       {
        "id": "L-D2-30",
@@ -724,7 +723,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "e3f499c0d6b5c7f8",
-       "codeHash": "f1c04ff29b3c"
+       "codeHash": "e9236a4fd6d8"
       },
       {
        "id": "L-D2-31",
@@ -744,7 +743,7 @@
      "hash": "a1aea3c1293a7775"
     }
    ],
-   "hash": "92cbb1d8e8375d82"
+   "hash": "4e8411c52d56ac66"
   },
   {
    "id": "C-D2-05",
@@ -1103,19 +1102,16 @@
    "status": "broken",
    "finding": "L-D2-34",
    "hash": "0cb0cd4a391cf3c7",
-   "codeHash": "2e2a547ea5cc"
+   "codeHash": "5a680a14a4cf"
   },
   {
    "id": "INV-D2-02",
    "rule": "R-D2-10",
    "carries": "a Critical moral REJECT (or unanimous reject) survives metamorphosis scoring and is never downgraded to needs_revision",
    "sites": [
-    "src/governance/governance-service.ts:211#matrix",
-    "src/governance/governance-service.ts:212#finalDecision",
-    "src/governance/governance-service.ts:222#proposal",
-    "src/governance/governance-service.ts:238#metamorphosisScore",
-    "src/governance/governance-core.ts:49#applyDecisionMatrix",
-    "src/governance/governance-core.ts:221#calculateMetamorphosisScore"
+    "src/governance/governance-service.ts:263#approve",
+    "src/governance/governance-core.ts:74#Critical",
+    "src/governance/governance-core.ts:49#applyDecisionMatrix"
    ],
    "edges": [
     "metamorphosis score below threshold after REJECT",
@@ -1123,10 +1119,9 @@
     "non-metamorphosis proposal",
     "moral override none"
    ],
-   "status": "broken",
-   "finding": "L-D2-24",
-   "hash": "0762e360782321c2",
-   "codeHash": "fd522a98d1e5"
+   "status": "ok",
+   "hash": "bb835a2d94b9a033",
+   "codeHash": "41758fba5e99"
   },
   {
    "id": "INV-D2-03",
@@ -1134,10 +1129,8 @@
    "carries": "vote decisions abstain and needs_revision survive mergeVotes instead of collapsing into reject",
    "sites": [
     "src/governance/governance-core.ts:167#mergeVotes",
-    "src/governance/governance-core.ts:172#votes",
-    "src/governance/governance-core.ts:174#abstain",
-    "src/governance/governance-service.ts:182#mergeVotes",
-    "src/governance/governance-service.ts:176#abstain"
+    "src/governance/governance-core.ts:204#abstain",
+    "src/governance/governance-core.ts:196#needs_revision"
    ],
    "edges": [
     "0 votes received",
@@ -1146,10 +1139,9 @@
     "missing skill server counted as abstain",
     "mixed approve/reject"
    ],
-   "status": "broken",
-   "finding": "L-D2-23",
-   "hash": "f4a1f11e268ee648",
-   "codeHash": "fd522a98d1e5"
+   "status": "ok",
+   "hash": "35c3178d4a515104",
+   "codeHash": "c9842b089bf4"
   },
   {
    "id": "INV-D2-04",

@@ -654,7 +654,8 @@ program
           compressionEnabled: true,
           maxArchives: 10,
         },
-        `cli-${Date.now()}`
+        `cli-${Date.now()}`,
+        opts.dryRun === true,
       );
       
       console.log(`\n📊 Results:`);
