@@ -9,8 +9,8 @@
   "findingsFile": "FINDINGS.md",
   "leafCount": 35,
   "overlay": "merkle-overlay-3part+stale-receipts",
-  "invariantsHash": "f411f89966f33c36",
-  "root": "5c8d733df6cd5fc3"
+  "invariantsHash": "8d32f8d1ba98225c",
+  "root": "b4e7db3b55170568"
  },
  "components": [
   {
@@ -665,21 +665,20 @@
      "leaves": [
       {
        "id": "L-D3-32",
-       "path": "src/integrations/openclaw/api-server.ts:349,368 & src/inference/inference-cycle.ts:135-145 -> /govern poisons /apply singleton",
+       "path": "src/integrations/openclaw/api-server.ts:365,384 & src/inference/inference-cycle.ts:140 -> /govern does not stick skipApply onto /apply",
        "expected": "rule: R-D3-17 (UC-D3-12): handleApply explicitly sets { skipApply: false } (or uses non-shared per-request options) so prior POST /govern cannot disable /apply.",
-       "gap": "CODE-DRIFT",
-       "observed": "BUG: handleGovern sets { skipApply: true } on cached singleton; subsequent handleApply passes no options so skipApply stays true forever.",
+       "observed": "PASS: handleGovern sets skipApply true, handleApply passes skipApply false, and a later getInstance call with no options clears skipApply.",
        "sites": [
-        "src/integrations/openclaw/api-server.ts:349#handleGovern",
-        "src/integrations/openclaw/api-server.ts:368#cycle",
-        "src/inference/inference-cycle.ts:135-145#root"
+        "src/integrations/openclaw/api-server.ts:365#skipApply",
+        "src/integrations/openclaw/api-server.ts:384#skipApply",
+        "src/inference/inference-cycle.ts:140#skipApply"
        ],
-       "scenario": "D3:L-D3-32:src/integrations/openclaw/api-server.ts:349,368_&_src/inference/inference-cycle.",
+       "scenario": "D3:L-D3-32:govern-does-not-stick",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "ca081356335e38ac",
-       "codeHash": "638a76c9185a"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "59c3884c42a93aa9",
+       "codeHash": "dd75e773b265"
       },
       {
        "id": "L-D3-33",
@@ -716,7 +715,7 @@
        "codeHash": "234402ecf999"
       }
      ],
-     "hash": "a74f9ca816bf3270"
+     "hash": "6fac1e84310995e6"
     },
     {
      "id": "C4.2",
@@ -807,7 +806,7 @@
      "hash": "cbdcc16c7f9d3b95"
     }
    ],
-   "hash": "5775dd161fd1715f"
+   "hash": "f69ffc51317bc8b7"
   },
   {
    "id": "C5",
@@ -910,12 +909,10 @@
    "rule": "R-D3-17",
    "carries": "the InferenceCycle skipApply choice of a read-only POST /govern never survives into a later POST /apply on the shared singleton",
    "sites": [
-    "src/integrations/openclaw/api-server.ts:347#handleGovern",
-    "src/integrations/openclaw/api-server.ts:349#skipApply",
-    "src/integrations/openclaw/api-server.ts:366#handleApply",
-    "src/integrations/openclaw/api-server.ts:368#getInstance",
-    "src/inference/inference-cycle.ts:134#getInstance",
-    "src/inference/inference-cycle.ts:311#skipApply"
+    "src/integrations/openclaw/api-server.ts:365#skipApply",
+    "src/integrations/openclaw/api-server.ts:384#skipApply",
+    "src/inference/inference-cycle.ts:140#skipApply",
+    "src/inference/inference-cycle.ts:314#skipApply"
    ],
    "edges": [
     "0 proposals applied",
@@ -923,10 +920,9 @@
     "/govern then /apply on the same project root",
     "/apply then /govern"
    ],
-   "status": "broken",
-   "finding": "L-D3-32",
-   "hash": "c89529d2964c5082",
-   "codeHash": "638a76c9185a"
+   "status": "ok",
+   "hash": "e5a0749061960da8",
+   "codeHash": "dd75e773b265"
   },
   {
    "id": "INV-D3-02",
