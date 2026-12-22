@@ -257,8 +257,12 @@ export class GovernanceService {
             metamorphosisInput.historicalCoherence = externalVote.moralFusion;
           }
           metamorphosisScore = calculateMetamorphosisScore(metamorphosisInput);
-          // A Critical moral REJECT is final; the metamorphosis score cannot soften it.
-          if (metamorphosisScore < metamorphosisThreshold && moralOverride !== 'rejected_critical') {
+          // A reject is final. The score may only move an approve down to needs_revision.
+          if (
+            metamorphosisScore < metamorphosisThreshold &&
+            finalDecision === 'approve' &&
+            moralOverride !== 'rejected_critical'
+          ) {
             finalDecision = 'needs_revision';
           }
         }

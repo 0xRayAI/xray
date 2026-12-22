@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculateMetamorphosisScore } from '../../governance/governance-core.js';
+import { calculateMetamorphosisScore, mergeVotes } from '../../governance/governance-core.js';
 
 describe('calculateMetamorphosisScore', () => {
   it('returns base confidence when no modifiers apply', () => {
@@ -32,6 +32,23 @@ describe('calculateMetamorphosisScore', () => {
 
   it('does not boost for low resonance', () => {
     expect(calculateMetamorphosisScore({ averageConfidence: 0.75, proposalType: 'fix', resonanceScore: 0.7 })).toBe(0.75);
+  });
+
+  it('keeps an all-abstain ballot as abstain', () => {
+    const merged = mergeVotes([
+      { server: 'code-review', decision: 'abstain', confidence: 0.3, reasoning: 'missing' },
+      { server: 'security-audit', decision: 'abstain', confidence: 0.3, reasoning: 'missing' },
+      { server: 'researcher', decision: 'abstain', confidence: 0.3, reasoning: 'missing' },
+    ]);
+    expect(merged.finalDecision).toBe('abstain');
+  });
+
+  it('keeps an all-needs-revision ballot as needs_revision', () => {
+    const merged = mergeVotes([
+      { server: 'code-review', decision: 'needs_revision', confidence: 0.4, reasoning: 'narrow' },
+      { server: 'security-audit', decision: 'needs_revision', confidence: 0.5, reasoning: 'narrow' },
+    ]);
+    expect(merged.finalDecision).toBe('needs_revision');
   });
 
   it('combines multiple boosts', () => {

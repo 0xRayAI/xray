@@ -9,8 +9,8 @@
   "findingsFile": "FINDINGS.md",
   "leafCount": 35,
   "overlay": "merkle-overlay-3part+stale-receipts",
-  "invariantsHash": "8d32f8d1ba98225c",
-  "root": "b4e7db3b55170568"
+  "invariantsHash": "9037889aa9dc9d7e",
+  "root": "b2e9136d425bc48a"
  },
  "components": [
   {
@@ -49,7 +49,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "17524f2861e2ac4f",
-       "codeHash": "0948c8f63af7"
+       "codeHash": "a93f5f369041"
       },
       {
        "id": "L-D3-02",
@@ -65,7 +65,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "44699462b708b438",
-       "codeHash": "0948c8f63af7"
+       "codeHash": "a93f5f369041"
       }
      ],
      "hash": "5fd51f740fb3f44a"
@@ -88,20 +88,19 @@
      "leaves": [
       {
        "id": "L-D3-03",
-       "path": "src/cli/index.ts:643-658 & src/cli/commands/archive-logs.ts:39 -> archive-logs --dry-run",
+       "path": "src/cli/index.ts:658 & src/cli/commands/archive-logs.ts:41,56 -> archive-logs dry-run",
        "expected": "rule: R-D3-03 (UC-D3-03): --dry-run makes zero filesystem mutations and passes dryRun: true to archiveLogFiles.",
-       "gap": "CODE-DRIFT",
-       "observed": "BUG: prints dry-run banner then invokes archiveLogFiles() with no dryRun support, mutating logs on disk.",
+       "observed": "PASS: the CLI passes dryRun true, and archiveLogFiles copies nothing, compresses nothing, and deletes nothing.",
        "sites": [
-        "src/cli/index.ts:643-658#result",
-        "src/cli/commands/archive-logs.ts:39#archiveLogFiles"
+        "src/cli/index.ts:658#dryRun",
+        "src/cli/commands/archive-logs.ts:41#dryRun"
        ],
-       "scenario": "D3:L-D3-03:src/cli/index.ts:643-658_&_src/cli/commands/archive-logs.ts:39",
+       "scenario": "D3:L-D3-03:archive-logs-dry-run",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "54559b772fbb56d9",
-       "codeHash": "cdfceabdc95f"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "8849eb8cad66baa5",
+       "codeHash": "0ac662253fed"
       },
       {
        "id": "L-D3-04",
@@ -117,7 +116,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "ed955245b18c2a17",
-       "codeHash": "0948c8f63af7"
+       "codeHash": "a93f5f369041"
       },
       {
        "id": "L-D3-05",
@@ -134,7 +133,7 @@
        "walk": "blocked-rule",
        "walkWhy": "open rule question for the owner",
        "hash": "ec592c7a7a71b2cc",
-       "codeHash": "0948c8f63af7"
+       "codeHash": "a93f5f369041"
       },
       {
        "id": "L-D3-08",
@@ -152,7 +151,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "4ddb8a5316403c5a",
-       "codeHash": "0948c8f63af7"
+       "codeHash": "a93f5f369041"
       },
       {
        "id": "L-D3-09",
@@ -171,7 +170,7 @@
        "codeHash": "8ba9d76cf2ee"
       }
      ],
-     "hash": "38c57130df95ba35"
+     "hash": "fbc91a1365bd7ab1"
     },
     {
      "id": "C1.3",
@@ -203,7 +202,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "179453fd443d9be5",
-       "codeHash": "0948c8f63af7"
+       "codeHash": "a93f5f369041"
       },
       {
        "id": "L-D3-07",
@@ -226,7 +225,7 @@
      "hash": "d369d706ff9a572d"
     }
    ],
-   "hash": "f9788f816972c49d"
+   "hash": "192fbf97e479eeff"
   },
   {
    "id": "C2",
@@ -283,7 +282,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "341245b614db4e38",
-       "codeHash": "492a12705308"
+       "codeHash": "04c7faf3ed0b"
       }
      ],
      "hash": "e168222c5a38ec21"
@@ -843,7 +842,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "ff801bf4d669c5b6",
-       "codeHash": "65052d3612d5"
+       "codeHash": "89f3d8e3b5ae"
       },
       {
        "id": "L-D3-42",
@@ -929,10 +928,9 @@
    "rule": "R-D3-03",
    "carries": "the --dry-run flag survives from the CLI command into archiveLogFiles so a dry run changes no files",
    "sites": [
-    "src/cli/index.ts:643#dryRun",
-    "src/cli/index.ts:650#archiveLogFiles",
-    "src/cli/commands/archive-logs.ts:38#archiveLogFiles",
-    "src/cli/commands/archive-logs.ts:159#dryRun"
+    "src/cli/index.ts:658#dryRun",
+    "src/cli/commands/archive-logs.ts:41#dryRun",
+    "src/cli/commands/archive-logs.ts:56#dryRun"
    ],
    "edges": [
     "0 files eligible for archive",
@@ -940,10 +938,9 @@
     "standalone archive-logs --dry-run",
     "no flag (real archive)"
    ],
-   "status": "broken",
-   "finding": "L-D3-03",
-   "hash": "bd2df3a071f0a748",
-   "codeHash": "cdfceabdc95f"
+   "status": "ok",
+   "hash": "2bd6e7fa57d16663",
+   "codeHash": "0ac662253fed"
   },
   {
    "id": "INV-D3-03",
@@ -1013,7 +1010,7 @@
    "status": "broken",
    "finding": "L-D3-14",
    "hash": "1cad86781f9fa3fb",
-   "codeHash": "03612ada073d"
+   "codeHash": "71dd0b76cd53"
   }
  ]
 }

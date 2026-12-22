@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- A Critical moral reject and a unanimous reject stay reject when the metamorphosis score is low. The score only moves an approve down to needs_revision (INV-D2-02).
+- `archive-logs --dry-run` passes dry-run into `archiveLogFiles` and does not copy, compress, or delete logs (INV-D3-02).
 - A read-only `/govern` no longer leaves `skipApply` on the shared inference cycle. The next `getInstance` call with no options clears it, so a later `/apply` can apply. An explicit later option such as `force` still keeps `skipApply` (INV-D3-01).
 
 ## [4.2.5] - 2026-12-21
