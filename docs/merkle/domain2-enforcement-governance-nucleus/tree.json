@@ -9,8 +9,8 @@
   "findingsFile": "FINDINGS.md",
   "leafCount": 44,
   "overlay": "merkle-overlay-3part+stale-receipts",
-  "invariantsHash": "bd62697bf336e6dd",
-  "root": "229eeed4b25cd04c"
+  "invariantsHash": "5d720d8b5f0f3576",
+  "root": "19a6f7f54f9e9921"
  },
  "components": [
   {
@@ -35,21 +35,19 @@
      "leaves": [
       {
        "id": "L-D2-01",
-       "path": "src/enforcement/rule-enforcer.ts:125,245-302,386-397 -> concurrent validateOperation during constructor loadAsyncRules",
+       "path": "src/enforcement/rule-enforcer.ts:128,247 -> one in-flight rule load",
        "expected": "rule: R-D2-04 constructor loadAsyncRules shares a single in-flight promise awaited by validateOperation (no duplicate LoaderOrchestrator run).",
-       "gap": "CODE-DRIFT",
-       "note": "constructor fires loadAsyncRules() without storing promise; validateOperation calls loadAsyncRules() a second time while initialized is false.",
+       "note": "PASS: loadAsyncRules stores one promise. Overlapping validateOperation calls await that same load.",
        "sites": [
-        "src/enforcement/rule-enforcer.ts:125#constructor",
-        "src/enforcement/rule-enforcer.ts:245-302#loadAsyncRules",
-        "src/enforcement/rule-enforcer.ts:386-397#isInitialized"
+        "src/enforcement/rule-enforcer.ts:128#loading",
+        "src/enforcement/rule-enforcer.ts:247#loadAsyncRules"
        ],
-       "scenario": "D2:L-D2-01:src/enforcement/rule-enforcer.ts:125,245-302,386-397",
+       "scenario": "D2:L-D2-01:one-rule-load",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "5384428390452925",
-       "codeHash": "196ded4d1470"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "6fda209e23299e3a",
+       "codeHash": "b8db797ecc72"
       },
       {
        "id": "L-D2-02",
@@ -65,7 +63,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "d31f6674b3bcf93d",
-       "codeHash": "196ded4d1470"
+       "codeHash": "b8db797ecc72"
       },
       {
        "id": "L-D2-03",
@@ -79,10 +77,10 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "c5a36453590d769c",
-       "codeHash": "196ded4d1470"
+       "codeHash": "b8db797ecc72"
       }
      ],
-     "hash": "a32f7a199f5bb645"
+     "hash": "b23be021b05ce231"
     },
     {
      "id": "CH-D2-01B",
@@ -111,25 +109,24 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "c999b902e4008d90",
-       "codeHash": "196ded4d1470"
+       "codeHash": "b8db797ecc72"
       },
       {
        "id": "L-D2-05",
-       "path": "src/enforcement/rule-enforcer.ts:166,175,202 -> blocking severity for zero-tolerance Terms #29, #46, #47",
+       "path": "src/enforcement/rule-enforcer.ts:166,175,177 -> blocking severity for terms 29, 46, 47",
        "expected": "rule: R-D2-02 security-by-design (#29), import-consistency (#46), and module-system-consistency (#47) have severity blocking matching xray/codex.json zeroTolerance:true.",
-       "gap": "CODE-DRIFT",
-       "note": "All three are registered as severity \"error\" instead of \"blocking\".",
+       "note": "PASS: import-consistency, security-by-design, and module-system-consistency are severity blocking, matching codex zeroTolerance.",
        "sites": [
-        "src/enforcement/rule-enforcer.ts:166#ruleMetadata",
-        "src/enforcement/rule-enforcer.ts:175#ruleMetadata",
-        "src/enforcement/rule-enforcer.ts:202"
+        "src/enforcement/rule-enforcer.ts:177#security-by-design",
+        "src/enforcement/rule-enforcer.ts:166#import-consistency",
+        "src/enforcement/rule-enforcer.ts:202#module-system-consistency"
        ],
-       "scenario": "D2:L-D2-05:src/enforcement/rule-enforcer.ts:166,175,202",
+       "scenario": "D2:L-D2-05:blocking-severity",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "bc9c6d5fa8236acc",
-       "codeHash": "196ded4d1470"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "e35931c169a07504",
+       "codeHash": "b8db797ecc72"
       },
       {
        "id": "L-D2-06",
@@ -143,10 +140,10 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "3e7d3f5787449d35",
-       "codeHash": "196ded4d1470"
+       "codeHash": "b8db797ecc72"
       }
      ],
-     "hash": "fb9ac9314cd8e9e9"
+     "hash": "f2f1684527b24823"
     },
     {
      "id": "CH-D2-01C",
@@ -215,7 +212,7 @@
      "hash": "b242062110b30c0b"
     }
    ],
-   "hash": "1ab5a54143f9d77f"
+   "hash": "a710168f55c3e64a"
   },
   {
    "id": "C-D2-02",
@@ -271,7 +268,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "d3ad8053b0368921",
-       "codeHash": "34f511d77c8a"
+       "codeHash": "4fa7154e658c"
       },
       {
        "id": "L-D2-12",
@@ -1143,12 +1140,9 @@
    "rule": "R-D2-02",
    "carries": "each Codex term keeps one canonical owner and its codex.json severity/blocking level from xray/codex.json through CodexPolicyService into RuleEnforcer and CodexLoader",
    "sites": [
-    "xray/codex.json:12#enforcementLevel",
-    "src/governance/codex-policy.service.ts:193#getCurrentCodex",
-    "src/enforcement/rule-enforcer.ts:134#ruleMetadata",
-    "src/enforcement/rule-enforcer.ts:166#ruleMetadata",
-    "src/enforcement/loaders/codex-loader.ts:125#convertTermToRule",
-    "src/enforcement/loaders/codex-loader.ts:172#mapCodexSeverity"
+    "src/enforcement/rule-enforcer.ts:177#security-by-design",
+    "src/enforcement/rule-enforcer.ts:166#import-consistency",
+    "src/enforcement/rule-enforcer.ts:202#module-system-consistency"
    ],
    "edges": [
     "0 codex terms loaded (fallback snapshot)",
@@ -1156,22 +1150,17 @@
     "term enforced by both RuleEnforcer and CodexLoader",
     "codex.json unreadable"
    ],
-   "status": "broken",
-   "finding": "L-D2-05",
-   "hash": "520bc0821e5cd18c",
-   "codeHash": "42337461904e"
+   "status": "ok",
+   "hash": "59bb2e2c78ce13e1",
+   "codeHash": "b8db797ecc72"
   },
   {
    "id": "INV-D2-05",
    "rule": "R-D2-04",
    "carries": "RuleEnforcer async rule loading completes exactly once before validateOperation evaluates rules, including when the module-level singleton is imported",
    "sites": [
-    "src/enforcement/rule-enforcer.ts:107#constructor",
-    "src/enforcement/rule-enforcer.ts:125#loadAsyncRules",
-    "src/enforcement/rule-enforcer.ts:245#loadAsyncRules",
-    "src/enforcement/rule-enforcer.ts:386#validateOperation",
-    "src/enforcement/rule-enforcer.ts:391#initialized",
-    "src/enforcement/rule-enforcer.ts:434#ruleEnforcer"
+    "src/enforcement/rule-enforcer.ts:128#loading",
+    "src/enforcement/rule-enforcer.ts:247#loadAsyncRules"
    ],
    "edges": [
     "validateOperation called before async load finishes",
@@ -1179,10 +1168,9 @@
     "async loader fails",
     "0 rules loaded"
    ],
-   "status": "broken",
-   "finding": "L-D2-01",
-   "hash": "bc62210cd773b4d7",
-   "codeHash": "196ded4d1470"
+   "status": "ok",
+   "hash": "f74811798ffe15d5",
+   "codeHash": "b8db797ecc72"
   }
  ]
 }

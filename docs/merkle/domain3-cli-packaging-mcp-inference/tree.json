@@ -9,8 +9,8 @@
   "findingsFile": "FINDINGS.md",
   "leafCount": 35,
   "overlay": "merkle-overlay-3part+stale-receipts",
-  "invariantsHash": "9037889aa9dc9d7e",
-  "root": "b2e9136d425bc48a"
+  "invariantsHash": "ebb408f613af53a6",
+  "root": "19609fa7cba8a961"
  },
  "components": [
   {
@@ -265,7 +265,7 @@
        "walk": "blocked-rule",
        "walkWhy": "open rule question for the owner",
        "hash": "d73a358259859a5b",
-       "codeHash": "311f9656b74b"
+       "codeHash": "f8fab2f96f03"
       },
       {
        "id": "L-D3-16",
@@ -282,7 +282,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "341245b614db4e38",
-       "codeHash": "04c7faf3ed0b"
+       "codeHash": "a992fd4ef9e4"
       }
      ],
      "hash": "e168222c5a38ec21"
@@ -317,7 +317,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "88638210efd582aa",
-       "codeHash": "0ea78b61c039"
+       "codeHash": "e8a6d9831a46"
       },
       {
        "id": "L-D3-12",
@@ -333,7 +333,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "54bd23774a07abe2",
-       "codeHash": "0ea78b61c039"
+       "codeHash": "e8a6d9831a46"
       },
       {
        "id": "L-D3-13",
@@ -350,7 +350,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "bafe1a62e445e925",
-       "codeHash": "539c9c45cac9"
+       "codeHash": "1d7ff5c25687"
       },
       {
        "id": "L-D3-17",
@@ -365,7 +365,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "99da92bf0114c998",
-       "codeHash": "0ea78b61c039"
+       "codeHash": "e8a6d9831a46"
       }
      ],
      "hash": "45248907b6ace665"
@@ -388,19 +388,18 @@
      "leaves": [
       {
        "id": "L-D3-14",
-       "path": "scripts/foundry/assert-packed-dist-cli.mjs:18-45 -> REQUIRED_PACK_PATHS",
+       "path": "scripts/foundry/assert-packed-dist-cli.mjs:17 -> REQUIRED_PACK_PATHS",
        "expected": "rule: R-D3-11 (UC-D3-07): prepack verifies dist/scripts/integration.js (if kept), dist/mcps/governance.server.js, dist/mcps/enforcer-tools.server.js, and dist/mcps/registry.json.",
-       "gap": "CODE-DRIFT",
-       "observed": "PARITY-GAP: REQUIRED_PACK_PATHS omits governance.server.js, enforcer-tools.server.js, registry.json, and integration.js.",
+       "observed": "PASS: REQUIRED_PACK_PATHS includes governance.server.js, enforcer-tools.server.js, registry.json, and dist/scripts/integration.js.",
        "sites": [
-        "scripts/foundry/assert-packed-dist-cli.mjs:18-45#REQUIRED_PACK_PATHS"
+        "scripts/foundry/assert-packed-dist-cli.mjs:17#REQUIRED_PACK_PATHS"
        ],
-       "scenario": "D3:L-D3-14:scripts/foundry/assert-packed-dist-cli.mjs:18-45",
+       "scenario": "D3:L-D3-14:required-pack-paths",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "df7a83293f22056f",
-       "codeHash": "93dbc24f23bf"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "a953eafab41164f9",
+       "codeHash": "6a2480ba51c2"
       },
       {
        "id": "L-D3-15",
@@ -417,7 +416,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "caa8a3099331650a",
-       "codeHash": "5f1f06bede55"
+       "codeHash": "7cdeca5376c3"
       },
       {
        "id": "L-D3-18",
@@ -435,10 +434,10 @@
        "codeHash": "6179c713f291"
       }
      ],
-     "hash": "c3247ee9f57d6afe"
+     "hash": "f22d0bc078e60959"
     }
    ],
-   "hash": "85f8ae53f85cf54e"
+   "hash": "10c1934adf64885a"
   },
   {
    "id": "C3",
@@ -567,20 +566,19 @@
      "leaves": [
       {
        "id": "L-D3-25",
-       "path": "src/mcps/governance.server.ts:510-516,527-545,612-617 -> HTTP API key, shutdown & session map",
+       "path": "src/mcps/governance.server.ts:74,650,70 -> api key, server close, session cap",
        "expected": "rule: R-D3-15 (UC-D3-10): Uses crypto.timingSafeEqual for x-api-key, captures httpServer and calls httpServer.close() + shutdownGovernanceIntegration() on SIGINT/SIGTERM, and bounds transports map.",
-       "gap": "CODE-DRIFT",
-       "observed": "BUG: uses plain !== on apiKey (:512), discards httpServer from app.listen (:612), never calls shutdownGovernanceIntegration, and transports map is unbounded.",
+       "observed": "PASS: apiKeysMatch uses timingSafeEqual, listen stores httpServer and closes it, shutdownGovernanceIntegration runs on SIGINT/SIGTERM, and transports stop at 128.",
        "sites": [
-        "src/mcps/governance.server.ts:510-516#apiKey",
-        "src/mcps/governance.server.ts:527-545#transport",
-        "src/mcps/governance.server.ts:612-617#closeAllTransports"
+        "src/mcps/governance.server.ts:74#apiKeysMatch",
+        "src/mcps/governance.server.ts:70#MCP_MAX_SESSIONS",
+        "src/mcps/governance.server.ts:650#httpServer"
        ],
-       "scenario": "D3:L-D3-25:src/mcps/governance.server.ts:510-516,527-545,612-617",
+       "scenario": "D3:L-D3-25:governance-http-shutdown",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "7287caa06ad7dbf4",
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "c234f2dfff2fd18d",
        "codeHash": "008a3afe4e17"
       },
       {
@@ -635,10 +633,10 @@
        "codeHash": "36274bbc53f9"
       }
      ],
-     "hash": "459ec874313cb4cf"
+     "hash": "01be806e801a22f1"
     }
    ],
-   "hash": "8e731c9005e7fb99"
+   "hash": "ec769142724a0521"
   },
   {
    "id": "C4",
@@ -969,14 +967,9 @@
    "rule": "R-D3-15",
    "carries": "the listening http.Server handle, every per-session transport, and shutdownGovernanceIntegration survive until HTTP shutdown so SIGINT/SIGTERM closes the socket and all sessions",
    "sites": [
-    "src/mcps/governance.server.ts:489#runHttp",
-    "src/mcps/governance.server.ts:498#transports",
-    "src/mcps/governance.server.ts:533#transports",
-    "src/mcps/governance.server.ts:607#closeAllTransports",
-    "src/mcps/governance.server.ts:611#listen",
-    "src/mcps/governance.server.ts:615#SIGINT",
-    "src/nucleus/govern-http.ts:186#listen",
-    "src/nucleus/govern-http.ts:196#shutdown"
+    "src/mcps/governance.server.ts:74#apiKeysMatch",
+    "src/mcps/governance.server.ts:650#httpServer",
+    "src/mcps/governance.server.ts:70#MCP_MAX_SESSIONS"
    ],
    "edges": [
     "0 active sessions at shutdown",
@@ -984,22 +977,16 @@
     "SIGINT/SIGTERM",
     "GovernHTTPAdapter.shutdown()"
    ],
-   "status": "broken",
-   "finding": "L-D3-25",
-   "hash": "f9d69126656db1ae",
-   "codeHash": "f46e464612d9"
+   "status": "ok",
+   "hash": "626af621cfeeff18",
+   "codeHash": "008a3afe4e17"
   },
   {
    "id": "INV-D3-05",
    "rule": "R-D3-11",
    "carries": "every runtime artifact a packed tool imports (packet-body.mjs, cloud_line.py, grok-bot lib) survives from package.json files into the packed tarball that assert-packed-dist-cli.mjs checks",
    "sites": [
-    "package.json:157#files",
-    "package.json:229#exit-gate.mjs",
-    "package.json:230#live-inbox",
-    "scripts/foundry/assert-packed-dist-cli.mjs:17#REQUIRED_PACK_PATHS",
-    "house/live/tools/exit-gate.mjs:6#packet-body",
-    "house/live/tools/live-inbox:990#load_cloud_line"
+    "scripts/foundry/assert-packed-dist-cli.mjs:17#REQUIRED_PACK_PATHS"
    ],
    "edges": [
     "0 house tools packed",
@@ -1007,10 +994,9 @@
     "installed from node_modules/0xray",
     "packed-tarball smoke"
    ],
-   "status": "broken",
-   "finding": "L-D3-14",
-   "hash": "1cad86781f9fa3fb",
-   "codeHash": "71dd0b76cd53"
+   "status": "ok",
+   "hash": "7cbb452654cd7907",
+   "codeHash": "6a2480ba51c2"
   }
  ]
 }

@@ -550,7 +550,7 @@ function partKey(text) {
   return String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
-function platePartMap(body) {
+function platePartMap(body, root) {
   const map = new Map();
   for (const line of String(body || '').split(/\r?\n/)) {
     const row = line.match(/^Parts:\s*(.+)$/);
@@ -560,7 +560,7 @@ function platePartMap(body) {
       if (bits.length !== 2) continue;
       const key = partKey(bits[0]);
       const card = bits[1].trim();
-      if (key && isCardName(card)) map.set(key, card);
+      if (key && isCardName(card, root)) map.set(key, card);
     }
   }
   return map;
@@ -575,7 +575,7 @@ function partCard(root, phrase) {
   const abs = join(dir, `${current}.md`);
   if (!existsSync(abs)) return '';
   try {
-    return platePartMap(readFileSync(abs, 'utf8')).get(key) || '';
+    return platePartMap(readFileSync(abs, 'utf8'), root).get(key) || '';
   } catch {
     return '';
   }
@@ -1169,7 +1169,7 @@ function skillNamesOnCards() {
 export function migrateLensSkills(root) {
   const prev = readLensText(root);
   if (!prev) return false;
-  const cards = lensCards(prev);
+  const cards = lensCards(prev, root);
   const lens = seatLensOf(root);
   let next = prev;
   let changed = false;
@@ -1514,13 +1514,13 @@ function blockId(part) {
   return plane ? plane[1] : '';
 }
 
-function lensCards(text) {
+function lensCards(text, root) {
   const cards = new Map();
   for (const part of String(text || '').split(/\n\n/)) {
     const id = blockId(part);
     if (!id) continue;
     const block = part.replace(/\s*$/, '');
-    if (!isCardName(id) && !cardIsFilled(block)) continue;
+    if (!isCardName(id, root) && !cardIsFilled(block)) continue;
     cards.set(id, block);
   }
   return cards;
@@ -1589,18 +1589,18 @@ function lensCardText(root, held) {
 
 /** The stored card. Empty until Entry and Exit are in the file. */
 export function readLensCard(root, id) {
-  const block = lensCards(readLensText(root)).get(String(id || '').trim()) || '';
+  const block = lensCards(readLensText(root), root).get(String(id || '').trim()) || '';
   return cardIsFilled(block) ? block : '';
 }
 
 /** Write the plane card once. A later pass reads the stored rows. */
 export function fillLensCard(root, id) {
   const plane = String(id || '').trim();
-  if (!isCardName(plane)) return '';
+  if (!isCardName(plane, root)) return '';
   const kept = readLensCard(root, plane);
   if (kept) return kept;
   const prev = readLensText(root);
-  const cards = lensCards(prev);
+  const cards = lensCards(prev, root);
   const block = lensCardText(root, { id: plane, scope: '' });
   cards.set(plane, block);
   writeLensBody(root, prev, cards);
@@ -1612,7 +1612,7 @@ export function maintainLens(root) {
   const held = heldCardPlane(root);
   if (held) fillLensCard(root, held.id);
   const prev = readLensText(root);
-  const cards = lensCards(prev);
+  const cards = lensCards(prev, root);
   writeLensBody(root, prev, cards);
   return ok('');
 }
