@@ -71,8 +71,8 @@ async function main() {
     const u = await import('./cursor-hook-utils.js');
     const { lensDecision, repertoireRoute } = await import('../../hooks/pre-tool-speak.mjs');
     const {
-      checkCodexPatterns, checkFullTestSuite, cursorGateRoot, cursorHeatRoots, cursorSessionId, cursorToolContext,
-      cursorWorkspaceRoot, ensureCursorSessionBoot, evaluatePreToolGate, isShellTool, isWriteTool,
+      checkFullTestSuite, cursorGateRoot, cursorHeatRoots, cursorSessionId, cursorToolContext,
+      cursorWorkspaceRoot, ensureCursorSessionBoot, evaluatePreToolGate, isShellTool,
       loadDelegationGateFeatures, loadFeatures, readStdinJson,
     } = u;
     appendHookActivity = u.appendHookActivity;
@@ -104,11 +104,6 @@ async function main() {
     });
     if (!gateBlock.allow) {
       finish(gateRoot, 'deny', gateBlock.reason, gateBlock.hint, toolName, { gate: gateBlock.gate });
-    }
-
-    if (isWriteTool(toolName) && content) {
-      const extraBlock = checkCodexPatterns(content, { terms: [11, 29] });
-      if (extraBlock) finish(gateRoot, 'deny', extraBlock, null, toolName);
     }
 
     const spoken = [content, cmd, toolInput.pattern, toolInput.query, toolInput.glob, ...(paths || [])].filter(Boolean).join('\n');

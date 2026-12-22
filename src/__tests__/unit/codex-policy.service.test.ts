@@ -57,22 +57,22 @@ describe('CodexPolicyService', () => {
       expect(count).toBe(3);
     });
 
-    it('returns 60 fallback when codex has empty terms', async () => {
+    it('returns 70 fallback when codex has empty terms', async () => {
       mockReadFile.mockResolvedValue(JSON.stringify({ version: '1', terms: {} }));
       const count = await service.getTermCount();
-      expect(count).toBe(60);
+      expect(count).toBe(70);
     });
 
-    it('returns 60 fallback when codex file is missing', async () => {
+    it('returns 70 fallback when codex file is missing', async () => {
       mockExistsSync.mockReturnValue(false);
       const count = await service.getTermCount();
-      expect(count).toBe(60);
+      expect(count).toBe(70);
     });
 
-    it('returns 60 fallback when readFile throws', async () => {
+    it('returns 70 fallback when readFile throws', async () => {
       mockReadFile.mockRejectedValue(new Error('ENOENT'));
       const count = await service.getTermCount();
-      expect(count).toBe(60);
+      expect(count).toBe(70);
     });
 
     it('handles terms as array format', async () => {
@@ -206,7 +206,7 @@ describe('CodexPolicyService', () => {
     it('falls back on malformed JSON', async () => {
       mockReadFile.mockResolvedValue('not json at all');
       const count = await service.getTermCount();
-      expect(count).toBe(60);
+      expect(count).toBe(70);
     });
   });
 

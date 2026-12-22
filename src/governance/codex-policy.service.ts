@@ -13,7 +13,7 @@
  *   - Read-only query surface.
  *   - Uses canonical resolveCodexPath + async file load (no duplication of resolution logic).
  *   - Returns ActiveCodexSnapshot compatible with the existing get_active_codex MCP tool.
- *   - Provides getTermCount() with safe 60-term fallback (preserves prior behavior of bypasses).
+ *   - Provides getTermCount() with safe 70-term fallback (preserves prior behavior of bypasses).
  *   - Full frameworkLogger discipline on every load/decision/error.
  *   - Reuses one parsed codex while that file still wins and its mtime and size are unchanged.
  *   - No mutation of the cached codex; no enforcement.
@@ -176,13 +176,13 @@ export class CodexPolicyService implements ICodexPolicyProvider {
   }
 
   private getBuiltinFallback(): Record<string, unknown> {
-    // Minimal structural fallback matching historical default (60 terms expectation)
+    // Minimal structural fallback matching historical default (70 terms expectation)
     // In real usage this should rarely be hit; the canonical files always exist in dev.
     return {
       version: 'builtin-fallback',
       lastUpdated: new Date().toISOString(),
       errorPreventionTarget: 0.99,
-      terms: {}, // empty; termCount will be 0 but callers fall back to 60 at getTermCount level
+      terms: {}, // empty; termCount will be 0 but callers fall back to 70 at getTermCount level
     };
   }
 
@@ -227,7 +227,7 @@ export class CodexPolicyService implements ICodexPolicyProvider {
 
   /**
    * Convenience: just the term count.
-   * Preserves historical caller behavior (hard 60 fallback when everything fails).
+   * Preserves historical caller behavior (hard 70 fallback when everything fails).
    */
   async getTermCount(): Promise<number> {
     try {
@@ -236,13 +236,13 @@ export class CodexPolicyService implements ICodexPolicyProvider {
         return snapshot.term_count;
       }
       // If loaded but 0 terms (e.g. empty or fallback shape), honor historical default
-      return 60;
+      return 70;
     } catch (error) {
       await frameworkLogger.log(this.component, 'get-term-count-fallback', 'warning', {
         error: error instanceof Error ? error.message : String(error),
-        fallback: 60,
+        fallback: 70,
       });
-      return 60;
+      return 70;
     }
   }
 }
