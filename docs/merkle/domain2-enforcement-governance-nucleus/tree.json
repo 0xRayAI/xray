@@ -10,7 +10,7 @@
   "leafCount": 44,
   "overlay": "merkle-overlay-3part+stale-receipts",
   "invariantsHash": "5d720d8b5f0f3576",
-  "root": "eeadec7f9edc6f35"
+  "root": "201d972ba05c913a"
  },
  "components": [
   {
@@ -162,35 +162,34 @@
      "leaves": [
       {
        "id": "L-D2-07",
-       "path": "src/enforcement/core/rule-executor.ts:462-465 -> isRuleApplicable switch cases for error-resolution and loop-safety",
+       "path": "src/enforcement/core/rule-executor.ts:462 -> error-resolution and loop-safety",
        "expected": "rule: R-D2-05 isRuleApplicable switch cases match registered rule IDs error-resolution and loop-safety (not stale resolve-all-errors / prevent-infinite-loops).",
-       "gap": "CODE-DRIFT",
-       "note": "Uses stale IDs resolve-all-errors and prevent-infinite-loops so error-resolution and loop-safety fall through to default: return true.",
+       "note": "PASS: the switch uses error-resolution and loop-safety, the rule ids registered on the enforcer.",
        "sites": [
-        "src/enforcement/core/rule-executor.ts:462-465#rule"
+        "src/enforcement/core/rule-executor.ts:462#error-resolution",
+        "src/enforcement/core/rule-executor.ts:464#loop-safety"
        ],
-       "scenario": "D2:L-D2-07:src/enforcement/core/rule-executor.ts:462-465",
+       "scenario": "D2:L-D2-07:rule-ids",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "326671b7d70b1794",
-       "codeHash": "fb3f403d5fa8"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "0804c38d00442aff",
+       "codeHash": "3e20eb88f451"
       },
       {
        "id": "L-D2-08",
-       "path": "src/enforcement/core/rule-executor.ts:128-135 -> unsatisfied dependency handling in executedRules set",
+       "path": "src/enforcement/core/rule-executor.ts:128 -> skipped rules stay unexecuted",
        "expected": "rule: R-D2-05 a rule skipped due to unsatisfied dependencies is not added to executedRules so downstream dependents are not falsely satisfied.",
-       "gap": "CODE-DRIFT",
-       "note": "Line 133 executes executedRules.add(rule.id) even when dependencies failed and rule was skipped.",
+       "note": "PASS: a rule whose dependencies are not met is warned and not added to executedRules.",
        "sites": [
-        "src/enforcement/core/rule-executor.ts:128-135#executedRules"
+        "src/enforcement/core/rule-executor.ts:128#isDependencySatisfied"
        ],
-       "scenario": "D2:L-D2-08:src/enforcement/core/rule-executor.ts:128-135",
+       "scenario": "D2:L-D2-08:skipped-not-executed",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "8e9b6018d3f521b1",
-       "codeHash": "fb3f403d5fa8"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "fc0f949e15c3361c",
+       "codeHash": "3e20eb88f451"
       },
       {
        "id": "L-D2-09",
@@ -209,10 +208,10 @@
        "codeHash": "871f78f5daf5"
       }
      ],
-     "hash": "b242062110b30c0b"
+     "hash": "8aa819aaeaa63da1"
     }
    ],
-   "hash": "a710168f55c3e64a"
+   "hash": "1235f3e0ec5686a1"
   },
   {
    "id": "C-D2-02",
@@ -249,7 +248,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "d03e4180f8ab365b",
-       "codeHash": "4828b654ea41"
+       "codeHash": "22f284893796"
       },
       {
        "id": "L-D2-11",
@@ -268,7 +267,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "d3ad8053b0368921",
-       "codeHash": "4fa7154e658c"
+       "codeHash": "2f6c1541e33c"
       },
       {
        "id": "L-D2-12",
@@ -285,7 +284,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "c5e7d5bcc095749f",
-       "codeHash": "4828b654ea41"
+       "codeHash": "22f284893796"
       }
      ],
      "hash": "23c4ec9eaad8845f"
@@ -307,38 +306,36 @@
      "leaves": [
       {
        "id": "L-D2-13",
-       "path": "src/enforcement/loaders/codex-loader.ts:354 -> trailing // comment without newline infinite loop",
+       "path": "src/enforcement/loaders/codex-loader.ts:354 -> line comment ends the scan",
        "expected": "rule: R-D2-06 Term #12 line-comment skip breaks when indexOf(\"\n\", i) === -1 instead of assigning i = -1 and looping forever.",
-       "gap": "CODE-DRIFT",
-       "note": "BUG: i = newCode.indexOf(\"\n\", i) returns -1 on final-line // comment without newline -> i++ becomes 0 -> infinite loop.",
+       "note": "PASS: a // comment with no newline ends the scan instead of restarting it.",
        "sites": [
-        "src/enforcement/loaders/codex-loader.ts:354#nextChar"
+        "src/enforcement/loaders/codex-loader.ts:354#indexOf"
        ],
-       "scenario": "D2:L-D2-13:src/enforcement/loaders/codex-loader.ts:354",
+       "scenario": "D2:L-D2-13:comment-end",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "1dbe506862d70115",
-       "codeHash": "4828b654ea41"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "dcab33f8ca2bbc50",
+       "codeHash": "22f284893796"
       },
       {
        "id": "L-D2-14",
-       "path": "src/enforcement/loaders/codex-loader.ts:357-360 -> string quote tracking without matching delimiter or escape handling",
+       "path": "src/enforcement/loaders/codex-loader.ts:357 -> quotes keep their delimiter",
        "expected": "rule: R-D2-06 Term #12 string scanner tracks the opening quote char and ignores escaped quotes so braces inside strings do not skew nesting.",
-       "gap": "CODE-DRIFT",
-       "note": "Toggles boolean inString on any quote char (single/double/backtick) and ignores backslash escapes.",
+       "note": "PASS: a string stays open until its own quote, and a backslash skips the next character.",
        "sites": [
-        "src/enforcement/loaders/codex-loader.ts:357-360#nextChar"
+        "src/enforcement/loaders/codex-loader.ts:357#inString"
        ],
-       "scenario": "D2:L-D2-14:src/enforcement/loaders/codex-loader.ts:357-360",
+       "scenario": "D2:L-D2-14:string-delimiter",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "26da1346f40ccafe",
-       "codeHash": "4828b654ea41"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "7aa4bb790998554a",
+       "codeHash": "22f284893796"
       }
      ],
-     "hash": "de49322f787d8660"
+     "hash": "1ac2cd572c6c2022"
     },
     {
      "id": "CH-D2-02C",
@@ -404,7 +401,7 @@
      "hash": "c19e8dd56e8237ef"
     }
    ],
-   "hash": "0158b79814d00b02"
+   "hash": "afd774bb154b2dc6"
   },
   {
    "id": "C-D2-03",
@@ -939,19 +936,18 @@
      "leaves": [
       {
        "id": "L-D2-39",
-       "path": "src/nucleus/confer-host.ts:28-30 -> conferAskPath unsanitized todoId path join",
+       "path": "src/nucleus/confer-host.ts:28 -> confer todo id is one segment",
        "expected": "rule: R-D2-18 conferAskPath sanitizes or rejects path separators and \"..\" in todoId so writes cannot escape .xray/state/.",
-       "gap": "CODE-DRIFT",
-       "note": "BUG (hardening): todoId is interpolated directly into confer-ask-<todoId>.json without path-traversal guard.",
+       "note": "PASS: conferAskPath rejects a todo id that is not a single path segment.",
        "sites": [
-        "src/nucleus/confer-host.ts:28-30#conferAskPath"
+        "src/nucleus/confer-host.ts:28#conferAskPath"
        ],
-       "scenario": "D2:L-D2-39:src/nucleus/confer-host.ts:28-30",
+       "scenario": "D2:L-D2-39:confer-path-segment",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "10c59324033134c2",
-       "codeHash": "05dfce578f11"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "250fc487c90f5d54",
+       "codeHash": "37e71484f557"
       },
       {
        "id": "L-D2-40",
@@ -970,7 +966,7 @@
        "codeHash": "4e5692aa297b"
       }
      ],
-     "hash": "9eed00af713fa6c2"
+     "hash": "98b18738ba7a9d15"
     },
     {
      "id": "CH-D2-06B",
@@ -1068,7 +1064,7 @@
      "hash": "1384880663995c7d"
     }
    ],
-   "hash": "6aa67d16615a47bb"
+   "hash": "8db518f587f3d597"
   }
  ],
  "invariants": [

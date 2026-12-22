@@ -1,5 +1,8 @@
 ## [Unreleased]
 
+- A line comment with no newline no longer restarts the nesting scan, and quotes keep their own delimiter.
+- A rule whose dependencies are not met is not marked executed. `error-resolution` and `loop-safety` use their real rule ids.
+- A confer todo id must be one path segment, so the ask file stays under `.xray/state`.
 - `GovernHTTPAdapter` keeps the listening server and closes it on shutdown.
 - `invokeAgent` clears its orchestrator timeout when the call settles.
 - The enforcer term-count fallback is 70, the same fallback as the codex policy.

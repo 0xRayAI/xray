@@ -10,7 +10,7 @@
   "leafCount": 35,
   "overlay": "merkle-overlay-3part+stale-receipts",
   "invariantsHash": "ebb408f613af53a6",
-  "root": "7730b1484dd60e55"
+  "root": "1797ee9082afb3fa"
  },
  "components": [
   {
@@ -747,25 +747,22 @@
       },
       {
        "id": "L-D3-36",
-       "path": "src/inference/semantic-patterns.ts:155,273 & src/inference/session-capture.ts:146,158 -> git diff execSync interpolation",
+       "path": "src/inference/semantic-patterns.ts:155 & src/inference/session-capture.ts:146 -> git diff via execFileSync",
        "expected": "rule: R-D3-19 (UC-D3-13): Git diff/stat commands pass refs as argument arrays via execFileSync(\"git\", [...]).",
-       "gap": "CODE-DRIFT",
-       "observed": "BUG: fromRef and toRef are shell-interpolated into execSync template strings.",
+       "observed": "PASS: git diff is execFileSync with an argument list. The refs are not passed through a shell.",
        "sites": [
-        "src/inference/semantic-patterns.ts:155#diff",
-        "src/inference/semantic-patterns.ts:273#diff",
-        "src/inference/session-capture.ts:146#stat",
-        "src/inference/session-capture.ts:158#nameStatus"
+        "src/inference/semantic-patterns.ts:155#execFileSync",
+        "src/inference/session-capture.ts:146#execFileSync"
        ],
-       "scenario": "D3:L-D3-36:src/inference/semantic-patterns.ts:155,273_&_src/inference/session-capture.ts:14",
+       "scenario": "D3:L-D3-36:git-diff-execFile",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "9236c56553c17d30",
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "0f3916a254a9a219",
        "codeHash": "20d6cd195219"
       }
      ],
-     "hash": "a4d13bfcf7dc341c"
+     "hash": "12f43b5a9094efd9"
     },
     {
      "id": "C4.3",
@@ -802,7 +799,7 @@
      "hash": "cbdcc16c7f9d3b95"
     }
    ],
-   "hash": "a596fd06febefeb8"
+   "hash": "089b9f6e62297ca1"
   },
   {
    "id": "C5",
