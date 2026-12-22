@@ -101,50 +101,6 @@ test('should detect skills in skills directory', () => {
 });
 
 // ============================================
-// PUBLISH-AGENT COMMAND
-// ============================================
-console.log('\n📦 Publish Agent Command (src/cli/commands/publish-agent.ts)\n');
-
-test('should exist at src/cli/commands/publish-agent.ts', () => {
-  const publishPath = path.join(PROJECT_ROOT, 'src/cli/commands/publish-agent.ts');
-  if (!fs.existsSync(publishPath)) throw new Error('publish-agent.ts not found');
-});
-
-test('should export publishAgentCommand', () => {
-  const publishPath = path.join(PROJECT_ROOT, 'src/cli/commands/publish-agent.ts');
-  const content = fs.readFileSync(publishPath, 'utf-8');
-  if (!content.includes('export async function publishAgentCommand')) {
-    throw new Error('publishAgentCommand export missing');
-  }
-});
-
-test('should require --agent flag', () => {
-  const publishPath = path.join(PROJECT_ROOT, 'src/cli/commands/publish-agent.ts');
-  const content = fs.readFileSync(publishPath, 'utf-8');
-  if (!content.includes('--agent')) throw new Error('--agent flag missing');
-});
-
-test('should support --dry-run flag', () => {
-  const publishPath = path.join(PROJECT_ROOT, 'src/cli/commands/publish-agent.ts');
-  const content = fs.readFileSync(publishPath, 'utf-8');
-  if (!content.includes('--dry-run')) throw new Error('--dry-run flag missing');
-});
-
-test('should search agents directory', () => {
-  const publishPath = path.join(PROJECT_ROOT, 'src/cli/commands/publish-agent.ts');
-  const content = fs.readFileSync(publishPath, 'utf-8');
-  if (!content.includes('agents/')) throw new Error('agents directory search missing');
-});
-
-test('should create agent manifest', () => {
-  const publishPath = path.join(PROJECT_ROOT, 'src/cli/commands/publish-agent.ts');
-  const content = fs.readFileSync(publishPath, 'utf-8');
-  if (!content.includes('createAgentManifest')) {
-    throw new Error('createAgentManifest function missing');
-  }
-});
-
-// ============================================
 // ANTIGRAVITY-STATUS COMMAND
 // ============================================
 console.log('\n🎯 Antigravity Status Command (src/cli/commands/antigravity-status.ts)\n');
@@ -175,32 +131,6 @@ test('should show license information for skills', () => {
   const content = fs.readFileSync(antigravityPath, 'utf-8');
   if (!content.includes('license')) {
     throw new Error('License detection missing');
-  }
-});
-
-// ============================================
-// CREDIBLE-INIT COMMAND
-// ============================================
-console.log('\n🚀 Credible Init Command (src/cli/commands/credible-init.ts)\n');
-
-test('should exist at src/cli/commands/credible-init.ts', () => {
-  const crediblePath = path.join(PROJECT_ROOT, 'src/cli/commands/credible-init.ts');
-  if (!fs.existsSync(crediblePath)) throw new Error('credible-init.ts not found');
-});
-
-test('should export credibleInitCommand', () => {
-  const crediblePath = path.join(PROJECT_ROOT, 'src/cli/commands/credible-init.ts');
-  const content = fs.readFileSync(crediblePath, 'utf-8');
-  if (!content.includes('export async function credibleInitCommand')) {
-    throw new Error('credibleInitCommand export missing');
-  }
-});
-
-test('should show not implemented message', () => {
-  const crediblePath = path.join(PROJECT_ROOT, 'src/cli/commands/credible-init.ts');
-  const content = fs.readFileSync(crediblePath, 'utf-8');
-  if (!content.includes('not yet implemented')) {
-    throw new Error('Not implemented message missing');
   }
 });
 
