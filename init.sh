@@ -151,8 +151,6 @@ if [ -f "$PROJECT_ROOT/src/core/boot-orchestrator.ts" ]; then
     BOOT_ORCHESTRATOR_FOUND=true
 elif [ -f "$PROJECT_ROOT/node_modules/0xray/src/core/boot-orchestrator.ts" ]; then
     BOOT_ORCHESTRATOR_FOUND=true
-elif [ -f "$PROJECT_ROOT/node_modules/0xray/dist/mcps/boot-orchestrator.server.js" ]; then
-    BOOT_ORCHESTRATOR_FOUND=true
 fi
 
 if command -v node &> /dev/null && [ "$BOOT_ORCHESTRATOR_FOUND" = true ]; then

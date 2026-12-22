@@ -28,7 +28,6 @@ console.log('🔍 Validating MCP Connectivity...\n');
 
 // Check MCP server files
 check('dist/mcps/mcp-client.js', 'MCP Client');
-check('dist/mcps/framework-help.server.js', 'Framework Help Server');
 
 // Check knowledge servers
 const mcpsDir = path.join(process.cwd(), 'dist/mcps/knowledge-skills');

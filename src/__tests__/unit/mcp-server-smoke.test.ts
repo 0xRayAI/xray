@@ -117,33 +117,4 @@ describe('MCP Server Smoke Tests', () => {
       expect(result.tools.length).toBeGreaterThan(0);
     });
   });
-
-  describe('framework-compliance-audit.server.ts', () => {
-    it('constructs and registers at least one tool', async () => {
-      capturedHandlers.clear();
-      const { XrayFrameworkComplianceAuditServer } = await import('../../mcps/framework-compliance-audit.server.js');
-      const instance = new (XrayFrameworkComplianceAuditServer as any)();
-      expect(instance).toBeDefined();
-
-      const handler = getListToolsHandler();
-      expect(handler).not.toBeNull();
-
-      const result = await handler();
-      expect(result.tools).toBeDefined();
-      expect(result.tools.length).toBeGreaterThan(0);
-    });
-
-    it('registers framework-compliance-audit tool', async () => {
-      capturedHandlers.clear();
-      const { XrayFrameworkComplianceAuditServer } = await import('../../mcps/framework-compliance-audit.server.js');
-      new (XrayFrameworkComplianceAuditServer as any)();
-
-      const handler = getCallToolHandler();
-      expect(handler).not.toBeNull();
-
-      const result = await handler({ params: { name: 'framework-compliance-audit', arguments: {} } });
-      expect(result.content).toBeDefined();
-      expect(result.content.length).toBeGreaterThan(0);
-    });
-  });
 });

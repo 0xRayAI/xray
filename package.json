@@ -191,7 +191,6 @@
     "src/integrations/openclaw/plugin/",
     "docs-site/docs/plates/",
     "src/skills/",
-    "src/mcps/",
     ".plugin/",
     ".grok-plugin/",
     ".opencode/agents/",

@@ -104,11 +104,6 @@ describe('ServerConfigRegistry', () => {
       expect(config?.timeout).toBe(150000);
     });
 
-    it('should have framework-help server registered by default', () => {
-      expect(registry.has('framework-help')).toBe(true);
-      const config = registry.get('framework-help');
-      expect(config?.timeout).toBe(15000);
-    });
 
     it('should have orchestrator server registered by default', () => {
       expect(registry.has('orchestrator')).toBe(true);

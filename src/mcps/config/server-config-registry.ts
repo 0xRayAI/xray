@@ -141,14 +141,6 @@ export class ServerConfigRegistry {
       timeout: 120000, // Governance can take longer because it calls multiple servers + external
     });
 
-    // Framework Help Server
-    this.register({
-      serverName: 'framework-help',
-      command: 'node',
-      args: [`${basePath}/framework-help.server.js`],
-      timeout: 15000,
-    });
-
     // Skill Invocation Server
     this.register({
       serverName: 'skill-invocation',
@@ -187,14 +179,6 @@ export class ServerConfigRegistry {
       command: 'node',
       args: [`${basePath}/orchestrator.server.js`],
       timeout: 60000,
-    });
-
-    // Estimation Validator Server
-    this.register({
-      serverName: 'estimation-validator',
-      command: 'node',
-      args: [`${basePath}/estimation.server.js`],
-      timeout: 30000,
     });
 
     // Architect Server
@@ -254,77 +238,6 @@ export class ServerConfigRegistry {
       timeout: 30000,
     });
 
-    // Auto Format Server
-    this.register({
-      serverName: 'auto-format',
-      command: 'node',
-      args: [`${basePath}/auto-format.server.js`],
-      timeout: 30000,
-    });
-
-    // Boot Orchestrator Server
-    this.register({
-      serverName: 'boot-orchestrator',
-      command: 'node',
-      args: [`${basePath}/boot-orchestrator.server.js`],
-      timeout: 60000,
-    });
-
-    // Framework Compliance Audit Server
-    this.register({
-      serverName: 'framework-compliance-audit',
-      command: 'node',
-      args: [`${basePath}/framework-compliance-audit.server.js`],
-      timeout: 45000,
-    });
-
-    // Lint Server
-    this.register({
-      serverName: 'lint',
-      command: 'node',
-      args: [`${basePath}/lint.server.js`],
-      timeout: 30000,
-    });
-
-    // Performance Analysis Server
-    this.register({
-      serverName: 'performance-analysis',
-      command: 'node',
-      args: [`${basePath}/performance-analysis.server.js`],
-      timeout: 30000,
-    });
-
-    // Security Scan Server
-    this.register({
-      serverName: 'security-scan',
-      command: 'node',
-      args: [`${basePath}/security-scan.server.js`],
-      timeout: 45000,
-    });
-
-    // State Manager Server
-    this.register({
-      serverName: 'state-manager',
-      command: 'node',
-      args: [`${basePath}/state-manager.server.js`],
-      timeout: 30000,
-    });
-
-    // Processor Pipeline Server
-    this.register({
-      serverName: 'processor-pipeline',
-      command: 'node',
-      args: [`${basePath}/processor-pipeline.server.js`],
-      timeout: 30000,
-    });
-
-    // Model Health Check Server
-    this.register({
-      serverName: 'model-health-check',
-      command: 'node',
-      args: [`${basePath}/model-health-check.server.js`],
-      timeout: 30000,
-    });
   }
 
   /**
