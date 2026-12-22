@@ -25,7 +25,7 @@ TRACE <rule R-x> -> <use case> -> <branches> | <covered | GAP>
 - Observed holds labels, test ids, counts, dates and states only.
 - A leaf's hash is the hash of the last node of its path. Shared prefix nodes are written once; later leaves carry on from the node they branch at.
 - Receipt = first 12 hex of sha256 of the leaf hashes in leaf-id order, joined with "|". It is issued (PASS) only when every LEAF line in the group is PASS on the pinned build. Otherwise write NOT ISSUED.
-- Compute a hash with `node tools/tree-tool.mjs nodehash <prevHash> "<action>" "<observed>"`. Check a whole record with `node tools/tree-tool.mjs verify <file>`.
+- Compute a hash with `node tools/tree-tool.mjs nodehash <prevHash> "<action>" "<observed>"`. Check a whole record with `node tools/tree-tool.mjs verify <file>`. The summary counts `issued` receipts and `historical` leaves. A `GAP` or "not revalidated" leaf with a `NOT ISSUED` receipt is history: it exits 0 and the summary says `not proof`. `verify --strict` exits 1 unless the receipt is `PASS` and every leaf is `PASS`.
 
 ### Bound, expiring receipts
 

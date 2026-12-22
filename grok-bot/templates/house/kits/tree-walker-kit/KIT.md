@@ -313,5 +313,5 @@ Then: build the tree from the rules (components, choices, leaves), run `check --
 - The tree passes `check --repo <dir> --rules RULES.md` with no issue, its `meta.leafCount` matches actual leaves, all cross-step `invariants[]` list every code site and zero-item/failure edge, and its root is written in the report.
 - Every open RULE-GAP is in a batch or has a reason it is not.
 - Every RED has a card with an owner and a tracker id.
-- Every walk record passes `verify --tree <tree.json> --repo <dir>` (binding `leaf_id`, `build`, `scenario`, `root`, `leafHash`, and live `codeHash` so stale claims expire automatically).
+- Every walk record that proves the current build passes `verify --strict --tree <tree.json> --repo <dir>` (binding `leaf_id`, `build`, `scenario`, `root`, `leafHash`, and live `codeHash` so stale claims expire automatically). A `NOT ISSUED` receipt or a `GAP` leaf is history. It is not that proof.
 - Nothing in the packet breaks section 10.
