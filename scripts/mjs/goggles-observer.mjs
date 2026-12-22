@@ -30,6 +30,13 @@ function check(name, ok, detail) {
 function fresh() {
   const root = mkdtempSync(join(tmpdir(), 'goggles-observer-'));
   temps.push(root);
+  // Drift is read against the project root, so the xray fixture carries the files its cards list.
+  for (const dir of ['src', 'grok-bot', 'docs-site/docs/plates', 'src/integrations/hooks', '.agents/skills', 'scripts/foundry', 'node_modules/@0xray', 'src/integrations', 'src/nucleus', 'src/governance', 'src/mcps', 'src/processors', 'src/reporting', 'src/core', 'grok-bot/lib', 'grok-bot/templates']) {
+    mkdirSync(join(root, dir), { recursive: true });
+  }
+  for (const file of ['grok-bot/OP-PROC.md', 'AGENTS.md', 'package.json', 'README.md', 'src/integrations/hooks/plates.cjs', 'src/core/boot-orchestrator.ts']) {
+    writeFileSync(join(root, file), file === 'package.json' ? JSON.stringify({ name: '0xray' }) + '\n' : 'x\n');
+  }
   return root;
 }
 
@@ -284,6 +291,8 @@ try {
   check('session boot does not write a file card', !/^Card:/m.test(readFileSync(join(bootRoot, '.xray', 'state', 'STATION.md'), 'utf8')));
 
   const edited = fresh();
+  // look is a read, so the stored card is written by the hold path.
+  holdPlane(edited, 'dev');
   const first = look(['dev'], edited).text;
   const lensPath = join(edited, '.xray', 'state', 'LENS.md');
   writeFileSync(lensPath, readFileSync(lensPath, 'utf8').replace(/^Entry:.*$/m, 'Entry: kept'));
@@ -315,7 +324,7 @@ try {
   const opened = await mcp.dispatchTool('look', {}, toolRoot);
   check('a look with no name returns dev', opened.isError === false && opened.payload?.content?.card === 'dev' && opened.payload?.content?.entry?.includes('package.json'));
   const toolBoot = await mcp.dispatchTool('look', { plane: 'boot' }, toolRoot);
-  check('the tool look boot holds the card', toolBoot.payload?.content?.card === 'boot' && holdOf(toolRoot)?.card === 'boot' && holdOf(toolRoot)?.plane === 'integration');
+  check('the tool look boot reads the card and holds nothing', toolBoot.payload?.content?.card === 'boot' && holdOf(toolRoot) == null, JSON.stringify(holdOf(toolRoot)));
   const toolMissing = await mcp.dispatchTool('look', { plane: 'synthesis' }, fresh());
   check('the tool names the synthesis plate', toolMissing.isError === false && toolMissing.payload?.content?.plate === 'docs-site/docs/plates/synthesis.md' && toolMissing.payload?.content?.stamp === '');
   const unplatedDir = fresh();
@@ -344,7 +353,9 @@ try {
 
   const stuck = fresh();
   look(['ecosystem'], stuck);
-  check('the last look sticks', look([], stuck).text === ECOSYSTEM);
+  check('a look does not stick', look([], stuck).text === DEV);
+  holdPlane(stuck, 'ecosystem');
+  check('the last held card sticks', look([], stuck).text === ECOSYSTEM);
 } finally {
   for (const root of temps) rmSync(root, { recursive: true, force: true });
 }

@@ -1,10 +1,10 @@
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { look, lookCards, migrateLensSkills } from '../../integrations/hooks/goggles-pipeline.mjs';
+import { holdPlane, look, lookCards, migrateLensSkills } from '../../integrations/hooks/goggles-pipeline.mjs';
 import { TOOLS, dispatchTool } from '../../integrations/hooks/goggles-mcp.mjs';
 
 const LAUNCHER = fileURLToPath(new URL('../../../scripts/mjs/run-goggles-mcp.mjs', import.meta.url));
@@ -78,10 +78,14 @@ describe('goggles MCP', () => {
     const opened = await dispatchTool('look', { plane: 'stamp-plate' }, root);
     expect(opened.isError).toBe(false);
     expect(opened.payload.content.card).toBe('stamp-plate');
+    // MCP look is a read and does not hold; a part hop starts from the card held by holdPlane.
+    holdPlane(root, 'stamp-plate');
     const hop = await dispatchTool('look', { plane: 'looks through' }, root);
     expect(hop.isError).toBe(false);
     expect(hop.payload.content.card).toBe('lens-page');
+    holdPlane(root, 'lens-page');
     await dispatchTool('look', { plane: 'stamp-plate' }, root);
+    holdPlane(root, 'stamp-plate');
     const back = await dispatchTool('look', { plane: 'points-at' }, root);
     expect(back.isError).toBe(false);
     expect(back.payload.content.card).toBe('stamp-plate');
@@ -129,7 +133,13 @@ describe('goggles MCP', () => {
   });
 
   it('dev is the card for this checkout', async () => {
-    const { payload, isError } = await dispatchTool('look', { plane: 'dev' }, tempRoot());
+    const root = tempRoot();
+    // An xray checkout fixture carries the files its dev card lists, so a read reports no drift.
+    for (const dir of ['src', 'grok-bot', 'docs-site']) mkdirSync(join(root, dir), { recursive: true });
+    for (const file of ['grok-bot/OP-PROC.md', 'AGENTS.md', 'package.json', 'README.md']) {
+      writeFileSync(join(root, file), file === 'package.json' ? JSON.stringify({ name: '0xray' }) + '\n' : 'x\n');
+    }
+    const { payload, isError } = await dispatchTool('look', { plane: 'dev' }, root);
     expect(isError).toBe(false);
     expect(payload.mode).toBe('card');
     const card = payload.content;
@@ -186,10 +196,10 @@ describe('goggles MCP', () => {
     expect(payload.content.plane).toBe('integration');
     expect(payload.content.files).toContain('src/nucleus');
     expect(payload.content.files).toContain('src/integrations');
-    const lens = readFileSync(join(root, '.xray', 'state', 'LENS.md'), 'utf8');
-    expect(lens.startsWith('Plane: integration\n')).toBe(true);
-    expect(lens).toContain('Entry: The hook, the dispatch, or the bridge this file sits on.');
-    expect(lens).toContain('Exit: The next call. Stop there.');
+    // MCP look is a read: it returns the card and writes no LENS.md.
+    expect(payload.content.entry).toBe('The hook, the dispatch, or the bridge this file sits on.');
+    expect(payload.content.exit).toBe('The next call. Stop there.');
+    expect(existsSync(join(root, '.xray', 'state', 'LENS.md'))).toBe(false);
     rmSync(root, { recursive: true, force: true });
   });
 
@@ -231,6 +241,8 @@ describe('goggles MCP', () => {
       writeFileSync(join(root, 'package.json'), `${JSON.stringify({ name: 'acme' })}\n`);
       writeFileSync(join(root, 'foundry.json'), `${JSON.stringify({ plant: 'mill' })}\n`);
       const card = lookCards(['dev'], root)[0];
+      // lookCards is a read, so the stored card is written by the hold path before migrate.
+      holdPlane(root, 'dev');
       migrateLensSkills(root);
       const lens = readFileSync(join(root, '.xray', 'state', 'LENS.md'), 'utf8');
       const skills = (lens.match(/^Skills: (.+)$/m) || [])[1] || '';
@@ -392,3 +404,35 @@ function stdioTools(script: string, cwd: string): Promise<string[]> {
     })}\n`);
   });
 }
+
+describe('goggles MCP look is a read (#1424)', () => {
+  it('MCP look writes no LENS.md or goggles-plane.json', async () => {
+    const root = tempRoot();
+    const state = join(root, '.xray', 'state');
+    try {
+      const boot = await dispatchTool('look', { plane: 'boot' }, root);
+      expect(boot.isError).toBe(false);
+      expect(boot.payload.content.card).toBe('boot');
+      const empty = await dispatchTool('look', {}, root);
+      expect(empty.isError).toBe(false);
+      expect(existsSync(join(state, 'LENS.md'))).toBe(false);
+      expect(existsSync(join(state, 'goggles-plane.json'))).toBe(false);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('MCP look on a consumer repo serves no xray-internal card', async () => {
+    const root = tempRoot();
+    try {
+      writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'acme', version: '1.0.0' }) + '\n');
+      for (const name of ['routing', 'bifrost', 'station-card']) {
+        const res = await dispatchTool('look', { plane: name }, root);
+        expect(res.isError, name).toBe(true);
+        expect(res.payload.error.reason, name).toBe('Name one plane.');
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
