@@ -970,18 +970,6 @@ program
     const exitCode = await witnessCommand(options);
     if (exitCode !== 0) process.exit(exitCode);
   });
-// Publish agent command
-program
-  .command('publish-agent')
-  .description('Package and publish agents to AgentStore')
-  .option('-a, --agent <name>', 'Agent name to publish')
-  .option('-v, --version <version>', 'Version to publish (default: 1.0.0)')
-  .option('-d, --dry-run', 'Show what would be published without publishing')
-  .action(async () => {
-    const { publishAgentCommand } = await import('./commands/publish-agent.js');
-    await publishAgentCommand();
-  });
-
 // Antigravity status command
 program
   .command('antigravity status')
@@ -989,17 +977,6 @@ program
   .action(async () => {
     const { antigravityStatusCommand } = await import('./commands/antigravity-status.js');
     await antigravityStatusCommand();
-  });
-
-// Credible init command
-program
-  .command('credible init')
-  .description('Initialize Credible Pod infrastructure')
-  .option('-n, --name <name>', 'Pod name')
-  .option('-t, --template <template>', 'Pod template to use')
-  .action(async () => {
-    const { credibleInitCommand } = await import('./commands/credible-init.js');
-    await credibleInitCommand();
   });
 
 // Skill registry command
@@ -1103,7 +1080,6 @@ program
     }
     const env: Record<string, string> = { ...process.env as Record<string, string> };
     if (server === 'governance') {
-      env.XRAY_FORCE_MCP_GOVERNANCE = 'true';
       env.XRAY_FORCE_MCP_GOVERNANCE = 'true';
     }
     const child = spawn(process.execPath, [serverPath], { stdio: 'inherit', env });

@@ -174,8 +174,6 @@ Routes tasks to the right agents based on complexity (simple tasks go to a singl
 | `analytics` | Pattern analysis, insights, and consent management |
 | `antigravity status` | Show status of all installed skills |
 | `storyteller [type]` | Generate reflections, sagas, or narratives |
-| `publish-agent` | Package agents for the AgentStore |
-| `credible init` | Initialize Credible Pod infrastructure (planned) |
 
 ---
 
