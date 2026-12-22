@@ -165,6 +165,11 @@ Keep a short list of places where two sources disagree and which one wins (the n
 - **No double walks.** The walker does not repeat a leaf the operator or a builder already walked for that deploy. Builders do not run the full tree.
 - A change users cannot see, covered by a unit test that goes red then green, merges with no walk.
 
+### 5.2 Change gate: Track 1 vs Track 2 and parallel-UI SSOT guardrails
+- **Track 1 (Fast Direct):** pure revert, docs/copy-only edit, or a surgical 1–5 line fix in 1 product file touching 1 UI surface or isolated leaf helper with no shared-controller, store-write, API-normalizer, or rule-math changes. Update any touched leaf and run `tree-tool.mjs check`.
+- **Track 2 (Mandatory Pre-Code Tree-Preview Gate):** any change touching shared controllers, store chokepoints, API boundaries, 2+ UI flows, core rule math, bundling 2+ issues, >1 product file or >5 product lines, or under-mapped surfaces. Before writing product code, produce a 4-part preview (`templates/PRE-CODE-PREVIEW.md`) covering: (1) proposed Merkle nodes and single owners, (2) root cause mapped to one central controller and its complete caller list across all UI flows, (3) adjacent branch and root audit, and (4) static SSOT and parity guardrail tests. Update and verify `tree.json` before coding.
+- **Parallel-UI parity + static SSOT guardrails:** when a rule governs 2+ UI flows (for example chat, guided flow, setup chips, sidebar, or reopen), bind the Merkle leaf to one central controller and add a static guardrail test that fails if any UI flow re-implements the decision inline.
+
 ## 6. Compare and trace
 
 1. **Stop at the first mismatch on a path.** Do not click on from a broken node. Write the FAIL line (expected X, observed Y), cite the rule, and mark every leaf below that node NOT RUN with the reason "blocked by <node>".
@@ -200,7 +205,7 @@ A ticket is marked Done only with all four: the merged commit, the reviewer's st
 | Route drift and fix cards to the component owner; track cards in flight | Coordinator |
 | Plan the next wave with the operator; keep the carry-over list | Coordinator |
 | Full-tree walk after each deploy (the gate for user-visible changes) | Walker |
-| Strict review of every change at its pinned head | Reviewer |
+| Single authoritative deep review at pinned head (full tests + adversarial caller/edge-case audit + strict tree check before `APPROVE`; never race a background PR watch) | Reviewer |
 | Merge every change, deploy to the test environment, walk each change's own leaf | Operator |
 | Code fixes | The builder who owns the component |
 | Money, anything public, credentials, rules | Owner |
@@ -239,6 +244,7 @@ Keep one table: card, owner, state with a time, source. Ask each owner for the t
 6. **GAP handling:** record the reason and move on; do not try to build the setup.
 7. **Every irreversible click needs a fresh OK from the owner** for that exact click.
 8. **The sweep for the next wave:** collect the cards that are ready, tell the operator the list and the order. Hold a wave only on a named blocker.
+9. **Clean-baseline rollback and reverted-leaf diff:** if a wave must be rolled back before re-bundling, revert cleanly to the last verified baseline first, then run `node tools/tree-tool.mjs diff` between the reverted tree and the baseline so previously merged rule fixes, leaf owners, and coverage metadata are carried forward rather than silently dropped (`templates/RELEASE-SYNC.md`).
 
 ### 9.2 The release sync
 The tree goes stale on the first release nobody told the coordinator about. So make the sync a rule, not a habit:
