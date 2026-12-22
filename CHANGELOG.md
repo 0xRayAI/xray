@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+- `GovernHTTPAdapter` keeps the listening server and closes it on shutdown.
+- `invokeAgent` clears its orchestrator timeout when the call settles.
+- The enforcer term-count fallback is 70, the same fallback as the codex policy.
+- `package.json` exports `0xray/nucleus` as well as `0xray/nucleus/*`.
 - Rule loading shares one in-flight promise. Security by Design, Import Consistency, and Module System Consistency are blocking, matching the codex.
 - A lens card lookup passes the project root, so a consumer repo is not served an internal card name.
 - Host tool extractors read `content`, `target_file`, and `filePath`.

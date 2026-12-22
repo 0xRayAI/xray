@@ -47,6 +47,10 @@
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
     },
+    "./nucleus": {
+      "import": "./dist/nucleus/index.js",
+      "types": "./dist/nucleus/index.d.ts"
+    },
     "./nucleus/*": {
       "import": "./dist/nucleus/*.js",
       "types": "./dist/nucleus/*.d.ts"

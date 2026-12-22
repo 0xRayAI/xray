@@ -618,7 +618,7 @@ class XrayEnforcerToolsServer extends XrayKnowledgeSkillBase {
     try {
       return await getCodexPolicyService().getTermCount();
     } catch {
-      return 60; // Default fallback
+      return 70; // Same fallback as CodexPolicyService.getTermCount
     }
   }
 

@@ -10,7 +10,7 @@
   "leafCount": 44,
   "overlay": "merkle-overlay-3part+stale-receipts",
   "invariantsHash": "5d720d8b5f0f3576",
-  "root": "19a6f7f54f9e9921"
+  "root": "eeadec7f9edc6f35"
  },
  "components": [
   {
@@ -465,25 +465,24 @@
      "leaves": [
       {
        "id": "L-D2-19",
-       "path": "src/mcps/enforcer-tools.server.ts:619-621 -> stale 60-term catch fallback",
+       "path": "src/mcps/enforcer-tools.server.ts:617 -> term count fallback is 70",
        "expected": "rule: R-D2-08 enforcer-tools.server.ts fallback returns 70 (matching xray/codex.json v3.1.0 and CodexPolicyService), never stale 60.",
-       "gap": "CODE-DRIFT",
-       "note": "Line 621 still returns hardcoded 60 on error after Phase 1 #1427 updated codex-policy.service.ts to 70.",
+       "note": "PASS: when getTermCount throws, the enforcer returns 70, the same fallback as CodexPolicyService.",
        "sites": [
-        "src/mcps/enforcer-tools.server.ts:619-621#getCodexTermCount"
+        "src/mcps/enforcer-tools.server.ts:617#getCodexTermCount"
        ],
-       "scenario": "D2:L-D2-19:src/mcps/enforcer-tools.server.ts:619-621",
+       "scenario": "D2:L-D2-19:term-count-70",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "e27266c4fd21c1f3",
-       "codeHash": "f32e6c1dee8a"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "d84904b10c360425",
+       "codeHash": "5154627d4182"
       }
      ],
-     "hash": "c60dbdd373f21d95"
+     "hash": "bc6e12ce4508b960"
     }
    ],
-   "hash": "6ae2298972649a3d"
+   "hash": "de306ca3f6a4e269"
   },
   {
    "id": "C-D2-04",
@@ -764,21 +763,18 @@
      "leaves": [
       {
        "id": "L-D2-32",
-       "path": "package.json:exports vs AGENTS.md:125 & docs-site/docs/guides/consumer-migration.md:112 -> missing \"./nucleus\" export",
+       "path": "package.json exports ./nucleus and ./nucleus/*",
        "expected": "rule: R-D2-14 package.json exports defines \"./nucleus\" (pointing to ./dist/nucleus/index.js) alongside \"./nucleus/*\" so documented import \"0xray/nucleus\" resolves.",
-       "gap": "CODE-DRIFT",
-       "note": "PARITY-GAP: package.json exports only \"./nucleus/*\"; importing \"0xray/nucleus\" throws ERR_PACKAGE_PATH_NOT_EXPORTED.",
+       "note": "PASS: package.json exports ./nucleus to dist/nucleus/index.js and still exports ./nucleus/*.",
        "sites": [
-        "docs-site/docs/guides/consumer-migration.md:112",
-        "package.json:1",
-        "AGENTS.md:1"
+        "package.json:50#nucleus"
        ],
-       "scenario": "D2:L-D2-32:package.json:exports_vs_AGENTS.md:125_&_docs-site/docs/guides/consumer-migration",
+       "scenario": "D2:L-D2-32:export-nucleus",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "f67b2174e8e71dd9",
-       "codeHash": "a4c6095deadd"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "0d7cbedc4471f768",
+       "codeHash": "e6d511a21ae4"
       },
       {
        "id": "L-D2-33",
@@ -799,7 +795,7 @@
        "codeHash": "d129bed4e16f"
       }
      ],
-     "hash": "5f1725737c7a7edc"
+     "hash": "e428ee7ba548e1ba"
     },
     {
      "id": "CH-D2-05B",
@@ -830,26 +826,26 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "36170224e5fa2db8",
-       "codeHash": "be8a10722c1a"
+       "codeHash": "19b5459dea78"
       },
       {
        "id": "L-D2-35",
-       "path": "src/nucleus/govern-http.ts:186-198 -> GovernHTTPAdapter.listen() discards http.Server handle so shutdown() cannot close socket",
+       "path": "src/nucleus/govern-http.ts:195,203 -> listen stores the server and shutdown closes it",
        "expected": "rule: R-D2-15 GovernHTTPAdapter stores the http.Server returned by app.listen() and closes it in shutdown().",
-       "gap": "CODE-DRIFT",
-       "note": "BUG: app.listen() return value is discarded; shutdown() only flips this.initialized = false.",
+       "note": "PASS: listen keeps the server returned by app.listen. shutdown closes that server.",
        "sites": [
-        "src/nucleus/govern-http.ts:186-198#listen"
+        "src/nucleus/govern-http.ts:195#listen",
+        "src/nucleus/govern-http.ts:203#shutdown"
        ],
-       "scenario": "D2:L-D2-35:src/nucleus/govern-http.ts:186-198",
+       "scenario": "D2:L-D2-35:govern-http-shutdown",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "bf9a7c4eacf405fa",
-       "codeHash": "be8a10722c1a"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "cb3d0d50e9f3ab67",
+       "codeHash": "19b5459dea78"
       }
      ],
-     "hash": "72ad95109fb21c2d"
+     "hash": "98db500a67986d2a"
     },
     {
      "id": "CH-D2-05C",
@@ -919,7 +915,7 @@
      "hash": "25c88492620c8afe"
     }
    ],
-   "hash": "57b2a86f98759728"
+   "hash": "88a524f08d17e1f1"
   },
   {
    "id": "C-D2-06",
@@ -1094,7 +1090,7 @@
    ],
    "status": "ok",
    "hash": "a59b6488513f0879",
-   "codeHash": "4f76f1b435ff"
+   "codeHash": "d9faafc7b229"
   },
   {
    "id": "INV-D2-02",

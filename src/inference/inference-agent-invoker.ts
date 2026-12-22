@@ -15,6 +15,7 @@ export async function invokeAgent(
     promptLength: prompt.length,
   });
 
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const { mcpClientManager } = await import("../mcps/mcp-client.js");
     const result = await Promise.race([
@@ -28,9 +29,9 @@ export async function invokeAgent(
         }],
         executionMode: "sequential",
       }),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error(`Orchestrator MCP timed out after ${MCP_TIMEOUT_MS}ms`)), MCP_TIMEOUT_MS)
-      ),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`Orchestrator MCP timed out after ${MCP_TIMEOUT_MS}ms`)), MCP_TIMEOUT_MS);
+      }),
     ]);
     const content = (result as { content?: Array<{ text?: string }> }).content;
     let responseText = "";
@@ -64,6 +65,8 @@ export async function invokeAgent(
       agentName,
       error: String(mcpError),
     });
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
 
   if (agentInvoker) {

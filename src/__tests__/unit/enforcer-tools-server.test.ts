@@ -34,12 +34,12 @@ describe("XrayEnforcerToolsServer - getCodexTermCount", () => {
     expect(result).toBe(60);
   });
 
-  it("should return 60 fallback when service throws", async () => {
+  it("should return 70 fallback when service throws", async () => {
     mockGetTermCount.mockRejectedValue(new Error("service unavailable"));
 
     const result = await (server as any).getCodexTermCount();
 
-    expect(result).toBe(60);
+    expect(result).toBe(70);
   });
 
   it("should propagate the term count from the service", async () => {
