@@ -54,9 +54,21 @@ const DEFAULT_PATH = '/govern';
  * Pure handler. Can be used by any HTTP server (Express, Fastify, raw http, etc.)
  * or called directly in tests / in-process.
  */
+function copyGovernOptions(source: GovernOptions | undefined): GovernOptions {
+  if (!source) return {};
+  const out: GovernOptions = {};
+  if (source.requireExternalDynamo !== undefined) out.requireExternalDynamo = source.requireExternalDynamo;
+  if (source.minConfidence !== undefined) out.minConfidence = source.minConfidence;
+  if (source.enableSolarAdjustment !== undefined) out.enableSolarAdjustment = source.enableSolarAdjustment;
+  if (source.timeoutMs !== undefined) out.timeoutMs = source.timeoutMs;
+  if (source.maxAbstentionThreshold !== undefined) out.maxAbstentionThreshold = source.maxAbstentionThreshold;
+  if (source.metamorphosisThreshold !== undefined) out.metamorphosisThreshold = source.metamorphosisThreshold;
+  return out;
+}
+
 export async function handleGovernRequest(
   body: unknown,
-  options?: { requireExternalDynamo?: boolean }
+  options?: GovernOptions,
 ): Promise<GovernanceResponse> {
   const request = body as GovernanceRequest;
 
@@ -66,14 +78,10 @@ export async function handleGovernRequest(
 
   const svc = getGovernanceService();
 
-  // Merge caller options into the request options (prototype only — keeps surface tiny)
-  const mergedOptions: GovernOptions = {};
-  if (request.options?.requireExternalDynamo !== undefined) {
-    mergedOptions.requireExternalDynamo = request.options.requireExternalDynamo;
-  }
-  if (options?.requireExternalDynamo !== undefined) {
-    mergedOptions.requireExternalDynamo = options.requireExternalDynamo;
-  }
+  const mergedOptions: GovernOptions = {
+    ...copyGovernOptions(request.options),
+    ...copyGovernOptions(options),
+  };
   const mergedRequest: GovernanceRequest = {
     ...request,
     options: mergedOptions,

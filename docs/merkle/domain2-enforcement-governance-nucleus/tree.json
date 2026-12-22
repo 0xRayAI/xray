@@ -9,8 +9,8 @@
   "findingsFile": "FINDINGS.md",
   "leafCount": 44,
   "overlay": "merkle-overlay-3part+stale-receipts",
-  "invariantsHash": "35234115c464f199",
-  "root": "c1ba4a25e8edba56"
+  "invariantsHash": "bd62697bf336e6dd",
+  "root": "229eeed4b25cd04c"
  },
  "components": [
   {
@@ -781,7 +781,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "f67b2174e8e71dd9",
-       "codeHash": "3f287665ac9f"
+       "codeHash": "a4c6095deadd"
       },
       {
        "id": "L-D2-33",
@@ -821,19 +821,19 @@
      "leaves": [
       {
        "id": "L-D2-34",
-       "path": "src/nucleus/govern-http.ts:70-80 -> handleGovernRequest silently drops timeoutMs, maxAbstentionThreshold, metamorphosisThreshold",
+       "path": "src/nucleus/govern-http.ts:81 -> handleGovernRequest keeps GovernOptions",
        "expected": "rule: R-D2-15 handleGovernRequest preserves all request.options fields (timeoutMs, maxAbstentionThreshold, metamorphosisThreshold, requireExternalDynamo) when merging caller overrides.",
-       "gap": "CODE-DRIFT",
-       "note": "BUG: constructs empty mergedOptions copying only requireExternalDynamo, dropping all other GovernOptions passed via governSingle or HTTP body.",
+       "note": "PASS: timeoutMs, maxAbstentionThreshold, metamorphosisThreshold, and requireExternalDynamo are copied. A direct option overrides the request.",
        "sites": [
-        "src/nucleus/govern-http.ts:70-80#mergedOptions"
+        "src/nucleus/govern-http.ts:81#mergedOptions",
+        "src/nucleus/govern-http.ts:58#copyGovernOptions"
        ],
-       "scenario": "D2:L-D2-34:src/nucleus/govern-http.ts:70-80",
+       "scenario": "D2:L-D2-34:govern-options-kept",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "60b694b40312fffd",
-       "codeHash": "4c69d6a69f29"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "36170224e5fa2db8",
+       "codeHash": "be8a10722c1a"
       },
       {
        "id": "L-D2-35",
@@ -849,10 +849,10 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "bf9a7c4eacf405fa",
-       "codeHash": "4c69d6a69f29"
+       "codeHash": "be8a10722c1a"
       }
      ],
-     "hash": "2c4e9554028f8b68"
+     "hash": "72ad95109fb21c2d"
     },
     {
      "id": "CH-D2-05C",
@@ -922,7 +922,7 @@
      "hash": "25c88492620c8afe"
     }
    ],
-   "hash": "6745a503884eda0b"
+   "hash": "57b2a86f98759728"
   },
   {
    "id": "C-D2-06",
@@ -1084,14 +1084,10 @@
    "rule": "R-D2-15",
    "carries": "caller governance options (timeoutMs, maxAbstentionThreshold, metamorphosisThreshold, requireExternalDynamo) survive from the HTTP/kernel entry into GovernanceService.govern",
    "sites": [
-    "src/nucleus/govern-http.ts:57#handleGovernRequest",
-    "src/nucleus/govern-http.ts:70#mergedOptions",
+    "src/nucleus/govern-http.ts:58#copyGovernOptions",
+    "src/nucleus/govern-http.ts:81#mergedOptions",
     "src/nucleus/kernel.ts:86#governSingle",
-    "src/nucleus/kernel.ts:102#handleGovernRequest",
-    "src/governance/governance-service.ts:62#govern",
-    "src/governance/governance-service.ts:65#timeoutMs",
-    "src/governance/governance-service.ts:66#maxAbstentionThreshold",
-    "src/governance/governance-service.ts:157#metamorphosisThreshold"
+    "src/governance/governance-service.ts:65#timeoutMs"
    ],
    "edges": [
     "0 proposals in the request",
@@ -1099,10 +1095,9 @@
     "option set by caller but dropped by the merge",
     "requireExternalDynamo only"
    ],
-   "status": "broken",
-   "finding": "L-D2-34",
-   "hash": "0cb0cd4a391cf3c7",
-   "codeHash": "5a680a14a4cf"
+   "status": "ok",
+   "hash": "a59b6488513f0879",
+   "codeHash": "4f76f1b435ff"
   },
   {
    "id": "INV-D2-02",
