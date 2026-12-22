@@ -10,7 +10,7 @@
   "leafCount": 35,
   "overlay": "merkle-overlay-3part+stale-receipts",
   "invariantsHash": "ebb408f613af53a6",
-  "root": "19609fa7cba8a961"
+  "root": "7730b1484dd60e55"
  },
  "components": [
   {
@@ -265,7 +265,7 @@
        "walk": "blocked-rule",
        "walkWhy": "open rule question for the owner",
        "hash": "d73a358259859a5b",
-       "codeHash": "f8fab2f96f03"
+       "codeHash": "14fbaa6a5e45"
       },
       {
        "id": "L-D3-16",
@@ -282,7 +282,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "341245b614db4e38",
-       "codeHash": "a992fd4ef9e4"
+       "codeHash": "0d233ea44dc1"
       }
      ],
      "hash": "e168222c5a38ec21"
@@ -317,7 +317,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "88638210efd582aa",
-       "codeHash": "e8a6d9831a46"
+       "codeHash": "e6d511a21ae4"
       },
       {
        "id": "L-D3-12",
@@ -333,7 +333,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "54bd23774a07abe2",
-       "codeHash": "e8a6d9831a46"
+       "codeHash": "e6d511a21ae4"
       },
       {
        "id": "L-D3-13",
@@ -350,7 +350,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "bafe1a62e445e925",
-       "codeHash": "1d7ff5c25687"
+       "codeHash": "5fcf4c197ff2"
       },
       {
        "id": "L-D3-17",
@@ -365,7 +365,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "99da92bf0114c998",
-       "codeHash": "e8a6d9831a46"
+       "codeHash": "e6d511a21ae4"
       }
      ],
      "hash": "45248907b6ace665"
@@ -416,7 +416,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "caa8a3099331650a",
-       "codeHash": "7cdeca5376c3"
+       "codeHash": "deeda9584360"
       },
       {
        "id": "L-D3-18",
@@ -732,19 +732,18 @@
      "leaves": [
       {
        "id": "L-D3-35",
-       "path": "src/inference/inference-agent-invoker.ts:28-30 -> Promise.race 8s setTimeout leak",
+       "path": "src/inference/inference-agent-invoker.ts:18-69 -> orchestrator timeout is cleared",
        "expected": "rule: R-D3-18 (UC-D3-13): Timeout handle in invokeAgent is cleared in finally when callServerTool settles.",
-       "gap": "CODE-DRIFT",
-       "observed": "BUG: anonymous setTimeout(..., 8000) in Promise.race is never cleared, leaking an 8s timer on every call.",
+       "observed": "PASS: the orchestrator timeout is cleared in finally when the call settles.",
        "sites": [
-        "src/inference/inference-agent-invoker.ts:28-30#result"
+        "src/inference/inference-agent-invoker.ts:69#clearTimeout"
        ],
-       "scenario": "D3:L-D3-35:src/inference/inference-agent-invoker.ts:28-30",
+       "scenario": "D3:L-D3-35:invoke-agent-clears-timeout",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "a252c71bd3a5d75c",
-       "codeHash": "f951372aa869"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "2bd5223243f36dc2",
+       "codeHash": "df98a2ba7ba6"
       },
       {
        "id": "L-D3-36",
@@ -766,7 +765,7 @@
        "codeHash": "20d6cd195219"
       }
      ],
-     "hash": "ab8aa958c1311c0a"
+     "hash": "a4d13bfcf7dc341c"
     },
     {
      "id": "C4.3",
@@ -803,7 +802,7 @@
      "hash": "cbdcc16c7f9d3b95"
     }
    ],
-   "hash": "f69ffc51317bc8b7"
+   "hash": "a596fd06febefeb8"
   },
   {
    "id": "C5",

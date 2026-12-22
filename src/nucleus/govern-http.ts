@@ -117,6 +117,7 @@ export class GovernHTTPAdapter {
   private app: express.Application;
   private config: Required<GovernHTTPConfig>;
   private initialized = false;
+  private server: ReturnType<express.Application["listen"]> | null = null;
 
   constructor(config: GovernHTTPConfig = {}) {
     this.config = {
@@ -194,15 +195,16 @@ export class GovernHTTPAdapter {
   async listen(): Promise<void> {
     await this.initialize();
     const port = this.config.port;
-    this.app.listen(port, () => {
-      // We intentionally use frameworkLogger here too; the listen callback is the one place
-      // a startup banner is acceptable if we ever add a structured one. For now the log above suffices.
+    this.server = this.app.listen(port, () => {
       void frameworkLogger.log('nucleus-http', 'listening', 'success', { port, path: this.config.path });
     });
   }
 
   shutdown(): void {
     this.initialized = false;
+    if (!this.server) return;
+    this.server.close();
+    this.server = null;
   }
 }
 

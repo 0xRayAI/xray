@@ -17,4 +17,9 @@ describe("packed house tools", () => {
       expect(existsSync(join(process.cwd(), rel)), rel).toBe(true);
     }
   });
+
+  it("exports the nucleus barrel", () => {
+    const pkg = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")) as { exports: Record<string, unknown> };
+    expect(pkg.exports["./nucleus"]).toBeDefined();
+  });
 });
