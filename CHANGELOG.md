@@ -1,5 +1,6 @@
 ## [Unreleased]
 
+- A read-only `/govern` no longer leaves `skipApply` on the shared inference cycle. The next `getInstance` call with no options clears it, so a later `/apply` can apply. An explicit later option such as `force` still keeps `skipApply` (INV-D3-01).
 
 ## [4.2.5] - 2026-12-21
 

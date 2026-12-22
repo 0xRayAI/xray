@@ -323,4 +323,14 @@ describe("Inference Cycle", () => {
     expect(options.skipApply).toBe(true);
     InferenceCycle.resetInstance();
   });
+
+  it("drops skipApply when the next getInstance call passes no options", () => {
+    InferenceCycle.resetInstance();
+    const governed = InferenceCycle.getInstance(tmpDir, { skipApply: true });
+    const apply = InferenceCycle.getInstance(tmpDir);
+    expect(apply).toBe(governed);
+    const options = (apply as unknown as { options: { skipApply?: boolean } }).options;
+    expect(options.skipApply).toBeUndefined();
+    InferenceCycle.resetInstance();
+  });
 });
