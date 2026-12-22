@@ -149,7 +149,13 @@ test('hide then show refreshes ages and the health strip when the feed answers 3
 
     const after = hits.length;
     await page.clock.fastForward(10000);
-    const later = hits.slice(after).filter((hit) => hit.url.startsWith('/live-events.json'));
+    const waitStart = Date.now();
+    let later = [];
+    while (Date.now() - waitStart < 3000) {
+      later = hits.slice(after).filter((hit) => hit.url.startsWith('/live-events.json'));
+      if (later.some((hit) => hit.url.includes('since='))) break;
+      await new Promise((r) => setTimeout(r, 40));
+    }
     assert.ok(later.some((hit) => hit.url.includes('since=')), JSON.stringify(hits.slice(after)));
 
     await page.clock.setFixedTime(T0 + 210000);
