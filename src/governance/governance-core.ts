@@ -183,6 +183,10 @@ export function mergeVotes(votes: GovernanceVote[]): {
     .filter(v => v.decision === 'approve')
     .reduce((sum, v) => sum + weightOf(v) * v.confidence, 0);
 
+  const rejectWeight = votes
+    .filter(v => v.decision === 'reject')
+    .reduce((sum, v) => sum + weightOf(v) * v.confidence, 0);
+
   const weightedConfidenceSum = votes.reduce((sum, v) => sum + weightOf(v) * v.confidence, 0);
   const weightSum = votes.reduce((sum, v) => sum + weightOf(v), 0);
 
@@ -194,12 +198,15 @@ export function mergeVotes(votes: GovernanceVote[]): {
     const approveRatio = approveWeight / weightedConfidenceSum;
     if (approveRatio > 0.66) {
       finalDecision = 'approve';
-    } else if (approveRatio < 0.33) {
+    } else if (rejectWeight / weightedConfidenceSum > 0.66) {
+      // Only a reject majority rejects; abstain / needs_revision votes are not rejects.
       finalDecision = 'reject';
+    } else if (votes.every(v => v.decision === 'abstain')) {
+      finalDecision = 'abstain';
     }
-  } else {
-    // All votes had zero confidence — default to needs_revision
-    finalDecision = 'needs_revision';
+  } else if (votes.every(v => v.decision === 'abstain')) {
+    // All votes abstained (possibly zero confidence)
+    finalDecision = 'abstain';
   }
 
   const reasons = votes.map(v => `${v.server}: ${v.reasoning}`).join(' | ');

@@ -7,8 +7,8 @@
  */
 
 import { Command } from "commander";
-import { execSync, spawn, spawnSync } from "child_process";
-import { join, resolve } from "path";
+import { execFileSync, execSync, spawn, spawnSync } from "child_process";
+import { join, resolve, sep } from "path";
 import { fileURLToPath } from "node:url";
 
 import { readFileSync, existsSync } from "fs";
@@ -38,8 +38,8 @@ function validateScriptPath(scriptPath: string, scriptName: string): void {
   }
 
   // Check if path is within package root (prevent directory traversal)
-  const relativePath = resolve(packageRoot);
-  if (!resolvedPath.startsWith(relativePath)) {
+  const root = resolve(packageRoot);
+  if (resolvedPath !== root && !resolvedPath.startsWith(root.endsWith(sep) ? root : root + sep)) {
     throw new Error(`Security violation: ${scriptName} outside package root: ${resolvedPath}`);
   }
 
@@ -63,8 +63,8 @@ program
 function runNodeScript(scriptName: string, args: string[] = []): void {
   const script = join(packageRoot, "scripts", "node", scriptName);
   validateScriptPath(script, scriptName);
-  const quoted = [script, ...args].map((part) => `"${part}"`).join(" ");
-  execSync(`node ${quoted}`, { stdio: "inherit", cwd: process.cwd() });
+  // execFileSync: no shell, so arguments (e.g. `confer <state>`) cannot inject commands.
+  execFileSync(process.execPath, [script, ...args], { stdio: "inherit", cwd: process.cwd() });
 }
 
 program

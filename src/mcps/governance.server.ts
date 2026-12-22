@@ -29,7 +29,7 @@ import { featuresConfigLoader } from "../core/features-config.js";
 import * as fs from "fs";
 import * as path from "path";
 import { fileURLToPath } from "url";
-import { randomUUID } from "crypto";
+import { randomUUID, timingSafeEqual } from "crypto";
 import { applyConferConsultResult } from "../nucleus/confer.js";
 import { getGovernanceService } from "../governance/governance-service.js";
 import { getCodexPolicyService } from "../governance/codex-policy.service.js";
@@ -67,6 +67,16 @@ interface GovernReflectionArgs {
   context?: Record<string, unknown>;
 }
 
+const MCP_MAX_SESSIONS = 128;
+const MCP_SESSION_TTL_MS = 30 * 60 * 1000;
+
+/** Constant-time API key check; compares UTF-8 byte lengths so timingSafeEqual never throws. */
+export function apiKeysMatch(provided: string, expected: string): boolean {
+  const a = Buffer.from(provided, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 class GovernanceServer extends XrayKnowledgeSkillBase {
   constructor() {
     super("governance", "3.1.0");
@@ -90,7 +100,7 @@ class GovernanceServer extends XrayKnowledgeSkillBase {
                   id: { type: "string" },
                   type: {
                     type: "string",
-                    enum: ["fix", "refactor", "guard", "automate", "codify", "strategic", "compliance"],
+                    enum: ["fix", "refactor", "guard", "automate", "codify", "strategic", "compliance", "metamorphosis"],
                   },
                   title: { type: "string" },
                   description: { type: "string" },
@@ -200,8 +210,8 @@ class GovernanceServer extends XrayKnowledgeSkillBase {
       if (!p || typeof p !== 'object') {
         throw new Error(`proposals[${i}] must be an object`);
       }
-      if (typeof p.type !== 'string' || !['fix', 'refactor', 'guard', 'automate', 'codify', 'strategic', 'compliance'].includes(p.type)) {
-        throw new Error(`proposals[${i}].type must be one of: fix, refactor, guard, automate, codify, strategic, compliance`);
+      if (typeof p.type !== 'string' || !['fix', 'refactor', 'guard', 'automate', 'codify', 'strategic', 'compliance', 'metamorphosis'].includes(p.type)) {
+        throw new Error(`proposals[${i}].type must be one of: fix, refactor, guard, automate, codify, strategic, compliance, metamorphosis`);
       }
       if (typeof p.title !== 'string') {
         throw new Error(`proposals[${i}].title must be a string`);
@@ -495,7 +505,19 @@ class GovernanceServer extends XrayKnowledgeSkillBase {
       host: mcpHost,
       ...(allowedHosts ? { allowedHosts } : {}),
     });
-    const transports: Record<string, StreamableHTTPServerTransport> = {};
+    const transports = new Map<string, { transport: StreamableHTTPServerTransport; lastSeen: number }>();
+    const getTransport = (sid: string | undefined): StreamableHTTPServerTransport | undefined => {
+      if (!sid) return undefined;
+      const entry = transports.get(sid);
+      if (!entry) return undefined;
+      if (Date.now() - entry.lastSeen > MCP_SESSION_TTL_MS) {
+        transports.delete(sid);
+        void entry.transport.close();
+        return undefined;
+      }
+      entry.lastSeen = Date.now();
+      return entry.transport;
+    };
 
     const apiKey = process.env.GOVERNANCE_API_KEY;
     if (apiKey) {
@@ -508,8 +530,9 @@ class GovernanceServer extends XrayKnowledgeSkillBase {
 
     app.use((req: any, res: any, next: any) => {
       if (apiKey && req.path !== "/health") {
-        const providedKey = req.headers["x-api-key"];
-        if (!providedKey || providedKey !== apiKey) {
+        const header = req.headers["x-api-key"];
+        const providedKey = Array.isArray(header) ? header[0] : header;
+        if (typeof providedKey !== "string" || !apiKeysMatch(providedKey, apiKey)) {
           res.status(401).json({ error: "Unauthorized" });
           return;
         }
@@ -522,15 +545,31 @@ class GovernanceServer extends XrayKnowledgeSkillBase {
         const sessionId = req.headers["mcp-session-id"] as string | undefined;
         let transport: StreamableHTTPServerTransport | undefined;
 
-        if (sessionId && transports[sessionId]) {
-          transport = transports[sessionId];
+        transport = getTransport(sessionId);
+        if (transport) {
+          // existing session
+        } else if (sessionId) {
+          res.status(404).json({ jsonrpc: "2.0", error: { code: -32001, message: "Session not found" }, id: null });
+          return;
         } else if (!sessionId && isInitializeRequest(req.body)) {
           transport = new StreamableHTTPServerTransport({
             sessionIdGenerator: () => randomUUID(),
             maxRequestBodySize: MCP_MAX_REQUEST_BODY_SIZE,
             onsessioninitialized: (sid) => {
               if (transport) {
-                transports[sid] = transport;
+                // Cap live sessions: evict the least recently used one.
+                if (transports.size >= MCP_MAX_SESSIONS) {
+                  let oldest: string | undefined;
+                  for (const [key, entry] of transports) {
+                    if (oldest === undefined || entry.lastSeen < transports.get(oldest)!.lastSeen) oldest = key;
+                  }
+                  if (oldest !== undefined) {
+                    const evicted = transports.get(oldest)!;
+                    transports.delete(oldest);
+                    void evicted.transport.close();
+                  }
+                }
+                transports.set(sid, { transport, lastSeen: Date.now() });
                 frameworkLogger.log("governance-mcp", "session-initialized", "info", {
                   sessionId: sid,
                 });
@@ -539,8 +578,8 @@ class GovernanceServer extends XrayKnowledgeSkillBase {
           });
           transport.onclose = () => {
             const sid = transport?.sessionId;
-            if (sid && transports[sid]) {
-              delete transports[sid];
+            if (sid && transports.has(sid)) {
+              transports.delete(sid);
               frameworkLogger.log("governance-mcp", "session-closed", "info", { sessionId: sid });
             }
           };
@@ -570,12 +609,12 @@ class GovernanceServer extends XrayKnowledgeSkillBase {
 
     app.get("/mcp", async (req: any, res: any) => {
       const sessionId = req.headers["mcp-session-id"] as string | undefined;
-      if (!sessionId || !transports[sessionId]) {
+      if (!getTransport(sessionId)) {
         res.status(400).send("Invalid or missing session ID");
         return;
       }
       try {
-        await transports[sessionId].handleRequest(req, res);
+        await getTransport(sessionId)!.handleRequest(req, res);
       } catch (error) {
         frameworkLogger.log("governance-mcp", "http-sse-error", "error", { error: String(error) });
         if (!res.headersSent) {
@@ -586,12 +625,12 @@ class GovernanceServer extends XrayKnowledgeSkillBase {
 
     app.delete("/mcp", async (req: any, res: any) => {
       const sessionId = req.headers["mcp-session-id"] as string | undefined;
-      if (!sessionId || !transports[sessionId]) {
+      if (!getTransport(sessionId)) {
         res.status(400).send("Invalid or missing session ID");
         return;
       }
       try {
-        await transports[sessionId].handleRequest(req, res);
+        await getTransport(sessionId)!.handleRequest(req, res);
       } catch (error) {
         frameworkLogger.log("governance-mcp", "http-delete-error", "error", { error: String(error) });
         if (!res.headersSent) {
@@ -605,15 +644,22 @@ class GovernanceServer extends XrayKnowledgeSkillBase {
     });
 
     const closeAllTransports = async () => {
-      await Promise.all(Object.values(transports).map((t) => t.close()));
+      await Promise.all([...transports.values()].map((e) => e.transport.close()));
     };
 
-    app.listen(port, mcpHost, () => {
+    const httpServer = app.listen(port, mcpHost, () => {
       frameworkLogger.log("governance-mcp", "http-listening", "info", { port });
     });
 
-    process.on("SIGINT", () => { void closeAllTransports().then(() => process.exit(0)); });
-    process.on("SIGTERM", () => { void closeAllTransports().then(() => process.exit(0)); });
+    const shutdown = () => {
+      httpServer.close();
+      void closeAllTransports()
+        .then(() => shutdownGovernanceIntegration())
+        .catch(() => undefined)
+        .then(() => process.exit(0));
+    };
+    process.on("SIGINT", shutdown);
+    process.on("SIGTERM", shutdown);
   }
 }
 

@@ -116,12 +116,14 @@ export class GovernanceService {
     const approved = result.results.filter(r => r.finalDecision === 'approve').length;
     const needsRevision = result.results.filter(r => r.finalDecision === 'needs_revision').length;
     const rejected = result.results.filter(r => r.finalDecision === 'reject').length;
+    const abstained = result.results.filter(r => r.finalDecision === 'abstain').length;
 
     return {
       results: result.results,
       overallDecision: approved > proposals.length * 0.6
         ? 'approve'
-        : rejected > approved ? 'reject' : 'needs_revision',
+        : rejected > approved ? 'reject'
+        : abstained > 0 && abstained === proposals.length ? 'reject' : 'needs_revision',
       summary: {
         total: proposals.length,
         approved,
@@ -158,8 +160,28 @@ export class GovernanceService {
   ): Promise<{ results: GovernanceResult[] }> {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    const aborted = new Promise<never>((_, reject) => {
+      controller.signal.addEventListener(
+        'abort',
+        () => reject(new Error(`Governance timed out after ${timeoutMs}ms`)),
+        { once: true },
+      );
+    });
+    aborted.catch(() => undefined);
 
     try {
+      return await Promise.race([this.runGovernance(proposals, context, requireExternal, metamorphosisThreshold), aborted]);
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  private async runGovernance(
+    proposals: GovernanceProposal[],
+    context: GovernanceContext | undefined,
+    requireExternal: boolean,
+    metamorphosisThreshold: number,
+  ): Promise<{ results: GovernanceResult[] }> {
       // 1. Call the three real skill MCPs (one call per server, returns array of votes, one per proposal)
       const [codeReviewVotes, securityVotes, researcherVotes] = await Promise.all([
         this.callSkillServer("code-review", proposals, context),
@@ -235,7 +257,8 @@ export class GovernanceService {
             metamorphosisInput.historicalCoherence = externalVote.moralFusion;
           }
           metamorphosisScore = calculateMetamorphosisScore(metamorphosisInput);
-          if (metamorphosisScore < metamorphosisThreshold) {
+          // A Critical moral REJECT is final; the metamorphosis score cannot soften it.
+          if (metamorphosisScore < metamorphosisThreshold && moralOverride !== 'rejected_critical') {
             finalDecision = 'needs_revision';
           }
         }
@@ -263,9 +286,6 @@ export class GovernanceService {
       });
 
       return { results };
-    } finally {
-      clearTimeout(timeoutId);
-    }
   }
 
   private async callSkillServer(
@@ -420,24 +440,32 @@ export class GovernanceService {
     args: Record<string, unknown>,
     timeoutMs = 30000,
   ): Promise<unknown> {
-    const result = await Promise.race([
-      callInProcessSkill(serverName, 'analyze_proposal', args),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error(`In-process skill ${serverName} timed out after ${timeoutMs}ms`)), timeoutMs),
-      ),
-    ]);
-    return result;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        callInProcessSkill(serverName, 'analyze_proposal', args),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error(`In-process skill ${serverName} timed out after ${timeoutMs}ms`)), timeoutMs);
+        }),
+      ]);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   }
 
   private parseVoteFromText(server: string, text: string): GovernanceVote {
-    const decisionMatch = text.match(/DECISION:\s*(approve|reject|abstain|needs_revision)/i);
-    const confidenceMatch = text.match(/CONFIDENCE:\s*([0-9.]+)/);
+    // Header fields are read only before REASONING:, so the body cannot plant a vote.
+    const reasoningAt = text.search(/REASONING:/i);
+    const header = reasoningAt < 0 ? text : text.slice(0, reasoningAt);
+    const decisionMatch = header.match(/DECISION:\s*(approve|reject|abstain|needs_revision)/i);
+    const confidenceMatch = header.match(/CONFIDENCE:\s*([0-9.]+)/);
+    const parsedConfidence = parseFloat(confidenceMatch?.[1] || '0.5');
     const reasoningMatch = text.match(/REASONING:\s*([\s\S]+)/);
 
     return {
       server,
       decision: (decisionMatch?.[1]?.toLowerCase() as GovernanceVote['decision']) || 'abstain',
-      confidence: parseFloat(confidenceMatch?.[1] || '0.5'),
+      confidence: Number.isFinite(parsedConfidence) ? Math.min(1, Math.max(0, parsedConfidence)) : 0.5,
       reasoning: reasoningMatch?.[1]?.trim() || 'No reasoning provided',
     };
   }
