@@ -10,7 +10,7 @@
   "leafCount": 35,
   "overlay": "merkle-overlay-3part+stale-receipts",
   "invariantsHash": "f411f89966f33c36",
-  "root": "d915ad365cf73897"
+  "root": "5c8d733df6cd5fc3"
  },
  "components": [
   {
@@ -49,27 +49,26 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "17524f2861e2ac4f",
-       "codeHash": "27e704882ec4"
+       "codeHash": "0948c8f63af7"
       },
       {
        "id": "L-D3-02",
-       "path": "src/cli/index.ts:40-43,66-68 -> validateScriptPath & runNodeScript",
+       "path": "src/cli/index.ts:31-67 -> validateScriptPath & runNodeScript",
        "expected": "rule: R-D3-02 (UC-D3-02): Containment checks resolvedPath.startsWith(packageRoot + sep) and executes via execFileSync(process.execPath, [script, ...args]).",
-       "gap": "CODE-DRIFT",
-       "observed": "BUG: startsWith(relativePath) lacks path.sep boundary and runNodeScript uses shell-interpolated execSync.",
+       "observed": "PASS: resolvedPath must sit under packageRoot with a path.sep boundary, and runNodeScript uses execFileSync(process.execPath, [script, ...args]).",
        "sites": [
-        "src/cli/index.ts:40-43#resolvedPath",
-        "src/cli/index.ts:66-68#quoted"
+        "src/cli/index.ts:42#resolvedPath",
+        "src/cli/index.ts:67#execFileSync"
        ],
-       "scenario": "D3:L-D3-02:src/cli/index.ts:40-43,66-68",
+       "scenario": "D3:L-D3-02:src/cli/index.ts:31-67",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "ab59dec394e45b94",
-       "codeHash": "27e704882ec4"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "44699462b708b438",
+       "codeHash": "0948c8f63af7"
       }
      ],
-     "hash": "f7ea3496f33a0c57"
+     "hash": "5fd51f740fb3f44a"
     },
     {
      "id": "C1.2",
@@ -102,7 +101,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "54559b772fbb56d9",
-       "codeHash": "314578eadba1"
+       "codeHash": "cdfceabdc95f"
       },
       {
        "id": "L-D3-04",
@@ -118,7 +117,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "ed955245b18c2a17",
-       "codeHash": "27e704882ec4"
+       "codeHash": "0948c8f63af7"
       },
       {
        "id": "L-D3-05",
@@ -127,15 +126,15 @@
        "gap": "RULE-GAP",
        "gapStatus": "OPEN: RQ-D3-01",
        "sites": [
-        "src/cli/index.ts:71-78#quoted",
-        "src/cli/index.ts:530-555#fs"
+        "src/cli/index.ts:71#command",
+        "src/cli/index.ts:530#command"
        ],
-       "scenario": "D3:L-D3-05:src/cli/index.ts:71-78,530-555",
+       "scenario": "D3:L-D3-05:src/cli/index.ts:71,530",
        "covered": false,
        "walk": "blocked-rule",
        "walkWhy": "open rule question for the owner",
        "hash": "ec592c7a7a71b2cc",
-       "codeHash": "27e704882ec4"
+       "codeHash": "0948c8f63af7"
       },
       {
        "id": "L-D3-08",
@@ -153,7 +152,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "4ddb8a5316403c5a",
-       "codeHash": "27e704882ec4"
+       "codeHash": "0948c8f63af7"
       },
       {
        "id": "L-D3-09",
@@ -204,7 +203,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "179453fd443d9be5",
-       "codeHash": "27e704882ec4"
+       "codeHash": "0948c8f63af7"
       },
       {
        "id": "L-D3-07",
@@ -221,13 +220,13 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "31fa2add89e9eab4",
-       "codeHash": "4c7727c4e4f6"
+       "codeHash": "57e8e826594f"
       }
      ],
      "hash": "d369d706ff9a572d"
     }
    ],
-   "hash": "b0e89b1bedbae223"
+   "hash": "f9788f816972c49d"
   },
   {
    "id": "C2",
@@ -284,7 +283,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "341245b614db4e38",
-       "codeHash": "f243e929de53"
+       "codeHash": "492a12705308"
       }
      ],
      "hash": "e168222c5a38ec21"
@@ -478,7 +477,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "140f9051ed3f7f62",
-       "codeHash": "98aa3cd0c317"
+       "codeHash": "008a3afe4e17"
       },
       {
        "id": "L-D3-22",
@@ -495,7 +494,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "b4d195ba101dc9ea",
-       "codeHash": "2093dcf8903b"
+       "codeHash": "e568ea03ce29"
       }
      ],
      "hash": "129bd0b666989579"
@@ -583,7 +582,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "7287caa06ad7dbf4",
-       "codeHash": "98aa3cd0c317"
+       "codeHash": "008a3afe4e17"
       },
       {
        "id": "L-D3-26",
@@ -600,7 +599,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "5e368b3b3fb3d787",
-       "codeHash": "3755401de6de"
+       "codeHash": "1f911f862adf"
       },
       {
        "id": "L-D3-27",
@@ -680,7 +679,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "ca081356335e38ac",
-       "codeHash": "4f7df68b2f71"
+       "codeHash": "638a76c9185a"
       },
       {
        "id": "L-D3-33",
@@ -697,7 +696,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "2eb5412466044e2c",
-       "codeHash": "800245f89fcf"
+       "codeHash": "3a200cb219a6"
       },
       {
        "id": "L-D3-34",
@@ -714,7 +713,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "da5bbcca0d07bfe3",
-       "codeHash": "f9e934ca031f"
+       "codeHash": "234402ecf999"
       }
      ],
      "hash": "a74f9ca816bf3270"
@@ -768,7 +767,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "9236c56553c17d30",
-       "codeHash": "147f18046471"
+       "codeHash": "20d6cd195219"
       }
      ],
      "hash": "ab8aa958c1311c0a"
@@ -927,7 +926,7 @@
    "status": "broken",
    "finding": "L-D3-32",
    "hash": "c89529d2964c5082",
-   "codeHash": "4f7df68b2f71"
+   "codeHash": "638a76c9185a"
   },
   {
    "id": "INV-D3-02",
@@ -948,7 +947,7 @@
    "status": "broken",
    "finding": "L-D3-03",
    "hash": "bd2df3a071f0a748",
-   "codeHash": "314578eadba1"
+   "codeHash": "cdfceabdc95f"
   },
   {
    "id": "INV-D3-03",
@@ -995,7 +994,7 @@
    "status": "broken",
    "finding": "L-D3-25",
    "hash": "f9d69126656db1ae",
-   "codeHash": "cf33359aef8e"
+   "codeHash": "f46e464612d9"
   },
   {
    "id": "INV-D3-05",

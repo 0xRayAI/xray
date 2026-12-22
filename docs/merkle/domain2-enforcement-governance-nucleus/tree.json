@@ -10,7 +10,7 @@
   "leafCount": 44,
   "overlay": "merkle-overlay-3part+stale-receipts",
   "invariantsHash": "34aa5445ada91fb8",
-  "root": "83da74b743079174"
+  "root": "3b54ed8c24f8464c"
  },
  "components": [
   {
@@ -591,7 +591,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "2b2fc8675398dcab",
-       "codeHash": "90bbd2f38d25"
+       "codeHash": "c9842b089bf4"
       },
       {
        "id": "L-D2-24",
@@ -608,7 +608,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "73764f063bae7ff5",
-       "codeHash": "37d8c56d8796"
+       "codeHash": "434df5d6dafe"
       },
       {
        "id": "L-D2-25",
@@ -622,7 +622,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "0480d61f9e31a541",
-       "codeHash": "37d8c56d8796"
+       "codeHash": "434df5d6dafe"
       }
      ],
      "hash": "fba31bf079125977"
@@ -644,69 +644,69 @@
      "leaves": [
       {
        "id": "L-D2-26",
-       "path": "src/governance/governance-service.ts:432-443 vs src/governance/llm-governance-provider.ts:243-276 -> drifted parseVoteFromText without header boundary or NaN/range clamp",
+       "path": "src/governance/governance-service.ts:456 & src/governance/llm-governance-provider.ts:234 -> two vote parsers, header and clamp landed",
        "expected": "rule: R-D2-11 parseVoteFromText parses only the pre-REASONING header, rejects NaN (e.g. \".\"), and clamps confidence to [0, 1] via one shared vote parser.",
        "gap": "CODE-DRIFT",
-       "note": "BUG/DUPE: parseVoteFromText scans full body, parseFloat(\".\") yields NaN poisoning mergeVotes, and CONFIDENCE: 95 is unclamped.",
+       "note": "REMAINING: both parsers read DECISION only before REASONING and clamp confidence to [0, 1], including NaN. They are still two functions, not one shared parser.",
        "sites": [
-        "src/governance/governance-service.ts:432-443#parseVoteFromText",
-        "src/governance/llm-governance-provider.ts:243-276#parseVote"
+        "src/governance/governance-service.ts:456#parseVoteFromText",
+        "src/governance/llm-governance-provider.ts:234#parseVote"
        ],
-       "scenario": "D2:L-D2-26:src/governance/governance-service.ts:432-443_vs_src/governance/llm-governance-pr",
+       "scenario": "D2:L-D2-26:two-vote-parsers",
        "covered": false,
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "c9ab8bdc420a9e79",
-       "codeHash": "c615dc7dbf59"
+       "hash": "4fc85d9258d539cb",
+       "codeHash": "ea50655a73db"
       },
       {
        "id": "L-D2-27",
-       "path": "src/governance/llm-governance-provider.ts:233-241 vs src/governance/local-confer.ts:49-56 -> duplicate reasoning sanitizer",
+       "path": "src/governance/llm-governance-provider.ts:3,265 & src/governance/local-confer.ts:49 -> one sanitizeGovernanceReasoning",
        "expected": "rule: R-D2-11 sanitizeVoteReasoning and sanitizeGovernanceReasoning share one canonical implementation.",
-       "gap": "CODE-DRIFT",
-       "note": "DUPE: identical regex sanitizer duplicated across llm-governance-provider.ts and local-confer.ts.",
+       "note": "PASS: llm-governance-provider imports sanitizeGovernanceReasoning from local-confer.ts. The duplicate sanitizeVoteReasoning is gone.",
        "sites": [
-        "src/governance/llm-governance-provider.ts:233-241#sanitizeVoteReasoning",
-        "src/governance/local-confer.ts:49-56#sanitizeGovernanceReasoning"
+        "src/governance/llm-governance-provider.ts:3#sanitizeGovernanceReasoning",
+        "src/governance/local-confer.ts:49#sanitizeGovernanceReasoning"
        ],
-       "scenario": "D2:L-D2-27:src/governance/llm-governance-provider.ts:233-241_vs_src/governance/local-confer",
+       "scenario": "D2:L-D2-27:one-sanitizeGovernanceReasoning",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "7bd95a8e38bdfa1d",
-       "codeHash": "cfb6b372432c"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "a87eebb0e9c67c10",
+       "codeHash": "8d588fdebdf4"
       },
       {
        "id": "L-D2-28",
-       "path": "src/governance/governance-service.ts:159-160 -> unused AbortController timeout in runGovernanceWithTimeout",
+       "path": "src/governance/governance-service.ts:154-176 -> runGovernanceWithTimeout races the abort",
        "expected": "rule: R-D2-12 options.timeoutMs actually bounds runGovernanceWithTimeout via signal/race rather than creating an unwired AbortController.",
-       "gap": "CODE-DRIFT",
-       "note": "BUG: controller.signal is never passed or checked; options.timeoutMs is a no-op.",
+       "note": "PASS: timeoutMs arms an AbortController, Promise.race rejects on abort, and clearTimeout runs in finally.",
        "sites": [
-        "src/governance/governance-service.ts:159-160#controller"
+        "src/governance/governance-service.ts:161#AbortController",
+        "src/governance/governance-service.ts:173#Promise",
+        "src/governance/governance-service.ts:175#clearTimeout"
        ],
-       "scenario": "D2:L-D2-28:src/governance/governance-service.ts:159-160",
+       "scenario": "D2:L-D2-28:runGovernanceWithTimeout",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "1945ef7638f94195",
-       "codeHash": "37d8c56d8796"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "7c16b60076265fe2",
+       "codeHash": "434df5d6dafe"
       },
       {
        "id": "L-D2-29",
-       "path": "src/governance/governance-service.ts:418-430 -> leaked setTimeout timer in callInProcessSkillWithTimeout",
+       "path": "src/governance/governance-service.ts:438-453 -> callInProcessSkillWithTimeout clears its timer",
        "expected": "rule: R-D2-12 callInProcessSkillWithTimeout clears its 30s setTimeout handle in finally when callInProcessSkill settles.",
-       "gap": "CODE-DRIFT",
-       "note": "BUG: setTimeout handle is never captured or cleared on resolve, leaking 3 timers per proposal.",
+       "note": "PASS: the setTimeout handle is cleared in finally when the in-process skill settles.",
        "sites": [
-        "src/governance/governance-service.ts:418-430#msg"
+        "src/governance/governance-service.ts:448#setTimeout",
+        "src/governance/governance-service.ts:452#clearTimeout"
        ],
-       "scenario": "D2:L-D2-29:src/governance/governance-service.ts:418-430",
+       "scenario": "D2:L-D2-29:callInProcessSkillWithTimeout",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "e3336ceacd435dca",
-       "codeHash": "37d8c56d8796"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "276d7ff0f90d473e",
+       "codeHash": "434df5d6dafe"
       },
       {
        "id": "L-D2-30",
@@ -724,7 +724,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "e3f499c0d6b5c7f8",
-       "codeHash": "f1bd90daa59d"
+       "codeHash": "f1c04ff29b3c"
       },
       {
        "id": "L-D2-31",
@@ -738,13 +738,13 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "14fa2d4ed4eeda2e",
-       "codeHash": "98aa3cd0c317"
+       "codeHash": "008a3afe4e17"
       }
      ],
-     "hash": "f6ead00baa2023d0"
+     "hash": "a1aea3c1293a7775"
     }
    ],
-   "hash": "81c090079df2a86b"
+   "hash": "92cbb1d8e8375d82"
   },
   {
    "id": "C-D2-05",
@@ -1103,7 +1103,7 @@
    "status": "broken",
    "finding": "L-D2-34",
    "hash": "0cb0cd4a391cf3c7",
-   "codeHash": "c39d376d5bd5"
+   "codeHash": "2e2a547ea5cc"
   },
   {
    "id": "INV-D2-02",
@@ -1126,7 +1126,7 @@
    "status": "broken",
    "finding": "L-D2-24",
    "hash": "0762e360782321c2",
-   "codeHash": "ba3935b3aa49"
+   "codeHash": "fd522a98d1e5"
   },
   {
    "id": "INV-D2-03",
@@ -1149,7 +1149,7 @@
    "status": "broken",
    "finding": "L-D2-23",
    "hash": "f4a1f11e268ee648",
-   "codeHash": "ba3935b3aa49"
+   "codeHash": "fd522a98d1e5"
   },
   {
    "id": "INV-D2-04",
