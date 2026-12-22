@@ -137,6 +137,9 @@ export class InferenceCycle {
     if (existing) {
       if (options) {
         existing.options = { ...existing.options, ...options };
+      } else if (existing.options.skipApply) {
+        const { skipApply: _skipApply, ...rest } = existing.options;
+        existing.options = rest;
       }
       return existing;
     }
