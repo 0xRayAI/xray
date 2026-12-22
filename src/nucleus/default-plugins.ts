@@ -144,18 +144,19 @@ async function registerBatch(tag: string, servers: Array<{
   label: string;
   create: () => AnySkillServer;
   serverName: string;
-}>): Promise<number> {
-  let count = 0;
+}>): Promise<{ registered: number; failed: string[] }> {
+  const failed: string[] = [];
+  let registered = 0;
   for (const s of servers) {
-    if (await registerOne(s.label, s.create, s.serverName)) {
-      count++;
-    }
+    if (await registerOne(s.label, s.create, s.serverName)) registered++;
+    else failed.push(s.label);
   }
   frameworkLogger.log('default-plugins', `batch-${tag}`, 'info', {
-    registered: count,
+    registered,
+    failed: failed.length,
     total: servers.length,
   });
-  return count;
+  return { registered, failed };
 }
 
 /**
@@ -164,16 +165,21 @@ async function registerBatch(tag: string, servers: Array<{
  */
 export async function registerDefaultPlugins(): Promise<DefaultPluginsResult> {
   const failed: string[] = [];
+  const take = async (tag: string, servers: Parameters<typeof registerBatch>[1]) => {
+    const batch = await registerBatch(tag, servers);
+    failed.push(...batch.failed);
+    return batch.registered;
+  };
 
   // ── Batch 1: Governance-critical (priority) ──
-  const batch1Count = await registerBatch('governance', [
+  const batch1Count = await take('governance', [
     { label: 'code-review',      create: () => new XrayCodeReviewServer(),        serverName: 'code-review' },
     { label: 'security-audit',   create: () => new XraySecurityAuditServer(),     serverName: 'security-audit' },
     { label: 'researcher',       create: () => new XrayLibrarianServer(),          serverName: 'researcher' },
   ]);
 
   // ── Batch 2: Design & Architecture ──
-  const batch2Count = await registerBatch('design-architecture', [
+  const batch2Count = await take('design-architecture', [
     { label: 'api-design',              create: () => new XrayApiDesignServer(),              serverName: 'api-design' },
     { label: 'architecture-patterns',   create: () => new XrayArchitecturePatternsServer(),   serverName: 'architecture-patterns' },
     { label: 'database-design',         create: () => new XrayDatabaseDesignServer(),         serverName: 'database-design' },
@@ -182,7 +188,7 @@ export async function registerDefaultPlugins(): Promise<DefaultPluginsResult> {
   ]);
 
   // ── Batch 3: Analysis & Quality ──
-  const batch3Count = await registerBatch('analysis-quality', [
+  const batch3Count = await take('analysis-quality', [
     { label: 'code-analyzer',               create: () => new CodeAnalyzerServer(),               serverName: 'code-analyzer' },
     { label: 'performance-optimization',    create: () => new XrayPerformanceOptimizationServer(), serverName: 'performance-optimization' },
     { label: 'project-analysis',            create: () => new ProjectAnalysisServer(),             serverName: 'project-analysis' },
@@ -191,7 +197,7 @@ export async function registerDefaultPlugins(): Promise<DefaultPluginsResult> {
   ]);
 
   // ── Batch 4: Operations & Workflow ──
-  const batch4Count = await registerBatch('operations-workflow', [
+  const batch4Count = await take('operations-workflow', [
     { label: 'devops-deployment',     create: () => new XrayDevOpsDeploymentServer(),     serverName: 'devops-deployment' },
     { label: 'git-workflow',          create: () => new XrayGitWorkflowServer(),          serverName: 'git-workflow' },
     { label: 'log-monitor',           create: () => new LogMonitorServer(),               serverName: 'log-monitor' },
@@ -200,7 +206,7 @@ export async function registerDefaultPlugins(): Promise<DefaultPluginsResult> {
   ]);
 
   // ── Batch 5: Content & Growth ──
-  const batch5Count = await registerBatch('content-growth', [
+  const batch5Count = await take('content-growth', [
     { label: 'content-creator',        create: () => new SEOCopywriterServer(),        serverName: 'content-creator' },
     { label: 'growth-strategist',      create: () => new MarketingExpertServer(),      serverName: 'growth-strategist' },
     { label: 'multimodal-looker',      create: () => new MultimodalLookerServer(),     serverName: 'multimodal-looker' },
@@ -209,7 +215,7 @@ export async function registerDefaultPlugins(): Promise<DefaultPluginsResult> {
   ]);
 
   // ── Batch 6: Specialized ──
-  const batch6Count = await registerBatch('specialized', [
+  const batch6Count = await take('specialized', [
     { label: 'bug-triage-specialist',    create: () => new BugTriageSpecialistServer() as any,        serverName: 'bug-triage-specialist' },
     { label: 'skill-invocation',         create: () => new SkillInvocationServer() as any,           serverName: 'skill-invocation' },
     { label: 'testing-best-practices',   create: () => new XrayTestingBestPracticesServer(),    serverName: 'testing-best-practices' },

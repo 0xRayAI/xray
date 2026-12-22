@@ -162,7 +162,6 @@
     "dist/",
     "scripts/node/",
     "scripts/foundry/",
-    "scripts/integrations/",
     "scripts/helpers/",
     "scripts/hooks/",
     "scripts/mjs/test-consumer-readiness.mjs",

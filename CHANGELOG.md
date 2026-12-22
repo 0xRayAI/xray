@@ -1,5 +1,6 @@
 ## [Unreleased]
 
+- A failed plugin registration is named in `failed`. `0xray mcp` exits 1 on spawn error or a signal, and forwards SIGINT and SIGTERM. An unknown command exits 1 instead of throwing. The package no longer lists `scripts/integrations/`.
 - A line comment with no newline no longer restarts the nesting scan, and quotes keep their own delimiter.
 - A rule whose dependencies are not met is not marked executed. `error-resolution` and `loop-safety` use their real rule ids.
 - A confer todo id must be one path segment, so the ask file stays under `.xray/state`.

@@ -1084,7 +1084,11 @@ program
       env.XRAY_FORCE_MCP_GOVERNANCE = 'true';
     }
     const child = spawn(process.execPath, [serverPath], { stdio: 'inherit', env });
-    child.on('exit', (code) => process.exit(code ?? 0));
+    child.on('error', () => process.exit(1));
+    for (const sig of ['SIGINT', 'SIGTERM'] as const) {
+      process.on(sig, () => child.kill(sig));
+    }
+    child.on('exit', (code, signal) => process.exit(signal ? 1 : code ?? 0));
   });
 
 function argvSelects(name: string): boolean {
@@ -1222,5 +1226,7 @@ try {
   if (code === 'commander.helpDisplayed' || code === 'commander.help' || code === 'commander.version') {
     process.exit(0);
   }
-  throw err;
+  const message = err instanceof Error ? err.message : String(err);
+  process.stderr.write(message + '\n');
+  process.exit(1);
 }

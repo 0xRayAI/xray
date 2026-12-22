@@ -10,7 +10,7 @@
   "leafCount": 35,
   "overlay": "merkle-overlay-3part+stale-receipts",
   "invariantsHash": "ebb408f613af53a6",
-  "root": "1797ee9082afb3fa"
+  "root": "4b796d1093150281"
  },
  "components": [
   {
@@ -37,19 +37,18 @@
      "leaves": [
       {
        "id": "L-D3-01",
-       "path": "src/cli/index.ts:1216-1225 -> program.parse() unknown command/option",
+       "path": "src/cli/index.ts:1218 -> unknown command exits 1",
        "expected": "rule: R-D3-01 (UC-D3-01): CommanderError exits cleanly with err.exitCode ?? 1 and no raw stack trace.",
-       "gap": "CODE-DRIFT",
-       "observed": "BUG: catch re-throws non-help/version CommanderError, crashing Node with unhandled stack trace.",
+       "observed": "PASS: help and version still exit 0. Any other parse error is written to stderr and exits 1.",
        "sites": [
-        "src/cli/index.ts:1216-1225"
+        "src/cli/index.ts:1218#parse"
        ],
-       "scenario": "D3:L-D3-01:src/cli/index.ts:1216-1225",
+       "scenario": "D3:L-D3-01:parse-exit",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "17524f2861e2ac4f",
-       "codeHash": "a93f5f369041"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "c991c65da74a6508",
+       "codeHash": "af79c5052a69"
       },
       {
        "id": "L-D3-02",
@@ -65,10 +64,10 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "44699462b708b438",
-       "codeHash": "a93f5f369041"
+       "codeHash": "af79c5052a69"
       }
      ],
-     "hash": "5fd51f740fb3f44a"
+     "hash": "15558fec60aad082"
     },
     {
      "id": "C1.2",
@@ -100,7 +99,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "8849eb8cad66baa5",
-       "codeHash": "0ac662253fed"
+       "codeHash": "24a8998630b5"
       },
       {
        "id": "L-D3-04",
@@ -116,7 +115,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "ed955245b18c2a17",
-       "codeHash": "a93f5f369041"
+       "codeHash": "af79c5052a69"
       },
       {
        "id": "L-D3-05",
@@ -133,7 +132,7 @@
        "walk": "blocked-rule",
        "walkWhy": "open rule question for the owner",
        "hash": "ec592c7a7a71b2cc",
-       "codeHash": "a93f5f369041"
+       "codeHash": "af79c5052a69"
       },
       {
        "id": "L-D3-08",
@@ -151,7 +150,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "4ddb8a5316403c5a",
-       "codeHash": "a93f5f369041"
+       "codeHash": "af79c5052a69"
       },
       {
        "id": "L-D3-09",
@@ -190,19 +189,18 @@
      "leaves": [
       {
        "id": "L-D3-06",
-       "path": "src/cli/index.ts:1058-1087 -> 0xray mcp <server> subprocess launcher",
+       "path": "src/cli/index.ts:1086 -> mcp child error and signal",
        "expected": "rule: R-D3-06 (UC-D3-05): Handles child error event, propagates signals, and exits non-zero when killed by signal (matching run-goggles-mcp.mjs).",
-       "gap": "CODE-DRIFT",
-       "observed": "PARITY-GAP: missing child.on(\"error\"), no signal forwarding, and exit handler uses code ?? 0 (false success on signal).",
+       "observed": "PASS: the mcp child exits 1 on spawn error or a signal, and SIGINT and SIGTERM are forwarded.",
        "sites": [
-        "src/cli/index.ts:1058-1087"
+        "src/cli/index.ts:1086#spawn"
        ],
-       "scenario": "D3:L-D3-06:src/cli/index.ts:1058-1087",
+       "scenario": "D3:L-D3-06:mcp-child",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "179453fd443d9be5",
-       "codeHash": "a93f5f369041"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "8031cc0e59adfbff",
+       "codeHash": "af79c5052a69"
       },
       {
        "id": "L-D3-07",
@@ -222,10 +220,10 @@
        "codeHash": "57e8e826594f"
       }
      ],
-     "hash": "d369d706ff9a572d"
+     "hash": "aa82c4771691ffdb"
     }
    ],
-   "hash": "192fbf97e479eeff"
+   "hash": "5621bbe7b017a1db"
   },
   {
    "id": "C2",
@@ -265,7 +263,7 @@
        "walk": "blocked-rule",
        "walkWhy": "open rule question for the owner",
        "hash": "d73a358259859a5b",
-       "codeHash": "14fbaa6a5e45"
+       "codeHash": "27db6198b078"
       },
       {
        "id": "L-D3-16",
@@ -282,7 +280,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "341245b614db4e38",
-       "codeHash": "0d233ea44dc1"
+       "codeHash": "cfaac8df3ac6"
       }
      ],
      "hash": "e168222c5a38ec21"
@@ -317,23 +315,22 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "88638210efd582aa",
-       "codeHash": "e6d511a21ae4"
+       "codeHash": "d9fb2e35c61f"
       },
       {
        "id": "L-D3-12",
-       "path": "package.json:161 -> files[] entry \"scripts/integrations/\"",
+       "path": "package.json files no longer lists scripts/integrations",
        "expected": "rule: R-D3-09 (UC-D3-07): Every static entry in package.json files[] exists on disk or is produced by npm run build.",
-       "gap": "CODE-DRIFT",
-       "observed": "DRIFT: scripts/integrations/ does not exist on disk and is silently omitted by npm pack.",
+       "observed": "PASS: scripts/integrations is not on disk and is not in package.json files.",
        "sites": [
-        "package.json:1"
+        "package.json:161#files"
        ],
-       "scenario": "D3:L-D3-12:package.json:161",
+       "scenario": "D3:L-D3-12:no-integrations-dir",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "54bd23774a07abe2",
-       "codeHash": "e6d511a21ae4"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "9ffd2297acc52e17",
+       "codeHash": "d9fb2e35c61f"
       },
       {
        "id": "L-D3-13",
@@ -350,7 +347,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "bafe1a62e445e925",
-       "codeHash": "5fcf4c197ff2"
+       "codeHash": "bc46f3d846ec"
       },
       {
        "id": "L-D3-17",
@@ -365,10 +362,10 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "99da92bf0114c998",
-       "codeHash": "e6d511a21ae4"
+       "codeHash": "d9fb2e35c61f"
       }
      ],
-     "hash": "45248907b6ace665"
+     "hash": "9e418fa1f5bc50e3"
     },
     {
      "id": "C2.3",
@@ -416,7 +413,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "caa8a3099331650a",
-       "codeHash": "deeda9584360"
+       "codeHash": "251ff540646c"
       },
       {
        "id": "L-D3-18",
@@ -437,7 +434,7 @@
      "hash": "f22d0bc078e60959"
     }
    ],
-   "hash": "10c1934adf64885a"
+   "hash": "9c4cbc987708330a"
   },
   {
    "id": "C3",
@@ -934,7 +931,7 @@
    ],
    "status": "ok",
    "hash": "2bd6e7fa57d16663",
-   "codeHash": "0ac662253fed"
+   "codeHash": "24a8998630b5"
   },
   {
    "id": "INV-D3-03",

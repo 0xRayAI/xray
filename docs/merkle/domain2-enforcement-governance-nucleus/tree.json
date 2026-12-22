@@ -10,7 +10,7 @@
   "leafCount": 44,
   "overlay": "merkle-overlay-3part+stale-receipts",
   "invariantsHash": "5d720d8b5f0f3576",
-  "root": "201d972ba05c913a"
+  "root": "326148c37d873ca4"
  },
  "components": [
   {
@@ -771,7 +771,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "0d7cbedc4471f768",
-       "codeHash": "e6d511a21ae4"
+       "codeHash": "d9fb2e35c61f"
       },
       {
        "id": "L-D2-33",
@@ -789,7 +789,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "ef5a89c5167c45cb",
-       "codeHash": "d129bed4e16f"
+       "codeHash": "04b5155a1bb6"
       }
      ],
      "hash": "e428ee7ba548e1ba"
@@ -861,20 +861,19 @@
      "leaves": [
       {
        "id": "L-D2-36",
-       "path": "src/nucleus/default-plugins.ts:166,218-225 -> registerDefaultPlugins failed[] is never populated",
+       "path": "src/nucleus/default-plugins.ts:143 -> failed names the servers that did not register",
        "expected": "rule: R-D2-16 registerDefaultPlugins appends every failed serverName to result.failed instead of always returning [].",
-       "gap": "CODE-DRIFT",
-       "note": "BUG: const failed: string[] = [] is never mutated; registerBatch discards which servers failed.",
+       "note": "PASS: registerBatch records each label whose create or register throws, and registerDefaultPlugins returns that list.",
        "sites": [
-        "src/nucleus/default-plugins.ts:166#failed",
-        "src/nucleus/default-plugins.ts:218-225#registered"
+        "src/nucleus/default-plugins.ts:143#registerBatch",
+        "src/nucleus/default-plugins.ts:167#failed"
        ],
-       "scenario": "D2:L-D2-36:src/nucleus/default-plugins.ts:166,218-225",
+       "scenario": "D2:L-D2-36:failed-plugins",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "0669055308cec471",
-       "codeHash": "f7adaaa969d6"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "f6f721af909bc4a8",
+       "codeHash": "df63f2ea8e79"
       },
       {
        "id": "L-D2-37",
@@ -909,10 +908,10 @@
        "codeHash": "cd49e54ec491"
       }
      ],
-     "hash": "25c88492620c8afe"
+     "hash": "7bcd99212c4eea00"
     }
    ],
-   "hash": "88a524f08d17e1f1"
+   "hash": "2aec27d8990e8c0f"
   },
   {
    "id": "C-D2-06",
