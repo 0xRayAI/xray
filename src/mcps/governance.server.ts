@@ -13,6 +13,7 @@
  */
 
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { directRunEntry } from "./direct-run.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import "./mcp-http-body-cap.js";
 import { createMcpExpressApp } from "@modelcontextprotocol/sdk/server/express.js";
@@ -664,7 +665,7 @@ class GovernanceServer extends XrayKnowledgeSkillBase {
 }
 
 // Start the server if this file is run directly
-const entryPoint = fs.realpathSync(process.argv[1] ?? "");
+const entryPoint = directRunEntry();
 if (entryPoint && fileURLToPath(import.meta.url) === entryPoint) {
   // If --port or MCP_PORT is set, use HTTP transport (for Grok CLI compatibility)
   const cliPort = process.argv.find((a) => a.startsWith("--port="))?.split("=")[1];

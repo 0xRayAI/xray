@@ -6,6 +6,7 @@
  */
 
 import * as fs from "fs";
+import { isDirectRun } from "../direct-run.js";
 import { frameworkLogger } from "../../core/framework-logger.js";
 import { XrayKnowledgeSkillBase } from "../shared/knowledge-skill-base.js";
 
@@ -1042,7 +1043,7 @@ class XrayTestingBestPracticesServer extends XrayKnowledgeSkillBase {
 }
 
 // Run the server if this file is executed directly
-if (import.meta.url === `file://${fs.realpathSync(process.argv[1]!)}`) {
+if (isDirectRun(import.meta.url)) {
   const server = new XrayTestingBestPracticesServer();
   server.run().catch(() => {});
 }

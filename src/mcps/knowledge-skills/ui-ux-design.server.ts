@@ -6,6 +6,7 @@
  */
 
 import * as fs from "fs";
+import { isDirectRun } from "../direct-run.js";
 import { frameworkLogger } from "../../core/framework-logger.js";
 import { XrayKnowledgeSkillBase } from "../shared/knowledge-skill-base.js";
 
@@ -1752,7 +1753,7 @@ Available: ${Object.keys(system.components).length} component types
 }
 
 // Run the server if this file is executed directly
-if (import.meta.url === `file://${fs.realpathSync(process.argv[1]!)}`) {
+if (isDirectRun(import.meta.url)) {
   const server = new XrayUIUXDesignServer();
   server.run().catch((error) => frameworkLogger.log("mcps/ui-ux-design", "run", "error", { error: String(error) }));
 }

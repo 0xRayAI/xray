@@ -6,6 +6,7 @@
  */
 
 import * as fs from "fs";
+import { directRunEntry } from "../direct-run.js";
 import { fileURLToPath } from "url";
 import { XrayKnowledgeSkillBase } from "../shared/knowledge-skill-base.js";
 
@@ -366,7 +367,7 @@ class MarketingExpertServer extends XrayKnowledgeSkillBase {
   }
 }
 
-const entryPoint = fs.realpathSync(process.argv[1] ?? "");
+const entryPoint = directRunEntry();
 if (entryPoint && fileURLToPath(import.meta.url) === entryPoint) {
   const server = new MarketingExpertServer();
   server.run();

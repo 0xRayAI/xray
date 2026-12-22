@@ -7,6 +7,7 @@
  */
 
 import { XrayKnowledgeSkillBase } from "../shared/knowledge-skill-base.js";
+import { directRunEntry } from "../direct-run.js";
 import * as fs from "fs";
 import * as path from "path";
 import { fileURLToPath } from "url";
@@ -570,7 +571,7 @@ class BugTriageSpecialistServer extends XrayKnowledgeSkillBase {
 
 }
 
-const entryPoint = fs.realpathSync(process.argv[1] ?? "");
+const entryPoint = directRunEntry();
 if (entryPoint && fileURLToPath(import.meta.url) === entryPoint) {
   const server = new BugTriageSpecialistServer();
   server.run();

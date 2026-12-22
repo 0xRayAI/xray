@@ -6,6 +6,7 @@
  */
 
 import * as fs from "fs";
+import { isDirectRun } from "../direct-run.js";
 import * as path from "path";
 import { XrayKnowledgeSkillBase } from "../shared/knowledge-skill-base.js";
 
@@ -1445,7 +1446,7 @@ class XrayDocumentationGenerationServer extends XrayKnowledgeSkillBase {
 }
 
 // Run the server if this file is executed directly
-if (import.meta.url === `file://${fs.realpathSync(process.argv[1]!)}`) {
+if (isDirectRun(import.meta.url)) {
   const server = new XrayDocumentationGenerationServer();
   server.run().catch(() => {});
 }

@@ -10,7 +10,7 @@
   "leafCount": 35,
   "overlay": "merkle-overlay-3part+stale-receipts",
   "invariantsHash": "ebb408f613af53a6",
-  "root": "6829a3f1f9d0268b"
+  "root": "b3748ea1b75973c5"
  },
  "components": [
   {
@@ -48,7 +48,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "c991c65da74a6508",
-       "codeHash": "af79c5052a69"
+       "codeHash": "3c347e1bc91f"
       },
       {
        "id": "L-D3-02",
@@ -64,7 +64,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "44699462b708b438",
-       "codeHash": "af79c5052a69"
+       "codeHash": "3c347e1bc91f"
       }
      ],
      "hash": "15558fec60aad082"
@@ -99,23 +99,22 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "8849eb8cad66baa5",
-       "codeHash": "24a8998630b5"
+       "codeHash": "fe4e5e6690a3"
       },
       {
        "id": "L-D3-04",
-       "path": "src/cli/index.ts:355-406 -> 0xray health exit code & remediation",
+       "path": "src/cli/index.ts health exits 1 when a required check fails",
        "expected": "rule: R-D3-04 (UC-D3-04): Optional consumer config does not fail health; required failures exit 1 and suggest valid npx 0xray command.",
-       "gap": "CODE-DRIFT",
-       "observed": "DRIFT: optional opencode.json marks allHealthy=false, exits 0 even when unhealthy, suggests broken \"npx xray install\".",
+       "observed": "PASS: a missing optional config does not fail health. An unhealthy required check exits 1. The hint is npx 0xray wear.",
        "sites": [
-        "src/cli/index.ts:355-406#checks"
+        "src/cli/index.ts:395#allHealthy"
        ],
-       "scenario": "D3:L-D3-04:src/cli/index.ts:355-406",
+       "scenario": "D3:L-D3-04:health-exit",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "ed955245b18c2a17",
-       "codeHash": "af79c5052a69"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "96ea5f78a21a166d",
+       "codeHash": "3c347e1bc91f"
       },
       {
        "id": "L-D3-05",
@@ -132,25 +131,22 @@
        "walk": "blocked-rule",
        "walkWhy": "open rule question for the owner",
        "hash": "ec592c7a7a71b2cc",
-       "codeHash": "af79c5052a69"
+       "codeHash": "3c347e1bc91f"
       },
       {
        "id": "L-D3-08",
-       "path": "src/cli/index.ts:263,271,326 -> 0xray capabilities output",
+       "path": "src/cli/index.ts capabilities lists enforcer once and security-auditor once",
        "expected": "rule: R-D3-04 (UC-D3-04): Capabilities lists each agent once and references \"npx 0xray capabilities\" (framework-help ref tracked in #1432).",
-       "gap": "CODE-DRIFT",
-       "observed": "DUPE/DRIFT: duplicates @security-auditor at :263 and :271 and prints \"npx xray capabilities\" at :326.",
+       "observed": "PASS: capabilities names @enforcer and one @security-auditor, and tells the reader to run npx 0xray capabilities.",
        "sites": [
-        "src/cli/index.ts:263#report",
-        "src/cli/index.ts:271#report",
-        "src/cli/index.ts:326"
+        "src/cli/index.ts:262#enforcer"
        ],
-       "scenario": "D3:L-D3-08:src/cli/index.ts:263,271,326",
+       "scenario": "D3:L-D3-08:capabilities",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "4ddb8a5316403c5a",
-       "codeHash": "af79c5052a69"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "b47b32ab023bdeb6",
+       "codeHash": "3c347e1bc91f"
       },
       {
        "id": "L-D3-09",
@@ -169,7 +165,7 @@
        "codeHash": "8ba9d76cf2ee"
       }
      ],
-     "hash": "fbc91a1365bd7ab1"
+     "hash": "763a118b62537354"
     },
     {
      "id": "C1.3",
@@ -200,7 +196,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "8031cc0e59adfbff",
-       "codeHash": "af79c5052a69"
+       "codeHash": "3c347e1bc91f"
       },
       {
        "id": "L-D3-07",
@@ -222,7 +218,7 @@
      "hash": "405a02ad1c9577da"
     }
    ],
-   "hash": "6ecf9d8c4ebb47f2"
+   "hash": "49dd40945078b97b"
   },
   {
    "id": "C2",
@@ -262,7 +258,7 @@
        "walk": "blocked-rule",
        "walkWhy": "open rule question for the owner",
        "hash": "d73a358259859a5b",
-       "codeHash": "27db6198b078"
+       "codeHash": "91460912d4ac"
       },
       {
        "id": "L-D3-16",
@@ -279,7 +275,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "341245b614db4e38",
-       "codeHash": "cfaac8df3ac6"
+       "codeHash": "03ca583a5ac7"
       }
      ],
      "hash": "e168222c5a38ec21"
@@ -302,19 +298,18 @@
      "leaves": [
       {
        "id": "L-D3-11",
-       "path": "package.json scripts -> test:unit, test:session-management, test:code-analysis, test:quick, test:performance-all",
+       "path": "package.json test scripts name files that exist",
        "expected": "rule: R-D3-09 (UC-D3-07): Every test file path referenced by package.json scripts exists so test:comprehensive and test:full-suite run cleanly.",
-       "gap": "CODE-DRIFT",
-       "observed": "DRIFT: 8 referenced test files no longer exist on disk, breaking test:comprehensive and test:full-suite.",
+       "observed": "PASS: the eight missing test paths are no longer in the test scripts.",
        "sites": [
-        "package.json:1"
+        "package.json:82#test:unit"
        ],
-       "scenario": "D3:L-D3-11:package.json_scripts",
+       "scenario": "D3:L-D3-11:test-scripts",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "88638210efd582aa",
-       "codeHash": "d9fb2e35c61f"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "8d6fa6747c9cf4d6",
+       "codeHash": "87c2d2e5eba6"
       },
       {
        "id": "L-D3-12",
@@ -329,24 +324,22 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "9ffd2297acc52e17",
-       "codeHash": "d9fb2e35c61f"
+       "codeHash": "87c2d2e5eba6"
       },
       {
        "id": "L-D3-13",
-       "path": "package.json:239,248 & src/types/jsonwebtoken.d.ts -> runtime dependencies",
+       "path": "package.json no longer depends on jsonwebtoken",
        "expected": "rule: R-D3-10 (UC-D3-07): dependencies lists only runtime-imported packages with no unused libraries or dead ambient .d.ts shims.",
-       "gap": "CODE-DRIFT",
-       "observed": "DEAD: jsonwebtoken has zero runtime imports in src/ or scripts/ (plus dead @types/jsonwebtoken and src/types/jsonwebtoken.d.ts).",
+       "observed": "PASS: jsonwebtoken and its type package are not dependencies, and the local declaration file is gone.",
        "sites": [
-        "src/types/jsonwebtoken.d.ts:1",
-        "package.json:1"
+        "package.json:240#dependencies"
        ],
-       "scenario": "D3:L-D3-13:package.json:239,248_&_src/types/jsonwebtoken.d.ts",
+       "scenario": "D3:L-D3-13:no-jsonwebtoken",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "bafe1a62e445e925",
-       "codeHash": "bc46f3d846ec"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "9453e4bd9e68d458",
+       "codeHash": "87c2d2e5eba6"
       },
       {
        "id": "L-D3-17",
@@ -361,10 +354,10 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "99da92bf0114c998",
-       "codeHash": "d9fb2e35c61f"
+       "codeHash": "87c2d2e5eba6"
       }
      ],
-     "hash": "9e418fa1f5bc50e3"
+     "hash": "7d5bd526db0f1fce"
     },
     {
      "id": "C2.3",
@@ -399,20 +392,18 @@
       },
       {
        "id": "L-D3-15",
-       "path": "package.json:222-225 & grok-bot/bin/grok-bot.js:15-55 -> partial grok-bot packing in root 0xray",
+       "path": "package.json files include the grok-bot libs the bin requires",
        "expected": "rule: R-D3-12 (UC-D3-07): Root 0xray only packs grok-bot entrypoints whose required lib/*.cjs modules are present or handles missing subpackage libs cleanly.",
-       "gap": "CODE-DRIFT",
-       "observed": "PARITY-GAP: root tarball packs grok-bot/bin/grok-bot.js without lib/bifrost-cli.cjs, kit-tools.cjs, etc.; non-range subcommands throw MODULE_NOT_FOUND.",
+       "observed": "PASS: the root package ships grok-bot.js together with bifrost-cli, kit-tools, and the other libs that file requires.",
        "sites": [
-        "grok-bot/bin/grok-bot.js:15-55#args",
-        "package.json:1"
+        "package.json:222#grok-bot.js"
        ],
-       "scenario": "D3:L-D3-15:package.json:222-225_&_grok-bot/bin/grok-bot.js:15-55",
+       "scenario": "D3:L-D3-15:grok-bot-libs",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "caa8a3099331650a",
-       "codeHash": "251ff540646c"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "4cc505bd5c5f03d9",
+       "codeHash": "87c2d2e5eba6"
       },
       {
        "id": "L-D3-18",
@@ -430,10 +421,10 @@
        "codeHash": "6179c713f291"
       }
      ],
-     "hash": "f22d0bc078e60959"
+     "hash": "6d2277361254f18c"
     }
    ],
-   "hash": "9c4cbc987708330a"
+   "hash": "ba1eaa27291cf092"
   },
   {
    "id": "C3",
@@ -459,19 +450,19 @@
      "leaves": [
       {
        "id": "L-D3-21",
-       "path": "src/mcps/**/*.server.ts (all 31 servers) -> top-level fs.realpathSync(process.argv[1])",
+       "path": "src/mcps/direct-run.ts guards realpathSync",
        "expected": "rule: R-D3-13 (UC-D3-08): Direct-run check guards process.argv[1] and wraps fs.realpathSync in try/catch so programmatic import never throws.",
-       "gap": "CODE-DRIFT",
-       "observed": "BUG: all 31 MCP servers call unguarded fs.realpathSync(process.argv[1]! / ?? \"\") at module top level, crashing on import when argv[1] is missing.",
+       "observed": "PASS: a missing or unreadable argv entry does not throw. Servers ask isDirectRun or directRunEntry.",
        "sites": [
-        "src/mcps/governance.server.ts:1"
+        "src/mcps/direct-run.ts:3#directRunEntry",
+        "src/mcps/direct-run.ts:12#isDirectRun"
        ],
-       "scenario": "D3:L-D3-21:src/mcps/**/*.server.ts_(all_31_servers)",
+       "scenario": "D3:L-D3-21:direct-run",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "140f9051ed3f7f62",
-       "codeHash": "008a3afe4e17"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "1b6548efaf981b8d",
+       "codeHash": "3a7a78369530"
       },
       {
        "id": "L-D3-22",
@@ -488,10 +479,10 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "b4d195ba101dc9ea",
-       "codeHash": "e568ea03ce29"
+       "codeHash": "c29d44685023"
       }
      ],
-     "hash": "129bd0b666989579"
+     "hash": "718394fcd2fd9b3d"
     },
     {
      "id": "C3.2",
@@ -575,7 +566,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "c234f2dfff2fd18d",
-       "codeHash": "008a3afe4e17"
+       "codeHash": "1173d6c27aa3"
       },
       {
        "id": "L-D3-26",
@@ -592,7 +583,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "5e368b3b3fb3d787",
-       "codeHash": "1f911f862adf"
+       "codeHash": "7a6ee314ece2"
       },
       {
        "id": "L-D3-27",
@@ -632,7 +623,7 @@
      "hash": "01be806e801a22f1"
     }
    ],
-   "hash": "ec769142724a0521"
+   "hash": "e6f889daa5ccfa42"
   },
   {
    "id": "C4",
@@ -929,7 +920,7 @@
    ],
    "status": "ok",
    "hash": "2bd6e7fa57d16663",
-   "codeHash": "24a8998630b5"
+   "codeHash": "fe4e5e6690a3"
   },
   {
    "id": "INV-D3-03",
@@ -970,7 +961,7 @@
    ],
    "status": "ok",
    "hash": "626af621cfeeff18",
-   "codeHash": "008a3afe4e17"
+   "codeHash": "1173d6c27aa3"
   },
   {
    "id": "INV-D3-05",

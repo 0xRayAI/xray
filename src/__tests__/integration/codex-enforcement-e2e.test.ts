@@ -6,7 +6,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { ruleEnforcer } from "../../enforcement/rule-enforcer.js";
+import { getRuleEnforcer } from "../../enforcement/rule-enforcer.js";
 
 describe("Codex Enforcement E2E", () => {
   describe("Over-Engineering Detection", () => {
@@ -41,14 +41,14 @@ describe("Codex Enforcement E2E", () => {
         }
       `;
 
-      const result = await ruleEnforcer.validateOperation("write", {
+      const result = await getRuleEnforcer().validateOperation("write", {
         operation: "write",
         newCode: overEngineeredCode,
         files: ["src/bad-errors.ts"],
       });
 
       // Check what rules are loaded
-      const stats = ruleEnforcer.getRuleStats();
+      const stats = getRuleEnforcer().getRuleStats();
       console.log("Rule stats:", stats);
 
       expect(result.passed).toBe(false);
@@ -87,7 +87,7 @@ describe("Codex Enforcement E2E", () => {
         }
       `;
 
-      const result = await ruleEnforcer.validateOperation("write", {
+      const result = await getRuleEnforcer().validateOperation("write", {
         operation: "write",
         newCode: simpleCode,
         files: ["src/simple-service.ts"],
@@ -116,7 +116,7 @@ describe("Codex Enforcement E2E", () => {
         }
       `;
 
-      const result = await ruleEnforcer.validateOperation("write", {
+      const result = await getRuleEnforcer().validateOperation("write", {
         operation: "write",
         newCode: badErrorCode,
         files: ["src/bad-errors.ts"],
@@ -141,7 +141,7 @@ describe("Codex Enforcement E2E", () => {
         }
       `;
 
-      const result = await ruleEnforcer.validateOperation("write", {
+      const result = await getRuleEnforcer().validateOperation("write", {
         operation: "write",
         newCode: infiniteLoopCode,
         files: ["src/infinite-loop.ts"],
@@ -168,7 +168,7 @@ describe("Codex Enforcement E2E", () => {
         }
       `;
 
-      const result = await ruleEnforcer.validateOperation("write", {
+      const result = await getRuleEnforcer().validateOperation("write", {
         operation: "write",
         newCode: globalStateCode,
         files: ["src/global-state.ts"],
@@ -188,7 +188,7 @@ describe("Codex Enforcement E2E", () => {
 
   describe("Rule Statistics", () => {
     it("should provide accurate rule statistics", () => {
-      const stats = ruleEnforcer.getRuleStats();
+      const stats = getRuleEnforcer().getRuleStats();
 
       expect(stats.totalRules).toBeGreaterThan(8); // Should have many rules
       expect(stats.enabledRules).toBeGreaterThan(0);
@@ -197,7 +197,7 @@ describe("Codex Enforcement E2E", () => {
     });
 
     it("should have all critical rules registered", () => {
-      const stats = ruleEnforcer.getRuleStats();
+      const stats = getRuleEnforcer().getRuleStats();
 
       // Should have all registered rules including async-loaded ones
       expect(stats.totalRules).toBeGreaterThan(20);

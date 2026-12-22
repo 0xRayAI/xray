@@ -442,4 +442,9 @@ export class RuleEnforcer {
 }
 
 // Export singleton instance
-export const ruleEnforcer = new RuleEnforcer();
+let ruleEnforcerInstance: RuleEnforcer | undefined;
+
+export function getRuleEnforcer(): RuleEnforcer {
+  if (!ruleEnforcerInstance) ruleEnforcerInstance = new RuleEnforcer();
+  return ruleEnforcerInstance;
+}

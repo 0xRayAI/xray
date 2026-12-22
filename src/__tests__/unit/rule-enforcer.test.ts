@@ -6,7 +6,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   RuleEnforcer,
-  ruleEnforcer,
+  getRuleEnforcer,
   RuleValidationContext,
 } from "../../enforcement/rule-enforcer.js";
 import { frameworkLogger } from "../../core/framework-logger.js";
@@ -261,12 +261,12 @@ describe("RuleEnforcer", () => {
 
   describe("singleton instance", () => {
     it("should provide singleton instance", () => {
-      expect(ruleEnforcer).toBeDefined();
-      expect(ruleEnforcer).toBeInstanceOf(RuleEnforcer);
+      const instance = getRuleEnforcer();
+      expect(instance).toBeInstanceOf(RuleEnforcer);
     });
 
     it("should be the same instance", () => {
-      expect(ruleEnforcer).toBe(ruleEnforcer);
+      expect(getRuleEnforcer()).toBe(getRuleEnforcer());
     });
   });
 
