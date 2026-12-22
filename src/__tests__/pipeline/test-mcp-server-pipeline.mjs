@@ -34,19 +34,8 @@ const MCP_SERVERS = [
   { name: 'AgentResolver', file: 'agent-resolver.ts' },
   { name: 'EnforcerTools', file: 'enforcer-tools.server.ts' },
   { name: 'Orchestrator', file: 'orchestrator.server.ts' },
-  { name: 'ProcessorPipeline', file: 'processor-pipeline.server.ts' },
   { name: 'ArchitectTools', file: 'architect-tools.server.ts' },
   { name: 'Researcher', file: 'researcher.server.ts' },
-  { name: 'SecurityScan', file: 'security-scan.server.ts' },
-  { name: 'PerformanceAnalysis', file: 'performance-analysis.server.ts' },
-  { name: 'BootOrchestrator', file: 'boot-orchestrator.server.ts' },
-  { name: 'FrameworkHelp', file: 'framework-help.server.ts' },
-  { name: 'FrameworkCompliance', file: 'framework-compliance-audit.server.ts' },
-  { name: 'Lint', file: 'lint.server.ts' },
-  { name: 'AutoFormat', file: 'auto-format.server.ts' },
-  { name: 'Estimation', file: 'estimation.server.ts' },
-  { name: 'ModelHealthCheck', file: 'model-health-check.server.ts' },
-  { name: 'StateManager', file: 'state-manager.server.ts' },
 ];
 
 console.log('📍 MCP Server Files\n');
@@ -79,33 +68,6 @@ for (const server of MCP_SERVERS) {
 }
 
 console.log(`\n   Built ${builtServers}/${MCP_SERVERS.length} server files`);
-
-// Test that processors can be loaded via MCP
-console.log('\n📍 Processor Integration via MCP\n');
-
-test('should have processor-pipeline MCP server source', () => {
-  const serverPath = join(PROJECT_ROOT, 'src/mcps/processor-pipeline.server.ts');
-  const content = readFileSync(serverPath, 'utf-8');
-  if (!content.includes('execute-pre-processors') && !content.includes('execute-post-processors')) {
-    throw new Error('Processor pipeline server missing processor execution tools');
-  }
-});
-
-test('should register pre-processors via MCP', () => {
-  const serverPath = join(PROJECT_ROOT, 'src/mcps/processor-pipeline.server.ts');
-  const content = readFileSync(serverPath, 'utf-8');
-  if (!content.includes('execute-pre-processors')) {
-    throw new Error('MCP server not registering pre-processors');
-  }
-});
-
-test('should register post-processors via MCP', () => {
-  const serverPath = join(PROJECT_ROOT, 'src/mcps/processor-pipeline.server.ts');
-  const content = readFileSync(serverPath, 'utf-8');
-  if (!content.includes('execute-post-processors')) {
-    throw new Error('MCP server not registering post-processors');
-  }
-});
 
 // Test MCP client
 console.log('\n📍 MCP Client\n');

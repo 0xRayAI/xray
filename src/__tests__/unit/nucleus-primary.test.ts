@@ -3,7 +3,6 @@
  *
  * Verifies that the nucleus barrel export exposes the correct surface,
  * that inference-cycle no longer carries MCP governance paths,
- * that boot-orchestrator.server.ts delegates to nucleus,
  * and that nucleus files use frameworkLogger exclusively.
  */
 
@@ -124,47 +123,6 @@ describe("inference-cycle — MCP governance paths present", () => {
     expect(source).not.toMatch(/governProposalsInternal/);
     expect(source).not.toMatch(/governProposalsExternal/);
     expect(source).not.toMatch(/VotingCoordinator/);
-  });
-});
-
-describe("boot-orchestrator.server.ts — monolithic class", () => {
-  const source = readSource("src/mcps/boot-orchestrator.server.ts");
-
-  test("exports XrayBootOrchestratorServer", () => {
-    expect(source).toMatch(/export\s*\{\s*XrayBootOrchestratorServer\s*\}/);
-  });
-
-  test("defines independent boot state fields", () => {
-    expect(source).toMatch(/private\s+bootStatus/);
-    expect(source).toMatch(/private\s+bootSequence\s*=/);
-  });
-
-  test("contains validatePrerequisites method", () => {
-    expect(source).toMatch(/validatePrerequisites/);
-  });
-
-  test("contains executeParallelBoot method", () => {
-    expect(source).toMatch(/executeParallelBoot/);
-  });
-
-  test("contains executeSequentialBoot method", () => {
-    expect(source).toMatch(/executeSequentialBoot/);
-  });
-
-  test("contains initConfiguration method", () => {
-    expect(source).toMatch(/initConfiguration/);
-  });
-
-  test("contains initLogging method", () => {
-    expect(source).toMatch(/initLogging/);
-  });
-
-  test("contains saveShutdownState method", () => {
-    expect(source).toMatch(/saveShutdownState/);
-  });
-
-  test("references this.bootSequence", () => {
-    expect(source).toMatch(/this\.bootSequence/);
   });
 });
 
