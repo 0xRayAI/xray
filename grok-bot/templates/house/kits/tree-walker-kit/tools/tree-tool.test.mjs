@@ -432,3 +432,35 @@ test('verify --tree requires leafHash, and --repo requires codeHash when the lea
     assert.equal(r.code, 1); assert.ok(r.out.includes('no codeHash recorded'), r.out);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('a historical NOT ISSUED record is not current proof', () => {
+  const dir = fixture();
+  try {
+    const h1 = sha('000000000000|open|seen').slice(0, 12);
+    const p = join(dir, 'STEPS.md');
+    writeFileSync(p, [
+      'HISTORICAL-BINDING | this record was written before the current build. It does not count as a pass.',
+      'NODE 1 | prev 000000000000 | action open | observed seen | hash ' + h1,
+      'LEAF C2-MA-01 | last ' + h1 + ' | build c43ca509 | scenario postalocity:C2-MA-01 | leafHash 17cc000c4fd72080 | codeHash e594b2242a5d | GAP: historical record, not revalidated on the current build',
+      'RECEIPT STEPS-dup-audit | receipt c8ccb14dd1e6 | build c43ca509 | root 3b179aeb27cdebe1 | NOT ISSUED',
+    ].join('\n') + '\n');
+    const plain = run(['verify', p]);
+    assert.equal(plain.code, 0, plain.out);
+    assert.match(plain.out, /issued 0/);
+    assert.match(plain.out, /historical 1/);
+    assert.match(plain.out, /not proof/);
+    assert.doesNotMatch(plain.out, /chain ok/);
+    const strict = run(['verify', p, '--strict']);
+    assert.equal(strict.code, 1, strict.out);
+    assert.match(strict.out, /issued 0/);
+    assert.match(strict.out, /strict: receipt is not issued/);
+    assert.match(strict.out, /strict: leaf C2-MA-01 is not proof of the current build/);
+    writeFileSync(join(dir, 'pass.md'), stepsFor(['LEAF L1']));
+    const issued = run(['verify', join(dir, 'pass.md')]);
+    assert.equal(issued.code, 0, issued.out);
+    assert.match(issued.out, /issued 1/);
+    assert.match(issued.out, /historical 0/);
+    const strictPass = run(['verify', join(dir, 'pass.md'), '--strict']);
+    assert.equal(strictPass.code, 0, strictPass.out);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

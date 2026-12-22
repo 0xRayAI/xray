@@ -9,14 +9,18 @@
 //   node tools/tree-tool.mjs report  <tree.json>               counts per walk class, then the open rule gaps as markdown
 //   node tools/tree-tool.mjs fold    <tree.json> <fold.json> [--write]   apply one logged ruling or release to the tree
 //   node tools/tree-tool.mjs diff    <old.json> <new.json>     leaves and invariants added, removed or changed (found through the Merkle roots)
-//   node tools/tree-tool.mjs verify  <STEPS.md> [--tree <tree.json>]
-//        check the hash chain, the LEAF lines and the receipt of a walk record. With --tree every LEAF
-//        and RECEIPT must be bound to a leaf_id in the tree, a build, and the leaf's exact scenario,
-//        and the RECEIPT root must match the tree root. Every LEAF must also record
-//        leafHash <leaf.hash>; a changed leaf expires the receipt (STALE RECEIPT). With --repo,
-//        check records codeHash on every leaf/invariant that has sites (sha256 of the site files'
-//        contents, sorted by path); verify --tree --repo then requires codeHash on the LEAF line to
-//        match the live files, so an edited source file expires the receipt too.
+//   node tools/tree-tool.mjs verify  <STEPS.md> [--tree <tree.json>] [--strict]
+//        check the hash chain, the LEAF lines and the receipt of a walk record. The summary counts
+//        issued receipts and historical leaves. A GAP or "not revalidated" leaf with a NOT ISSUED
+//        receipt is well-formed history: it exits 0 and the summary says "not proof", not "chain ok".
+//        --strict exits 1 unless the receipt is PASS and
+//        every leaf is PASS, so history is not current proof. With --tree every LEAF and RECEIPT must
+//        be bound to a leaf_id in the tree, a build, and the leaf's exact scenario, and the RECEIPT
+//        root must match the tree root. Every LEAF must also record leafHash <leaf.hash>; a changed
+//        leaf expires the receipt (STALE RECEIPT). With --repo, check records codeHash on every
+//        leaf/invariant that has sites (sha256 of the site files' contents, sorted by path);
+//        verify --tree --repo then requires codeHash on the LEAF line to match the live files, so an
+//        edited source file expires the receipt too.
 //   node tools/tree-tool.mjs nodehash <prevHash> <action> <observed>   print the hash a STEPS line must carry
 //
 // Exit code 0 = ok, 1 = a check failed, 2 = bad usage. Nothing here touches the network or git.
@@ -378,6 +382,29 @@ export function receiptOf(leafList) {
   return sha(leafList.slice().sort(byId).map((l) => l.hash).join('|')).slice(0, 12);
 }
 
+// A historical leaf is a record of an old walk. It is not proof of this build.
+function isHistoricalResult(result) {
+  const text = String(result || '');
+  return /^GAP\b/i.test(text) || /not revalidated/i.test(text);
+}
+
+function verifyCounts(steps) {
+  const historical = steps.leaves.filter((leaf) => isHistoricalResult(leaf.result)).length;
+  const issued = steps.receipt && steps.receipt.verdict === 'PASS' ? 1 : 0;
+  return { issued, historical };
+}
+
+// --strict is the gate that current proof must pass. History stays valid without it.
+function strictProofErrors(steps) {
+  const errors = [];
+  if (!steps.receipt || steps.receipt.verdict !== 'PASS') errors.push('strict: receipt is not issued');
+  if (steps.leaves.length === 0) errors.push('strict: no leaf recorded');
+  for (const leaf of steps.leaves) {
+    if (leaf.result !== 'PASS') errors.push('strict: leaf ' + leaf.id + ' is not proof of the current build (' + leaf.result + ')');
+  }
+  return errors;
+}
+
 // Bound walk receipts: every LEAF names a leaf of the tree (by its id, or by an explicit leaf_id),
 // carries the build it walked and the scenario it ran; a leaf that declares scenario must match it
 // exactly. The RECEIPT carries the same build and the tree root.
@@ -480,6 +507,7 @@ export function main(argv) {
     return 0;
   } else if (cmd === 'verify' && a) {
     const treePath = optVal(argv, '--tree');
+    const strict = argv.includes('--strict');
     const s = parseSteps(readFileSync(a, 'utf8')); const errors = s.errors.slice();
     const allPass = s.leaves.length > 0 && s.leaves.every((l) => l.result === 'PASS');
     if (s.receipt) {
@@ -493,8 +521,13 @@ export function main(argv) {
       if (repo && (!existsSync(repo) || !statSync(repo).isDirectory())) fail('--repo ' + repo + ' is not a directory');
       errors.push(...bindCheck(s, load(treePath), repo));
     }
-    console.log('nodes ' + s.nodes.length + ' | leaves ' + s.leaves.length + ' | receipt ' + (s.receipt ? s.receipt.verdict : 'none') + (treePath ? ' | bound to ' + treePath : '') + ' | ' + (errors.length ? errors.length + ' error(s)' : 'chain ok'));
-    for (const e of errors) console.log('ERROR ' + e);
+    if (strict) errors.push(...strictProofErrors(s));
+    const counts = verifyCounts(s);
+    const proved = counts.issued === 1 && counts.historical === 0 && s.leaves.length > 0 && s.leaves.every((leaf) => leaf.result === 'PASS');
+    const status = errors.length ? errors.length + ' error(s)' : (proved ? 'chain ok' : 'not proof');
+    const summary = 'nodes ' + s.nodes.length + ' | leaves ' + s.leaves.length + ' | receipt ' + (s.receipt ? s.receipt.verdict : 'none') + ' | issued ' + counts.issued + ' | historical ' + counts.historical + (treePath ? ' | bound to ' + treePath : '') + ' | ' + status;
+    process.stdout.write(summary + '\n');
+    for (const e of errors) process.stdout.write('ERROR ' + e + '\n');
     return errors.length ? 1 : 0;
   } else if (cmd === 'nodehash' && a && b && c3) {
     console.log(sha(a + '|' + b + '|' + c3).slice(0, 12));
