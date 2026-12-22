@@ -1,0 +1,1201 @@
+{
+ "meta": {
+  "domain": "domain2-enforcement-governance-nucleus",
+  "repo": "0xRayAI/xray",
+  "base": "2f1d687b2bcb07443720ce86d43ecbc2f9667c4b",
+  "builtAt": "2026-12-22",
+  "rulesFile": "RULES.md",
+  "useCasesFile": "USE-CASES.md",
+  "findingsFile": "FINDINGS.md",
+  "leafCount": 44,
+  "overlay": "merkle-overlay-3part+stale-receipts",
+  "invariantsHash": "34aa5445ada91fb8",
+  "root": "83da74b743079174"
+ },
+ "components": [
+  {
+   "id": "C-D2-01",
+   "name": "Enforcement Facade, Executor & Rule Hierarchy",
+   "owner": "forge0x1",
+   "choices": [
+    {
+     "id": "CH-D2-01A",
+     "name": "RuleEnforcer Initialization & Async Rule Loading",
+     "rule": "R-D2-04",
+     "ruleText": "Constructing or importing RuleEnforcer does not trigger unguarded concurrent LoaderOrchestrator.loadAllRules() races; validateOperation awaits a single deduplicated init promise.",
+     "usecases": {
+      "main": "UC-D2-01: RuleEnforcer constructs cleanly and validateOperation awaits one deduplicated LoaderOrchestrator load.",
+      "alt": [
+       "Custom injected registry/hierarchy/executor/fixer/validatorRegistry used in unit tests."
+      ],
+      "exc": [
+       "Concurrent validateOperation during background loadAsyncRules does not spawn a second load; module import has no unguarded race."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D2-01",
+       "path": "src/enforcement/rule-enforcer.ts:125,245-302,386-397 -> concurrent validateOperation during constructor loadAsyncRules",
+       "expected": "rule: R-D2-04 constructor loadAsyncRules shares a single in-flight promise awaited by validateOperation (no duplicate LoaderOrchestrator run).",
+       "gap": "CODE-DRIFT",
+       "note": "constructor fires loadAsyncRules() without storing promise; validateOperation calls loadAsyncRules() a second time while initialized is false.",
+       "sites": [
+        "src/enforcement/rule-enforcer.ts:125#constructor",
+        "src/enforcement/rule-enforcer.ts:245-302#loadAsyncRules",
+        "src/enforcement/rule-enforcer.ts:386-397#isInitialized"
+       ],
+       "scenario": "D2:L-D2-01:src/enforcement/rule-enforcer.ts:125,245-302,386-397",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "5384428390452925",
+       "codeHash": "196ded4d1470"
+      },
+      {
+       "id": "L-D2-02",
+       "path": "src/enforcement/rule-enforcer.ts:434 -> module-level singleton new RuleEnforcer() side effect on import",
+       "expected": "rule: R-D2-04 importing rule-enforcer.ts does not kick off unguarded async disk I/O + logging at module evaluation time.",
+       "gap": "CODE-DRIFT",
+       "note": "export const ruleEnforcer = new RuleEnforcer() triggers loadAsyncRules() immediately on import.",
+       "sites": [
+        "src/enforcement/rule-enforcer.ts:434#ruleEnforcer"
+       ],
+       "scenario": "D2:L-D2-02:src/enforcement/rule-enforcer.ts:434",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "d31f6674b3bcf93d",
+       "codeHash": "196ded4d1470"
+      },
+      {
+       "id": "L-D2-03",
+       "path": "src/enforcement/rule-enforcer.ts:417-430 -> createValidatorDelegate missing validator fails closed",
+       "expected": "rule: R-D2-04 createValidatorDelegate returns passed:false when ValidatorRegistry has no validator for ruleId.",
+       "sites": [
+        "src/enforcement/rule-enforcer.ts:417-430#isInitialized"
+       ],
+       "scenario": "D2:L-D2-03:src/enforcement/rule-enforcer.ts:417-430",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "c5a36453590d769c",
+       "codeHash": "196ded4d1470"
+      }
+     ],
+     "hash": "a32f7a199f5bb645"
+    },
+    {
+     "id": "CH-D2-01B",
+     "name": "RuleEnforcer Static Metadata & Codex Severity Fidelity",
+     "rule": "R-D2-02",
+     "ruleText": "Every rule registered in RuleEnforcer and CodexLoader matches xray/codex.json term numbers and never downgrades zeroTolerance/blocking terms (#29, #46, #47) to non-blocking severity.",
+     "usecases": {
+      "main": "UC-D2-02: Static rules in RuleEnforcer.initializeRules() match xray/codex.json term numbers and blocking severities.",
+      "alt": [
+       "Non-Codex framework rules (src-dist-integrity, reporting) carry explicit non-conflicting metadata."
+      ],
+      "exc": [
+       "Zero-tolerance blocking Codex terms (#29, #46, #47) are never downgraded to error."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D2-04",
+       "path": "src/enforcement/rule-enforcer.ts:151 -> documentation-required Codex Term #34 label",
+       "expected": "rule: R-D2-02 documentation-required cites Codex Term #34 (Documentation Updates), matching xray/codex.json:terms.34.",
+       "sites": [
+        "src/enforcement/rule-enforcer.ts:151#ruleMetadata"
+       ],
+       "scenario": "D2:L-D2-04:src/enforcement/rule-enforcer.ts:151",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "c999b902e4008d90",
+       "codeHash": "196ded4d1470"
+      },
+      {
+       "id": "L-D2-05",
+       "path": "src/enforcement/rule-enforcer.ts:166,175,202 -> blocking severity for zero-tolerance Terms #29, #46, #47",
+       "expected": "rule: R-D2-02 security-by-design (#29), import-consistency (#46), and module-system-consistency (#47) have severity blocking matching xray/codex.json zeroTolerance:true.",
+       "gap": "CODE-DRIFT",
+       "note": "All three are registered as severity \"error\" instead of \"blocking\".",
+       "sites": [
+        "src/enforcement/rule-enforcer.ts:166#ruleMetadata",
+        "src/enforcement/rule-enforcer.ts:175#ruleMetadata",
+        "src/enforcement/rule-enforcer.ts:202"
+       ],
+       "scenario": "D2:L-D2-05:src/enforcement/rule-enforcer.ts:166,175,202",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "bc9c6d5fa8236acc",
+       "codeHash": "196ded4d1470"
+      },
+      {
+       "id": "L-D2-06",
+       "path": "src/enforcement/rule-enforcer.ts:163 -> state-management-patterns severity and RuleExecutor handling",
+       "expected": "rule: R-D2-02 state-management-patterns (#41) severity aligns with xray/codex.json (medium) or canonical RuleSeverity contract.",
+       "sites": [
+        "src/enforcement/rule-enforcer.ts:163#ruleMetadata"
+       ],
+       "scenario": "D2:L-D2-06:src/enforcement/rule-enforcer.ts:163",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "3e7d3f5787449d35",
+       "codeHash": "196ded4d1470"
+      }
+     ],
+     "hash": "fb9ac9314cd8e9e9"
+    },
+    {
+     "id": "CH-D2-01C",
+     "name": "RuleExecutor Applicability, Dependency Ordering & ViolationFixer",
+     "rule": "R-D2-05",
+     "ruleText": "Every RuleExecutor.isRuleApplicable switch case matches a real registered rule ID, and an unexecuted rule whose dependencies failed is never marked satisfied in executedRules.",
+     "usecases": {
+      "main": "UC-D2-03/UC-D2-04: RuleExecutor filters applicable rules, respects dependency order, and ViolationFixer routes to live skills.",
+      "alt": [
+       "Parallel batch execution respects concurrency and stopOnError."
+      ],
+      "exc": [
+       "Unsatisfied dependencies skip rule without adding to executedRules; ViolationFixer never routes to pruned MCPs."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D2-07",
+       "path": "src/enforcement/core/rule-executor.ts:462-465 -> isRuleApplicable switch cases for error-resolution and loop-safety",
+       "expected": "rule: R-D2-05 isRuleApplicable switch cases match registered rule IDs error-resolution and loop-safety (not stale resolve-all-errors / prevent-infinite-loops).",
+       "gap": "CODE-DRIFT",
+       "note": "Uses stale IDs resolve-all-errors and prevent-infinite-loops so error-resolution and loop-safety fall through to default: return true.",
+       "sites": [
+        "src/enforcement/core/rule-executor.ts:462-465#rule"
+       ],
+       "scenario": "D2:L-D2-07:src/enforcement/core/rule-executor.ts:462-465",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "326671b7d70b1794",
+       "codeHash": "fb3f403d5fa8"
+      },
+      {
+       "id": "L-D2-08",
+       "path": "src/enforcement/core/rule-executor.ts:128-135 -> unsatisfied dependency handling in executedRules set",
+       "expected": "rule: R-D2-05 a rule skipped due to unsatisfied dependencies is not added to executedRules so downstream dependents are not falsely satisfied.",
+       "gap": "CODE-DRIFT",
+       "note": "Line 133 executes executedRules.add(rule.id) even when dependencies failed and rule was skipped.",
+       "sites": [
+        "src/enforcement/core/rule-executor.ts:128-135#executedRules"
+       ],
+       "scenario": "D2:L-D2-08:src/enforcement/core/rule-executor.ts:128-135",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "8e9b6018d3f521b1",
+       "codeHash": "fb3f403d5fa8"
+      },
+      {
+       "id": "L-D2-09",
+       "path": "src/enforcement/core/violation-fixer.ts:368 -> performance-analysis pruned MCP skill route",
+       "expected": "rule: R-D2-07 ViolationFixer routes only to live MCP skills (never pruned performance-analysis).",
+       "gap": "CODE-DRIFT",
+       "note": "violation-fixer.ts:368 routes to pruned skill performance-analysis (deleted in #1431).",
+       "sites": [
+        "src/enforcement/core/violation-fixer.ts:368"
+       ],
+       "scenario": "D2:L-D2-09:src/enforcement/core/violation-fixer.ts:368",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "676b465decc5dfa4",
+       "codeHash": "871f78f5daf5"
+      }
+     ],
+     "hash": "b242062110b30c0b"
+    }
+   ],
+   "hash": "1ab5a54143f9d77f"
+  },
+  {
+   "id": "C-D2-02",
+   "name": "Enforcement Loaders & Validators",
+   "owner": "forge0x1",
+   "choices": [
+    {
+     "id": "CH-D2-02A",
+     "name": "CodexLoader Policy SSOT & Single-Owner Rule Deduplication",
+     "rule": "R-D2-03",
+     "ruleText": "Single owner per enforcement rule: no Codex term is enforced twice under two rule IDs with divergent logic across RuleEnforcer, CodexLoader, and delegation-gate.",
+     "usecases": {
+      "main": "UC-D2-05: CodexLoader reads Codex via CodexPolicyService SSOT and avoids double-enforcing terms owned by named validators.",
+      "alt": [
+       "LoaderOrchestrator aggregates Codex, AgentTriage, AgentsMdValidation, and Processor loaders with continueOnError."
+      ],
+      "exc": [
+       "Missing codex.json returns empty list without crashing; overlapping Codex terms (#3, #7, #8, #29, #46, #47) have one owner."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D2-10",
+       "path": "src/enforcement/loaders/codex-loader.ts:46-51,69 -> direct codex.json read bypassing CodexPolicyService",
+       "expected": "rule: R-D2-01 CodexLoader obtains Codex data through CodexPolicyService SSOT instead of its own resolveCodexPath + loadJsonFile.",
+       "gap": "CODE-DRIFT",
+       "note": "Bypasses CodexPolicyService with direct resolveCodexPath() + loadJsonFile().",
+       "sites": [
+        "src/enforcement/loaders/codex-loader.ts:46-51#CodexLoader",
+        "src/enforcement/loaders/codex-loader.ts:69#codexData"
+       ],
+       "scenario": "D2:L-D2-10:src/enforcement/loaders/codex-loader.ts:46-51,69",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "d03e4180f8ab365b",
+       "codeHash": "4828b654ea41"
+      },
+      {
+       "id": "L-D2-11",
+       "path": "src/enforcement/loaders/codex-loader.ts:127,241-335,421 vs src/enforcement/rule-enforcer.ts:154-206 -> duplicate Codex term rules",
+       "expected": "rule: R-D2-03 each Codex term (#3, #7, #8, #29, #46, #47) has a single enforcement owner instead of running twice under named ID and codex-N.",
+       "gap": "CODE-DRIFT",
+       "note": "codex-3, codex-7, codex-8, codex-29, codex-46, codex-47 duplicate static RuleEnforcer rules with divergent logic and severities.",
+       "sites": [
+        "src/enforcement/loaders/codex-loader.ts:127#convertTermToRule",
+        "src/enforcement/loaders/codex-loader.ts:241-335#termNum",
+        "src/enforcement/loaders/codex-loader.ts:421#count",
+        "src/enforcement/rule-enforcer.ts:154-206#ruleMetadata"
+       ],
+       "scenario": "D2:L-D2-11:src/enforcement/loaders/codex-loader.ts:127,241-335,421_vs_src/enforcement/rule-",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "d3ad8053b0368921",
+       "codeHash": "34f511d77c8a"
+      },
+      {
+       "id": "L-D2-12",
+       "path": "src/enforcement/loaders/codex-loader.ts:234-238,320-322 -> empty no-op Term #2 and Term #38 blocks",
+       "expected": "rule: R-D2-06 Term #2 and Term #38 handlers do not contain dead no-op branches that never push violations.",
+       "gap": "CODE-DRIFT",
+       "note": "Term #2 (lines 234-238) and Term #38 (lines 320-322) have empty blocks that never record violations.",
+       "sites": [
+        "src/enforcement/loaders/codex-loader.ts:234-238#termNum",
+        "src/enforcement/loaders/codex-loader.ts:320-322#exportedItems"
+       ],
+       "scenario": "D2:L-D2-12:src/enforcement/loaders/codex-loader.ts:234-238,320-322",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "c5e7d5bcc095749f",
+       "codeHash": "4828b654ea41"
+      }
+     ],
+     "hash": "23c4ec9eaad8845f"
+    },
+    {
+     "id": "CH-D2-02B",
+     "name": "CodexLoader Term #12 Scanner Termination & String Handling",
+     "rule": "R-D2-06",
+     "ruleText": "Every registered validator terminates on all inputs (including trailing // comments without newline, Term #8) and performs real validation (no always-pass simulation stubs, Terms #1/#2).",
+     "usecases": {
+      "main": "UC-D2-06: Term #12 nesting depth scanner skips comments/strings and terminates in O(n) on all valid or partial code.",
+      "alt": [
+       "Code with nesting <= 5 passes; nesting > 5 reports exact level."
+      ],
+      "exc": [
+       "Trailing // comment with no newline terminates cleanly; mixed quotes and escaped quotes do not corrupt inString state."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D2-13",
+       "path": "src/enforcement/loaders/codex-loader.ts:354 -> trailing // comment without newline infinite loop",
+       "expected": "rule: R-D2-06 Term #12 line-comment skip breaks when indexOf(\"\n\", i) === -1 instead of assigning i = -1 and looping forever.",
+       "gap": "CODE-DRIFT",
+       "note": "BUG: i = newCode.indexOf(\"\n\", i) returns -1 on final-line // comment without newline -> i++ becomes 0 -> infinite loop.",
+       "sites": [
+        "src/enforcement/loaders/codex-loader.ts:354#nextChar"
+       ],
+       "scenario": "D2:L-D2-13:src/enforcement/loaders/codex-loader.ts:354",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "1dbe506862d70115",
+       "codeHash": "4828b654ea41"
+      },
+      {
+       "id": "L-D2-14",
+       "path": "src/enforcement/loaders/codex-loader.ts:357-360 -> string quote tracking without matching delimiter or escape handling",
+       "expected": "rule: R-D2-06 Term #12 string scanner tracks the opening quote char and ignores escaped quotes so braces inside strings do not skew nesting.",
+       "gap": "CODE-DRIFT",
+       "note": "Toggles boolean inString on any quote char (single/double/backtick) and ignores backslash escapes.",
+       "sites": [
+        "src/enforcement/loaders/codex-loader.ts:357-360#nextChar"
+       ],
+       "scenario": "D2:L-D2-14:src/enforcement/loaders/codex-loader.ts:357-360",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "26da1346f40ccafe",
+       "codeHash": "4828b654ea41"
+      }
+     ],
+     "hash": "de49322f787d8660"
+    },
+    {
+     "id": "CH-D2-02C",
+     "name": "ValidatorRegistry Completeness & Non-Stub Validators",
+     "rule": "R-D2-06",
+     "ruleText": "Every registered validator terminates on all inputs (including trailing // comments without newline, Term #8) and performs real validation (no always-pass simulation stubs, Terms #1/#2).",
+     "usecases": {
+      "main": "UC-D2-07: All 28 registered validators in ValidatorRegistry perform real checks and can fail on violations.",
+      "alt": [
+       "src/enforcement/index.ts exports ValidatorRegistry and globalValidatorRegistry for Hermes bridge."
+      ],
+      "exc": [
+       "Always-pass simulation stubs are replaced or removed; duplicate registration throws."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D2-15",
+       "path": "src/enforcement/validators/code-quality-validators.ts:20-59 -> NoDuplicateCodeValidator always-pass simulation stub",
+       "expected": "ASK OWNER (RQ-D2-01): NoDuplicateCodeValidator is a pure simulation stub (canFail=false, checks function formatDate); remove from RuleEnforcer/RuleHierarchy or implement real duplicate check?",
+       "gap": "RULE-GAP",
+       "gapStatus": "OPEN: RQ-D2-01 remove stub vs implement real duplicate detector",
+       "sites": [
+        "src/enforcement/validators/code-quality-validators.ts:20-59#NoDuplicateCodeValidator"
+       ],
+       "scenario": "D2:L-D2-15:src/enforcement/validators/code-quality-validators.ts:20-59",
+       "covered": false,
+       "walk": "blocked-rule",
+       "walkWhy": "open rule question for the owner",
+       "hash": "6303a0b81fd27b99",
+       "codeHash": "a2d4a7cf4dde"
+      },
+      {
+       "id": "L-D2-16",
+       "path": "src/enforcement/validators/validator-registry.ts:79-117,126-133 -> all 28 static rules have registered validators and duplicate register throws",
+       "expected": "rule: R-D2-06 ValidatorRegistry registers all 28 validators matching RuleEnforcer static IDs and rejects duplicate ruleId registration.",
+       "sites": [
+        "src/enforcement/validators/validator-registry.ts:79-117#registerAllValidators",
+        "src/enforcement/validators/validator-registry.ts:126-133#register"
+       ],
+       "scenario": "D2:L-D2-16:src/enforcement/validators/validator-registry.ts:79-117,126-133",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "091fb4d7cfea11b5",
+       "codeHash": "811f43261596"
+      },
+      {
+       "id": "L-D2-17",
+       "path": "src/enforcement/index.ts:4-7 -> Hermes bridge ValidatorRegistry barrel export",
+       "expected": "rule: R-D2-06 src/enforcement/index.ts exports ValidatorRegistry and globalValidatorRegistry cleanly.",
+       "sites": [
+        "src/enforcement/index.ts:4-7"
+       ],
+       "scenario": "D2:L-D2-17:src/enforcement/index.ts:4-7",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "8c6b7daf669bba68",
+       "codeHash": "3e3d074ed76e"
+      }
+     ],
+     "hash": "c19e8dd56e8237ef"
+    }
+   ],
+   "hash": "0158b79814d00b02"
+  },
+  {
+   "id": "C-D2-03",
+   "name": "Enforcer Tools & Enforcer MCP Surface",
+   "owner": "forge0x1",
+   "choices": [
+    {
+     "id": "CH-D2-03A",
+     "name": "Enforcer Tools Routing Mappings & Pruned MCP Cleanup",
+     "rule": "R-D2-07",
+     "ruleText": "ROUTING_MAPPINGS (enforcer-tools.ts), ViolationFixer skill routes, and enforcer-tools.server.ts reference only live MCP servers, never servers pruned in Phase 1 (#1431).",
+     "usecases": {
+      "main": "UC-D2-08: getTaskRoutingRecommendation routes task keywords to live built-in MCP skills and agents.",
+      "alt": [
+       "Keywords handled by enforcer itself (code-reviewer) do not auto-delegate."
+      ],
+      "exc": [
+       "Zero references to Phase 1 pruned MCP servers remain in ROUTING_MAPPINGS."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D2-18",
+       "path": "src/enforcement/enforcer-tools.ts:55,57,62,68-72 -> 8 pruned Phase 1 MCP servers in ROUTING_MAPPINGS",
+       "expected": "rule: R-D2-07 ROUTING_MAPPINGS contains zero pruned Phase 1 servers (auto-format, framework-compliance-audit, boot-orchestrator, model-health-check, performance-analysis, processor-pipeline, security-scan, state-manager).",
+       "gap": "CODE-DRIFT",
+       "note": "8 entries still route to deleted MCP servers from Phase 1 (#1431).",
+       "sites": [
+        "src/enforcement/enforcer-tools.ts:55#ROUTING_MAPPINGS",
+        "src/enforcement/enforcer-tools.ts:57#ROUTING_MAPPINGS",
+        "src/enforcement/enforcer-tools.ts:62#ROUTING_MAPPINGS",
+        "src/enforcement/enforcer-tools.ts:68-72#ROUTING_MAPPINGS"
+       ],
+       "scenario": "D2:L-D2-18:src/enforcement/enforcer-tools.ts:55,57,62,68-72",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "41bbbb00e9dee2d8",
+       "codeHash": "4eec9f3a9878"
+      }
+     ],
+     "hash": "731aa1994920249f"
+    },
+    {
+     "id": "CH-D2-03B",
+     "name": "Enforcer Tools MCP Server Term Count & Codex Delegation",
+     "rule": "R-D2-08",
+     "ruleText": "enforcer-tools.server.ts delegates Codex term count to CodexPolicyService and never falls back to stale 60 (must be 70).",
+     "usecases": {
+      "main": "UC-D2-09: enforcer-tools.server.ts queries CodexPolicyService.getTermCount() for active Codex count.",
+      "alt": [
+       "Tool handlers return structured MCP CallToolResult payloads."
+      ],
+      "exc": [
+       "Catch fallback on CodexPolicyService failure returns 70 (matching v3.1.0), never stale 60."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D2-19",
+       "path": "src/mcps/enforcer-tools.server.ts:619-621 -> stale 60-term catch fallback",
+       "expected": "rule: R-D2-08 enforcer-tools.server.ts fallback returns 70 (matching xray/codex.json v3.1.0 and CodexPolicyService), never stale 60.",
+       "gap": "CODE-DRIFT",
+       "note": "Line 621 still returns hardcoded 60 on error after Phase 1 #1427 updated codex-policy.service.ts to 70.",
+       "sites": [
+        "src/mcps/enforcer-tools.server.ts:619-621#getCodexTermCount"
+       ],
+       "scenario": "D2:L-D2-19:src/mcps/enforcer-tools.server.ts:619-621",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "e27266c4fd21c1f3",
+       "codeHash": "f32e6c1dee8a"
+      }
+     ],
+     "hash": "c60dbdd373f21d95"
+    }
+   ],
+   "hash": "6ae2298972649a3d"
+  },
+  {
+   "id": "C-D2-04",
+   "name": "Codex Policy SSOT & Governance Decision Engine",
+   "owner": "forge0x1",
+   "choices": [
+    {
+     "id": "CH-D2-04A",
+     "name": "CodexPolicyService SSOT & Multi-Reader Drift",
+     "rule": "R-D2-01",
+     "ruleText": "CodexPolicyService is the sole owner of reading/parsing codex.json across enforcement, governance, core, and MCPs; fallback term count is 70, and xray/codex.json matches .xray/codex.json.",
+     "usecases": {
+      "main": "UC-D2-10: CodexPolicyService caches parsed codex.json by mtimeNs:size and serves all framework callers.",
+      "alt": [
+       "xray/codex.json and .xray/codex.json stay byte-identical (70 terms, v3.1.0)."
+      ],
+      "exc": [
+       "No core/enforcement/plugin module bypasses CodexPolicyService with direct fs reads; fallback count is consistent."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D2-20",
+       "path": "xray/codex.json vs .xray/codex.json -> byte-identical 70-term v3.1.0 SSOT",
+       "expected": "rule: R-D2-01 xray/codex.json and .xray/codex.json are byte-identical and contain all 70 Codex terms.",
+       "sites": [
+        "xray/codex.json:1",
+        ".xray/codex.json:1"
+       ],
+       "scenario": "D2:L-D2-20:xray/codex.json_vs_.xray/codex.json",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "1688007a1f42a1d4",
+       "codeHash": "29446386f013"
+      },
+      {
+       "id": "L-D2-21",
+       "path": "src/core/{codex-formatter,codex-injector,context-loader}.ts + src/plugin/plugin-codex-context.ts + src/orchestrator/universal-librarian-consultation.ts -> direct codex.json readers bypassing CodexPolicyService",
+       "expected": "rule: R-D2-01 framework modules delegate codex.json reads to CodexPolicyService SSOT instead of maintaining 6 separate readers (and codex-formatter.ts omits xray/codex.json).",
+       "gap": "CODE-DRIFT",
+       "note": "6 modules bypass CodexPolicyService; codex-formatter.ts:146-152 duplicates resolveCodexPath and omits xray/codex.json.",
+       "sites": [
+        "src/plugin/plugin-codex-context.ts:1",
+        "src/orchestrator/universal-librarian-consultation.ts:1",
+        "src/core/codex-formatter.ts:1",
+        "src/core/codex-injector.ts:1",
+        "src/core/context-loader.ts:1"
+       ],
+       "scenario": "D2:L-D2-21:src/core/{codex-formatter,codex-injector,context-loader}.ts_+_src/plugin/plugin-",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "8fc985ce316d37bc",
+       "codeHash": "5760a26e924b"
+      },
+      {
+       "id": "L-D2-22",
+       "path": "src/governance/codex-policy.service.ts:205 vs :239 -> fallback term_count (0) vs getTermCount() (70)",
+       "expected": "ASK OWNER (RQ-D2-04): On builtin fallback, getCurrentCodex().term_count is 0 while getTermCount() returns 70; confirm if term_count:0 is intentional for is_fallback snapshots or should be 70.",
+       "gap": "RULE-GAP",
+       "gapStatus": "OPEN: RQ-D2-04 confirm fallback term_count 0 vs 70 on ActiveCodexSnapshot",
+       "sites": [
+        "src/governance/codex-policy.service.ts:205#snapshot"
+       ],
+       "scenario": "D2:L-D2-22:src/governance/codex-policy.service.ts:205_vs_:239",
+       "covered": false,
+       "walk": "blocked-rule",
+       "walkWhy": "open rule question for the owner",
+       "hash": "bd351a52616b4bef",
+       "codeHash": "fd5c62224861"
+      }
+     ],
+     "hash": "9232364781b21e8f"
+    },
+    {
+     "id": "CH-D2-04B",
+     "name": "Governance Vote Merging, Moral Override & Metamorphosis Gate",
+     "rule": "R-D2-09",
+     "ruleText": "mergeVotes never turns all-abstain votes (zero approvals, zero rejects) into reject; all-abstain yields abstain or needs_revision.",
+     "usecases": {
+      "main": "UC-D2-11: mergeVotes aggregates weighted votes, applyDecisionMatrix enforces Trinitarium moral overlay, and metamorphosis gate checks threshold.",
+      "alt": [
+       "Aligned moral tension boosts confidence slightly; Significant downgrades approve to needs_revision."
+      ],
+      "exc": [
+       "All-abstain votes never collapse to reject; Critical moral REJECT is never downgraded to needs_revision by metamorphosis threshold."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D2-23",
+       "path": "src/governance/governance-core.ts:182-203 -> mergeVotes all-abstain votes collapse to reject",
+       "expected": "rule: R-D2-09 when all votes are abstain (zero approvals, zero rejects, e.g. unconfigured localConferVote), mergeVotes returns abstain or needs_revision, never reject.",
+       "gap": "CODE-DRIFT",
+       "note": "BUG: approveWeight=0 / weightedConfidenceSum>0 => approveRatio=0 < 0.33 => finalDecision=\"reject\" on all-abstain.",
+       "sites": [
+        "src/governance/governance-core.ts:182-203#approveWeight"
+       ],
+       "scenario": "D2:L-D2-23:src/governance/governance-core.ts:182-203",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "2b2fc8675398dcab",
+       "codeHash": "90bbd2f38d25"
+      },
+      {
+       "id": "L-D2-24",
+       "path": "src/governance/governance-service.ts:211-212,238-240 -> metamorphosis threshold overwrites REJECT with needs_revision",
+       "expected": "rule: R-D2-10 metamorphosisScore < metamorphosisThreshold only downgrades approve to needs_revision and never upgrades a Critical moral or unanimous reject to needs_revision.",
+       "gap": "CODE-DRIFT",
+       "note": "BUG: line 239 unconditionally sets finalDecision = \"needs_revision\", overwriting Critical moral REJECT.",
+       "sites": [
+        "src/governance/governance-service.ts:211-212#matrix",
+        "src/governance/governance-service.ts:238-240#metamorphosisInput"
+       ],
+       "scenario": "D2:L-D2-24:src/governance/governance-service.ts:211-212,238-240",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "73764f063bae7ff5",
+       "codeHash": "37d8c56d8796"
+      },
+      {
+       "id": "L-D2-25",
+       "path": "src/governance/governance-service.ts:222-228 -> metamorphosis proposalType mapping",
+       "expected": "rule: R-D2-10 metamorphosis proposalType mapping preserves compliance/automate/codify distinction cleanly without dead ternary branches.",
+       "sites": [
+        "src/governance/governance-service.ts:222-228#metamorphosisScore"
+       ],
+       "scenario": "D2:L-D2-25:src/governance/governance-service.ts:222-228",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "0480d61f9e31a541",
+       "codeHash": "37d8c56d8796"
+      }
+     ],
+     "hash": "fba31bf079125977"
+    },
+    {
+     "id": "CH-D2-04C",
+     "name": "Vote Parsing, Reasoning Sanitization, Timeouts & In-Process Railway Closure",
+     "rule": "R-D2-11",
+     "ruleText": "Vote parsers (parseVote, parseVoteFromText) parse only the pre-REASONING header, clamp confidence to [0, 1], guard NaN, and share one sanitizeGovernanceReasoning helper.",
+     "usecases": {
+      "main": "UC-D2-12: Skill votes are parsed safely from header, timeouts are enforced and cleared, and Railway in-process registry mirrors MCP args.",
+      "alt": [
+       "governance.server.ts exposes govern_proposals, govern_reflection, get_active_codex, record_confer_receipt over stdio and HTTP."
+      ],
+      "exc": [
+       "Malformed CONFIDENCE cannot produce NaN or >1 weight; reasoning body cannot inject DECISION; timers clear on resolve."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D2-26",
+       "path": "src/governance/governance-service.ts:432-443 vs src/governance/llm-governance-provider.ts:243-276 -> drifted parseVoteFromText without header boundary or NaN/range clamp",
+       "expected": "rule: R-D2-11 parseVoteFromText parses only the pre-REASONING header, rejects NaN (e.g. \".\"), and clamps confidence to [0, 1] via one shared vote parser.",
+       "gap": "CODE-DRIFT",
+       "note": "BUG/DUPE: parseVoteFromText scans full body, parseFloat(\".\") yields NaN poisoning mergeVotes, and CONFIDENCE: 95 is unclamped.",
+       "sites": [
+        "src/governance/governance-service.ts:432-443#parseVoteFromText",
+        "src/governance/llm-governance-provider.ts:243-276#parseVote"
+       ],
+       "scenario": "D2:L-D2-26:src/governance/governance-service.ts:432-443_vs_src/governance/llm-governance-pr",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "c9ab8bdc420a9e79",
+       "codeHash": "c615dc7dbf59"
+      },
+      {
+       "id": "L-D2-27",
+       "path": "src/governance/llm-governance-provider.ts:233-241 vs src/governance/local-confer.ts:49-56 -> duplicate reasoning sanitizer",
+       "expected": "rule: R-D2-11 sanitizeVoteReasoning and sanitizeGovernanceReasoning share one canonical implementation.",
+       "gap": "CODE-DRIFT",
+       "note": "DUPE: identical regex sanitizer duplicated across llm-governance-provider.ts and local-confer.ts.",
+       "sites": [
+        "src/governance/llm-governance-provider.ts:233-241#sanitizeVoteReasoning",
+        "src/governance/local-confer.ts:49-56#sanitizeGovernanceReasoning"
+       ],
+       "scenario": "D2:L-D2-27:src/governance/llm-governance-provider.ts:233-241_vs_src/governance/local-confer",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "7bd95a8e38bdfa1d",
+       "codeHash": "cfb6b372432c"
+      },
+      {
+       "id": "L-D2-28",
+       "path": "src/governance/governance-service.ts:159-160 -> unused AbortController timeout in runGovernanceWithTimeout",
+       "expected": "rule: R-D2-12 options.timeoutMs actually bounds runGovernanceWithTimeout via signal/race rather than creating an unwired AbortController.",
+       "gap": "CODE-DRIFT",
+       "note": "BUG: controller.signal is never passed or checked; options.timeoutMs is a no-op.",
+       "sites": [
+        "src/governance/governance-service.ts:159-160#controller"
+       ],
+       "scenario": "D2:L-D2-28:src/governance/governance-service.ts:159-160",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "1945ef7638f94195",
+       "codeHash": "37d8c56d8796"
+      },
+      {
+       "id": "L-D2-29",
+       "path": "src/governance/governance-service.ts:418-430 -> leaked setTimeout timer in callInProcessSkillWithTimeout",
+       "expected": "rule: R-D2-12 callInProcessSkillWithTimeout clears its 30s setTimeout handle in finally when callInProcessSkill settles.",
+       "gap": "CODE-DRIFT",
+       "note": "BUG: setTimeout handle is never captured or cleared on resolve, leaking 3 timers per proposal.",
+       "sites": [
+        "src/governance/governance-service.ts:418-430#msg"
+       ],
+       "scenario": "D2:L-D2-29:src/governance/governance-service.ts:418-430",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "e3336ceacd435dca",
+       "codeHash": "37d8c56d8796"
+      },
+      {
+       "id": "L-D2-30",
+       "path": "src/mcps/in-process-skill-registry.ts:5-10,62-77 vs src/governance/governance-service.ts:288-294 -> AnalyzeProposalArgs missing context field",
+       "expected": "rule: R-D2-13 AnalyzeProposalArgs declares optional context matching governance-service.ts and Railway 3-skill closure remains intact.",
+       "gap": "CODE-DRIFT",
+       "note": "PARITY-GAP: governance-service passes context at :293 but AnalyzeProposalArgs omits context.",
+       "sites": [
+        "src/mcps/in-process-skill-registry.ts:5-10",
+        "src/mcps/in-process-skill-registry.ts:62-77#callInProcessSkill",
+        "src/governance/governance-service.ts:288-294#result"
+       ],
+       "scenario": "D2:L-D2-30:src/mcps/in-process-skill-registry.ts:5-10,62-77_vs_src/governance/governance-se",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "e3f499c0d6b5c7f8",
+       "codeHash": "f1bd90daa59d"
+      },
+      {
+       "id": "L-D2-31",
+       "path": "src/mcps/governance.server.ts:390-396 -> handleGetActiveCodex delegates to CodexPolicyService",
+       "expected": "rule: R-D2-01 governance.server.ts handleGetActiveCodex delegates cleanly to getCodexPolicyService().getCurrentCodex(includeRaw).",
+       "sites": [
+        "src/mcps/governance.server.ts:390-396#handleGetActiveCodex"
+       ],
+       "scenario": "D2:L-D2-31:src/mcps/governance.server.ts:390-396",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "14fa2d4ed4eeda2e",
+       "codeHash": "98aa3cd0c317"
+      }
+     ],
+     "hash": "f6ead00baa2023d0"
+    }
+   ],
+   "hash": "81c090079df2a86b"
+  },
+  {
+   "id": "C-D2-05",
+   "name": "Nucleus Kernel, HTTP Adapter, Plugin Registry & Thin Dispatch",
+   "owner": "forge0x1",
+   "choices": [
+    {
+     "id": "CH-D2-05A",
+     "name": "Nucleus Package Exports & Barrel Import Hygiene",
+     "rule": "R-D2-14",
+     "ruleText": "package.json exports exposes every documented public subpath (0xray/nucleus and 0xray/nucleus/*), and src/nucleus/index.ts preserves kernel.ts anti-goals (no eager 25-server import, no import-time side effects).",
+     "usecases": {
+      "main": "UC-D2-13: Consumers import 0xray/nucleus or 0xray/nucleus/* cleanly with no eager 25-server load or import-time side effects.",
+      "alt": [
+       "Consumers wanting all 25 knowledge-skill servers explicitly import 0xray/nucleus/default-plugins."
+      ],
+      "exc": [
+       "import from \"0xray/nucleus\" does not throw ERR_PACKAGE_PATH_NOT_EXPORTED; importing kernel/index does not pull 25 MCP servers."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D2-32",
+       "path": "package.json:exports vs AGENTS.md:125 & docs-site/docs/guides/consumer-migration.md:112 -> missing \"./nucleus\" export",
+       "expected": "rule: R-D2-14 package.json exports defines \"./nucleus\" (pointing to ./dist/nucleus/index.js) alongside \"./nucleus/*\" so documented import \"0xray/nucleus\" resolves.",
+       "gap": "CODE-DRIFT",
+       "note": "PARITY-GAP: package.json exports only \"./nucleus/*\"; importing \"0xray/nucleus\" throws ERR_PACKAGE_PATH_NOT_EXPORTED.",
+       "sites": [
+        "docs-site/docs/guides/consumer-migration.md:112",
+        "package.json:1",
+        "AGENTS.md:1"
+       ],
+       "scenario": "D2:L-D2-32:package.json:exports_vs_AGENTS.md:125_&_docs-site/docs/guides/consumer-migration",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "f67b2174e8e71dd9",
+       "codeHash": "3f287665ac9f"
+      },
+      {
+       "id": "L-D2-33",
+       "path": "src/nucleus/index.ts:60 vs src/nucleus/kernel.ts:28 -> barrel eagerly imports all 25 MCP knowledge-skill servers via default-plugins.ts",
+       "expected": "rule: R-D2-14 src/nucleus/index.ts does not statically pull all 25 MCP knowledge-skill servers (preserving kernel.ts:28 anti-goal; default-plugins stays an explicit subpath import).",
+       "gap": "CODE-DRIFT",
+       "note": "DRIFT: index.ts:60 statically re-exports registerDefaultPlugins from default-plugins.ts, pulling 25 MCP servers on barrel import.",
+       "sites": [
+        "src/nucleus/index.ts:60",
+        "src/nucleus/kernel.ts:28",
+        "src/nucleus/default-plugins.ts:1"
+       ],
+       "scenario": "D2:L-D2-33:src/nucleus/index.ts:60_vs_src/nucleus/kernel.ts:28",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "ef5a89c5167c45cb",
+       "codeHash": "d129bed4e16f"
+      }
+     ],
+     "hash": "5f1725737c7a7edc"
+    },
+    {
+     "id": "CH-D2-05B",
+     "name": "handleGovernRequest Options Forwarding & GovernHTTPAdapter Shutdown",
+     "rule": "R-D2-15",
+     "ruleText": "handleGovernRequest forwards all GovernOptions (timeoutMs, maxAbstentionThreshold, metamorphosisThreshold, requireExternalDynamo), and GovernHTTPAdapter.shutdown() closes the listening http.Server.",
+     "usecases": {
+      "main": "UC-D2-14: handleGovernRequest normalizes proposals and forwards all GovernOptions; GovernHTTPAdapter serves /govern and shuts down cleanly.",
+      "alt": [
+       "governSingle wraps single proposal with generated ID and forwards options."
+      ],
+      "exc": [
+       "Invalid body throws; shutdown() closes the http.Server listener cleanly."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D2-34",
+       "path": "src/nucleus/govern-http.ts:70-80 -> handleGovernRequest silently drops timeoutMs, maxAbstentionThreshold, metamorphosisThreshold",
+       "expected": "rule: R-D2-15 handleGovernRequest preserves all request.options fields (timeoutMs, maxAbstentionThreshold, metamorphosisThreshold, requireExternalDynamo) when merging caller overrides.",
+       "gap": "CODE-DRIFT",
+       "note": "BUG: constructs empty mergedOptions copying only requireExternalDynamo, dropping all other GovernOptions passed via governSingle or HTTP body.",
+       "sites": [
+        "src/nucleus/govern-http.ts:70-80#mergedOptions"
+       ],
+       "scenario": "D2:L-D2-34:src/nucleus/govern-http.ts:70-80",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "60b694b40312fffd",
+       "codeHash": "4c69d6a69f29"
+      },
+      {
+       "id": "L-D2-35",
+       "path": "src/nucleus/govern-http.ts:186-198 -> GovernHTTPAdapter.listen() discards http.Server handle so shutdown() cannot close socket",
+       "expected": "rule: R-D2-15 GovernHTTPAdapter stores the http.Server returned by app.listen() and closes it in shutdown().",
+       "gap": "CODE-DRIFT",
+       "note": "BUG: app.listen() return value is discarded; shutdown() only flips this.initialized = false.",
+       "sites": [
+        "src/nucleus/govern-http.ts:186-198#listen"
+       ],
+       "scenario": "D2:L-D2-35:src/nucleus/govern-http.ts:186-198",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "bf9a7c4eacf405fa",
+       "codeHash": "4c69d6a69f29"
+      }
+     ],
+     "hash": "2c4e9554028f8b68"
+    },
+    {
+     "id": "CH-D2-05C",
+     "name": "Default Plugins Registration & Thin Dispatch Routing",
+     "rule": "R-D2-16",
+     "ruleText": "registerDefaultPlugins() records every failed server name in result.failed instead of always returning [], and does not silently swallow registration errors.",
+     "usecases": {
+      "main": "UC-D2-15: registerDefaultPlugins reports failed servers accurately; scoreAndRoute scores complexity and routes via Goggles plane + memory routing.",
+      "alt": [
+       "Null memory-routing provider falls back to base complexity routing without error."
+      ],
+      "exc": [
+       "Failed plugin registration populates result.failed; thin-dispatch matches documented single-card routing without import side effects."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D2-36",
+       "path": "src/nucleus/default-plugins.ts:166,218-225 -> registerDefaultPlugins failed[] is never populated",
+       "expected": "rule: R-D2-16 registerDefaultPlugins appends every failed serverName to result.failed instead of always returning [].",
+       "gap": "CODE-DRIFT",
+       "note": "BUG: const failed: string[] = [] is never mutated; registerBatch discards which servers failed.",
+       "sites": [
+        "src/nucleus/default-plugins.ts:166#failed",
+        "src/nucleus/default-plugins.ts:218-225#registered"
+       ],
+       "scenario": "D2:L-D2-36:src/nucleus/default-plugins.ts:166,218-225",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "0669055308cec471",
+       "codeHash": "f7adaaa969d6"
+      },
+      {
+       "id": "L-D2-37",
+       "path": "src/nucleus/thin-dispatch.ts:31 -> import-time initializeMemoryRouting() side effect",
+       "expected": "rule: R-D2-14 thin-dispatch.ts initializes memory routing lazily on first call rather than mutating global state at module import time (R-D2-17).",
+       "gap": "CODE-DRIFT",
+       "note": "DRIFT: top-level initializeMemoryRouting() at line 31 violates kernel.ts:27 no-side-effects-on-import when imported via nucleus/index.ts.",
+       "sites": [
+        "src/nucleus/thin-dispatch.ts:31"
+       ],
+       "scenario": "D2:L-D2-37:src/nucleus/thin-dispatch.ts:31",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "97e8071b12f45c5f",
+       "codeHash": "cd49e54ec491"
+      },
+      {
+       "id": "L-D2-38",
+       "path": "src/nucleus/thin-dispatch.ts:89-90 vs :98-145 -> single-card non-researcher docstring vs live routing",
+       "expected": "ASK OWNER (RQ-D2-02): thin-dispatch.ts:89 states single named card routes to non-researcher agent, but live code never overrides researcher; enforce override or update docstring?",
+       "gap": "RULE-GAP",
+       "gapStatus": "OPEN: RQ-D2-02 enforce non-researcher override on single card vs fix docstring",
+       "sites": [
+        "src/nucleus/thin-dispatch.ts:89-90#tier"
+       ],
+       "scenario": "D2:L-D2-38:src/nucleus/thin-dispatch.ts:89-90_vs_:98-145",
+       "covered": false,
+       "walk": "blocked-rule",
+       "walkWhy": "open rule question for the owner",
+       "hash": "4a14603ba3d53749",
+       "codeHash": "cd49e54ec491"
+      }
+     ],
+     "hash": "25c88492620c8afe"
+    }
+   ],
+   "hash": "6745a503884eda0b"
+  },
+  {
+   "id": "C-D2-06",
+   "name": "Nucleus Confer, Autonomy, Synthesis & Aside-Worktree Boundaries",
+   "owner": "forge0x1",
+   "choices": [
+    {
+     "id": "CH-D2-06A",
+     "name": "Confer Quorum, Fixture Guard & Host Port Safety",
+     "rule": "R-D2-18",
+     "ruleText": "confer.ts requires explicit Verdict/DECISION lines, blocks fixture receipts outside tests, and confer-host.ts sanitizes todoId against path traversal before writing .xray/state/confer-ask-<id>.json.",
+     "usecases": {
+      "main": "UC-D2-16: runConferQuorum requires explicit Verdict/DECISION lines and records verified consult receipts.",
+      "alt": [
+       "InProcessConferHost answers synchronously in tests; SessionConferHost writes confer-ask file for wearing TUI."
+      ],
+      "exc": [
+       "Fixture confer throws outside test env; conferAskPath rejects or sanitizes path traversal in todoId."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D2-39",
+       "path": "src/nucleus/confer-host.ts:28-30 -> conferAskPath unsanitized todoId path join",
+       "expected": "rule: R-D2-18 conferAskPath sanitizes or rejects path separators and \"..\" in todoId so writes cannot escape .xray/state/.",
+       "gap": "CODE-DRIFT",
+       "note": "BUG (hardening): todoId is interpolated directly into confer-ask-<todoId>.json without path-traversal guard.",
+       "sites": [
+        "src/nucleus/confer-host.ts:28-30#conferAskPath"
+       ],
+       "scenario": "D2:L-D2-39:src/nucleus/confer-host.ts:28-30",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "10c59324033134c2",
+       "codeHash": "05dfce578f11"
+      },
+      {
+       "id": "L-D2-40",
+       "path": "src/nucleus/confer.ts:82-88,278,312-339 -> fixture guard outside tests and explicit verdict parsing",
+       "expected": "rule: R-D2-18 confer.ts blocks fixture confer outside tests and rejects responses missing explicit Verdict or DECISION lines.",
+       "sites": [
+        "src/nucleus/confer.ts:82-88#CONFER_FIXTURE_UNREACHABLE",
+        "src/nucleus/confer.ts:278#text",
+        "src/nucleus/confer.ts:312-339#buildFixtureConferOutput"
+       ],
+       "scenario": "D2:L-D2-40:src/nucleus/confer.ts:82-88,278,312-339",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "3b2ffb285f3efd4f",
+       "codeHash": "4e5692aa297b"
+      }
+     ],
+     "hash": "9eed00af713fa6c2"
+    },
+    {
+     "id": "CH-D2-06B",
+     "name": "Autonomy Kernel, Synthesis Completion & Delegation Gate Boundaries",
+     "rule": "R-D2-19",
+     "ruleText": "autonomy-kernel.ts cites valid Codex terms [59, 67, 68, 69], synthesis-completion.ts isolates non-blocking feedback after checkpoint clear, and plan/delegation/spawn helpers align with delegation-gate.ts.",
+     "usecases": {
+      "main": "UC-D2-17: autonomy-kernel builds lead-dev & synthesis plans citing Codex [59, 67, 68, 69]; synthesis-completion isolates non-blocking feedback.",
+      "alt": [
+       "lead-dev-plan-persistence, pending-delegations, and spawn-plan-resolution align with delegation-gate.ts."
+      ],
+      "exc": [
+       "Memory routing feedback failure never re-blocks a cleared synthesis checkpoint."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D2-41",
+       "path": "src/nucleus/autonomy-kernel.ts:65,176,284,305 -> valid Codex term citations [59, 67, 68, 69]",
+       "expected": "rule: R-D2-19 autonomy-kernel.ts cites valid Codex terms [59, 67, 68, 69] matching xray/codex.json.",
+       "sites": [
+        "src/nucleus/autonomy-kernel.ts:65#MANDATORY_MAJOR_CONSULTS",
+        "src/nucleus/autonomy-kernel.ts:176#reasonSuffix",
+        "src/nucleus/autonomy-kernel.ts:284#phases",
+        "src/nucleus/autonomy-kernel.ts:305#buildSessionBootContext"
+       ],
+       "scenario": "D2:L-D2-41:src/nucleus/autonomy-kernel.ts:65,176,284,305",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "6ac91cb7576b1e3a",
+       "codeHash": "8586ce5b7278"
+      },
+      {
+       "id": "L-D2-42",
+       "path": "src/nucleus/synthesis-completion.ts:10-36 -> non-blocking meta-inference and feedback after checkpoint clear",
+       "expected": "rule: R-D2-19 runSynthesisCheckpointSideEffects isolates refreshMetaInference and ingestFeedback errors so cleared checkpoints remain cleared.",
+       "sites": [
+        "src/nucleus/synthesis-completion.ts:10-36#runSynthesisCheckpointSideEffects"
+       ],
+       "scenario": "D2:L-D2-42:src/nucleus/synthesis-completion.ts:10-36",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "59b8eba49930e69b",
+       "codeHash": "f271c42a6a3c"
+      }
+     ],
+     "hash": "bf977626fd3388ca"
+    },
+    {
+     "id": "CH-D2-06C",
+     "name": "Aside-Worktree CWD Validation & Git Provisioning",
+     "rule": "R-D2-20",
+     "ruleText": "aside-worktree.ts validates spawn cwd against active aside worktree, uses argv-safe execFileSync(git, ...), and refuses to overwrite non-worktree directories.",
+     "usecases": {
+      "main": "UC-D2-18: validateAsideWorktreeCwd checks spawn cwd against active aside worktree; provisionGitWorktree provisions safely with execFileSync.",
+      "alt": [
+       "Already-provisioned git worktree returns ok:true, created:false."
+      ],
+      "exc": [
+       "Missing/mismatched cwd fails closed; existing non-worktree directory returns ok:false without overwrite."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D2-43",
+       "path": "src/nucleus/aside-worktree.ts:84-125 -> fail-closed aside-worktree-cwd-missing / mismatch validation",
+       "expected": "rule: R-D2-20 validateAsideWorktreeCwd fails closed when active aside worktree differs from projectRoot and spawn cwd is missing or mismatched.",
+       "sites": [
+        "src/nucleus/aside-worktree.ts:84-125#validateAsideWorktreeCwd"
+       ],
+       "scenario": "D2:L-D2-43:src/nucleus/aside-worktree.ts:84-125",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "926bca1bba9866e6",
+       "codeHash": "fdb9d70cfda3"
+      },
+      {
+       "id": "L-D2-44",
+       "path": "src/nucleus/aside-worktree.ts:169-215 -> argv-safe git worktree add and non-worktree overwrite refusal",
+       "expected": "rule: R-D2-20 provisionGitWorktree uses argv-safe execFileSync(\"git\", ...) and refuses to overwrite an existing non-worktree path.",
+       "sites": [
+        "src/nucleus/aside-worktree.ts:169-215#provisionGitWorktree"
+       ],
+       "scenario": "D2:L-D2-44:src/nucleus/aside-worktree.ts:169-215",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "8334eadae3290e63",
+       "codeHash": "fdb9d70cfda3"
+      }
+     ],
+     "hash": "1384880663995c7d"
+    }
+   ],
+   "hash": "6aa67d16615a47bb"
+  }
+ ],
+ "invariants": [
+  {
+   "id": "INV-D2-01",
+   "rule": "R-D2-15",
+   "carries": "caller governance options (timeoutMs, maxAbstentionThreshold, metamorphosisThreshold, requireExternalDynamo) survive from the HTTP/kernel entry into GovernanceService.govern",
+   "sites": [
+    "src/nucleus/govern-http.ts:57#handleGovernRequest",
+    "src/nucleus/govern-http.ts:70#mergedOptions",
+    "src/nucleus/kernel.ts:86#governSingle",
+    "src/nucleus/kernel.ts:102#handleGovernRequest",
+    "src/governance/governance-service.ts:62#govern",
+    "src/governance/governance-service.ts:65#timeoutMs",
+    "src/governance/governance-service.ts:66#maxAbstentionThreshold",
+    "src/governance/governance-service.ts:157#metamorphosisThreshold"
+   ],
+   "edges": [
+    "0 proposals in the request",
+    "option omitted (default applies)",
+    "option set by caller but dropped by the merge",
+    "requireExternalDynamo only"
+   ],
+   "status": "broken",
+   "finding": "L-D2-34",
+   "hash": "0cb0cd4a391cf3c7",
+   "codeHash": "c39d376d5bd5"
+  },
+  {
+   "id": "INV-D2-02",
+   "rule": "R-D2-10",
+   "carries": "a Critical moral REJECT (or unanimous reject) survives metamorphosis scoring and is never downgraded to needs_revision",
+   "sites": [
+    "src/governance/governance-service.ts:211#matrix",
+    "src/governance/governance-service.ts:212#finalDecision",
+    "src/governance/governance-service.ts:222#proposal",
+    "src/governance/governance-service.ts:238#metamorphosisScore",
+    "src/governance/governance-core.ts:49#applyDecisionMatrix",
+    "src/governance/governance-core.ts:221#calculateMetamorphosisScore"
+   ],
+   "edges": [
+    "metamorphosis score below threshold after REJECT",
+    "metamorphosis score above threshold",
+    "non-metamorphosis proposal",
+    "moral override none"
+   ],
+   "status": "broken",
+   "finding": "L-D2-24",
+   "hash": "0762e360782321c2",
+   "codeHash": "ba3935b3aa49"
+  },
+  {
+   "id": "INV-D2-03",
+   "rule": "R-D2-09",
+   "carries": "vote decisions abstain and needs_revision survive mergeVotes instead of collapsing into reject",
+   "sites": [
+    "src/governance/governance-core.ts:167#mergeVotes",
+    "src/governance/governance-core.ts:172#votes",
+    "src/governance/governance-core.ts:174#abstain",
+    "src/governance/governance-service.ts:182#mergeVotes",
+    "src/governance/governance-service.ts:176#abstain"
+   ],
+   "edges": [
+    "0 votes received",
+    "all votes abstain",
+    "all votes needs_revision",
+    "missing skill server counted as abstain",
+    "mixed approve/reject"
+   ],
+   "status": "broken",
+   "finding": "L-D2-23",
+   "hash": "f4a1f11e268ee648",
+   "codeHash": "ba3935b3aa49"
+  },
+  {
+   "id": "INV-D2-04",
+   "rule": "R-D2-02",
+   "carries": "each Codex term keeps one canonical owner and its codex.json severity/blocking level from xray/codex.json through CodexPolicyService into RuleEnforcer and CodexLoader",
+   "sites": [
+    "xray/codex.json:12#enforcementLevel",
+    "src/governance/codex-policy.service.ts:193#getCurrentCodex",
+    "src/enforcement/rule-enforcer.ts:134#ruleMetadata",
+    "src/enforcement/rule-enforcer.ts:166#ruleMetadata",
+    "src/enforcement/loaders/codex-loader.ts:125#convertTermToRule",
+    "src/enforcement/loaders/codex-loader.ts:172#mapCodexSeverity"
+   ],
+   "edges": [
+    "0 codex terms loaded (fallback snapshot)",
+    "zeroTolerance/blocking term #29/#46/#47",
+    "term enforced by both RuleEnforcer and CodexLoader",
+    "codex.json unreadable"
+   ],
+   "status": "broken",
+   "finding": "L-D2-05",
+   "hash": "520bc0821e5cd18c",
+   "codeHash": "42337461904e"
+  },
+  {
+   "id": "INV-D2-05",
+   "rule": "R-D2-04",
+   "carries": "RuleEnforcer async rule loading completes exactly once before validateOperation evaluates rules, including when the module-level singleton is imported",
+   "sites": [
+    "src/enforcement/rule-enforcer.ts:107#constructor",
+    "src/enforcement/rule-enforcer.ts:125#loadAsyncRules",
+    "src/enforcement/rule-enforcer.ts:245#loadAsyncRules",
+    "src/enforcement/rule-enforcer.ts:386#validateOperation",
+    "src/enforcement/rule-enforcer.ts:391#initialized",
+    "src/enforcement/rule-enforcer.ts:434#ruleEnforcer"
+   ],
+   "edges": [
+    "validateOperation called before async load finishes",
+    "two concurrent validateOperation calls",
+    "async loader fails",
+    "0 rules loaded"
+   ],
+   "status": "broken",
+   "finding": "L-D2-01",
+   "hash": "bc62210cd773b4d7",
+   "codeHash": "196ded4d1470"
+  }
+ ]
+}

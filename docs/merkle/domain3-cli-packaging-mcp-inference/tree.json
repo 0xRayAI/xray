@@ -1,0 +1,1024 @@
+{
+ "meta": {
+  "domain": "domain3-cli-packaging-mcp-inference",
+  "repo": "0xRayAI/xray",
+  "base": "2f1d687b2bcb07443720ce86d43ecbc2f9667c4b",
+  "builtBy": "critic",
+  "rulesFile": "RULES.md",
+  "useCasesFile": "USE-CASES.md",
+  "findingsFile": "FINDINGS.md",
+  "leafCount": 35,
+  "overlay": "merkle-overlay-3part+stale-receipts",
+  "invariantsHash": "f411f89966f33c36",
+  "root": "d915ad365cf73897"
+ },
+ "components": [
+  {
+   "id": "C1",
+   "name": "cli-surface",
+   "owner": "forge",
+   "scope": "src/cli/index.ts & src/cli/commands/* (dispatch, error handling, archive-logs, health, doctor, validate, status, witness, storyteller, antigravity, mcp, mcp-install, host wrappers)",
+   "choices": [
+    {
+     "id": "C1.1",
+     "name": "cli-entry-and-script-exec",
+     "usecase": "UC-D3-01 / UC-D3-02",
+     "rule": "R-D3-01",
+     "ruleText": "CLI argument/command errors exit cleanly with non-zero exit code and concise message; never dump unhandled CommanderError stack traces.",
+     "usecases": {
+      "main": "CLI parses valid commands, validates helper script paths within packageRoot, and runs them safely.",
+      "alt": [
+       "Help or version flag displays output and exits 0."
+      ],
+      "exc": [
+       "Unknown command or bad flag exits non-zero cleanly without stack trace; outside-root script rejected."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D3-01",
+       "path": "src/cli/index.ts:1216-1225 -> program.parse() unknown command/option",
+       "expected": "rule: R-D3-01 (UC-D3-01): CommanderError exits cleanly with err.exitCode ?? 1 and no raw stack trace.",
+       "gap": "CODE-DRIFT",
+       "observed": "BUG: catch re-throws non-help/version CommanderError, crashing Node with unhandled stack trace.",
+       "sites": [
+        "src/cli/index.ts:1216-1225"
+       ],
+       "scenario": "D3:L-D3-01:src/cli/index.ts:1216-1225",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "17524f2861e2ac4f",
+       "codeHash": "27e704882ec4"
+      },
+      {
+       "id": "L-D3-02",
+       "path": "src/cli/index.ts:40-43,66-68 -> validateScriptPath & runNodeScript",
+       "expected": "rule: R-D3-02 (UC-D3-02): Containment checks resolvedPath.startsWith(packageRoot + sep) and executes via execFileSync(process.execPath, [script, ...args]).",
+       "gap": "CODE-DRIFT",
+       "observed": "BUG: startsWith(relativePath) lacks path.sep boundary and runNodeScript uses shell-interpolated execSync.",
+       "sites": [
+        "src/cli/index.ts:40-43#resolvedPath",
+        "src/cli/index.ts:66-68#quoted"
+       ],
+       "scenario": "D3:L-D3-02:src/cli/index.ts:40-43,66-68",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "ab59dec394e45b94",
+       "codeHash": "27e704882ec4"
+      }
+     ],
+     "hash": "f7ea3496f33a0c57"
+    },
+    {
+     "id": "C1.2",
+     "name": "cli-diagnostics-and-dry-run",
+     "usecase": "UC-D3-03 / UC-D3-04",
+     "rule": "R-D3-03",
+     "ruleText": "Every --dry-run CLI flag is strictly side-effect-free and never mutates files, archives, or external state.",
+     "usecases": {
+      "main": "archive-logs --dry-run previews without disk writes; health/doctor/validate/witness exit non-zero on failure.",
+      "alt": [
+       "antigravity status, witness --dry-run, and storyteller --dry-run report cleanly."
+      ],
+      "exc": [
+       "Missing --ci-green/--critic-pass on witness or failing checks exit 1."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D3-03",
+       "path": "src/cli/index.ts:643-658 & src/cli/commands/archive-logs.ts:39 -> archive-logs --dry-run",
+       "expected": "rule: R-D3-03 (UC-D3-03): --dry-run makes zero filesystem mutations and passes dryRun: true to archiveLogFiles.",
+       "gap": "CODE-DRIFT",
+       "observed": "BUG: prints dry-run banner then invokes archiveLogFiles() with no dryRun support, mutating logs on disk.",
+       "sites": [
+        "src/cli/index.ts:643-658#result",
+        "src/cli/commands/archive-logs.ts:39#archiveLogFiles"
+       ],
+       "scenario": "D3:L-D3-03:src/cli/index.ts:643-658_&_src/cli/commands/archive-logs.ts:39",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "54559b772fbb56d9",
+       "codeHash": "314578eadba1"
+      },
+      {
+       "id": "L-D3-04",
+       "path": "src/cli/index.ts:355-406 -> 0xray health exit code & remediation",
+       "expected": "rule: R-D3-04 (UC-D3-04): Optional consumer config does not fail health; required failures exit 1 and suggest valid npx 0xray command.",
+       "gap": "CODE-DRIFT",
+       "observed": "DRIFT: optional opencode.json marks allHealthy=false, exits 0 even when unhealthy, suggests broken \"npx xray install\".",
+       "sites": [
+        "src/cli/index.ts:355-406#checks"
+       ],
+       "scenario": "D3:L-D3-04:src/cli/index.ts:355-406",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "ed955245b18c2a17",
+       "codeHash": "27e704882ec4"
+      },
+      {
+       "id": "L-D3-05",
+       "path": "src/cli/index.ts:71-78,530-555 -> 0xray install & 0xray fix stubs",
+       "expected": "ASK OWNER (RQ-D3-01 / R-D3-05 / UC-D3-04): Retire or implement no-op install/fix commands that currently print \"nothing written\".",
+       "gap": "RULE-GAP",
+       "gapStatus": "OPEN: RQ-D3-01",
+       "sites": [
+        "src/cli/index.ts:71-78#quoted",
+        "src/cli/index.ts:530-555#fs"
+       ],
+       "scenario": "D3:L-D3-05:src/cli/index.ts:71-78,530-555",
+       "covered": false,
+       "walk": "blocked-rule",
+       "walkWhy": "open rule question for the owner",
+       "hash": "ec592c7a7a71b2cc",
+       "codeHash": "27e704882ec4"
+      },
+      {
+       "id": "L-D3-08",
+       "path": "src/cli/index.ts:263,271,326 -> 0xray capabilities output",
+       "expected": "rule: R-D3-04 (UC-D3-04): Capabilities lists each agent once and references \"npx 0xray capabilities\" (framework-help ref tracked in #1432).",
+       "gap": "CODE-DRIFT",
+       "observed": "DUPE/DRIFT: duplicates @security-auditor at :263 and :271 and prints \"npx xray capabilities\" at :326.",
+       "sites": [
+        "src/cli/index.ts:263#report",
+        "src/cli/index.ts:271#report",
+        "src/cli/index.ts:326"
+       ],
+       "scenario": "D3:L-D3-08:src/cli/index.ts:263,271,326",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "4ddb8a5316403c5a",
+       "codeHash": "27e704882ec4"
+      },
+      {
+       "id": "L-D3-09",
+       "path": "src/cli/commands/witness.ts:95-196 & antigravity-status.ts -> witness & antigravity status",
+       "expected": "rule: R-D3-04 (UC-D3-04): witness enforces --ci-green and --critic-pass gates, verifies Ed25519 locally, and returns non-zero on failure; antigravity status runs cleanly.",
+       "observed": "PASS: witness gates & exitCode propagation and antigravity status verified clean.",
+       "sites": [
+        "src/cli/commands/witness.ts:95-196#headSha",
+        "src/cli/commands/antigravity-status.ts:1"
+       ],
+       "scenario": "D3:L-D3-09:src/cli/commands/witness.ts:95-196_&_antigravity-status.ts",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "bab1f5a4d5418dc8",
+       "codeHash": "8ba9d76cf2ee"
+      }
+     ],
+     "hash": "38c57130df95ba35"
+    },
+    {
+     "id": "C1.3",
+     "name": "cli-mcp-launch-and-install",
+     "usecase": "UC-D3-05 / UC-D3-06",
+     "rule": "R-D3-06",
+     "ruleText": "CLI MCP subprocess launcher handles spawn errors, propagates signals, and exits non-zero when killed by signal or non-zero child exit.",
+     "usecases": {
+      "main": "0xray mcp <server> spawns server cleanly; mcp-list/install locates bundled registry.json via packageRoot and clones safely.",
+      "alt": [
+       "Host subcommands (grok, hermes, openclaw, opencode, plugin) dispatch lazily on argv."
+      ],
+      "exc": [
+       "Spawn ENOENT or signal termination exits non-zero; unknown MCP server exits 1."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D3-06",
+       "path": "src/cli/index.ts:1058-1087 -> 0xray mcp <server> subprocess launcher",
+       "expected": "rule: R-D3-06 (UC-D3-05): Handles child error event, propagates signals, and exits non-zero when killed by signal (matching run-goggles-mcp.mjs).",
+       "gap": "CODE-DRIFT",
+       "observed": "PARITY-GAP: missing child.on(\"error\"), no signal forwarding, and exit handler uses code ?? 0 (false success on signal).",
+       "sites": [
+        "src/cli/index.ts:1058-1087"
+       ],
+       "scenario": "D3:L-D3-06:src/cli/index.ts:1058-1087",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "179453fd443d9be5",
+       "codeHash": "27e704882ec4"
+      },
+      {
+       "id": "L-D3-07",
+       "path": "src/cli/commands/mcp-install.ts:24-30,169 -> registry lookup & git clone",
+       "expected": "rule: R-D3-02, R-D3-07 (UC-D3-06): Resolves bundled registry.json from packageRoot (import.meta.url) and runs execFileSync(\"git\", [\"clone\", source.url, installDir]).",
+       "gap": "CODE-DRIFT",
+       "observed": "BUG: getBundledMCPRegistry() resolves from process.cwd() and line 169 shell-interpolates source.url into execSync.",
+       "sites": [
+        "src/cli/commands/mcp-install.ts:24-30#getBundledMCPRegistry",
+        "src/cli/commands/mcp-install.ts:169#installDir"
+       ],
+       "scenario": "D3:L-D3-07:src/cli/commands/mcp-install.ts:24-30,169",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "31fa2add89e9eab4",
+       "codeHash": "4c7727c4e4f6"
+      }
+     ],
+     "hash": "d369d706ff9a572d"
+    }
+   ],
+   "hash": "b0e89b1bedbae223"
+  },
+  {
+   "id": "C2",
+   "name": "packaging-release-contract",
+   "owner": "forge",
+   "scope": "package.json (bin, exports, files, scripts, dependencies), scripts/foundry/assert-packed-dist-cli.mjs, scripts/node/postinstall.cjs, src/scripts/integration.ts",
+   "choices": [
+    {
+     "id": "C2.1",
+     "name": "bin-and-build-executables",
+     "usecase": "UC-D3-07 / UC-D3-14",
+     "rule": "R-D3-08",
+     "ruleText": "Every package.json bin entry exists in dist/, has a node shebang, chmod +x, dynamic version, and an entry-point guard.",
+     "usecases": {
+      "main": "Every package.json bin target builds to dist/, gets chmod +x, reads dynamic version, and guards main().",
+      "alt": [
+       "0xray CLI bin dist/cli/index.js is chmod +x and reads version from package.json."
+      ],
+      "exc": [
+       "Importing a bin module never executes main() or exits the process."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D3-10",
+       "path": "package.json:58,108 & src/scripts/integration.ts:53,265-293 -> bin[\"0xray-integration\"]",
+       "expected": "ASK OWNER (RQ-D3-02 / R-D3-08 / UC-D3-07): Keep (fix chmod +x, entry-point guard, dynamic version, error clearTimeout) or deprecate/remove 0xray-integration bin.",
+       "gap": "RULE-GAP",
+       "gapStatus": "OPEN: RQ-D3-02",
+       "sites": [
+        "src/scripts/integration.ts:53#args",
+        "src/scripts/integration.ts:265-293#result",
+        "package.json:1"
+       ],
+       "scenario": "D3:L-D3-10:package.json:58,108_&_src/scripts/integration.ts:53,265-293",
+       "covered": false,
+       "walk": "blocked-rule",
+       "walkWhy": "open rule question for the owner",
+       "hash": "d73a358259859a5b",
+       "codeHash": "311f9656b74b"
+      },
+      {
+       "id": "L-D3-16",
+       "path": "package.json:57,108 & src/cli/index.ts:1,22-24 -> bin[\"0xray\"]",
+       "expected": "rule: R-D3-08 (UC-D3-07): dist/cli/index.js has #!/usr/bin/env node, chmod +x in build, and dynamic version from package.json.",
+       "observed": "PASS: dist/cli/index.js shebang, chmod +x, and dynamic version verified.",
+       "sites": [
+        "src/cli/index.ts:1",
+        "src/cli/index.ts:22-24#packageRoot",
+        "package.json:1"
+       ],
+       "scenario": "D3:L-D3-16:package.json:57,108_&_src/cli/index.ts:1,22-24",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "341245b614db4e38",
+       "codeHash": "f243e929de53"
+      }
+     ],
+     "hash": "e168222c5a38ec21"
+    },
+    {
+     "id": "C2.2",
+     "name": "files-scripts-and-dependencies",
+     "usecase": "UC-D3-07",
+     "rule": "R-D3-09",
+     "ruleText": "Every package.json files[] entry and npm script target resolves to a real on-disk path (or build output); no dead paths or broken test commands.",
+     "usecases": {
+      "main": "Every package.json files[] entry and npm script path resolves on disk; dependencies has zero unused packages.",
+      "alt": [
+       "scripts/node/reconcile-version.mjs delegates cleanly to scripts/foundry/reconcile-version.mjs."
+      ],
+      "exc": [
+       "Missing test files or dead files[] globs fail release hygiene checks."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D3-11",
+       "path": "package.json scripts -> test:unit, test:session-management, test:code-analysis, test:quick, test:performance-all",
+       "expected": "rule: R-D3-09 (UC-D3-07): Every test file path referenced by package.json scripts exists so test:comprehensive and test:full-suite run cleanly.",
+       "gap": "CODE-DRIFT",
+       "observed": "DRIFT: 8 referenced test files no longer exist on disk, breaking test:comprehensive and test:full-suite.",
+       "sites": [
+        "package.json:1"
+       ],
+       "scenario": "D3:L-D3-11:package.json_scripts",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "88638210efd582aa",
+       "codeHash": "0ea78b61c039"
+      },
+      {
+       "id": "L-D3-12",
+       "path": "package.json:161 -> files[] entry \"scripts/integrations/\"",
+       "expected": "rule: R-D3-09 (UC-D3-07): Every static entry in package.json files[] exists on disk or is produced by npm run build.",
+       "gap": "CODE-DRIFT",
+       "observed": "DRIFT: scripts/integrations/ does not exist on disk and is silently omitted by npm pack.",
+       "sites": [
+        "package.json:1"
+       ],
+       "scenario": "D3:L-D3-12:package.json:161",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "54bd23774a07abe2",
+       "codeHash": "0ea78b61c039"
+      },
+      {
+       "id": "L-D3-13",
+       "path": "package.json:239,248 & src/types/jsonwebtoken.d.ts -> runtime dependencies",
+       "expected": "rule: R-D3-10 (UC-D3-07): dependencies lists only runtime-imported packages with no unused libraries or dead ambient .d.ts shims.",
+       "gap": "CODE-DRIFT",
+       "observed": "DEAD: jsonwebtoken has zero runtime imports in src/ or scripts/ (plus dead @types/jsonwebtoken and src/types/jsonwebtoken.d.ts).",
+       "sites": [
+        "src/types/jsonwebtoken.d.ts:1",
+        "package.json:1"
+       ],
+       "scenario": "D3:L-D3-13:package.json:239,248_&_src/types/jsonwebtoken.d.ts",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "bafe1a62e445e925",
+       "codeHash": "539c9c45cac9"
+      },
+      {
+       "id": "L-D3-17",
+       "path": "package.json:103,229-230 & exports -> cross-ref D1 F3/F15 and D2 L-D2-32",
+       "expected": "rule: R-D3-09 (UC-D3-07): Tarball includes packet-body.mjs & cloud_line.py (D1 F3/F15) and exports includes ./nucleus (D2 L-D2-32).",
+       "observed": "CROSS-REF: Tracked in Domain 1 (F3, F15) and Domain 2 (L-D2-32); not re-reported as new D3 bugs.",
+       "sites": [
+        "package.json:1"
+       ],
+       "scenario": "D3:L-D3-17:package.json:103,229-230_&_exports",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "99da92bf0114c998",
+       "codeHash": "0ea78b61c039"
+      }
+     ],
+     "hash": "45248907b6ace665"
+    },
+    {
+     "id": "C2.3",
+     "name": "prepack-guard-and-subpackage-boundary",
+     "usecase": "UC-D3-07",
+     "rule": "R-D3-11",
+     "ruleText": "prepack guard (assert-packed-dist-cli.mjs) verifies every required CLI bin, core MCP server, and bundled registry/tool asset in the packed tarball.",
+     "usecases": {
+      "main": "assert-packed-dist-cli.mjs checks every critical bin, MCP server, and asset; packed entrypoints have their required sibling modules.",
+      "alt": [
+       "postinstall.cjs preserves user-edited AGENTS.md via managed markers and AGENTS.md.0xray-new sidecar."
+      ],
+      "exc": [
+       "Missing dist/ or missing sibling modules fail prepack before publish."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D3-14",
+       "path": "scripts/foundry/assert-packed-dist-cli.mjs:18-45 -> REQUIRED_PACK_PATHS",
+       "expected": "rule: R-D3-11 (UC-D3-07): prepack verifies dist/scripts/integration.js (if kept), dist/mcps/governance.server.js, dist/mcps/enforcer-tools.server.js, and dist/mcps/registry.json.",
+       "gap": "CODE-DRIFT",
+       "observed": "PARITY-GAP: REQUIRED_PACK_PATHS omits governance.server.js, enforcer-tools.server.js, registry.json, and integration.js.",
+       "sites": [
+        "scripts/foundry/assert-packed-dist-cli.mjs:18-45#REQUIRED_PACK_PATHS"
+       ],
+       "scenario": "D3:L-D3-14:scripts/foundry/assert-packed-dist-cli.mjs:18-45",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "df7a83293f22056f",
+       "codeHash": "93dbc24f23bf"
+      },
+      {
+       "id": "L-D3-15",
+       "path": "package.json:222-225 & grok-bot/bin/grok-bot.js:15-55 -> partial grok-bot packing in root 0xray",
+       "expected": "rule: R-D3-12 (UC-D3-07): Root 0xray only packs grok-bot entrypoints whose required lib/*.cjs modules are present or handles missing subpackage libs cleanly.",
+       "gap": "CODE-DRIFT",
+       "observed": "PARITY-GAP: root tarball packs grok-bot/bin/grok-bot.js without lib/bifrost-cli.cjs, kit-tools.cjs, etc.; non-range subcommands throw MODULE_NOT_FOUND.",
+       "sites": [
+        "grok-bot/bin/grok-bot.js:15-55#args",
+        "package.json:1"
+       ],
+       "scenario": "D3:L-D3-15:package.json:222-225_&_grok-bot/bin/grok-bot.js:15-55",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "caa8a3099331650a",
+       "codeHash": "5f1f06bede55"
+      },
+      {
+       "id": "L-D3-18",
+       "path": "scripts/node/postinstall.cjs:16-80 -> managed AGENTS.md deployment",
+       "expected": "rule: R-D3-09 (UC-D3-07): postinstall writes managed markers cleanly and never clobbers user-edited AGENTS.md.",
+       "observed": "PASS: managedRegion/outsideRegionEdited writes AGENTS.md.0xray-new sidecar instead of clobbering.",
+       "sites": [
+        "scripts/node/postinstall.cjs:16-80#path"
+       ],
+       "scenario": "D3:L-D3-18:scripts/node/postinstall.cjs:16-80",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "10bc6dabbb5e2f02",
+       "codeHash": "6179c713f291"
+      }
+     ],
+     "hash": "c3247ee9f57d6afe"
+    }
+   ],
+   "hash": "85f8ae53f85cf54e"
+  },
+  {
+   "id": "C3",
+   "name": "live-mcp-servers",
+   "owner": "forge",
+   "scope": "src/mcps/** (31 MCP servers, server-config-registry, mcp-client, connection/process-spawner, mcp-connection, governance HTTP transport), .mcp.json bundles, run-goggles-mcp.mjs, run-repertoire-mcp.mjs",
+   "choices": [
+    {
+     "id": "C3.1",
+     "name": "mcp-server-import-and-stdio-hygiene",
+     "usecase": "UC-D3-08",
+     "rule": "R-D3-13",
+     "ruleText": "Every MCP server module is safe to import programmatically when process.argv[1] is missing/empty; stdio servers never write non-JSON-RPC text to stdout.",
+     "usecases": {
+      "main": "All 31 MCP servers can be imported without crashing when process.argv[1] is absent, and keep stdout pure JSON-RPC.",
+      "alt": [
+       "XrayKnowledgeSkillBase registers ListTools/CallTool and graceful shutdown cleanly."
+      ],
+      "exc": [
+       "Missing process.argv[1] skips auto-start instead of throwing ENOENT."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D3-21",
+       "path": "src/mcps/**/*.server.ts (all 31 servers) -> top-level fs.realpathSync(process.argv[1])",
+       "expected": "rule: R-D3-13 (UC-D3-08): Direct-run check guards process.argv[1] and wraps fs.realpathSync in try/catch so programmatic import never throws.",
+       "gap": "CODE-DRIFT",
+       "observed": "BUG: all 31 MCP servers call unguarded fs.realpathSync(process.argv[1]! / ?? \"\") at module top level, crashing on import when argv[1] is missing.",
+       "sites": [
+        "src/mcps/governance.server.ts:1"
+       ],
+       "scenario": "D3:L-D3-21:src/mcps/**/*.server.ts_(all_31_servers)",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "140f9051ed3f7f62",
+       "codeHash": "98aa3cd0c317"
+      },
+      {
+       "id": "L-D3-22",
+       "path": "src/mcps/**/*.server.ts & src/mcps/shared/knowledge-skill-base.ts -> stdio stdout purity",
+       "expected": "rule: R-D3-13 (UC-D3-08): Zero runtime console.log calls to stdout across all 31 stdio MCP servers.",
+       "observed": "PASS: static audit across all 31 servers confirmed zero runtime console.log() calls (tech-writer.server.ts:1378 is markdown string content).",
+       "sites": [
+        "src/mcps/shared/knowledge-skill-base.ts:1",
+        "src/mcps/governance.server.ts:1",
+        "src/mcps/knowledge-skills/tech-writer.server.ts:1"
+       ],
+       "scenario": "D3:L-D3-22:src/mcps/**/*.server.ts_&_src/mcps/shared/knowledge-skill-base.ts",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "b4d195ba101dc9ea",
+       "codeHash": "2093dcf8903b"
+      }
+     ],
+     "hash": "129bd0b666989579"
+    },
+    {
+     "id": "C3.2",
+     "name": "mcp-client-spawner-and-registry",
+     "usecase": "UC-D3-09",
+     "rule": "R-D3-14",
+     "ruleText": "MCP ProcessSpawner forwards required runtime/governance env vars (or explicit config.env) to spawned MCP children without silently stripping required keys.",
+     "usecases": {
+      "main": "ServerConfigRegistry resolves all 18 default servers; ProcessSpawner passes needed env; McpConnection clears request timeouts.",
+      "alt": [
+       "XRAY_DEV_PATH overrides package root discovery in ServerConfigRegistry."
+      ],
+      "exc": [
+       "Disconnected or timed-out JSON-RPC requests reject and clear their timers."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D3-23",
+       "path": "src/mcps/connection/process-spawner.ts:27-33 -> ALLOWED_ENV_KEYS",
+       "expected": "ASK OWNER (RQ-D3-04 / R-D3-14 / UC-D3-09): Forward required XRAY_*, DYNAMO_*, GOVERNANCE_*, and provider key env vars via allowlist or explicit ServerConfigRegistry config.env.",
+       "gap": "RULE-GAP",
+       "gapStatus": "OPEN: RQ-D3-04",
+       "sites": [
+        "src/mcps/connection/process-spawner.ts:27-33#ALLOWED_ENV_KEYS"
+       ],
+       "scenario": "D3:L-D3-23:src/mcps/connection/process-spawner.ts:27-33",
+       "covered": false,
+       "walk": "blocked-rule",
+       "walkWhy": "open rule question for the owner",
+       "hash": "c11a36e3ba36a1c0",
+       "codeHash": "fc424c470b2f"
+      },
+      {
+       "id": "L-D3-24",
+       "path": "src/mcps/config/server-config-registry.ts & src/mcps/connection/mcp-connection.ts -> registry & JSON-RPC framing",
+       "expected": "rule: R-D3-14, R-D3-18 (UC-D3-09): Every default server in ServerConfigRegistry exists in src/mcps/ and McpConnection clears timeoutId on resolve/reject/error.",
+       "observed": "PASS: 18/18 registry entries exist on disk; McpConnection clears timeoutId in resolve/reject/catch (residual framework-help name in mcp-client.ts:345 tracked in #1432).",
+       "sites": [
+        "src/mcps/config/server-config-registry.ts:1",
+        "src/mcps/connection/mcp-connection.ts:1"
+       ],
+       "scenario": "D3:L-D3-24:src/mcps/config/server-config-registry.ts_&_src/mcps/connection/mcp-connection.t",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "a519d6bcb28fc4ef",
+       "codeHash": "06f450924cf1"
+      }
+     ],
+     "hash": "1e42d3dad81f6a96"
+    },
+    {
+     "id": "C3.3",
+     "name": "governance-http-and-host-mcp-wiring",
+     "usecase": "UC-D3-10 / UC-D3-11",
+     "rule": "R-D3-15",
+     "ruleText": "HTTP MCP and integration servers enforce constant-time API-key comparison, request body size caps, bounded session/rate-limit state, and clean http.Server shutdown.",
+     "usecases": {
+      "main": "governance.server.ts HTTP mode authenticates securely, caps body/sessions, and closes http.Server on signal; host .mcp.json and launchers wire servers cleanly.",
+      "alt": [
+       "run-goggles-mcp.mjs and run-repertoire-mcp.mjs resolve from script root and propagate signals."
+      ],
+      "exc": [
+       "Invalid x-api-key returns 401; missing session ID returns 400."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D3-25",
+       "path": "src/mcps/governance.server.ts:510-516,527-545,612-617 -> HTTP API key, shutdown & session map",
+       "expected": "rule: R-D3-15 (UC-D3-10): Uses crypto.timingSafeEqual for x-api-key, captures httpServer and calls httpServer.close() + shutdownGovernanceIntegration() on SIGINT/SIGTERM, and bounds transports map.",
+       "gap": "CODE-DRIFT",
+       "observed": "BUG: uses plain !== on apiKey (:512), discards httpServer from app.listen (:612), never calls shutdownGovernanceIntegration, and transports map is unbounded.",
+       "sites": [
+        "src/mcps/governance.server.ts:510-516#apiKey",
+        "src/mcps/governance.server.ts:527-545#transport",
+        "src/mcps/governance.server.ts:612-617#closeAllTransports"
+       ],
+       "scenario": "D3:L-D3-25:src/mcps/governance.server.ts:510-516,527-545,612-617",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "7287caa06ad7dbf4",
+       "codeHash": "98aa3cd0c317"
+      },
+      {
+       "id": "L-D3-26",
+       "path": "src/mcps/mcp-http-body-cap.ts & governance.server.ts:43,530 -> MCP HTTP body size cap",
+       "expected": "rule: R-D3-15 (UC-D3-10): StreamableHTTPServerTransport passes maxRequestBodySize = 4194304 bytes.",
+       "observed": "PASS: MCP_MAX_REQUEST_BODY_SIZE (4 MiB) wired into StreamableHTTPServerTransport.",
+       "sites": [
+        "src/mcps/mcp-http-body-cap.ts:1",
+        "src/mcps/governance.server.ts:43#MCP_MAX_REQUEST_BODY_SIZE",
+        "src/mcps/governance.server.ts:530#transport"
+       ],
+       "scenario": "D3:L-D3-26:src/mcps/mcp-http-body-cap.ts_&_governance.server.ts:43,530",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "5e368b3b3fb3d787",
+       "codeHash": "3755401de6de"
+      },
+      {
+       "id": "L-D3-27",
+       "path": ".mcp.json vs src/integrations/{grok/plugin/0xray,hermes-agent}/.mcp.json -> host MCP parity",
+       "expected": "ASK OWNER (RQ-D3-03 / R-D3-16 / UC-D3-11): Decide whether Grok/Hermes .mcp.json bundles should include goggles/repertoire or leave them to bridge-mcp-wiring.cjs.",
+       "gap": "RULE-GAP",
+       "gapStatus": "OPEN: RQ-D3-03",
+       "sites": [
+        ".mcp.json:1",
+        "src/integrations/grok/plugin/0xray/.mcp.json:1",
+        "src/integrations/hermes-agent/.mcp.json:1"
+       ],
+       "scenario": "D3:L-D3-27:.mcp.json_vs_src/integrations/{grok/plugin/0xray,hermes-agent}/.mcp.json",
+       "covered": false,
+       "walk": "blocked-rule",
+       "walkWhy": "open rule question for the owner",
+       "hash": "efdde47170bb7662",
+       "codeHash": "5ec3e11d0fd2"
+      },
+      {
+       "id": "L-D3-28",
+       "path": "scripts/mjs/run-goggles-mcp.mjs & scripts/mjs/run-repertoire-mcp.mjs -> CWD-proof MCP launchers",
+       "expected": "rule: R-D3-06, R-D3-07 (UC-D3-11): Resolve server from import.meta.url, override GOGGLES_ROOT for named consumers, handle spawn error, and re-raise signal on exit.",
+       "observed": "PASS: both launchers handle error, signal propagation, and CWD-proof resolution cleanly.",
+       "sites": [
+        "scripts/mjs/run-goggles-mcp.mjs:1",
+        "scripts/mjs/run-repertoire-mcp.mjs:1"
+       ],
+       "scenario": "D3:L-D3-28:scripts/mjs/run-goggles-mcp.mjs_&_scripts/mjs/run-repertoire-mcp.mjs",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "e10a7fd1c866d7e9",
+       "codeHash": "36274bbc53f9"
+      }
+     ],
+     "hash": "459ec874313cb4cf"
+    }
+   ],
+   "hash": "8e731c9005e7fb99"
+  },
+  {
+   "id": "C4",
+   "name": "inference-and-integrations",
+   "owner": "forge",
+   "scope": "src/inference/* (9 files), src/integrations/openclaw/{api-server,client}.ts, src/integrations/governance/governance-client.ts, src/integrations/grok/grok-cli.ts",
+   "choices": [
+    {
+     "id": "C4.1",
+     "name": "openclaw-api-server-isolation-and-hygiene",
+     "usecase": "UC-D3-12",
+     "rule": "R-D3-17",
+     "ruleText": "Read-only governance endpoints (POST /govern) never poison shared singleton state (InferenceCycle.getInstance) for mutating endpoints (POST /apply).",
+     "usecases": {
+      "main": "POST /govern runs read-only without poisoning POST /apply; request bodies are capped and rateLimit is enforced.",
+      "alt": [
+       "API key auth uses crypto.timingSafeEqual and restricts CORS to localhost when apiKey is set."
+      ],
+      "exc": [
+       "Oversized request body or rate-limit breach returns 413/429."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D3-32",
+       "path": "src/integrations/openclaw/api-server.ts:349,368 & src/inference/inference-cycle.ts:135-145 -> /govern poisons /apply singleton",
+       "expected": "rule: R-D3-17 (UC-D3-12): handleApply explicitly sets { skipApply: false } (or uses non-shared per-request options) so prior POST /govern cannot disable /apply.",
+       "gap": "CODE-DRIFT",
+       "observed": "BUG: handleGovern sets { skipApply: true } on cached singleton; subsequent handleApply passes no options so skipApply stays true forever.",
+       "sites": [
+        "src/integrations/openclaw/api-server.ts:349#handleGovern",
+        "src/integrations/openclaw/api-server.ts:368#cycle",
+        "src/inference/inference-cycle.ts:135-145#root"
+       ],
+       "scenario": "D3:L-D3-32:src/integrations/openclaw/api-server.ts:349,368_&_src/inference/inference-cycle.",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "ca081356335e38ac",
+       "codeHash": "4f7df68b2f71"
+      },
+      {
+       "id": "L-D3-33",
+       "path": "src/integrations/openclaw/api-server.ts:53-56,409-424 -> readBody() & rateLimit",
+       "expected": "rule: R-D3-15 (UC-D3-12): readBody enforces a max byte limit (rejecting with 413) and handleRequest enforces configured rateLimit.",
+       "gap": "CODE-DRIFT",
+       "observed": "BUG: readBody has zero size cap (OOM DoS) and config.rateLimit is initialized at :53-56 but never checked anywhere.",
+       "sites": [
+        "src/integrations/openclaw/api-server.ts:53-56#constructor",
+        "src/integrations/openclaw/api-server.ts:409-424#providedBuf"
+       ],
+       "scenario": "D3:L-D3-33:src/integrations/openclaw/api-server.ts:53-56,409-424",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "2eb5412466044e2c",
+       "codeHash": "800245f89fcf"
+      },
+      {
+       "id": "L-D3-34",
+       "path": "src/integrations/openclaw/api-server.ts:150-185,383-404 & client.ts:88-245 -> auth, CORS & WS timeout cleanup",
+       "expected": "rule: R-D3-15, R-D3-18 (UC-D3-12): validateApiKey uses timingSafeEqual, CORS restricts to localhost with apiKey, and OpenClawClient clears handshake/request timers on disconnect/error.",
+       "observed": "PASS: timingSafeEqual, localhost CORS restriction, and OpenClawClient clearTimeout paths verified.",
+       "sites": [
+        "src/integrations/openclaw/api-server.ts:150-185#endpoint",
+        "src/integrations/openclaw/api-server.ts:383-404#result",
+        "src/integrations/openclaw/client.ts:88-245#connect"
+       ],
+       "scenario": "D3:L-D3-34:src/integrations/openclaw/api-server.ts:150-185,383-404_&_client.ts:88-245",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "da5bbcca0d07bfe3",
+       "codeHash": "f9e934ca031f"
+      }
+     ],
+     "hash": "a74f9ca816bf3270"
+    },
+    {
+     "id": "C4.2",
+     "name": "inference-invoker-and-git-capture",
+     "usecase": "UC-D3-13",
+     "rule": "R-D3-18",
+     "ruleText": "Every async timeout (setTimeout in Promise.race, fetch, spawn) is cleared in finally/close/error handlers so timers never leak.",
+     "usecases": {
+      "main": "invokeAgent clears its timeout on completion; semantic-patterns and session-capture run git safely via execFileSync.",
+      "alt": [
+       "XRAY_FORCE_MCP_GOVERNANCE disables OpenCode fallback cleanly."
+      ],
+      "exc": [
+       "Orchestrator timeout rejects cleanly without hanging the event loop."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D3-35",
+       "path": "src/inference/inference-agent-invoker.ts:28-30 -> Promise.race 8s setTimeout leak",
+       "expected": "rule: R-D3-18 (UC-D3-13): Timeout handle in invokeAgent is cleared in finally when callServerTool settles.",
+       "gap": "CODE-DRIFT",
+       "observed": "BUG: anonymous setTimeout(..., 8000) in Promise.race is never cleared, leaking an 8s timer on every call.",
+       "sites": [
+        "src/inference/inference-agent-invoker.ts:28-30#result"
+       ],
+       "scenario": "D3:L-D3-35:src/inference/inference-agent-invoker.ts:28-30",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "a252c71bd3a5d75c",
+       "codeHash": "f951372aa869"
+      },
+      {
+       "id": "L-D3-36",
+       "path": "src/inference/semantic-patterns.ts:155,273 & src/inference/session-capture.ts:146,158 -> git diff execSync interpolation",
+       "expected": "rule: R-D3-19 (UC-D3-13): Git diff/stat commands pass refs as argument arrays via execFileSync(\"git\", [...]).",
+       "gap": "CODE-DRIFT",
+       "observed": "BUG: fromRef and toRef are shell-interpolated into execSync template strings.",
+       "sites": [
+        "src/inference/semantic-patterns.ts:155#diff",
+        "src/inference/semantic-patterns.ts:273#diff",
+        "src/inference/session-capture.ts:146#stat",
+        "src/inference/session-capture.ts:158#nameStatus"
+       ],
+       "scenario": "D3:L-D3-36:src/inference/semantic-patterns.ts:155,273_&_src/inference/session-capture.ts:14",
+       "covered": false,
+       "walk": "ready-red",
+       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
+       "hash": "9236c56553c17d30",
+       "codeHash": "147f18046471"
+      }
+     ],
+     "hash": "ab8aa958c1311c0a"
+    },
+    {
+     "id": "C4.3",
+     "name": "governance-witness-http-client",
+     "usecase": "UC-D3-14",
+     "rule": "R-D3-18",
+     "ruleText": "Every async timeout (setTimeout in Promise.race, fetch, spawn) is cleared in finally/close/error handlers so timers never leak.",
+     "usecases": {
+      "main": "governance-client.ts aborts hung requests, clears timeouts in finally, caps JSON bodies, and verifies Ed25519 receipts locally.",
+      "alt": [
+       "DRY_RUN env or dryRun option forwards dryRun: true to /witness_with_solar."
+      ],
+      "exc": [
+       "AbortError maps to GovernanceTimeoutError; malformed receipts fail verification."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D3-37",
+       "path": "src/integrations/governance/governance-client.ts:680-810 -> witnessWithSolar, fetchWitnessKeys & verifyWitnessReceiptLocally",
+       "expected": "rule: R-D3-18, R-D3-15 (UC-D3-14): AbortController timeout cleared in finally, response parsed via readCappedJson, trust flags and Ed25519 signature verified locally.",
+       "observed": "PASS: AbortController + finally clearTimeout + readCappedJson + Ed25519 trust flag checks verified.",
+       "sites": [
+        "src/integrations/governance/governance-client.ts:680-810#json"
+       ],
+       "scenario": "D3:L-D3-37:src/integrations/governance/governance-client.ts:680-810",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "19035eede2da3ea5",
+       "codeHash": "9cf8f806001c"
+      }
+     ],
+     "hash": "cbdcc16c7f9d3b95"
+    }
+   ],
+   "hash": "5775dd161fd1715f"
+  },
+  {
+   "id": "C5",
+   "name": "live-house-tools",
+   "owner": "forge",
+   "scope": "house/live/tools/{live-inbox,exit-gate.mjs,packet-body.mjs,inbox-watch.sh,inbox-wake-stamp.sh}, house/live/feed/cloud_line.py, grok-bot/lib/kit-tools.cjs & grok-bot/package.json",
+   "choices": [
+    {
+     "id": "C5.1",
+     "name": "live-inbox-and-watch-tools",
+     "usecase": "UC-D3-15",
+     "rule": "R-D3-20",
+     "ruleText": "Live house tools validate required env with exit 2, enforce single-instance locks and input regexes, and resolve sibling modules identically in checkout and tarball.",
+     "usecases": {
+      "main": "live-inbox validates LIVE_URL & SEAT_KEYS_DIR; inbox-watch.sh enforces single-instance pid lock; inbox-wake-stamp.sh validates seat regex and chmod 600.",
+      "alt": [
+       "Custom LIVE_INBOX or INBOX_WAKE_DIR env overrides work cleanly."
+      ],
+      "exc": [
+       "Missing required env or invalid seat name exits 2 without leaking keys."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D3-41",
+       "path": "house/live/tools/live-inbox:41-55 -> env validation & key hygiene",
+       "expected": "rule: R-D3-20 (UC-D3-15): Missing or empty LIVE_URL / SEAT_KEYS_DIR exits 2 naming the var and never prints key material.",
+       "observed": "PASS: MISSING check at :47 validates LIVE_URL and SEAT_KEYS_DIR before use.",
+       "sites": [
+        "house/live/tools/live-inbox:41-55"
+       ],
+       "scenario": "D3:L-D3-41:house/live/tools/live-inbox:41-55",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "ff801bf4d669c5b6",
+       "codeHash": "65052d3612d5"
+      },
+      {
+       "id": "L-D3-42",
+       "path": "house/live/tools/inbox-watch.sh:17-45 & inbox-wake-stamp.sh:5-12 -> seat regex, pid lock & wake stamp perms",
+       "expected": "rule: R-D3-20 (UC-D3-15): Seat regex ^[a-z0-9-]{2,16}$ exits 2 on invalid seat, pid file prevents duplicate watcher, wake token chmod 600.",
+       "observed": "PASS: regex guard, single-copy pid check, and 0600 wake token verified.",
+       "sites": [
+        "house/live/tools/inbox-watch.sh:17-45",
+        "house/live/tools/inbox-wake-stamp.sh:5-12"
+       ],
+       "scenario": "D3:L-D3-42:house/live/tools/inbox-watch.sh:17-45_&_inbox-wake-stamp.sh:5-12",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "ad6da12801bc7419",
+       "codeHash": "0eee8f7751ab"
+      }
+     ],
+     "hash": "de1ccd3109bcbd25"
+    },
+    {
+     "id": "C5.2",
+     "name": "grok-bot-kit-tools-and-tarball-parity",
+     "usecase": "UC-D3-15",
+     "rule": "R-D3-20",
+     "ruleText": "Live house tools validate required env with exit 2, enforce single-instance locks and input regexes, and resolve sibling modules identically in checkout and tarball.",
+     "usecases": {
+      "main": "@0xray/grok-bot prepack copies all sibling house/live modules into lib/, postpack cleans them, and kit-tools.cjs resolves checkout first then packed lib/.",
+      "alt": [
+       "seat-keys, live-inbox, and exit-gate run identically in checkout and installed @0xray/grok-bot tarball."
+      ],
+      "exc": [
+       "Missing packed tool or missing interpreter writes clear stderr and exits 1."
+      ]
+     },
+     "leaves": [
+      {
+       "id": "L-D3-43",
+       "path": "grok-bot/package.json:45-46 & grok-bot/lib/kit-tools.cjs:10-46 -> prepack/postpack & checkout-vs-tarball dispatch",
+       "expected": "rule: R-D3-20 (UC-D3-15): @0xray/grok-bot prepack copies live-inbox, exit-gate.mjs, packet-body.mjs, work-freshness.mjs, cloud_line.py, seat_keys.sh into lib/ and kit-tools.cjs resolves repo first then lib/.",
+       "observed": "PASS: @0xray/grok-bot prepack/postpack and kit-tools.cjs are complete (root 0xray omission of packet-body.mjs/cloud_line.py already tracked in D1 F3/F15).",
+       "sites": [
+        "grok-bot/package.json:45-46",
+        "grok-bot/lib/kit-tools.cjs:10-46#path"
+       ],
+       "scenario": "D3:L-D3-43:grok-bot/package.json:45-46_&_grok-bot/lib/kit-tools.cjs:10-46",
+       "covered": false,
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "03730d2b49af130e",
+       "codeHash": "9059d0960980"
+      }
+     ],
+     "hash": "903b063edbb79e02"
+    }
+   ],
+   "hash": "8e2e151c036e4d01"
+  }
+ ],
+ "invariants": [
+  {
+   "id": "INV-D3-01",
+   "rule": "R-D3-17",
+   "carries": "the InferenceCycle skipApply choice of a read-only POST /govern never survives into a later POST /apply on the shared singleton",
+   "sites": [
+    "src/integrations/openclaw/api-server.ts:347#handleGovern",
+    "src/integrations/openclaw/api-server.ts:349#skipApply",
+    "src/integrations/openclaw/api-server.ts:366#handleApply",
+    "src/integrations/openclaw/api-server.ts:368#getInstance",
+    "src/inference/inference-cycle.ts:134#getInstance",
+    "src/inference/inference-cycle.ts:311#skipApply"
+   ],
+   "edges": [
+    "0 proposals applied",
+    "/apply before any /govern",
+    "/govern then /apply on the same project root",
+    "/apply then /govern"
+   ],
+   "status": "broken",
+   "finding": "L-D3-32",
+   "hash": "c89529d2964c5082",
+   "codeHash": "4f7df68b2f71"
+  },
+  {
+   "id": "INV-D3-02",
+   "rule": "R-D3-03",
+   "carries": "the --dry-run flag survives from the CLI command into archiveLogFiles so a dry run changes no files",
+   "sites": [
+    "src/cli/index.ts:643#dryRun",
+    "src/cli/index.ts:650#archiveLogFiles",
+    "src/cli/commands/archive-logs.ts:38#archiveLogFiles",
+    "src/cli/commands/archive-logs.ts:159#dryRun"
+   ],
+   "edges": [
+    "0 files eligible for archive",
+    "--dry-run passed",
+    "standalone archive-logs --dry-run",
+    "no flag (real archive)"
+   ],
+   "status": "broken",
+   "finding": "L-D3-03",
+   "hash": "bd2df3a071f0a748",
+   "codeHash": "314578eadba1"
+  },
+  {
+   "id": "INV-D3-03",
+   "rule": "R-D3-14",
+   "carries": "runtime/governance env vars (XRAY_*, DYNAMO_*, LLM keys) and config.env survive from ServerConfigRegistry through McpConnection and ProcessSpawner into spawned MCP children",
+   "sites": [
+    "src/mcps/config/server-config-registry.ts:32#XRAY_DEV_PATH",
+    "src/mcps/connection/mcp-connection.ts:66#spawn",
+    "src/mcps/connection/process-spawner.ts:25#spawn",
+    "src/mcps/connection/process-spawner.ts:27#ALLOWED_ENV_KEYS",
+    "src/mcps/connection/process-spawner.ts:35#safeEnv"
+   ],
+   "edges": [
+    "0 env vars forwarded beyond the POSIX allowlist",
+    "config.env absent",
+    "config.env set explicitly",
+    "XRAY_DEV_PATH set"
+   ],
+   "status": "broken",
+   "finding": "L-D3-23",
+   "hash": "9c10f2734baeadbb",
+   "codeHash": "a5854a246523"
+  },
+  {
+   "id": "INV-D3-04",
+   "rule": "R-D3-15",
+   "carries": "the listening http.Server handle, every per-session transport, and shutdownGovernanceIntegration survive until HTTP shutdown so SIGINT/SIGTERM closes the socket and all sessions",
+   "sites": [
+    "src/mcps/governance.server.ts:489#runHttp",
+    "src/mcps/governance.server.ts:498#transports",
+    "src/mcps/governance.server.ts:533#transports",
+    "src/mcps/governance.server.ts:607#closeAllTransports",
+    "src/mcps/governance.server.ts:611#listen",
+    "src/mcps/governance.server.ts:615#SIGINT",
+    "src/nucleus/govern-http.ts:186#listen",
+    "src/nucleus/govern-http.ts:196#shutdown"
+   ],
+   "edges": [
+    "0 active sessions at shutdown",
+    "session closed by client (onclose)",
+    "SIGINT/SIGTERM",
+    "GovernHTTPAdapter.shutdown()"
+   ],
+   "status": "broken",
+   "finding": "L-D3-25",
+   "hash": "f9d69126656db1ae",
+   "codeHash": "cf33359aef8e"
+  },
+  {
+   "id": "INV-D3-05",
+   "rule": "R-D3-11",
+   "carries": "every runtime artifact a packed tool imports (packet-body.mjs, cloud_line.py, grok-bot lib) survives from package.json files into the packed tarball that assert-packed-dist-cli.mjs checks",
+   "sites": [
+    "package.json:157#files",
+    "package.json:229#exit-gate.mjs",
+    "package.json:230#live-inbox",
+    "scripts/foundry/assert-packed-dist-cli.mjs:17#REQUIRED_PACK_PATHS",
+    "house/live/tools/exit-gate.mjs:6#packet-body",
+    "house/live/tools/live-inbox:990#load_cloud_line"
+   ],
+   "edges": [
+    "0 house tools packed",
+    "dependency omitted from files",
+    "installed from node_modules/0xray",
+    "packed-tarball smoke"
+   ],
+   "status": "broken",
+   "finding": "L-D3-14",
+   "hash": "1cad86781f9fa3fb",
+   "codeHash": "03612ada073d"
+  }
+ ]
+}
