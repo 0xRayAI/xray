@@ -41,6 +41,10 @@ export const REQUIRED_PACK_PATHS = [
   "docs-site/docs/plates/kits.md",
   "docs-site/docs/plates/host-pack.md",
   "docs-site/docs/plates/glossary.md",
+  "dist/mcps/governance.server.js",
+  "dist/mcps/enforcer-tools.server.js",
+  "dist/mcps/registry.json",
+  "dist/scripts/integration.js",
 ];
 
 export function packedFilePaths(files) {

@@ -121,9 +121,11 @@ export class RuleEnforcer {
     // Initialize synchronously first
     this.initializeRules();
     this.initializeRuleHierarchy();
-    // Load async rules in background
-    this.loadAsyncRules();
+    // One in-flight load. A later validateOperation awaits this same promise.
+    void this.loadAsyncRules();
   }
+
+  private loading: Promise<void> | null = null;
 
   /**
    * Initialize default framework rules using compact metadata.
@@ -163,7 +165,7 @@ export class RuleEnforcer {
       ["state-management-patterns", "State Management Patterns (Codex Term #41)", "Ensures proper state management patterns are used throughout the application", "architecture", "high"],
       
       // Codex Term #46: Import Consistency
-      ["import-consistency", "Import Consistency (Codex Term #46)", "Ensures consistent import patterns that work in both development and production environments", "architecture", "error"],
+      ["import-consistency", "Import Consistency (Codex Term #46)", "Ensures consistent import patterns that work in both development and production environments", "architecture", "blocking"],
       
       // Codex Term #24: Single Responsibility Principle
       ["single-responsibility", "Single Responsibility Principle (Codex Term #24)", "Ensures each class/module has one reason to change", "architecture", "warning"],
@@ -172,7 +174,7 @@ export class RuleEnforcer {
       ["test-coverage", "Test Coverage >85% (Codex Term #26)", "Maintains 85%+ behavioral test coverage", "testing", "error"],
       
       // Codex Term #29: Security by Design
-      ["security-by-design", "Security by Design (Codex Term #29)", "Validates all inputs (client and server) and sanitizes data", "security", "error"],
+      ["security-by-design", "Security by Design (Codex Term #29)", "Validates all inputs (client and server) and sanitizes data", "security", "blocking"],
       
       // Codex Term #36: Continuous Integration
       ["continuous-integration", "Continuous Integration (Codex Term #36)", "Ensures automated testing and linting on every commit", "testing", "error"],
@@ -199,7 +201,7 @@ export class RuleEnforcer {
       ["emergent-improvement", "Emergent Framework Improvement", "Validates that the framework can identify and suggest its own improvements", "architecture", "info"],
       
       // Phase 4.1: Module System Consistency
-      ["module-system-consistency", "Module System Consistency", "Enforces consistent use of ES modules, preventing CommonJS/ES module mixing", "architecture", "error"],
+      ["module-system-consistency", "Module System Consistency", "Enforces consistent use of ES modules, preventing CommonJS/ES module mixing", "architecture", "blocking"],
       
       // Console Log Usage Rule
       ["console-log-usage", "Console Log Usage Restrictions", "Console.log must be used only for debugging in dev mode - retained logs must use framework logger", "code-quality", "error"],
@@ -242,7 +244,16 @@ export class RuleEnforcer {
    * Load async rules in background using LoaderOrchestrator.
    * Delegates to LoaderOrchestrator for rule loading.
    */
-  private async loadAsyncRules(): Promise<void> {
+  private loadAsyncRules(): Promise<void> {
+    if (this.initialized) return Promise.resolve();
+    if (this.loading) return this.loading;
+    this.loading = this.runAsyncLoad().finally(() => {
+      if (!this.initialized) this.loading = null;
+    });
+    return this.loading;
+  }
+
+  private async runAsyncLoad(): Promise<void> {
     try {
       const orchestrator = new LoaderOrchestrator({
         continueOnError: true,

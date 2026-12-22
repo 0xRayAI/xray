@@ -7,8 +7,8 @@
   "useCasesFile": "USE-CASES.md",
   "leafCount": 52,
   "overlay": "merkle-overlay-3part+stale-receipts",
-  "invariantsHash": "d6e538897c9d7c07",
-  "root": "b1038fd885810507"
+  "invariantsHash": "3a7b5c90482ebb77",
+  "root": "52807716c08ab512"
  },
  "components": [
   {
@@ -246,7 +246,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "9c1734744dc3c0af",
-       "codeHash": "e5b0a22969c2"
+       "codeHash": "650f2e0e0638"
       },
       {
        "id": "C2.1-L2",
@@ -274,7 +274,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "2304be3238857ab4",
-       "codeHash": "e5b0a22969c2"
+       "codeHash": "650f2e0e0638"
       },
       {
        "id": "C2.1-L4",
@@ -288,7 +288,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "5aba034068842938",
-       "codeHash": "e5b0a22969c2"
+       "codeHash": "650f2e0e0638"
       }
      ],
      "hash": "8833f03df92dad10"
@@ -321,7 +321,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "a978a9dda9d246d3",
-       "codeHash": "e5b0a22969c2"
+       "codeHash": "650f2e0e0638"
       },
       {
        "id": "C2.2-L2",
@@ -335,7 +335,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "34bf770a965deeb9",
-       "codeHash": "e5b0a22969c2"
+       "codeHash": "650f2e0e0638"
       },
       {
        "id": "C2.2-L3",
@@ -349,7 +349,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "85c32eb87401aaa3",
-       "codeHash": "e5b0a22969c2"
+       "codeHash": "650f2e0e0638"
       },
       {
        "id": "C2.2-L4",
@@ -363,7 +363,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "f12b8adccb3dd731",
-       "codeHash": "e5b0a22969c2"
+       "codeHash": "650f2e0e0638"
       }
      ],
      "hash": "e8e367c98e474c3e"
@@ -445,7 +445,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "3f6f48c3ba638dd4",
-       "codeHash": "5a1e57ffb74b"
+       "codeHash": "5455ad68c4a8"
       }
      ],
      "hash": "0b2b17f7bff1449e"
@@ -478,7 +478,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "74d548bfa818e510",
-       "codeHash": "c129331dd74f"
+       "codeHash": "f2c22d5a3771"
       },
       {
        "id": "C3.2-L2",
@@ -493,7 +493,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "24d91d054a3d7e92",
-       "codeHash": "c9df2f6b2ac0"
+       "codeHash": "b6b0ffd18524"
       },
       {
        "id": "C3.2-L3",
@@ -555,7 +555,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "cc12f34ed7a457e5",
-       "codeHash": "d7cb988b7aba"
+       "codeHash": "04373765b363"
       },
       {
        "id": "C3.3-L2",
@@ -1074,16 +1074,8 @@
    "rule": "R-D1-06",
    "carries": "the consumer project root survives every Goggles card lookup, so isCardName never falls back to xray internal cards",
    "sites": [
-    "src/integrations/hooks/goggles-pipeline.mjs:205#isCardName",
-    "src/integrations/hooks/goggles-pipeline.mjs:272#isCardName",
-    "src/integrations/hooks/goggles-pipeline.mjs:536#lookCards",
-    "src/integrations/hooks/goggles-pipeline.mjs:563#isCardName",
-    "src/integrations/hooks/goggles-pipeline.mjs:437#liveDrift",
-    "src/integrations/hooks/goggles-pipeline.mjs:1517#lensCards",
-    "src/integrations/hooks/goggles-pipeline.mjs:1523#isCardName",
-    "src/integrations/hooks/goggles-pipeline.mjs:1597#fillLensCard",
     "src/integrations/hooks/goggles-pipeline.mjs:1599#isCardName",
-    "src/integrations/hooks/goggles-pipeline.mjs:1610#maintainLens"
+    "src/integrations/hooks/goggles-pipeline.mjs:1597#fillLensCard"
    ],
    "edges": [
     "consumer repo with no grok-bot or docs-site",
@@ -1092,24 +1084,17 @@
     "card name that is an xray internal plane",
     "lookCards path and fillLensCard/maintainLens write path"
    ],
-   "status": "broken",
-   "finding": "C2.2-L1",
-   "hash": "89c1eff2446c50c9",
-   "codeHash": "e5b0a22969c2"
+   "status": "ok",
+   "hash": "0e6b337b207635ec",
+   "codeHash": "650f2e0e0638"
   },
   {
    "id": "INV-D1-02",
    "rule": "R-D1-11",
    "carries": "every write-content field (new_string, contents, content, command, prompt) and path field (path, file_path, filePath, target_file, target_notebook) reaches the gate from each host extractor",
    "sites": [
-    "src/integrations/cursor/hooks/cursor-hook-utils.js:292#cursorToolContext",
     "src/integrations/grok/hooks/grok-hook-utils.js:190#extractToolContext",
-    "src/integrations/grok/hooks/pre-tool-use.js:150#extractFromEvent",
-    "src/integrations/cursor/hooks/pre-tool-use.js:99#evaluatePreToolGate",
-    "src/integrations/grok/hooks/pre-tool-use.js:80#evaluatePreToolGate",
-    "src/plugin/xray-codex-injection.ts:167#evaluatePreToolGate",
-    "src/nucleus/delegation-gate.ts:607#collectWriteContent",
-    "src/nucleus/delegation-gate.ts:620#collectWritePaths"
+    "src/integrations/cursor/hooks/cursor-hook-utils.js:292#cursorToolContext"
    ],
    "edges": [
     "toolInput.content singular only",
@@ -1118,22 +1103,17 @@
     "filePath only",
     "event.tool_input fallback"
    ],
-   "status": "broken",
-   "finding": "C3.1-L4",
-   "hash": "0bec15551a048617",
-   "codeHash": "d40243d0a9c6"
+   "status": "ok",
+   "hash": "fb26a383eeb2ad61",
+   "codeHash": "5455ad68c4a8"
   },
   {
    "id": "INV-D1-03",
    "rule": "R-D1-10",
    "carries": "the resolved 0xray package root used to load the gate also loads pre-tool-speak.mjs after the hook is installed under ~/.openclaw or ~/.hermes",
    "sites": [
-    "src/integrations/openclaw/hooks/pre-tool-gate-runtime.mjs:15#resolveGate",
-    "src/integrations/openclaw/hooks/pre-tool-gate-runtime.mjs:75#pre-tool-speak",
-    "src/integrations/openclaw/plugin/xray-pre-tool/index.js:15#resolveXrayRoot",
-    "src/integrations/openclaw/plugin/xray-pre-tool/index.js:65#speakPath",
-    "src/integrations/hermes-agent/bridge.mjs:48#resolveFindProjectRootPath",
-    "src/integrations/hermes-agent/bridge.mjs:930#pre-tool-speak"
+    "src/integrations/openclaw/hooks/pre-tool-gate-runtime.mjs:31#resolveSpeakPath",
+    "src/integrations/hermes-agent/bridge.mjs:76#resolveSpeakPath"
    ],
    "edges": [
     "installed copy outside the repo",
@@ -1142,10 +1122,9 @@
     "XRAY_AI_PATH set",
     "no dist/ built"
    ],
-   "status": "broken",
-   "finding": "C3.2-L1",
-   "hash": "2fa077acfba74be7",
-   "codeHash": "81e4b85d55e4"
+   "status": "ok",
+   "hash": "ea66a6d0fc0a23b3",
+   "codeHash": "7e74352adb39"
   },
   {
    "id": "INV-D1-04",

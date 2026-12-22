@@ -73,6 +73,17 @@ function resolveFindProjectRootPath() {
 
 const { findProjectRoot } = await import(pathToFileURL(resolveFindProjectRootPath()).href);
 
+function resolveSpeakPath() {
+  const envRoot = process.env.XRAY_AI_PATH || process.env.XRAY_ROOT || '';
+  const candidates = [
+    envRoot ? join(envRoot, 'dist/integrations/hooks/pre-tool-speak.mjs') : '',
+    envRoot ? join(envRoot, 'src/integrations/hooks/pre-tool-speak.mjs') : '',
+    join(__dirname, '../hooks/pre-tool-speak.mjs'),
+    join(process.cwd(), 'node_modules/0xray/dist/integrations/hooks/pre-tool-speak.mjs'),
+  ].filter(Boolean);
+  return candidates.find((candidate) => existsSync(candidate)) || '';
+}
+
 // ── Framework components (lazy-loaded) ───────────────────────
 let ProcessorManager = null;
 let XrayStateManager = null;
@@ -927,7 +938,11 @@ async function handleDelegationGate(command, projectRoot, logDir) {
     }
 
     const spoken = `${tool} ${JSON.stringify(args)}`.slice(0, 500);
-    const { lensDecision, repertoireRoute } = await import("../hooks/pre-tool-speak.mjs");
+    const speakPath = resolveSpeakPath();
+    if (!speakPath) {
+      throw new Error("pre-tool-speak.mjs missing — re-run: npx 0xray hermes install --force");
+    }
+    const { lensDecision, repertoireRoute } = await import(pathToFileURL(speakPath).href);
     const lens = lensDecision(projectRoot, tool, spoken);
     if (lens?.decision === "deny") {
       return {

@@ -6,7 +6,7 @@
 import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { stdin } from 'node:process';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -26,6 +26,17 @@ function resolveGate() {
     throw Object.assign(new Error('delegation-gate.js missing — build 0xray or npm install 0xray'), { code: 'ERR_MODULE_NOT_FOUND' });
   }
   return require(found);
+}
+
+function resolveSpeakPath() {
+  const envRoot = process.env.XRAY_AI_PATH || process.env.XRAY_ROOT || '';
+  const candidates = [
+    envRoot ? join(envRoot, 'dist/integrations/hooks/pre-tool-speak.mjs') : '',
+    envRoot ? join(envRoot, 'src/integrations/hooks/pre-tool-speak.mjs') : '',
+    join(__dirname, '../../hooks/pre-tool-speak.mjs'),
+    join(process.cwd(), 'node_modules/0xray/dist/integrations/hooks/pre-tool-speak.mjs'),
+  ].filter(Boolean);
+  return candidates.find((p) => existsSync(p)) || '';
 }
 
 function readStdin() {
@@ -72,7 +83,11 @@ async function decide(event, gate) {
   }
 
   const spoken = `${toolName} ${JSON.stringify(args)}`.slice(0, 500);
-  const { lensDecision, repertoireRoute } = await import('../../hooks/pre-tool-speak.mjs');
+  const speakPath = resolveSpeakPath();
+  if (!speakPath) {
+    throw Object.assign(new Error('pre-tool-speak.mjs missing — build 0xray or npm install 0xray'), { code: 'ERR_MODULE_NOT_FOUND' });
+  }
+  const { lensDecision, repertoireRoute } = await import(pathToFileURL(speakPath).href);
   const lens = lensDecision(projectRoot, toolName, spoken);
   if (lens?.decision === 'deny') {
     return {

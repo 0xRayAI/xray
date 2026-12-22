@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+- Rule loading shares one in-flight promise. Security by Design, Import Consistency, and Module System Consistency are blocking, matching the codex.
+- A lens card lookup passes the project root, so a consumer repo is not served an internal card name.
+- Host tool extractors read `content`, `target_file`, and `filePath`.
+- Installed OpenClaw and Hermes hooks load `pre-tool-speak.mjs` from the resolved package root.
+- The pack check requires `governance.server.js`, `enforcer-tools.server.js`, `registry.json`, and `dist/scripts/integration.js`.
 - `handleGovernRequest` keeps `timeoutMs`, `maxAbstentionThreshold`, and `metamorphosisThreshold` from the caller. A direct option still overrides the request (INV-D2-01).
 - The published package includes `house/live/tools/packet-body.mjs` and `house/live/feed/cloud_line.py` next to `exit-gate.mjs` and `live-inbox` (INV-D1-04).
 - A Critical moral reject and a unanimous reject stay reject when the metamorphosis score is low. The score only moves an approve down to needs_revision (INV-D2-02).

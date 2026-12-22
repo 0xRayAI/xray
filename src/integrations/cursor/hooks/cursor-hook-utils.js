@@ -297,9 +297,12 @@ export function cursorToolContext(event = {}) {
 
   if (toolInput.path) paths.push(String(toolInput.path));
   if (toolInput.file_path) paths.push(String(toolInput.file_path));
+  if (toolInput.filePath) paths.push(String(toolInput.filePath));
+  if (toolInput.target_file) paths.push(String(toolInput.target_file));
   if (toolInput.target_notebook) paths.push(String(toolInput.target_notebook));
   if (Array.isArray(toolInput.paths)) paths.push(...toolInput.paths.map(String));
 
+  if (toolInput.content) content += String(toolInput.content);
   if (toolInput.new_string) content += String(toolInput.new_string);
   if (toolInput.contents) content += String(toolInput.contents);
   if (toolInput.command) content += String(toolInput.command);
