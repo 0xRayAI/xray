@@ -53,22 +53,12 @@ export const LEAD_DEV_RULES = [
   'Zero open errors at phase completion',
 ];
 
-/** Blocking codex patterns detectable in proposed edits (term → regex + message) */
+/** Blocking codex patterns detectable in proposed edits (term → regex + message).
+ * Codex 11/29 live only in the delegation-gate SSOT (evaluatePreToolGate), which both host hooks run first.
+ * No /g flag: a global regex keeps lastIndex after a match, so the next call could miss the same violation. */
 export const CODEX_BLOCK_PATTERNS = [
-  { terms: [11], pattern: /:\s*any\b|as\s+any\b/g, message: 'Codex 11 Type Safety: no `any` types' },
-  { terms: [11], pattern: /@ts-ignore|@ts-expect-error/g, message: 'Codex 11 Type Safety: no @ts-ignore / @ts-expect-error' },
-  { terms: [29], pattern: /\beval\s*\(/g, message: 'Codex 29 Security: eval() prohibited' },
-  { terms: [2], pattern: /\bTODO\b|\bFIXME\b|\bSTUB\b/g, message: 'Codex 2: no TODO/FIXME/STUB in production code' },
-  { terms: [7], pattern: /console\.log\s*\(/g, message: 'Codex 7: no console.log debugging' },
-];
-
-/** New-surface paths blocked when no_new_surface is on (codex 69) */
-export const SURFACE_DENY_PATTERNS = [
-  { pattern: /(?:^|\/)src\/mcps\/[^/]+\.server\.(ts|js)$/i, message: 'Codex 69: new MCP server — rewire existing mcps/' },
-  { pattern: /(?:^|\/)src\/skills\/[^/]+\/SKILL\.md$/i, message: 'Codex 69: new skill — extend orchestrator skill or existing mcps' },
-  { pattern: /(?:^|\/)src\/mcps\/orchestrator\/handlers\/[^/]+-handler\.(ts|js)$/i, message: 'Codex 69: new orchestrator handler — merge into complexity-handler' },
-  { pattern: /(?:^|\/)src\/nucleus\/autonomy-kernel\.(ts|js)$/i, message: 'Codex 69: parallel autonomy kernel — use existing nucleus' },
-  { pattern: /(?:^|\/)src\/mcps\/[^/]+\/handlers\/autonomy-handler\.(ts|js)$/i, message: 'Codex 69: autonomy-handler removed — use complexity-handler' },
+  { terms: [2], pattern: /\bTODO\b|\bFIXME\b|\bSTUB\b/, message: 'Codex 2: no TODO/FIXME/STUB in production code' },
+  { terms: [7], pattern: /console\.log\s*\(/, message: 'Codex 7: no console.log debugging' },
 ];
 
 const SUBAGENT_TOOLS = new Set([
@@ -223,19 +213,6 @@ export function checkCodexPatterns(content, options = {}) {
   for (const { message, pattern, terms } of CODEX_BLOCK_PATTERNS) {
     if (only && !terms.some((n) => only.includes(n))) continue;
     if (pattern.test(content)) return message;
-    pattern.lastIndex = 0;
-  }
-  return null;
-}
-
-export function checkSurfaceArea(paths, root = workspaceRoot()) {
-  for (const rel of paths) {
-    const normalized = rel.replace(/\\/g, '/');
-    const abs = path.isAbsolute(rel) ? rel : path.join(root, rel);
-    if (fs.existsSync(abs)) continue;
-    for (const { pattern, message } of SURFACE_DENY_PATTERNS) {
-      if (pattern.test(normalized)) return `${message} (blocked: ${normalized})`;
-    }
   }
   return null;
 }

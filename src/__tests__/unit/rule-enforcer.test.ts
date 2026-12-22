@@ -27,6 +27,13 @@ describe("RuleEnforcer", () => {
   });
 
   describe("initialization", () => {
+    it("labels documentation-required as Codex Term #34, not #46 (#1423)", () => {
+      const doc = enforcer.getRules().find((rule) => rule.id === "documentation-required");
+      const imports = enforcer.getRules().find((rule) => rule.id === "import-consistency");
+      expect(doc?.name).toBe("Documentation Required (Codex Term #34)");
+      expect(imports?.name).toContain("Codex Term #46");
+    });
+
     it("should initialize with default rules", () => {
       const stats = enforcer.getRuleStats();
       expect(stats.totalRules).toBeGreaterThan(0);

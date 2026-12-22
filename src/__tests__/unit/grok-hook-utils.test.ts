@@ -2,9 +2,11 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import {
   buildRepertoireResume,
+  checkCodexPatterns,
   buildSessionBootPayload,
   ensureSessionBoot,
   writeSessionBoot,
@@ -372,5 +374,97 @@ describe('grok-hook-utils', () => {
       fs.rmSync(home, { recursive: true, force: true });
       fs.rmSync(machine, { recursive: true, force: true });
     }
+  });
+
+  describe('checkCodexPatterns (#1423)', () => {
+    it('reports Codex 7 console.log on every consecutive call in the same process', () => {
+      const content = 'console.log(1);';
+      expect(checkCodexPatterns(content)).toBe('Codex 7: no console.log debugging');
+      expect(checkCodexPatterns(content)).toBe('Codex 7: no console.log debugging');
+      expect(checkCodexPatterns(content, { terms: [2, 7] })).toBe('Codex 7: no console.log debugging');
+    });
+
+    it('reports Codex 2 TODO/FIXME/STUB on every consecutive call', () => {
+      const content = 'const z = 1; // TODO fix';
+      expect(checkCodexPatterns(content, { terms: [2, 7] })).toBe('Codex 2: no TODO/FIXME/STUB in production code');
+      expect(checkCodexPatterns(content, { terms: [2, 7] })).toBe('Codex 2: no TODO/FIXME/STUB in production code');
+    });
+
+    it('keeps Codex 11/29 out of the hook pattern list (delegation-gate SSOT owns them)', () => {
+      expect(checkCodexPatterns('const x: any = 1;')).toBeNull();
+      expect(checkCodexPatterns('eval("1");')).toBeNull();
+    });
+  });
+
+  describe('Codex 11/29 stay blocked on both host hooks (#1423)', () => {
+    const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+    const hooks = {
+      grok: path.join(packageRoot, 'src/integrations/grok/hooks/pre-tool-use.js'),
+      cursor: path.join(packageRoot, 'src/integrations/cursor/hooks/pre-tool-use.js'),
+    };
+
+    function run(host: 'grok' | 'cursor', content: string) {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'xray-1423-hook-'));
+      try {
+        fs.mkdirSync(path.join(root, '.xray', 'state'), { recursive: true });
+        fs.writeFileSync(
+          path.join(root, '.xray', 'features.json'),
+          JSON.stringify({
+            suit_temperament: { profile: 'auto' },
+            multi_agent_orchestration: { enabled: true, lead_dev_mode: true, no_new_surface: true, per_suite_test_triage: true },
+            memory_routing: { enabled: false, provider: 'null' },
+          }),
+        );
+        fs.mkdirSync(path.join(root, 'src'));
+        for (const f of ['a.ts', 'b.ts', 'c.ts']) fs.writeFileSync(path.join(root, 'src', f), 'export const x = 1;\n');
+        fs.writeFileSync(path.join(root, '.xray', 'state', 'cite-reads.json'), JSON.stringify({ s1: ['src/a.ts', 'src'] }));
+        const env: NodeJS.ProcessEnv = { ...process.env, GROK_WORKSPACE_ROOT: root, XRAY_ROOT: root, XRAY_AI_PATH: root, CURSOR_PROJECT_DIR: root };
+        delete env.CURSOR_CONVERSATION_ID;
+        delete env.CURSOR_SESSION_ID;
+        delete env.GROK_SESSION_ID;
+        const input = { path: 'src/a.ts', file_path: path.join(root, 'src', 'a.ts'), new_string: content, contents: content };
+        const stdout = execFileSync(process.execPath, [hooks[host]], {
+          cwd: root,
+          input: JSON.stringify({
+            toolName: 'search_replace', tool_name: 'Write', sessionId: 's1', session_id: 's1', conversation_id: 's1',
+            workspaceRoot: root, cwd: root, toolInput: input, tool_input: input,
+          }),
+          encoding: 'utf8',
+          timeout: 30000,
+          env,
+        });
+        return JSON.parse(stdout.trim()) as { decision?: string; permission?: string; reason?: string; user_message?: string };
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+
+    for (const host of ['grok', 'cursor'] as const) {
+      const verdict = (o: { decision?: string; permission?: string }) => o.decision ?? o.permission;
+      const message = (o: { reason?: string; user_message?: string }) => o.reason ?? o.user_message ?? '';
+
+      it(`${host}: denies \`any\` and @ts-ignore (Codex 11)`, () => {
+        for (const content of ['const x: any = 1;', '// @ts-ignore\nconst y = 1;']) {
+          const out = run(host, content);
+          expect(verdict(out)).toBe('deny');
+          expect(message(out)).toMatch(/Codex 11/);
+        }
+      });
+
+      it(`${host}: denies eval() (Codex 29)`, () => {
+        const out = run(host, 'eval("1");');
+        expect(verdict(out)).toBe('deny');
+        expect(message(out)).toMatch(/Codex 29/);
+      });
+
+      it(`${host}: allows a clean write`, () => {
+        expect(verdict(run(host, 'const ok = 1;'))).toBe('allow');
+      });
+    }
+
+    it('grok: still denies TODO (Codex 2) and console.log (Codex 7)', () => {
+      expect(run('grok', 'const z = 1; // TODO fix').reason).toMatch(/Codex 2/);
+      expect(run('grok', 'console.log(1);').reason).toMatch(/Codex 7/);
+    });
   });
 });
