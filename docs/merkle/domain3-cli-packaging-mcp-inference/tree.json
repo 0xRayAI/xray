@@ -10,7 +10,7 @@
   "leafCount": 35,
   "overlay": "merkle-overlay-3part+stale-receipts",
   "invariantsHash": "ebb408f613af53a6",
-  "root": "4b796d1093150281"
+  "root": "6829a3f1f9d0268b"
  },
  "components": [
   {
@@ -204,26 +204,25 @@
       },
       {
        "id": "L-D3-07",
-       "path": "src/cli/commands/mcp-install.ts:24-30,169 -> registry lookup & git clone",
+       "path": "src/cli/commands/mcp-install.ts:32,193 -> registry from the package, clone without a shell",
        "expected": "rule: R-D3-02, R-D3-07 (UC-D3-06): Resolves bundled registry.json from packageRoot (import.meta.url) and runs execFileSync(\"git\", [\"clone\", source.url, installDir]).",
-       "gap": "CODE-DRIFT",
-       "observed": "BUG: getBundledMCPRegistry() resolves from process.cwd() and line 169 shell-interpolates source.url into execSync.",
+       "observed": "PASS: the bundled registry is read from the package root first. git clone uses execFileSync with an argument list.",
        "sites": [
-        "src/cli/commands/mcp-install.ts:24-30#getBundledMCPRegistry",
-        "src/cli/commands/mcp-install.ts:169#installDir"
+        "src/cli/commands/mcp-install.ts:8#packageRoot",
+        "src/cli/commands/mcp-install.ts:193#execFileSync"
        ],
-       "scenario": "D3:L-D3-07:src/cli/commands/mcp-install.ts:24-30,169",
+       "scenario": "D3:L-D3-07:mcp-install-execFile",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "31fa2add89e9eab4",
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "0c294b8d3da39fc7",
        "codeHash": "57e8e826594f"
       }
      ],
-     "hash": "aa82c4771691ffdb"
+     "hash": "405a02ad1c9577da"
     }
    ],
-   "hash": "5621bbe7b017a1db"
+   "hash": "6ecf9d8c4ebb47f2"
   },
   {
    "id": "C2",
@@ -676,19 +675,18 @@
       },
       {
        "id": "L-D3-33",
-       "path": "src/integrations/openclaw/api-server.ts:53-56,409-424 -> readBody() & rateLimit",
+       "path": "src/integrations/openclaw/api-server.ts:190,434 -> body cap and rate limit",
        "expected": "rule: R-D3-15 (UC-D3-12): readBody enforces a max byte limit (rejecting with 413) and handleRequest enforces configured rateLimit.",
-       "gap": "CODE-DRIFT",
-       "observed": "BUG: readBody has zero size cap (OOM DoS) and config.rateLimit is initialized at :53-56 but never checked anywhere.",
+       "observed": "PASS: readBody rejects a body over MAX_BODY_BYTES. rateLimited is checked before a request is handled.",
        "sites": [
-        "src/integrations/openclaw/api-server.ts:53-56#constructor",
-        "src/integrations/openclaw/api-server.ts:409-424#providedBuf"
+        "src/integrations/openclaw/api-server.ts:434#MAX_BODY_BYTES",
+        "src/integrations/openclaw/api-server.ts:190#rateLimited"
        ],
-       "scenario": "D3:L-D3-33:src/integrations/openclaw/api-server.ts:53-56,409-424",
+       "scenario": "D3:L-D3-33:body-cap",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "2eb5412466044e2c",
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "dedd0bac8c8053ac",
        "codeHash": "3a200cb219a6"
       },
       {
@@ -709,7 +707,7 @@
        "codeHash": "234402ecf999"
       }
      ],
-     "hash": "6fac1e84310995e6"
+     "hash": "fd1db783407d3e2a"
     },
     {
      "id": "C4.2",
@@ -796,7 +794,7 @@
      "hash": "cbdcc16c7f9d3b95"
     }
    ],
-   "hash": "089b9f6e62297ca1"
+   "hash": "cac8f026babcf56f"
   },
   {
    "id": "C5",

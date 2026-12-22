@@ -10,7 +10,7 @@
   "leafCount": 44,
   "overlay": "merkle-overlay-3part+stale-receipts",
   "invariantsHash": "5d720d8b5f0f3576",
-  "root": "326148c37d873ca4"
+  "root": "94656b8c88870c6f"
  },
  "components": [
   {
@@ -702,20 +702,18 @@
       },
       {
        "id": "L-D2-30",
-       "path": "src/mcps/in-process-skill-registry.ts:5-10,62-77 vs src/governance/governance-service.ts:288-294 -> AnalyzeProposalArgs missing context field",
+       "path": "src/mcps/in-process-skill-registry.ts:10 & src/governance/governance-service.ts:317 -> context is passed",
        "expected": "rule: R-D2-13 AnalyzeProposalArgs declares optional context matching governance-service.ts and Railway 3-skill closure remains intact.",
-       "gap": "CODE-DRIFT",
-       "note": "PARITY-GAP: governance-service passes context at :293 but AnalyzeProposalArgs omits context.",
+       "note": "PASS: AnalyzeProposalArgs has context, and callSkillServer passes proposal context through.",
        "sites": [
-        "src/mcps/in-process-skill-registry.ts:5-10",
-        "src/mcps/in-process-skill-registry.ts:62-77#callInProcessSkill",
-        "src/governance/governance-service.ts:288-294#result"
+        "src/mcps/in-process-skill-registry.ts:10#context",
+        "src/governance/governance-service.ts:317#context"
        ],
-       "scenario": "D2:L-D2-30:src/mcps/in-process-skill-registry.ts:5-10,62-77_vs_src/governance/governance-se",
+       "scenario": "D2:L-D2-30:skill-context",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "e3f499c0d6b5c7f8",
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "a895f343e2b02645",
        "codeHash": "e9236a4fd6d8"
       },
       {
@@ -733,10 +731,10 @@
        "codeHash": "008a3afe4e17"
       }
      ],
-     "hash": "a1aea3c1293a7775"
+     "hash": "9c145f464efe0141"
     }
    ],
-   "hash": "4e8411c52d56ac66"
+   "hash": "217933a6c735b275"
   },
   {
    "id": "C-D2-05",
