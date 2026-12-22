@@ -40,9 +40,18 @@ const DEV_CARD = [
   'Worn:',
 ].join('\n');
 
+function plantXrayFiles(root: string) {
+  // An xray checkout fixture carries the files its dev card lists, so a read reports no drift.
+  for (const dir of ['src', 'grok-bot', 'docs-site/docs/plates', 'src/integrations/hooks', '.agents/skills']) mkdirSync(join(root, dir), { recursive: true });
+  for (const file of ['grok-bot/OP-PROC.md', 'AGENTS.md', 'package.json', 'README.md', 'src/integrations/hooks/plates.cjs']) {
+    writeFileSync(join(root, file), file === 'package.json' ? JSON.stringify({ name: '0xray' }) + '\n' : 'x\n');
+  }
+}
+
 describe('goggles plate', () => {
   it('one plane returns its card', () => {
     const root = mkdtempSync(join(tmpdir(), 'goggles-look-'));
+    plantXrayFiles(root);
     try {
       expect(look(['dev'], root).text).toBe(DEV_CARD);
       expect(look(['integration'], root).text).toContain('Plane: integration');
@@ -76,6 +85,7 @@ describe('goggles plate', () => {
 
   it('the four cards stay the same when extra words are added', () => {
     const root = mkdtempSync(join(tmpdir(), 'goggles-rows-'));
+    plantXrayFiles(root);
     try {
       const dev = look(['dev'], root).text;
       expect(dev).toBe(DEV_CARD);
@@ -412,6 +422,9 @@ describe('goggles plate', () => {
       expect(look(['integration'], root).text).toContain('Plane: integration');
       expect(look(['domain'], root).text).toContain('Plane: domain');
       expect(look(['ecosystem'], root).text).toContain('Plane: ecosystem');
+      // A look is a read and no longer holds the card it shows; the CLI command and holdPlane do.
+      expect(look([], root).text).toContain('Plane: dev');
+      holdPlane(root, 'ecosystem');
       expect(look([], root).text).toContain('Plane: ecosystem');
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -556,9 +569,12 @@ describe('goggles plate', () => {
 
   it('reads the stored card and keeps a hand edit', () => {
     const root = mkdtempSync(join(tmpdir(), 'goggles-view-'));
+    plantXrayFiles(root);
     const previous = process.env.GOGGLES_ROOT;
     try {
       process.env.GOGGLES_ROOT = root;
+      // A look is a read, so the stored card comes from the hold path, not from look.
+      holdPlane(root, 'dev');
       const first = look(['dev'], root).text;
       expect(first).toContain('Plane: dev');
       expect(first).toContain('Entry: package.json, src, and grok-bot/OP-PROC.md.');
@@ -841,6 +857,7 @@ describe('goggles plate', () => {
       writeFileSync(join(root, 'package.json'), `${JSON.stringify({ name: '0xray', version: '4.2.0' })}\n`);
       mkdirSync(join(root, 'grok-bot'), { recursive: true });
       writeFileSync(join(root, 'grok-bot', 'OP-PROC.md'), '# op\n');
+      plantXrayFiles(root);
       expect(isXrayCheckout(root)).toBe(true);
       expect(look(['dev'], root).text).toBe(DEV_CARD);
     } finally {
@@ -883,6 +900,63 @@ describe('goggles plate', () => {
       expect(thingOfPath('src/integrations/hooks/delegation-gate-runtime.mjs')).toBe('delegation-gate');
       expect(thingOfPath('src/integrations/governance/governance-client.ts')).toBe('dynamo');
       expect(thingOfPath('house/live/app/server.mjs')).toBe('bifrost');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+  it('look and lookCards are reads that write no LENS.md or goggles-plane.json (#1424)', () => {
+    const root = mkdtempSync(join(tmpdir(), 'goggles-readonly-'));
+    plantXrayFiles(root);
+    const state = join(root, '.xray', 'state');
+    try {
+      expect(look(['routing'], root).text).toContain('Card: routing');
+      expect(look(['ecosystem'], root).text).toContain('Plane: ecosystem');
+      expect(look([], root).text).toContain('Plane: dev');
+      expect(lookCards(['boot'], root)?.[0]?.card).toBe('boot');
+      expect(lookCards([], root)?.[0]?.plane).toBe('dev');
+      expect(existsSync(join(state, 'LENS.md'))).toBe(false);
+      expect(existsSync(join(state, 'goggles-plane.json'))).toBe(false);
+      // An explicit hold still writes, and a later read leaves that hold as it was.
+      holdPlane(root, 'integration');
+      const held = readFileSync(join(state, 'goggles-plane.json'), 'utf8');
+      const lens = readFileSync(join(state, 'LENS.md'), 'utf8');
+      expect(look(['domain'], root).text).toContain('Plane: domain');
+      lookCards(['routing'], root);
+      expect(readFileSync(join(state, 'goggles-plane.json'), 'utf8')).toBe(held);
+      expect(readFileSync(join(state, 'LENS.md'), 'utf8')).toBe(lens);
+      expect(look([], root).text).toContain('Plane: integration');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('a consumer repo is served no xray-internal card or plate (#1424)', () => {
+    const root = mkdtempSync(join(tmpdir(), 'goggles-consumer-leak-'));
+    try {
+      writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'acme', version: '1.0.0' }) + '\n');
+      writeFileSync(join(root, 'README.md'), 'consumer\n');
+      expect(isXrayCheckout(root)).toBe(false);
+      for (const name of ['routing', 'bifrost', 'station-card']) {
+        const text = look([name], root).text;
+        expect(text, name).toBe('Name one plane.');
+        expect(lookCards([name], root), name).toBeNull();
+      }
+      const dev = look(['dev'], root).text;
+      expect(dev).toContain('Files: .');
+      expect(dev).not.toContain('docs-site');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('drift is read against the project root, not the installed package (#1424)', () => {
+    const root = mkdtempSync(join(tmpdir(), 'goggles-consumer-drift-'));
+    try {
+      writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'acme', version: '1.0.0' }) + '\n');
+      // The consumer dev card lists only ".", which exists, so no drift.
+      expect(look(['dev'], root).text).not.toContain('Drift:');
+      // The integration plane lists xray paths this consumer does not have.
+      expect(look(['integration'], root).text).toContain('Drift: src/integrations is not there');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

@@ -272,9 +272,10 @@ describe("sleeve", () => {
       expect(payload.sleeve).toBeUndefined();
       const plain = await dispatchTool("look", { plane: "dev" }, root);
       expect((plain.payload.content as LookCard).sleeve).toBeUndefined();
+      // look and MCP look are reads: the held card stays the one the hook path held.
       expect(
         JSON.parse(fs.readFileSync(path.join(root, ".xray", "state", "goggles-plane.json"), "utf8")).plane,
-      ).toBe("dev");
+      ).toBe("memory-recall");
       const loop = await dispatchTool("look", { plane: "loop" }, root);
       expect(loop.isError).toBe(true);
       expect(loop.payload.error.reason).toBe("Name one plane.");
@@ -283,6 +284,8 @@ describe("sleeve", () => {
         fs.readFileSync(path.join(root, ".xray", "state", "sleeve-mill.json"), "utf8"),
       ).ranAt;
       look(["dev"], root);
+      // look is a read and does not move the hold; hold dev explicitly for the station card below.
+      holdPlane(root, "dev");
       expect(
         JSON.parse(fs.readFileSync(path.join(root, ".xray", "state", "sleeve-mill.json"), "utf8")).ranAt,
       ).toBe(ranAt);

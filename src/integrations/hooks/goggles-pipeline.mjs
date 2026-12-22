@@ -194,19 +194,31 @@ function planeOfPath(file, root) {
 /** Empty GOGGLES_PLANES_PATH keeps the file beside the organ. */
 const STAMP_LINE = 'Stamp: .agents/skills/stamp-plate/SKILL.md — one plate for this card.';
 
-function mapEntry(id) {
-  const table = overlayTable();
+function mapEntry(id, root) {
+  const table = overlayTable(root);
   const entry = table[id];
   if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return null;
   return entry;
 }
 
 /** A plane, or a thing that has a card. */
-export function isCardName(id) {
+export function isCardName(id, root) {
   const name = String(id || '').trim();
   if (!name || name.includes(' ')) return false;
   if (CARD_PLANES.includes(name)) return true;
-  return Boolean(mapEntry(name));
+  return Boolean(mapEntry(name, root));
+}
+
+/** True when a consumer repo must not be served this xray-internal card. */
+function consumerCardHidden(root, id) {
+  const name = String(id || '').trim();
+  if (!root || isXrayCheckout(root) || CARD_PLANES.includes(name)) return false;
+  return !mapEntry(name, root);
+}
+
+/** Bundled xray plates stay in the xray checkout. */
+function platesHidden(root) {
+  return Boolean(root) && !isXrayCheckout(root);
 }
 
 function thingFiles(entry) {
@@ -264,9 +276,9 @@ function plateCardOf(rel) {
 
 function cardMatchPaths(id, root) {
   if (CARD_PLANES.includes(id)) return planePathsMap(root)[id] || [];
-  const row = mapEntry(id);
+  const row = mapEntry(id, root);
   if (!row) return [];
-  const plate = platePath(id);
+  const plate = platePath(id, root);
   const listed = [...thingFiles(row), ...rootsOf(row)];
   if (plate) listed.push(plate);
   return listed;
@@ -277,7 +289,7 @@ export function thingOfPath(file, root) {
   const rel = String(file || '').replace(/\\/g, '/').replace(/^\.\//, '');
   const plated = plateCardOf(rel);
   if (plated) return plated;
-  const table = overlayTable();
+  const table = overlayTable(root);
   let best = -1;
   const hits = [];
   for (const [id, entry] of Object.entries(table)) {
@@ -307,15 +319,17 @@ export function thingOfPath(file, root) {
 }
 
 
-function platePath(id) {
+function platePath(id, root) {
   if (CARD_PLANES.includes(id)) return '';
+  if (platesHidden(root)) return '';
   const dir = findPlatesDir(HERE);
   if (!dir) return '';
   const abs = join(dir, `${id}.md`);
   return existsSync(abs) ? join('docs-site', 'docs', 'plates', `${id}.md`) : '';
 }
 
-function plateDrawing(id) {
+function plateDrawing(id, root) {
+  if (platesHidden(root)) return '';
   const dir = findPlatesDir(HERE);
   if (!dir) return '';
   const abs = join(dir, `${id}.md`);
@@ -327,13 +341,13 @@ function plateDrawing(id) {
   }
 }
 
-function showCard(id, block) {
+function showCard(id, block, root) {
   if (CARD_PLANES.includes(id)) return block;
-  const path = platePath(id);
+  const path = platePath(id, root);
   let shown = block;
   if (path && /^Plate:[ \t]*$/m.test(shown)) shown = shown.replace(/^Plate:[ \t]*$/m, `Plate: ${path}`);
   if (!path && !shown.includes('Stamp:')) shown = `${shown}\n${STAMP_LINE}`;
-  const drawing = path ? plateDrawing(id) : '';
+  const drawing = path ? plateDrawing(id, root) : '';
   if (drawing) shown = `${shown}\n\n${drawing}`;
   return shown;
 }
@@ -343,7 +357,7 @@ function readHold(root) {
     const data = JSON.parse(readFileSync(join(root, '.xray', 'state', 'goggles-plane.json'), 'utf8'));
     const named = typeof data.card === 'string' ? data.card : '';
     const plane = CARD_PLANES.includes(data.plane) ? data.plane : '';
-    const card = isCardName(named) ? named : (plane || '');
+    const card = isCardName(named, root) ? named : (plane || '');
     if (plane) return { plane, card: card || plane };
     if (card && CARD_PLANES.includes(card)) return { plane: card, card };
   } catch {
@@ -461,18 +475,24 @@ function viewFromBlock(block, drift) {
   };
 }
 
-function storedCard(root, id) {
+function storedCard(root, id, write) {
   const kept = readLensCard(root, id);
   if (kept) return kept;
+  if (!write) {
+    // A read builds the card in memory and leaves LENS.md alone.
+    const name = String(id || '').trim();
+    return isCardName(name, root) ? lensCardText(root, { id: name, scope: '' }) : '';
+  }
   return fillLensCard(root, id);
 }
 
-function presentCard(projectRoot, id) {
+function presentCard(projectRoot, id, write = true) {
   const root = lensRoot(projectRoot);
-  const block = storedCard(root, id);
+  if (consumerCardHidden(root, id)) return null;
+  const block = storedCard(root, id, write);
   if (!block) return null;
-  const shown = showCard(id, overlaySeatLens(root, id, block));
-  const drift = liveDrift(shown, sourceRoot(findPlatesDir(HERE)));
+  const shown = showCard(id, overlaySeatLens(root, id, block), root);
+  const drift = liveDrift(shown, root);
   return {
     text: drift ? `${shown}\n${drift}` : shown,
     view: viewFromBlock(shown, drift),
@@ -487,15 +507,15 @@ function gogglesAnswer(argv, projectRoot, hold) {
     words.push(arg);
   }
   const lower = words.map((word) => word.toLowerCase());
-  const named = cardsNamed(lower);
   const root = lensRoot(projectRoot);
+  const named = cardsNamed(lower, root);
   let id = '';
   let hopped = false;
   if (named.length > 1) return { text: 'Name one plane.', cards: null };
   if (named.length === 1) id = named[0];
   else if (words.length === 0) {
     if (hold) ensurePlane(root);
-    id = currentCard(root);
+    id = hold ? currentCard(root) : readCard(root);
   } else {
     const target = partCard(root, words.join(' '));
     if (!target) return { text: 'Name one plane.', cards: null };
@@ -503,23 +523,24 @@ function gogglesAnswer(argv, projectRoot, hold) {
     hopped = true;
   }
   if (hold && (named.length === 1 || hopped)) holdPlane(root, id, { chosen: true });
-  const card = presentCard(root, id);
+  const card = presentCard(root, id, hold);
   if (!card) return { text: 'Name one plane.', cards: null };
   return { text: card.text, cards: [card.view] };
 }
 
 export function readGoggles(argv, projectRoot) {
-  return ok(gogglesAnswer(argv, projectRoot, true).text);
+  // look is a read. Only the CLI command and the hooks hold a card.
+  return ok(gogglesAnswer(argv, projectRoot, false).text);
 }
 
 export function lookCards(argv, projectRoot) {
   return gogglesAnswer(argv, projectRoot, false).cards;
 }
 
-function cardsNamed(lower) {
+function cardsNamed(lower, root) {
   const found = [];
   for (const word of lower) {
-    if (isCardName(word) && !found.includes(word)) found.push(word);
+    if (isCardName(word, root) && !found.includes(word)) found.push(word);
   }
   if (found.length > 1 && found.includes('plane')) return found.filter((name) => name !== 'plane');
   return found;
@@ -711,10 +732,15 @@ function takeOf(body) {
 }
 
 
-function overlayTable() {
+function overlayTable(root) {
   const file = planesFile();
   if (!existsSync(file)) return {};
-  return JSON.parse(readFileSync(file, 'utf8'));
+  const table = JSON.parse(readFileSync(file, 'utf8'));
+  if (!root || isXrayCheckout(root)) return table;
+  // A consumer repo keeps only a card map it supplied through GOGGLES_PLANES_PATH.
+  const override = process.env.GOGGLES_PLANES_PATH;
+  if (typeof override === 'string' && override.trim()) return table;
+  return {};
 }
 
 function present(value) {
@@ -1018,7 +1044,7 @@ export function lensPlane(text) {
 
 export function holdPlane(root, id, opts) {
   const name = String(id || '').trim();
-  if (!name || name.includes(' ') || !isCardName(name)) return;
+  if (!name || name.includes(' ') || !isCardName(name, root)) return;
   const plane = planeForCard(name);
   const dest = join(root, '.xray', 'state', 'goggles-plane.json');
   mkdirSync(dirname(dest), { recursive: true });
@@ -1080,6 +1106,14 @@ function currentCard(root) {
   return currentPlane(root);
 }
 
+/** The card an empty read shows: the held card, else the plant seat lens, else dev. Writes nothing. */
+function readCard(root) {
+  const held = readHold(root);
+  if (held && held.card) return held.card;
+  const lens = seatLensOf(root);
+  return lens && lens.card && isCardName(lens.card, root) ? lens.card : 'dev';
+}
+
 function seatLensOf(root) {
   try {
     return createRequire(import.meta.url)('../../../scripts/node/suit-seat.cjs').seatLens(root);
@@ -1095,7 +1129,7 @@ function ensurePlane(root) {
     return held.plane;
   }
   const lens = seatLensOf(root);
-  const card = lens && lens.card && isCardName(lens.card) ? lens.card : 'dev';
+  const card = lens && lens.card && isCardName(lens.card, root) ? lens.card : 'dev';
   holdPlane(root, card);
   return currentPlane(root);
 }

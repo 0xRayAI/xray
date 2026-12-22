@@ -128,10 +128,6 @@ export async function answerLook(raw, root) {
   if (text === 'Name one plane.') return deny('name_one', 'Name one plane.');
   if (!Array.isArray(cards) || !cards.length) return deny('name_one', 'Name one plane.');
   const shown = cards.map(publicCard);
-  if (shown.length === 1 && shown[0]) {
-    const heldName = shown[0].card || shown[0].plane;
-    if (heldName) api.holdPlane(here, heldName);
-  }
   return {
     ok: true,
     quiet: false,
