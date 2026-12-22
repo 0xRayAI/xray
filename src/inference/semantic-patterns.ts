@@ -1,4 +1,4 @@
-import { execSync } from "child_process";
+import { execFileSync } from "child_process";
 
 export interface StructuralPattern {
   name: string;
@@ -54,8 +54,8 @@ export function analyzeStructuralPatterns(
 
 function getFileChanges(fromRef: string, toRef: string): FileChange[] {
   try {
-    const output = execSync(
-      `git diff --numstat ${fromRef}..${toRef} --no-renames`,
+    const output = execFileSync("git",
+      ["diff", "--numstat", `${fromRef}..${toRef}`, "--no-renames"],
       { encoding: "utf-8", stdio: "pipe", timeout: 5000 },
     );
 
@@ -88,8 +88,8 @@ function getChangeStatus(
   toRef: string,
 ): "A" | "M" | "D" | "R" | "C" {
   try {
-    const status = execSync(
-      `git diff --name-status ${fromRef}..${toRef} -- ${filePath}`,
+    const status = execFileSync("git",
+      ["diff", "--name-status", `${fromRef}..${toRef}`, "--", filePath],
       { encoding: "utf-8", stdio: "pipe", timeout: 3000 },
     ).trim();
     const statusChar = status.charAt(0);
@@ -152,7 +152,7 @@ function detectRegistryPattern(
   toRef: string,
 ): StructuralPattern | null {
   try {
-    const diff = execSync(`git diff ${fromRef}..${toRef} --no-renames`, {
+    const diff = execFileSync("git", ["diff", `${fromRef}..${toRef}`, "--no-renames"], {
       encoding: "utf-8",
       stdio: "pipe",
       timeout: 8000,
@@ -224,8 +224,8 @@ function detectFacadePattern(
   if (added.length === 0) return null;
 
   try {
-    const diff = execSync(
-      `git diff ${fromRef}..${toRef} -- ${modified.map((c) => c.path).join(" ")} --no-renames`,
+    const diff = execFileSync("git",
+      ["diff", `${fromRef}..${toRef}`, "--no-renames", "--", ...modified.map((c) => c.path)],
       { encoding: "utf-8", stdio: "pipe", timeout: 5000 },
     );
 
@@ -270,7 +270,7 @@ function detectConventionOverConfig(
   if (!hasImplementations) return null;
 
   try {
-    const diff = execSync(`git diff ${fromRef}..${toRef} --no-renames`, {
+    const diff = execFileSync("git", ["diff", `${fromRef}..${toRef}`, "--no-renames"], {
       encoding: "utf-8",
       stdio: "pipe",
       timeout: 8000,
@@ -353,7 +353,7 @@ function detectDependencyInjection(
   toRef: string,
 ): StructuralPattern | null {
   try {
-    const diff = execSync(`git diff ${fromRef}..${toRef} --no-renames`, {
+    const diff = execFileSync("git", ["diff", `${fromRef}..${toRef}`, "--no-renames"], {
       encoding: "utf-8",
       stdio: "pipe",
       timeout: 8000,

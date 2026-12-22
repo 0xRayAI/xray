@@ -7,6 +7,7 @@ interface AnalyzeProposalArgs {
   proposalDescription?: string;
   evidence?: string[];
   proposalType?: string;
+  context?: unknown;
 }
 
 export interface MCPToolResult {

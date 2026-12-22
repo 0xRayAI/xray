@@ -1,8 +1,16 @@
 import { existsSync, readFileSync, writeFileSync, mkdirSync, cpSync, rmSync } from "fs";
-import { join, dirname, resolve } from "path";
-import { execSync } from "child_process";
+import { join, dirname, resolve, sep } from "path";
+import { execFileSync } from "child_process";
 import { fileURLToPath } from "url";
 import { getConfigDir } from "../../core/config-paths.js";
+
+// dist/cli/commands or src/cli/commands -> package root
+const packageRoot = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
+
+/** Registry names become directory names; reject anything that could escape the install root. */
+function isSafeMCPName(name: string): boolean {
+  return /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) && !name.includes("..");
+}
 
 interface MCPSource {
   name: string;
@@ -23,6 +31,8 @@ function getMCPConfigPath(): string {
 
 function getBundledMCPRegistry(): MCPConfig | null {
   const paths = [
+    join(packageRoot, "dist", "mcps", "registry.json"),
+    join(packageRoot, "src", "mcps", "registry.json"),
     join(process.cwd(), "src", "mcps", "registry.json"),
     join(process.cwd(), "dist", "mcps", "registry.json"),
     join(process.cwd(), "node_modules", "0xray", "dist", "mcps", "registry.json"),
@@ -157,7 +167,20 @@ async function installMCP(name: string): Promise<void> {
   console.log(`   Source: ${source.url}`);
 
   try {
-    const installDir = join(process.cwd(), ".opencode", "mcps", source.name);
+    if (!isSafeMCPName(source.name)) {
+      console.error(`\n❌ Invalid MCP name: ${source.name}`);
+      process.exit(1);
+    }
+    const mcpsRoot = resolve(process.cwd(), ".opencode", "mcps");
+    const installDir = resolve(mcpsRoot, source.name);
+    if (!installDir.startsWith(mcpsRoot + sep)) {
+      console.error(`\n❌ Invalid MCP name: ${source.name}`);
+      process.exit(1);
+    }
+    if (source.url.startsWith("-")) {
+      console.error(`\n❌ Invalid MCP source URL: ${source.url}`);
+      process.exit(1);
+    }
     
     if (!existsSync(dirname(installDir))) {
       mkdirSync(dirname(installDir), { recursive: true });
@@ -166,7 +189,8 @@ async function installMCP(name: string): Promise<void> {
       mkdirSync(installDir, { recursive: true });
     }
 
-    execSync(`git clone ${source.url} "${installDir}"`, {
+    // execFileSync + "--": no shell, and a URL starting with "-" is never read as a git option.
+    execFileSync("git", ["clone", "--", source.url, installDir], {
       stdio: "inherit",
     });
 

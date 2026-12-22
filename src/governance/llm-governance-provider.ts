@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { frameworkLogger } from "../core/framework-logger.js";
+import { sanitizeGovernanceReasoning } from "./local-confer.js";
 
 export type GovernanceRole = "code-review" | "security-audit" | "researcher" | "architect";
 
@@ -230,16 +231,6 @@ function runHermesGovernanceInference(
   ).trim();
 }
 
-function sanitizeVoteReasoning(reasoning: string): string {
-  return reasoning
-    .split("\n")
-    .map((line) =>
-      /^\s*(?:[-*•]\s*)?(?:Verdict:|DECISION:)/i.test(line) ? `> ${line.trim()}` : line,
-    )
-    .join("\n")
-    .trim();
-}
-
 function parseVote(text: string): GovernanceVote | null {
   // First exact token before REASONING. The prompt menu and anything the model
   // writes inside the reasoning body are not a second vote.
@@ -271,7 +262,7 @@ function parseVote(text: string): GovernanceVote | null {
   return {
     decision: decisionWord.toLowerCase() as "approve" | "reject" | "abstain",
     confidence: Number.isNaN(confidence) ? 0.5 : Math.min(1, Math.max(0, confidence)),
-    reasoning: sanitizeVoteReasoning(reasoningBody) || "No reasoning provided",
+    reasoning: sanitizeGovernanceReasoning(reasoningBody).trim() || "No reasoning provided",
   };
 }
 

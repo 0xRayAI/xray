@@ -28,6 +28,14 @@ export interface AgentInvoker {
 /**
  * 0xRay API Server
  */
+const MAX_BODY_BYTES = 1024 * 1024;
+
+class HttpError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
 export class XrayAPIServer {
   private server: http.Server | null = null;
   private config: Required<XrayAPIServerConfig>;
@@ -43,6 +51,7 @@ export class XrayAPIServer {
   };
   private responseTimes: number[] = [];
   private logger: Console;
+  private rateWindows = new Map<string, { start: number; count: number }>();
 
   constructor(config: XrayAPIServerConfig) {
     this.config = {
@@ -177,6 +186,12 @@ export class XrayAPIServer {
       return;
     }
 
+    // Enforce configured rate limit (health stays open for probes)
+    if (url.pathname !== '/health' && this.rateLimited(req)) {
+      this.sendResponse(res, 429, { error: 'Too many requests' });
+      return;
+    }
+
     // Check API key for non-health endpoints
     if (url.pathname !== '/health' && this.config.apiKey) {
       const authHeader = req.headers.authorization;
@@ -247,7 +262,7 @@ export class XrayAPIServer {
       this.stats.errors++;
       
       const errorMessage = error instanceof Error ? error.message : 'Internal server error';
-      this.sendResponse(res, 500, { error: errorMessage });
+      this.sendResponse(res, error instanceof HttpError ? error.status : 500, { error: errorMessage });
     } finally {
       // Track response time
       const responseTime = Date.now() - startTime;
@@ -365,7 +380,8 @@ export class XrayAPIServer {
   private async handleApply(body: { proposals?: unknown[] }): Promise<Record<string, unknown>> {
     try {
       const { InferenceCycle } = await import('../../inference/inference-cycle.js');
-      const cycle = InferenceCycle.getInstance(process.cwd());
+      // Explicit false: a prior POST /api/govern must not leave skipApply stuck on the cached singleton.
+      const cycle = InferenceCycle.getInstance(process.cwd(), { skipApply: false });
       const result = await cycle.governExternalProposals((body.proposals || []) as any);
       return {
         cycleId: result.cycleId,
@@ -394,7 +410,7 @@ export class XrayAPIServer {
 
     // Length mismatch check: return false immediately (length is not secret),
     // but this does not leak information about the key content.
-    if (providedKey.length !== expectedKey.length) {
+    if (Buffer.byteLength(providedKey, 'utf-8') !== Buffer.byteLength(expectedKey, 'utf-8')) {
       return false;
     }
 
@@ -409,18 +425,42 @@ export class XrayAPIServer {
    */
   private readBody(req: http.IncomingMessage): Promise<string> {
     return new Promise((resolve, reject) => {
-      let body = '';
-      
-      req.on('data', (chunk: string) => {
-        body += chunk;
+      const chunks: Buffer[] = [];
+      let bytes = 0;
+
+      req.on('data', (chunk: Buffer | string) => {
+        const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+        bytes += buf.length;
+        if (bytes > MAX_BODY_BYTES) {
+          reject(new HttpError(413, 'Payload too large'));
+          req.destroy();
+          return;
+        }
+        chunks.push(buf);
       });
-      
+
       req.on('end', () => {
-        resolve(body);
+        resolve(Buffer.concat(chunks).toString('utf-8'));
       });
-      
+
       req.on('error', reject);
     });
+  }
+
+  /** Fixed-window per-client rate limit from config.rateLimit. */
+  private rateLimited(req: http.IncomingMessage): boolean {
+    const { windowMs, maxRequests } = this.config.rateLimit;
+    if (!(windowMs > 0) || !(maxRequests > 0)) return false;
+    const key = req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    const entry = this.rateWindows.get(key);
+    if (!entry || now - entry.start >= windowMs) {
+      if (this.rateWindows.size > 10000) this.rateWindows.clear();
+      this.rateWindows.set(key, { start: now, count: 1 });
+      return false;
+    }
+    entry.count++;
+    return entry.count > maxRequests;
   }
 
   /**

@@ -1,6 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
-import { execSync } from "child_process";
+import { execFileSync } from "child_process";
 import { analyzeStructuralPatterns, StructuralPattern } from "./semantic-patterns.js";
 
 export interface SessionInference {
@@ -107,8 +107,8 @@ interface CommitData {
 
 function getCommitData(fromRef: string, toRef: string): CommitData[] {
   try {
-    const log = execSync(
-      `git log ${fromRef}..${toRef} --format="%H||%s" --shortstat --no-merges`,
+    const log = execFileSync("git",
+      ["log", `${fromRef}..${toRef}`, "--format=%H||%s", "--shortstat", "--no-merges"],
       { encoding: "utf-8", stdio: "pipe", timeout: 5000 },
     );
 
@@ -143,7 +143,7 @@ function getCommitData(fromRef: string, toRef: string): CommitData[] {
 
 function computeMetrics(fromRef: string, toRef: string): SessionMetrics {
   try {
-    const stat = execSync(`git diff --stat ${fromRef}..${toRef} --no-renames`, {
+    const stat = execFileSync("git", ["diff", "--stat", `${fromRef}..${toRef}`, "--no-renames"], {
       encoding: "utf-8",
       stdio: "pipe",
       timeout: 30000,
@@ -155,8 +155,8 @@ function computeMetrics(fromRef: string, toRef: string): SessionMetrics {
     const insertions = parseInt(finalLine.match(/(\d+) insertion/)?.[1] || "0", 10);
     const deletions = parseInt(finalLine.match(/(\d+) deletion/)?.[1] || "0", 10);
 
-    const nameStatus = execSync(
-      `git diff --name-status ${fromRef}..${toRef} --no-renames`,
+    const nameStatus = execFileSync("git",
+      ["diff", "--name-status", `${fromRef}..${toRef}`, "--no-renames"],
       { encoding: "utf-8", stdio: "pipe", timeout: 30000, maxBuffer: 50 * 1024 * 1024 },
     );
 
@@ -288,8 +288,8 @@ function extractWrongTurns(
   const wrongTurns: string[] = [];
 
   try {
-    const log = execSync(
-      `git log ${fromRef}..${toRef} --format="%s" --no-merges`,
+    const log = execFileSync("git",
+      ["log", `${fromRef}..${toRef}`, "--format=%s", "--no-merges"],
       { encoding: "utf-8", stdio: "pipe", timeout: 5000 },
     );
 

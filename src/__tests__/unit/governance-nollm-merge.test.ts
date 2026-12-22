@@ -130,8 +130,8 @@ describe("no-LLM confer votes cannot PASS without Dynamo", () => {
 
     const merged = mergeVotes(votes);
     const conferOnly = mergeVotes(skillVotes(votes));
-    expect(merged.finalDecision).toBe("reject");
-    expect(conferOnly.finalDecision).toBe("reject");
+    expect(merged.finalDecision).toBe("abstain");
+    expect(conferOnly.finalDecision).toBe("abstain");
     expect(result.results[0]?.finalDecision).toBe(merged.finalDecision);
     expect(result.overallDecision).toBe("reject");
     assertNeverApprove(result);
@@ -140,7 +140,7 @@ describe("no-LLM confer votes cannot PASS without Dynamo", () => {
   it("options.requireExternalDynamo=false does not PASS", async () => {
     const result = await govern(false);
     assertNeverApprove(result);
-    expect(result.results[0]?.finalDecision).toBe("reject");
+    expect(result.results[0]?.finalDecision).toBe("abstain");
     expect(result.overallDecision).toBe("reject");
   });
 
@@ -148,7 +148,7 @@ describe("no-LLM confer votes cannot PASS without Dynamo", () => {
     process.env.XRAY_LOCAL_MODE = "1";
     const result = await govern();
     assertNeverApprove(result);
-    expect(result.results[0]?.finalDecision).toBe("reject");
+    expect(result.results[0]?.finalDecision).toBe("abstain");
     expect(result.overallDecision).toBe("reject");
   });
 
@@ -156,7 +156,7 @@ describe("no-LLM confer votes cannot PASS without Dynamo", () => {
     pointFeaturesAt({ require_external_dynamo: false });
     const result = await govern();
     assertNeverApprove(result);
-    expect(result.results[0]?.finalDecision).toBe("reject");
+    expect(result.results[0]?.finalDecision).toBe("abstain");
     expect(result.overallDecision).toBe("reject");
   });
 
@@ -164,7 +164,7 @@ describe("no-LLM confer votes cannot PASS without Dynamo", () => {
     pointFeaturesAt({ local_mode: true });
     const result = await govern();
     assertNeverApprove(result);
-    expect(result.results[0]?.finalDecision).toBe("reject");
+    expect(result.results[0]?.finalDecision).toBe("abstain");
     expect(result.overallDecision).toBe("reject");
   });
 
