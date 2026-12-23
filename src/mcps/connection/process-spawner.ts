@@ -31,7 +31,8 @@ export class ProcessSpawner {
     const safeEnv: Record<string, string> = {};
     for (const [key, value] of Object.entries(process.env)) {
       if (!value) continue;
-      if (ALLOWED_ENV_KEYS.has(key) || FORWARDED_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+      const upper = key.toUpperCase();
+      if (ALLOWED_ENV_KEYS.has(upper) || FORWARDED_PREFIXES.some((prefix) => upper.startsWith(prefix))) {
         safeEnv[key] = value;
       }
     }

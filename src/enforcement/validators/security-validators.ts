@@ -230,12 +230,16 @@ export class SecurityByDesignValidator extends BaseValidator {
     if (
       newCode.includes("password") ||
       newCode.includes("token") ||
-      newCode.includes("secret")
+      newCode.includes("secret") ||
+      /api[_-]key/i.test(newCode)
     ) {
       const insecurePatterns = [
         /password\s*[=:]\s*["'][^"']{1,7}["']/,
         /token\s*[=:]\s*["'][^"']{1,15}["']/,
         /secret\s*[=:]\s*["'][^"']{1,15}["']/,
+        /password\s*[=:]\s*["'][^"']{8,}["']/i,
+        /secret\s*[=:]\s*["'][^"']{8,}["']/i,
+        /api[_-]?key\s*[=:]\s*["'][^"']{20,}["']/i,
       ];
 
       for (const pattern of insecurePatterns) {
