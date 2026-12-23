@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+- The constitution shell gate blocks the fork bomb, `rm -fr /`, `rm -rf /*`, and `rm -r -f /`. A wipe of a directory under `/tmp` stays allowed.
+- Doctor reports an exit-gate crash when the packed gate cannot load a module.
+- A plate path on a consumer repo does not resolve to an internal card.
+- The `0xray-integration` bin is retired. Importing the integration script does not run it.
+- Installed OpenClaw and Hermes hooks load `pre-tool-speak.mjs` from the resolved package root.
 - Importing the enforcer no longer builds it. The nucleus barrel loads plugin servers only when asked. Memory routing starts inside scoreAndRoute. Health exits 1 when a required check fails. Capabilities names each agent once. Dead test paths and jsonwebtoken are gone. The packed grok-bot command includes the libs it requires. MCP servers no longer crash when argv has no script path.
 - A failed plugin registration is named in `failed`. `0xray mcp` exits 1 on spawn error or a signal, and forwards SIGINT and SIGTERM. An unknown command exits 1 instead of throwing. The package no longer lists `scripts/integrations/`.
 - A line comment with no newline no longer restarts the nesting scan, and quotes keep their own delimiter.
@@ -12,8 +17,7 @@
 - Rule loading shares one in-flight promise. Security by Design, Import Consistency, and Module System Consistency are blocking, matching the codex.
 - A lens card lookup passes the project root, so a consumer repo is not served an internal card name.
 - Host tool extractors read `content`, `target_file`, and `filePath`.
-- Installed OpenClaw and Hermes hooks load `pre-tool-speak.mjs` from the resolved package root.
-- The pack check requires `governance.server.js`, `enforcer-tools.server.js`, `registry.json`, and `dist/scripts/integration.js`.
+- The pack check requires `governance.server.js`, `enforcer-tools.server.js`, and `registry.json`.
 - `handleGovernRequest` keeps `timeoutMs`, `maxAbstentionThreshold`, and `metamorphosisThreshold` from the caller. A direct option still overrides the request (INV-D2-01).
 - The published package includes `house/live/tools/packet-body.mjs` and `house/live/feed/cloud_line.py` next to `exit-gate.mjs` and `live-inbox` (INV-D1-04).
 - A Critical moral reject and a unanimous reject stay reject when the metamorphosis score is low. The score only moves an approve down to needs_revision (INV-D2-02).

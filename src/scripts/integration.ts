@@ -14,6 +14,8 @@
  */
 
 import { spawn } from "child_process";
+import { resolve } from "path";
+import { pathToFileURL } from "url";
 import { resolveAgent } from "../mcps/agent-resolver.js";
 import { spawnGate } from "../core/agent-spawn-gate.js";
 
@@ -286,8 +288,13 @@ function spawnOpenCode(agentName: string, prompt: string): Promise<unknown> {
   });
 }
 
-// Execute main function
-main().catch((error) => {
-  console.error("Fatal error:", error);
-  process.exit(1);
-});
+const invokedDirectly =
+  typeof process.argv[1] === "string" &&
+  pathToFileURL(resolve(process.argv[1])).href === import.meta.url;
+
+if (invokedDirectly) {
+  main().catch((error) => {
+    console.error("Fatal error:", error);
+    process.exit(1);
+  });
+}

@@ -44,7 +44,6 @@ export const REQUIRED_PACK_PATHS = [
   "dist/mcps/governance.server.js",
   "dist/mcps/enforcer-tools.server.js",
   "dist/mcps/registry.json",
-  "dist/scripts/integration.js",
 ];
 
 export function packedFilePaths(files) {

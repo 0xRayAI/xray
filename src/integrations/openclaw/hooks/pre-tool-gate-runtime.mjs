@@ -4,39 +4,93 @@
  * Installed to ~/.openclaw/hooks/xray-pre-tool.mjs by `0xray openclaw install`.
  */
 import { createRequire } from 'node:module';
-import { existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { stdin } from 'node:process';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 
+function pushRoot(roots, root) {
+  if (root && !roots.includes(root)) roots.push(root);
+}
+
+function xrayPackageRoot(start) {
+  let dir = start;
+  for (let i = 0; i < 8; i += 1) {
+    if (!dir) return '';
+    const own = join(dir, 'package.json');
+    if (existsSync(own)) {
+      try {
+        const pkg = JSON.parse(readFileSync(own, 'utf8'));
+        if (pkg && pkg.name === '0xray') return dir;
+      } catch {
+        /* keep walking */
+      }
+    }
+    const packed = join(dir, 'node_modules', '0xray');
+    const packedPkg = join(packed, 'package.json');
+    if (existsSync(packedPkg)) {
+      try {
+        const pkg = JSON.parse(readFileSync(packedPkg, 'utf8'));
+        if (pkg && pkg.name === '0xray') return packed;
+      } catch {
+        /* keep walking */
+      }
+    }
+    const parent = dirname(dir);
+    if (parent === dir) return '';
+    dir = parent;
+  }
+  return '';
+}
+
+function markerRoot(file) {
+  if (!file || !existsSync(file)) return '';
+  try {
+    return readFileSync(file, 'utf8').trim();
+  } catch {
+    return '';
+  }
+}
+
+export function xrayRoots() {
+  const roots = [];
+  pushRoot(roots, process.env.XRAY_AI_PATH || '');
+  pushRoot(roots, process.env.XRAY_ROOT || '');
+  const marked = markerRoot(join(homedir(), '.openclaw', 'xray-consumer-root.txt'));
+  pushRoot(roots, marked);
+  if (marked) pushRoot(roots, join(marked, 'node_modules', '0xray'));
+  pushRoot(roots, xrayPackageRoot(__dirname));
+  pushRoot(roots, xrayPackageRoot(process.cwd()));
+  return roots;
+}
+
+function firstExisting(rels) {
+  for (const root of xrayRoots()) {
+    for (const rel of rels) {
+      const candidate = join(root, rel);
+      if (existsSync(candidate)) return candidate;
+    }
+  }
+  return '';
+}
+
 function resolveGate() {
-  const envRoot = process.env.XRAY_AI_PATH || process.env.XRAY_ROOT || '';
-  const candidates = [
-    envRoot ? join(envRoot, 'dist/nucleus/delegation-gate.js') : '',
-    join(__dirname, '../../../nucleus/delegation-gate.js'),
-    join(__dirname, '../../../../dist/nucleus/delegation-gate.js'),
-    join(process.cwd(), 'node_modules/0xray/dist/nucleus/delegation-gate.js'),
-    join(process.cwd(), 'dist/nucleus/delegation-gate.js'),
-  ].filter(Boolean);
-  const found = candidates.find((p) => existsSync(p));
+  const found = firstExisting(['dist/nucleus/delegation-gate.js']);
   if (!found) {
     throw Object.assign(new Error('delegation-gate.js missing — build 0xray or npm install 0xray'), { code: 'ERR_MODULE_NOT_FOUND' });
   }
   return require(found);
 }
 
-function resolveSpeakPath() {
-  const envRoot = process.env.XRAY_AI_PATH || process.env.XRAY_ROOT || '';
-  const candidates = [
-    envRoot ? join(envRoot, 'dist/integrations/hooks/pre-tool-speak.mjs') : '',
-    envRoot ? join(envRoot, 'src/integrations/hooks/pre-tool-speak.mjs') : '',
-    join(__dirname, '../../hooks/pre-tool-speak.mjs'),
-    join(process.cwd(), 'node_modules/0xray/dist/integrations/hooks/pre-tool-speak.mjs'),
-  ].filter(Boolean);
-  return candidates.find((p) => existsSync(p)) || '';
+export function resolveSpeakPath() {
+  return firstExisting([
+    'dist/integrations/hooks/pre-tool-speak.mjs',
+    'src/integrations/hooks/pre-tool-speak.mjs',
+  ]);
 }
 
 function readStdin() {
@@ -131,4 +185,10 @@ async function main() {
   }
 }
 
-main();
+const invokedDirectly =
+  process.argv[1] &&
+  pathToFileURL(resolve(process.argv[1])).href === import.meta.url;
+
+if (invokedDirectly) {
+  main();
+}

@@ -286,6 +286,39 @@ describe('delegation-gate temperament', () => {
     if (!result.allow) expect(result.gate).toBe('destructive-shell');
   });
 
+  it('constitution denies the fork bomb and the other root wipes', () => {
+    fs.writeFileSync(
+      path.join(tmp, '.xray', 'features.json'),
+      JSON.stringify({
+        suit_temperament: { profile: 'frontier' },
+        multi_agent_orchestration: { lead_dev_mode: true },
+      }),
+    );
+    const features = loadDelegationGateFeatures(tmp, 'grok');
+    const blocked = [
+      ':(){ :|:& };:',
+      'rm -fr /',
+      'rm -rf /*',
+      'rm -r -f /',
+      'rm -f -r /',
+    ];
+    for (const command of blocked) {
+      const result = evaluatePreToolGate(
+        'run_terminal_command',
+        { command },
+        { projectRoot: tmp, sessionId: 's', features, host: 'grok' },
+      );
+      expect(result.allow, command).toBe(false);
+      if (!result.allow) expect(result.gate, command).toBe('destructive-shell');
+    }
+    const kept = evaluatePreToolGate(
+      'run_terminal_command',
+      { command: 'rm -rf /tmp/batch2-safe' },
+      { projectRoot: tmp, sessionId: 's', features, host: 'grok' },
+    );
+    expect(kept.allow).toBe(true);
+  });
+
   it('constitution denies any on hermes write even on frontier', () => {
     fs.writeFileSync(
       path.join(tmp, '.xray', 'features.json'),

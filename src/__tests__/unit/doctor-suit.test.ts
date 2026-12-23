@@ -96,4 +96,19 @@ describe('doctor wear proof and goggles', () => {
     expect(found.text).not.toContain('repertoire missing');
     expect(found.exitCode).toBe(0);
   });
+
+  it('reports an exit-gate module crash instead of a notes defect', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), '0xray-doctor-gate-crash-'));
+    const gateDir = path.join(dir, 'house', 'live', 'tools');
+    mkdirSync(gateDir, { recursive: true });
+    mkdirSync(path.join(dir, '.xray', 'state'), { recursive: true });
+    writeFileSync(path.join(dir, '.xray', 'state', 'NOTES.md'), '## This turn\n');
+    writeFileSync(
+      path.join(gateDir, 'exit-gate.mjs'),
+      "import './missing-packed-module.mjs';\n",
+    );
+    const result = runDoctor(dir);
+    expect(result.text).toContain('exit gate crashed: a packed module is missing');
+    expect(result.text).not.toContain('named defect');
+  });
 });
