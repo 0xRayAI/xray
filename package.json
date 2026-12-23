@@ -58,8 +58,7 @@
     "./package.json": "./package.json"
   },
   "bin": {
-    "0xray": "dist/cli/index.js",
-    "0xray-integration": "dist/scripts/integration.js"
+    "0xray": "dist/cli/index.js"
   },
   "opencode": {
     "plugin": "./dist/plugin/xray-codex-injection.js",

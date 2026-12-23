@@ -944,6 +944,7 @@ describe('goggles plate', () => {
       const dev = look(['dev'], root).text;
       expect(dev).toContain('Files: .');
       expect(dev).not.toContain('docs-site');
+      expect(thingOfPath('docs-site/docs/plates/foundry.md', root)).toBe('');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

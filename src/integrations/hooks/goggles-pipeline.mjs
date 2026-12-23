@@ -265,13 +265,14 @@ function rootsOf(entry) {
   return [];
 }
 
-function plateCardOf(rel) {
+function plateCardOf(rel, root) {
+  if (platesHidden(root)) return '';
   const prefix = 'docs-site/docs/plates/';
   if (!rel.startsWith(prefix) || !rel.endsWith('.md')) return '';
   const id = rel.slice(prefix.length, -3);
-  if (!id || id.includes('/') || CARD_PLANES.includes(id) || !isCardName(id)) return '';
+  if (!id || id.includes('/') || CARD_PLANES.includes(id) || !isCardName(id, root)) return '';
   // The plate file is the card. The domain plane also owns that directory.
-  return platePath(id) === rel ? id : '';
+  return platePath(id, root) === rel ? id : '';
 }
 
 function cardMatchPaths(id, root) {
@@ -287,7 +288,7 @@ function cardMatchPaths(id, root) {
 /** Longest listed path. A root may equal the plane. A tie uses PATH_OWNER, or stays the plane. */
 export function thingOfPath(file, root) {
   const rel = String(file || '').replace(/\\/g, '/').replace(/^\.\//, '');
-  const plated = plateCardOf(rel);
+  const plated = plateCardOf(rel, root);
   if (plated) return plated;
   const table = overlayTable(root);
   let best = -1;
