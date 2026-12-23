@@ -71,9 +71,15 @@ program
   .command("install")
   .description("Install xray framework in the current project")
   .action(async () => {
-    const frameworkLogger = await loadFrameworkLogger();
-    frameworkLogger.log('cli', 'install', 'info', { message: 'nothing written' });
-    process.stdout.write("nothing written\n");
+    try {
+      runNodeScript("install-bridges.cjs", ["setup"]);
+    } catch (error) {
+      const frameworkLogger = await loadFrameworkLogger();
+      frameworkLogger.log("cli", "install-error", "error", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      process.exit(1);
+    }
   });
 
 program
@@ -196,8 +202,16 @@ program
 program
   .command("init")
   .description("Initialize xray configuration in the current project")
-  .action(() => {
-    process.stdout.write("nothing written\n");
+  .action(async () => {
+    try {
+      runNodeScript("install-bridges.cjs", ["setup"]);
+    } catch (error) {
+      const frameworkLogger = await loadFrameworkLogger();
+      frameworkLogger.log("cli", "init-error", "error", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      process.exit(1);
+    }
   });
 
 program
@@ -525,26 +539,15 @@ program
 
 program
   .command("fix")
-  .description(
-    "Automatically fix common framework issues by running the postinstall setup",
-  )
+  .description("Restore project bridges and .mcp.json")
   .action(async () => {
-    console.log("🔧 xray Framework Fix");
-    console.log("===========================");
-    console.log("");
-
     try {
-      process.stdout.write("nothing written\n");
+      runNodeScript("install-bridges.cjs", ["setup"]);
     } catch (error) {
-      console.error(
-        "❌ Fix command failed:",
-        error instanceof Error ? error.message : String(error),
-      );
-      console.log("");
-      console.log("💡 Manual fix options:");
-      console.log("  • Delete .opencode/ and .xray/ directories");
-      console.log("  • Run: npx xray install");
-      console.log("  • Or manually restore missing configuration files");
+      const frameworkLogger = await loadFrameworkLogger();
+      frameworkLogger.log("cli", "fix-error", "error", {
+        error: error instanceof Error ? error.message : String(error),
+      });
       process.exit(1);
     }
   });
@@ -1189,7 +1192,7 @@ Examples:
     $ npx 0xray report        # Generate activity and health reports
     $ npx 0xray monitor       # Current picture of the worn suit
     $ npx 0xray pulse         # One line: worn, repertoire, inference, activity, lens, plant
-    $ npx 0xray fix           # Automatically restore missing config files
+    $ npx 0xray fix           # Restore project bridges and .mcp.json
     $ npx 0xray doctor        # Diagnose issues (does not fix them)
     $ npx 0xray analytics     # Pattern analytics and insights
     $ npx 0xray inference:improve  # Run autonomous inference improvement

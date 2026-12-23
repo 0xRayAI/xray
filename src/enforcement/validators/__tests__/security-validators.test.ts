@@ -593,6 +593,18 @@ describe("SecurityByDesignValidator", () => {
       expect(result.message).toContain("credential");
     });
 
+    it("should detect a long hardcoded api key", async () => {
+      const context: RuleValidationContext = {
+        operation: "write",
+        newCode: "const api_key = \"abcdefghijklmnopqrstuvwxyz\";",
+      };
+
+      const result = await validator.validate(context);
+
+      expect(result.passed).toBe(false);
+      expect(result.message).toContain("credential");
+    });
+
     it("should pass with environment variables", async () => {
       const context: RuleValidationContext = {
         operation: "write",

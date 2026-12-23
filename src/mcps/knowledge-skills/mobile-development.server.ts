@@ -6,8 +6,7 @@
  */
 
 import * as fs from "fs";
-import { directRunEntry } from "../direct-run.js";
-import { fileURLToPath } from "url";
+import { isDirectRun } from "../direct-run.js";
 import { XrayKnowledgeSkillBase } from "../shared/knowledge-skill-base.js";
 
 interface IOSBlueprint {
@@ -624,8 +623,7 @@ class HomePage extends StatelessWidget {
 
 }
 
-const entryPoint = directRunEntry();
-if (entryPoint && fileURLToPath(import.meta.url) === entryPoint) {
+if (isDirectRun(import.meta.url)) {
   const server = new XrayMobileDevelopmentServer();
   server.run().catch(() => {});
 }

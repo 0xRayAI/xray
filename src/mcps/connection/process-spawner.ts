@@ -27,9 +27,14 @@ export class ProcessSpawner {
       'PATH', 'HOME', 'NODE_PATH', 'TMPDIR', 'TEMP', 'TMP',
       'LANG', 'LC_ALL',
     ]);
+    const FORWARDED_PREFIXES = ['XRAY_', 'DYNAMO_', 'GOVERNANCE_'];
     const safeEnv: Record<string, string> = {};
-    for (const key of ALLOWED_ENV_KEYS) {
-      if (process.env[key]) safeEnv[key] = process.env[key]!;
+    for (const [key, value] of Object.entries(process.env)) {
+      if (!value) continue;
+      const upper = key.toUpperCase();
+      if (ALLOWED_ENV_KEYS.has(upper) || FORWARDED_PREFIXES.some((prefix) => upper.startsWith(prefix))) {
+        safeEnv[key] = value;
+      }
     }
     const proc = spawn(config.command, config.args, {
       env: { ...safeEnv, ...config.env },

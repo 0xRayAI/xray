@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- Spawned children keep `PATH` when the host spells it `Path`, and the runtime prefixes. The security-by-design rule flags a long hardcoded password, secret, or api key.
+- Nine MCP servers start through the shared direct-run check. Codex terms that a static rule already owns are not registered a second time. Term 2 flags a temporary patch, boilerplate, bridge, or unfinished implementation. Routing and the violation fixer name live skills. `install`, `init`, and `fix` run the project setup. Spawned MCP children keep `XRAY_`, `DYNAMO_`, and `GOVERNANCE_` env. The Grok pre-tool hook uses the shared write extractor, including `content` and `filePath`.
 - The constitution shell gate blocks the fork bomb, `rm -fr /`, `rm -rf /*`, `rm -r -f /`, a root written with extra slashes or a trailing dot, and `--` before that path. A wipe of a directory under `/tmp` stays allowed.
 - A direct OpenClaw hook or integration run follows the real path, so a `/tmp` or `/var` alias still enters main.
 - Doctor reports an exit-gate crash when the packed gate cannot load a module.

@@ -7,10 +7,9 @@
  */
 
 import { XrayKnowledgeSkillBase } from "../shared/knowledge-skill-base.js";
-import { directRunEntry } from "../direct-run.js";
+import { isDirectRun } from "../direct-run.js";
 import * as fs from "fs";
 import * as path from "path";
-import { fileURLToPath } from "url";
 
 interface BugReport {
   id: string;
@@ -571,8 +570,7 @@ class BugTriageSpecialistServer extends XrayKnowledgeSkillBase {
 
 }
 
-const entryPoint = directRunEntry();
-if (entryPoint && fileURLToPath(import.meta.url) === entryPoint) {
+if (isDirectRun(import.meta.url)) {
   const server = new BugTriageSpecialistServer();
   server.run();
 }

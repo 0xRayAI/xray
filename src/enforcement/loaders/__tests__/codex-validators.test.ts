@@ -10,18 +10,23 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync } from "fs";
 import { resolveCodexPath } from "../../../core/config-paths.js";
-import { CodexLoader } from "../codex-loader.js";
+import { CodexLoader, STATIC_OWNED_TERMS } from "../codex-loader.js";
 
 describe("CodexLoader Validators - Real Tests", () => {
-  it("should load all codex rules from real codex.json", async () => {
+  it("loads each codex term once and skips terms a static rule already owns", async () => {
     const candidates = resolveCodexPath();
     const codexFile = candidates.find(p => existsSync(p)) || candidates[0];
     const raw = JSON.parse(readFileSync(codexFile, "utf-8"));
-    const expectedCount = Object.keys(raw.terms).length;
+    const expectedCount = Object.keys(raw.terms).length - STATIC_OWNED_TERMS.size;
 
     const loader = new CodexLoader();
     const rules = await loader.load();
     expect(rules.length).toBe(expectedCount);
+    for (const termNum of STATIC_OWNED_TERMS) {
+      expect(rules.find(r => r.id === `codex-${termNum}`)).toBeUndefined();
+    }
+    expect(rules.find(r => r.id === "codex-1")).toBeDefined();
+    expect(rules.find(r => r.id === "codex-11")).toBeDefined();
   });
 
   describe("Term 12: Early Returns and Guard Clauses", () => {
@@ -132,29 +137,29 @@ describe("CodexLoader Validators - Real Tests", () => {
     });
   });
 
-  describe("Term 3: Do Not Over-Engineer", () => {
-    it("should detect over-abstraction (too many interfaces vs exports)", async () => {
+  describe("Term 2: No Patches/Boiler/Stubs/Bridge Code", () => {
+    it("flags a temporary patch, boilerplate, bridge, or unfinished implementation", async () => {
       const loader = new CodexLoader();
       const rules = await loader.load();
-      const rule = rules.find(r => r.id === "codex-3");
+      const rule = rules.find(r => r.id === "codex-2");
       expect(rule).toBeDefined();
-      
+
       const result = await rule!.validator({
-        newCode: "interface A{}\ninterface B{}\ninterface C{}\ninterface D{}\ninterface E{}\ninterface F{}\nexport function f() {}",
+        newCode: "function f() {\n  // PATCH: temporary\n  return 1;\n}",
         operation: "write",
         files: []
       });
       expect(result.passed).toBe(false);
     });
 
-    it("should pass for simple code", async () => {
+    it("passes code that has a permanent implementation", async () => {
       const loader = new CodexLoader();
       const rules = await loader.load();
-      const rule = rules.find(r => r.id === "codex-3");
+      const rule = rules.find(r => r.id === "codex-2");
       expect(rule).toBeDefined();
-      
+
       const result = await rule!.validator({
-        newCode: "function f() {}",
+        newCode: "function f() { return 1; }",
         operation: "write",
         files: []
       });

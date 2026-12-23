@@ -6,9 +6,8 @@
  */
 
 import { XrayKnowledgeSkillBase } from "../shared/knowledge-skill-base.js";
-import { directRunEntry } from "../direct-run.js";
+import { isDirectRun } from "../direct-run.js";
 import * as fs from "fs";
-import { fileURLToPath } from "url";
 
 interface Tool {
   name: string;
@@ -265,8 +264,7 @@ class SEOCopywriterServer extends XrayKnowledgeSkillBase {
 
 }
 
-const entryPoint = directRunEntry();
-if (entryPoint && fileURLToPath(import.meta.url) === entryPoint) {
+if (isDirectRun(import.meta.url)) {
   const server = new SEOCopywriterServer();
   server.run();
 }

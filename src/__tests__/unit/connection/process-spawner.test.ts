@@ -175,5 +175,69 @@ describe('ProcessSpawner', () => {
         })
       );
     });
+
+    it('forwards runtime prefixes and drops unrelated keys', () => {
+      const keys = ['XRAY_ROOT', 'GOVERNANCE_API_KEY', 'DYNAMO_SOLAR_URL', 'UNRELATED_SECRET'];
+      const saved = new Map(keys.map((key) => [key, process.env[key]]));
+      process.env.XRAY_ROOT = '/tmp/xray-root';
+      process.env.GOVERNANCE_API_KEY = 'gov-test';
+      process.env.DYNAMO_SOLAR_URL = 'https://example.test/solar';
+      process.env.UNRELATED_SECRET = 'nope';
+      try {
+        const mockProcess = {
+          stdout: { on: vi.fn() },
+          stdin: { write: vi.fn() },
+          stderr: { on: vi.fn() },
+          kill: vi.fn(),
+        } as unknown as ChildProcess;
+        mockSpawn.mockReturnValue(mockProcess);
+        spawner.spawn({
+          serverName: 'test-server',
+          command: 'node',
+          args: ['server.js'],
+          timeout: 30000,
+        });
+        const env = mockSpawn.mock.calls[0][2].env as Record<string, string>;
+        expect(env.XRAY_ROOT).toBe('/tmp/xray-root');
+        expect(env.GOVERNANCE_API_KEY).toBe('gov-test');
+        expect(env.DYNAMO_SOLAR_URL).toBe('https://example.test/solar');
+        expect(env.UNRELATED_SECRET).toBeUndefined();
+      } finally {
+        for (const [key, value] of saved) {
+          if (value === undefined) delete process.env[key];
+          else process.env[key] = value;
+        }
+      }
+    });
+
+    it('forwards Path and a mixed-case runtime prefix', () => {
+      const savedPath = process.env.Path;
+      const savedRoot = process.env.Xray_Root;
+      process.env.Path = 'C:\\Windows\\system32';
+      process.env.Xray_Root = '/tmp/xray-root';
+      try {
+        const mockProcess = {
+          stdout: { on: vi.fn() },
+          stdin: { write: vi.fn() },
+          stderr: { on: vi.fn() },
+          kill: vi.fn(),
+        } as unknown as ChildProcess;
+        mockSpawn.mockReturnValue(mockProcess);
+        spawner.spawn({
+          serverName: 'test-server',
+          command: 'node',
+          args: ['server.js'],
+          timeout: 30000,
+        });
+        const env = mockSpawn.mock.calls[0][2].env as Record<string, string>;
+        expect(env.Path).toBe('C:\\Windows\\system32');
+        expect(env.Xray_Root).toBe('/tmp/xray-root');
+      } finally {
+        if (savedPath === undefined) delete process.env.Path;
+        else process.env.Path = savedPath;
+        if (savedRoot === undefined) delete process.env.Xray_Root;
+        else process.env.Xray_Root = savedRoot;
+      }
+    });
   });
 });
