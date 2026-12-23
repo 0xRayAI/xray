@@ -366,7 +366,7 @@ export class ViolationFixer implements IViolationFixer {
       'memory-optimization': {
         agent: 'performance-engineer',
         skill: 'performance-optimization',
-        tool: 'analyze-performance',
+        tool: 'analyze-memory',
         priority: 2,
       },
 

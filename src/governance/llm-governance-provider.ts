@@ -12,7 +12,7 @@ export interface GovernanceAttempt {
 }
 
 export interface GovernanceVote {
-  decision: "approve" | "reject" | "abstain";
+  decision: "approve" | "reject" | "abstain" | "needs_revision";
   confidence: number;
   reasoning: string;
 }
@@ -231,7 +231,7 @@ function runHermesGovernanceInference(
   ).trim();
 }
 
-function parseVote(text: string): GovernanceVote | null {
+export function parseVote(text: string): GovernanceVote | null {
   // First exact token before REASONING. The prompt menu and anything the model
   // writes inside the reasoning body are not a second vote.
   const lines = text.split("\n");
@@ -239,7 +239,7 @@ function parseVote(text: string): GovernanceVote | null {
   const headerLines = reasoningIdx < 0 ? lines : lines.slice(0, reasoningIdx);
   let decisionWord: string | undefined;
   for (const line of headerLines) {
-    const match = line.trim().match(/^DECISION:\s*(approve|reject|abstain)\s*$/i);
+    const match = line.trim().match(/^DECISION:\s*(approve|reject|abstain|needs_revision)\s*$/i);
     if (match?.[1]) {
       decisionWord = match[1];
       break;
@@ -260,7 +260,7 @@ function parseVote(text: string): GovernanceVote | null {
           .replace(/^REASONING:\s*/i, "");
 
   return {
-    decision: decisionWord.toLowerCase() as "approve" | "reject" | "abstain",
+    decision: decisionWord.toLowerCase() as GovernanceVote["decision"],
     confidence: Number.isNaN(confidence) ? 0.5 : Math.min(1, Math.max(0, confidence)),
     reasoning: sanitizeGovernanceReasoning(reasoningBody).trim() || "No reasoning provided",
   };
