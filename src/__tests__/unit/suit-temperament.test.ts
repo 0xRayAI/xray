@@ -301,6 +301,9 @@ describe('delegation-gate temperament', () => {
       'rm -rf /*',
       'rm -r -f /',
       'rm -f -r /',
+      'rm -rf //',
+      'rm -rf /.',
+      'rm -rf -- /',
     ];
     for (const command of blocked) {
       const result = evaluatePreToolGate(

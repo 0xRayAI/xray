@@ -4,7 +4,7 @@
  * Installed to ~/.openclaw/hooks/xray-pre-tool.mjs by `0xray openclaw install`.
  */
 import { createRequire } from 'node:module';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -185,9 +185,22 @@ async function main() {
   }
 }
 
-const invokedDirectly =
-  process.argv[1] &&
-  pathToFileURL(resolve(process.argv[1])).href === import.meta.url;
+export function moduleInvokedDirectly(entry, moduleUrl) {
+  if (!entry) return false;
+  let resolved = resolve(entry);
+  try {
+    resolved = realpathSync(entry);
+  } catch {
+    /* a missing file keeps the path that was passed */
+  }
+  try {
+    return pathToFileURL(resolved).href === moduleUrl;
+  } catch {
+    return false;
+  }
+}
+
+const invokedDirectly = moduleInvokedDirectly(process.argv[1], import.meta.url);
 
 if (invokedDirectly) {
   main();

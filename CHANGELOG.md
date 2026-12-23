@@ -1,6 +1,7 @@
 ## [Unreleased]
 
-- The constitution shell gate blocks the fork bomb, `rm -fr /`, `rm -rf /*`, and `rm -r -f /`. A wipe of a directory under `/tmp` stays allowed.
+- The constitution shell gate blocks the fork bomb, `rm -fr /`, `rm -rf /*`, `rm -r -f /`, a root written with extra slashes or a trailing dot, and `--` before that path. A wipe of a directory under `/tmp` stays allowed.
+- A direct OpenClaw hook or integration run follows the real path, so a `/tmp` or `/var` alias still enters main.
 - Doctor reports an exit-gate crash when the packed gate cannot load a module.
 - A plate path on a consumer repo does not resolve to an internal card.
 - The `0xray-integration` bin is retired. Importing the integration script does not run it.
