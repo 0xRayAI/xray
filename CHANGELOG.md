@@ -1,5 +1,6 @@
 ## [Unreleased]
 
+- Skill votes and direct model votes share `parseVote`. A memory-optimization fix routes to `performance-optimization`, not the removed performance-analysis skill.
 - Importing the enforcer no longer builds it. The nucleus barrel loads plugin servers only when asked. Memory routing starts inside scoreAndRoute. Health exits 1 when a required check fails. Capabilities names each agent once. Dead test paths and jsonwebtoken are gone. The packed grok-bot command includes the libs it requires. MCP servers no longer crash when argv has no script path.
 - A failed plugin registration is named in `failed`. `0xray mcp` exits 1 on spawn error or a signal, and forwards SIGINT and SIGTERM. An unknown command exits 1 instead of throwing. The package no longer lists `scripts/integrations/`.
 - A line comment with no newline no longer restarts the nesting scan, and quotes keep their own delimiter.

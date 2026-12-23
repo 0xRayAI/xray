@@ -10,7 +10,7 @@
   "leafCount": 44,
   "overlay": "merkle-overlay-3part+stale-receipts",
   "invariantsHash": "5d720d8b5f0f3576",
-  "root": "b2d8e383c5fff571"
+  "root": "4e6c064ef06c4735"
  },
  "components": [
   {
@@ -192,25 +192,25 @@
       },
       {
        "id": "L-D2-09",
-       "path": "src/enforcement/core/violation-fixer.ts:368 -> performance-analysis pruned MCP skill route",
+       "path": "src/enforcement/core/violation-fixer.ts:366 -> memory-optimization uses performance-optimization",
        "expected": "rule: R-D2-07 ViolationFixer routes only to live MCP skills (never pruned performance-analysis).",
-       "gap": "CODE-DRIFT",
-       "note": "violation-fixer.ts:368 routes to pruned skill performance-analysis (deleted in #1431).",
+       "note": "PASS: memory-optimization routes to performance-optimization and analyze-memory. performance-analysis is not named.",
        "sites": [
-        "src/enforcement/core/violation-fixer.ts:368"
+        "src/enforcement/core/violation-fixer.ts:366#memory-optimization",
+        "src/enforcement/core/violation-fixer.ts:368#performance-optimization"
        ],
-       "scenario": "D2:L-D2-09:src/enforcement/core/violation-fixer.ts:368",
+       "scenario": "D2:L-D2-09:performance-optimization",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "676b465decc5dfa4",
-       "codeHash": "871f78f5daf5"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "142a1925de24272e",
+       "codeHash": "29740494148e"
       }
      ],
-     "hash": "8aa819aaeaa63da1"
+     "hash": "f7360802ee2c7fc5"
     }
    ],
-   "hash": "c9d9407aec137b80"
+   "hash": "d3ec2de98cdd04f1"
   },
   {
    "id": "C-D2-02",
@@ -599,7 +599,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "6724f536b8579808",
-       "codeHash": "41758fba5e99"
+       "codeHash": "97abc5262fc4"
       },
       {
        "id": "L-D2-25",
@@ -613,7 +613,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "0480d61f9e31a541",
-       "codeHash": "6c3138494bc1"
+       "codeHash": "c2f5e82f4554"
       }
      ],
      "hash": "8e4b607e284795b1"
@@ -635,20 +635,19 @@
      "leaves": [
       {
        "id": "L-D2-26",
-       "path": "src/governance/governance-service.ts:456 & src/governance/llm-governance-provider.ts:234 -> two vote parsers, header and clamp landed",
+       "path": "src/governance/llm-governance-provider.ts:234 parseVote, used by governance-service",
        "expected": "rule: R-D2-11 parseVoteFromText parses only the pre-REASONING header, rejects NaN (e.g. \".\"), and clamps confidence to [0, 1] via one shared vote parser.",
-       "gap": "CODE-DRIFT",
-       "note": "REMAINING: both parsers read DECISION only before REASONING and clamp confidence to [0, 1], including NaN. They are still two functions, not one shared parser.",
+       "note": "PASS: parseVote is the one parser. governance-service adds the server name and treats an unreadable header as abstain.",
        "sites": [
-        "src/governance/governance-service.ts:456#parseVoteFromText",
-        "src/governance/llm-governance-provider.ts:234#parseVote"
+        "src/governance/llm-governance-provider.ts:234#parseVote",
+        "src/governance/governance-service.ts:460#parseVote"
        ],
-       "scenario": "D2:L-D2-26:two-vote-parsers",
+       "scenario": "D2:L-D2-26:one-parseVote",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "4fc85d9258d539cb",
-       "codeHash": "2f190b203cf6"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "751e32ef125e07aa",
+       "codeHash": "8f4cf2b3c96d"
       },
       {
        "id": "L-D2-27",
@@ -664,7 +663,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "a87eebb0e9c67c10",
-       "codeHash": "8d588fdebdf4"
+       "codeHash": "b1f87fd81479"
       },
       {
        "id": "L-D2-28",
@@ -681,7 +680,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "7c16b60076265fe2",
-       "codeHash": "6c3138494bc1"
+       "codeHash": "c2f5e82f4554"
       },
       {
        "id": "L-D2-29",
@@ -697,7 +696,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "276d7ff0f90d473e",
-       "codeHash": "6c3138494bc1"
+       "codeHash": "c2f5e82f4554"
       },
       {
        "id": "L-D2-30",
@@ -713,7 +712,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "a895f343e2b02645",
-       "codeHash": "e9236a4fd6d8"
+       "codeHash": "8f1bcfd01b63"
       },
       {
        "id": "L-D2-31",
@@ -730,10 +729,10 @@
        "codeHash": "1173d6c27aa3"
       }
      ],
-     "hash": "9c145f464efe0141"
+     "hash": "1306d53a055ee774"
     }
    ],
-   "hash": "217933a6c735b275"
+   "hash": "295d945837e3ff67"
   },
   {
    "id": "C-D2-05",
@@ -1078,7 +1077,7 @@
    ],
    "status": "ok",
    "hash": "a59b6488513f0879",
-   "codeHash": "d9faafc7b229"
+   "codeHash": "88a1840281e3"
   },
   {
    "id": "INV-D2-02",
@@ -1097,7 +1096,7 @@
    ],
    "status": "ok",
    "hash": "bb835a2d94b9a033",
-   "codeHash": "41758fba5e99"
+   "codeHash": "97abc5262fc4"
   },
   {
    "id": "INV-D2-03",
