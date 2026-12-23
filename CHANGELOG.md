@@ -1,5 +1,6 @@
 ## [Unreleased]
 
+- The worn-turn plate names `evaluatePreToolGate` as the single Cursor Codex 11 and 29 check, and the line refs match the current hooks. (#1428)
 - The apex hero test matches the alt the page already ships, `0xRay v4 suit, hand raised`. `pid_alive` treats a pid above the signed 32-bit maximum as not alive. Skill text and the direct model share one vote parser, so a header `needs_revision` stays and a decision inside the reasoning body does not count. The memory-optimization fix calls `analyze-memory`.
 - Spawned children keep `PATH` when the host spells it `Path`, and the runtime prefixes. The security-by-design rule flags a long hardcoded password, secret, or api key.
 - Nine MCP servers start through the shared direct-run check. Codex terms that a static rule already owns are not registered a second time. Term 2 flags a temporary patch, boilerplate, bridge, or unfinished implementation. Routing and the violation fixer name live skills. `install`, `init`, and `fix` run the project setup. Spawned MCP children keep `XRAY_`, `DYNAMO_`, and `GOVERNANCE_` env. The Grok pre-tool hook uses the shared write extractor, including `content` and `filePath`.
