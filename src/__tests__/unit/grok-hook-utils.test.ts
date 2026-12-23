@@ -10,6 +10,7 @@ import {
   buildSessionBootPayload,
   ensureSessionBoot,
   writeSessionBoot,
+  extractToolContext,
   loadFeatures,
   resolveGrokHookEvent,
   resolveSiblingWorkspaceRoots,
@@ -30,6 +31,24 @@ describe('grok-hook-utils', () => {
   afterEach(() => {
     fs.rmSync(tmp, { recursive: true, force: true });
     fs.rmSync(siblingDir, { recursive: true, force: true });
+  });
+
+  it('extractToolContext keeps content and filePath', () => {
+    const ctx = extractToolContext({
+      toolName: 'write',
+      toolInput: { filePath: 'src/a.ts', content: 'export const n = 1;\n' },
+    });
+    expect(ctx.paths).toContain('src/a.ts');
+    expect(ctx.content).toContain('export const n = 1;');
+  });
+
+  it('grok pre-tool delegates extraction to the shared helper', () => {
+    const source = fs.readFileSync(
+      path.join(path.dirname(fileURLToPath(import.meta.url)), '../../integrations/grok/hooks/pre-tool-use.js'),
+      'utf8',
+    );
+    expect(source).toContain('extractToolContext');
+    expect(source).toContain('tool_input');
   });
 
   it('resolveSiblingWorkspaceRoots resolves configured sibling paths', () => {

@@ -13,6 +13,7 @@ import {
   checkCodexPatterns,
   checkFullTestSuite,
   ensureSessionBoot,
+  extractToolContext,
   isShellTool,
   isSubagentTool,
   isWriteTool,
@@ -147,30 +148,13 @@ async function main() {
   }
 }
 
-function extractFromEvent(event) {
-  const toolName = event.toolName || process.env.TOOL_NAME || 'unknown';
+export function extractFromEvent(event) {
   const toolInput = event.toolInput ?? event.tool_input ?? {};
-  const paths = [];
-  let content = '';
-
-  if (toolInput.path) paths.push(String(toolInput.path));
-  if (toolInput.file_path) paths.push(String(toolInput.file_path));
-  if (toolInput.target_file) paths.push(String(toolInput.target_file));
-  if (toolInput.target_notebook) paths.push(String(toolInput.target_notebook));
-  if (Array.isArray(toolInput.paths)) paths.push(...toolInput.paths.map(String));
-
-  if (toolInput.new_string) content += String(toolInput.new_string);
-  if (toolInput.contents) content += String(toolInput.contents);
-  if (toolInput.command) content += String(toolInput.command);
-  if (toolInput.prompt) content += String(toolInput.prompt);
-
-  return {
-    toolName,
+  return extractToolContext({
+    ...event,
+    toolName: event.toolName || event.tool_name,
     toolInput,
-    paths,
-    content,
-    cmd: String(toolInput.command || ''),
-  };
+  });
 }
 
 const launchedAsCli = Boolean(process.argv[1] && process.argv[1].endsWith('pre-tool-use.js'));

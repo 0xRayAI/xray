@@ -23,6 +23,9 @@ import {
   CodexTerm,
 } from "../types.js";
 
+/** Static RuleEnforcer rules already own these term numbers. Do not register a second codex-N. */
+export const STATIC_OWNED_TERMS = new Set([3, 7, 8, 24, 26, 29, 34, 36, 41, 43, 46, 47]);
+
 /**
  * Loader for codex terms from codex.json.
  * Converts codex terms to RuleDefinition objects.
@@ -68,12 +71,12 @@ export class CodexLoader extends BaseLoader {
     try {
       const codexData = await this.loadJsonFile<CodexData>(this.codexPath);
 
-      // Convert codex terms to rules
+      // Convert codex terms to rules. Skip terms a static rule already enforces.
       for (const [key, term] of Object.entries(codexData.terms)) {
-        if (this.isValidCodexTerm(term)) {
-          const rule = this.convertTermToRule(key, term);
-          rules.push(rule);
-        }
+        if (!this.isValidCodexTerm(term)) continue;
+        const termNum = typeof term.number === "number" ? term.number : Number.parseInt(String(term.number), 10);
+        if (STATIC_OWNED_TERMS.has(termNum)) continue;
+        rules.push(this.convertTermToRule(key, term));
       }
 
       await frameworkLogger.log(
@@ -230,10 +233,10 @@ export class CodexLoader extends BaseLoader {
         }
       }
 
-      // Term 2: No Patches/Boiler/Stubs
+      // Term 2: No Patches/Boiler/Stubs/Bridge Code
       if (termNum === 2) {
-        if (/console\.log\s*\(/g.test(newCode) && !newCode.includes("debug")) {
-          // console.log is a form of temporary debugging
+        if (/\/\/\s*PATCH\b|\/\*\s*PATCH\b|\bBOILERPLATE\b|\bbridge code\b|not implemented/i.test(newCode)) {
+          violations.push("Temporary patch, boilerplate, bridge, or unfinished implementation");
         }
       }
 
@@ -314,11 +317,6 @@ export class CodexLoader extends BaseLoader {
         if (/throw\s+new\s+Error\s*\(\s*\)/.test(newCode)) {
           violations.push("Empty Error throw - provide meaningful error message");
         }
-      }
-
-      // Term 38: Functionality Retention - no accidental deletions
-      if (termNum === 38) {
-        // This is harder to check statically, but can warn about destructive patterns
       }
 
       // Term 29: Security by Design - check for hardcoded secrets

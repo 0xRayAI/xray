@@ -1,5 +1,6 @@
 ## [Unreleased]
 
+- Nine MCP servers start through the shared direct-run check. Codex terms that a static rule already owns are not registered a second time. Term 2 flags a temporary patch, boilerplate, bridge, or unfinished implementation. Routing and the violation fixer name live skills. `install`, `init`, and `fix` run the project setup. Spawned MCP children keep `XRAY_`, `DYNAMO_`, and `GOVERNANCE_` env. The Grok pre-tool hook uses the shared write extractor, including `content` and `filePath`.
 - Importing the enforcer no longer builds it. The nucleus barrel loads plugin servers only when asked. Memory routing starts inside scoreAndRoute. Health exits 1 when a required check fails. Capabilities names each agent once. Dead test paths and jsonwebtoken are gone. The packed grok-bot command includes the libs it requires. MCP servers no longer crash when argv has no script path.
 - A failed plugin registration is named in `failed`. `0xray mcp` exits 1 on spawn error or a signal, and forwards SIGINT and SIGTERM. An unknown command exits 1 instead of throwing. The package no longer lists `scripts/integrations/`.
 - A line comment with no newline no longer restarts the nesting scan, and quotes keep their own delimiter.

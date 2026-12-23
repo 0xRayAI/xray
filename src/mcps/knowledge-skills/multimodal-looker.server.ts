@@ -9,8 +9,7 @@
  */
 
 import * as fs from "fs";
-import { directRunEntry } from "../direct-run.js";
-import { fileURLToPath } from "url";
+import { isDirectRun } from "../direct-run.js";
 import { frameworkLogger } from "../../core/framework-logger.js";
 import { XrayKnowledgeSkillBase } from "../shared/knowledge-skill-base.js";
 
@@ -1447,8 +1446,7 @@ class MultimodalLookerServer extends XrayKnowledgeSkillBase {
 
 }
 
-const entryPoint = directRunEntry();
-if (entryPoint && fileURLToPath(import.meta.url) === entryPoint) {
+if (isDirectRun(import.meta.url)) {
   const server = new MultimodalLookerServer();
   server.run().catch((err) => frameworkLogger.log('multimodal-looker', 'run-error', 'error', { error: String(err) }));
 }
