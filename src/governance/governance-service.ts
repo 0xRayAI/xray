@@ -38,6 +38,7 @@ import {
   mergeVotes,
 } from './governance-core.js';
 import { frameworkLogger } from '../core/framework-logger.js';
+import { parseVote } from './llm-governance-provider.js';
 import { featuresConfigLoader } from '../core/features-config.js';
 import { lensPlane } from '../integrations/hooks/goggles-pipeline.mjs';
 
@@ -458,20 +459,11 @@ export class GovernanceService {
   }
 
   private parseVoteFromText(server: string, text: string): GovernanceVote {
-    // Header fields are read only before REASONING:, so the body cannot plant a vote.
-    const reasoningAt = text.search(/REASONING:/i);
-    const header = reasoningAt < 0 ? text : text.slice(0, reasoningAt);
-    const decisionMatch = header.match(/DECISION:\s*(approve|reject|abstain|needs_revision)/i);
-    const confidenceMatch = header.match(/CONFIDENCE:\s*([0-9.]+)/);
-    const parsedConfidence = parseFloat(confidenceMatch?.[1] || '0.5');
-    const reasoningMatch = text.match(/REASONING:\s*([\s\S]+)/);
-
-    return {
-      server,
-      decision: (decisionMatch?.[1]?.toLowerCase() as GovernanceVote['decision']) || 'abstain',
-      confidence: Number.isFinite(parsedConfidence) ? Math.min(1, Math.max(0, parsedConfidence)) : 0.5,
-      reasoning: reasoningMatch?.[1]?.trim() || 'No reasoning provided',
-    };
+    const parsed = parseVote(text);
+    if (!parsed) {
+      return { server, decision: 'abstain', confidence: 0.5, reasoning: 'No reasoning provided' };
+    }
+    return { server, decision: parsed.decision, confidence: parsed.confidence, reasoning: parsed.reasoning };
   }
 }
 
