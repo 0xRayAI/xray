@@ -14,6 +14,9 @@
  */
 
 import { spawn } from "child_process";
+import { realpathSync } from "fs";
+import { resolve } from "path";
+import { pathToFileURL } from "url";
 import { resolveAgent } from "../mcps/agent-resolver.js";
 import { spawnGate } from "../core/agent-spawn-gate.js";
 
@@ -286,8 +289,28 @@ function spawnOpenCode(agentName: string, prompt: string): Promise<unknown> {
   });
 }
 
-// Execute main function
-main().catch((error) => {
-  console.error("Fatal error:", error);
-  process.exit(1);
-});
+export function moduleInvokedDirectly(entry: string | undefined, moduleUrl: string): boolean {
+  if (!entry) return false;
+  let resolved = resolve(entry);
+  try {
+    resolved = realpathSync(entry);
+  } catch {
+    /* a missing file keeps the path that was passed */
+  }
+  try {
+    return pathToFileURL(resolved).href === moduleUrl;
+  } catch {
+    return false;
+  }
+}
+
+const invokedDirectly =
+  typeof process.argv[1] === "string" &&
+  moduleInvokedDirectly(process.argv[1], import.meta.url);
+
+if (invokedDirectly) {
+  main().catch((error) => {
+    console.error("Fatal error:", error);
+    process.exit(1);
+  });
+}

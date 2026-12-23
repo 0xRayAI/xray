@@ -73,15 +73,66 @@ function resolveFindProjectRootPath() {
 
 const { findProjectRoot } = await import(pathToFileURL(resolveFindProjectRootPath()).href);
 
+function xrayPackageRoot(start) {
+  let dir = start;
+  for (let i = 0; i < 8; i += 1) {
+    if (!dir) return '';
+    const own = join(dir, 'package.json');
+    if (existsSync(own)) {
+      try {
+        const pkg = JSON.parse(readFileSync(own, 'utf8'));
+        if (pkg && pkg.name === '0xray') return dir;
+      } catch {
+        /* keep walking */
+      }
+    }
+    const packed = join(dir, 'node_modules', '0xray');
+    const packedPkg = join(packed, 'package.json');
+    if (existsSync(packedPkg)) {
+      try {
+        const pkg = JSON.parse(readFileSync(packedPkg, 'utf8'));
+        if (pkg && pkg.name === '0xray') return packed;
+      } catch {
+        /* keep walking */
+      }
+    }
+    const parent = dirname(dir);
+    if (parent === dir) return '';
+    dir = parent;
+  }
+  return '';
+}
+
 function resolveSpeakPath() {
-  const envRoot = process.env.XRAY_AI_PATH || process.env.XRAY_ROOT || '';
-  const candidates = [
-    envRoot ? join(envRoot, 'dist/integrations/hooks/pre-tool-speak.mjs') : '',
-    envRoot ? join(envRoot, 'src/integrations/hooks/pre-tool-speak.mjs') : '',
-    join(__dirname, '../hooks/pre-tool-speak.mjs'),
-    join(process.cwd(), 'node_modules/0xray/dist/integrations/hooks/pre-tool-speak.mjs'),
-  ].filter(Boolean);
-  return candidates.find((candidate) => existsSync(candidate)) || '';
+  const roots = [];
+  const push = (root) => {
+    if (root && !roots.includes(root)) roots.push(root);
+  };
+  push(process.env.XRAY_AI_PATH || '');
+  push(process.env.XRAY_ROOT || '');
+  const marker = join(__dirname, 'xray-consumer-root.txt');
+  if (existsSync(marker)) {
+    try {
+      const marked = readFileSync(marker, 'utf8').trim();
+      push(marked);
+      if (marked) push(join(marked, 'node_modules', '0xray'));
+    } catch {
+      /* fall through */
+    }
+  }
+  push(xrayPackageRoot(__dirname));
+  push(xrayPackageRoot(process.cwd()));
+  const rels = [
+    'dist/integrations/hooks/pre-tool-speak.mjs',
+    'src/integrations/hooks/pre-tool-speak.mjs',
+  ];
+  for (const root of roots) {
+    for (const rel of rels) {
+      const candidate = join(root, rel);
+      if (existsSync(candidate)) return candidate;
+    }
+  }
+  return '';
 }
 
 // ── Framework components (lazy-loaded) ───────────────────────

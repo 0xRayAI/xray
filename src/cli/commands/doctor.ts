@@ -74,7 +74,14 @@ export function runDoctor(cwd: string, nodeVersion: string = process.version): D
   const gate = [join(cwd, "house", "live", "tools", "exit-gate.mjs"), join(cwd, "node_modules", "0xray", "house", "live", "tools", "exit-gate.mjs")].find((file) => existsSync(file));
   if (gate && existsSync(notes)) {
     const ran = spawnSync(process.execPath, [gate, notes], { encoding: "utf8" });
-    if (ran.status !== 0) {
+    const stderr = ran.stderr || "";
+    if (ran.error || ran.signal) {
+      issues.push(`exit gate crashed: ${ran.signal || ran.error?.message || "no status"}`);
+      fixes.push("Rebuild 0xray so the packed exit gate can load its modules");
+    } else if (/ERR_MODULE_NOT_FOUND/.test(stderr)) {
+      issues.push("exit gate crashed: a packed module is missing");
+      fixes.push("Rebuild 0xray so the packed exit gate can load its modules");
+    } else if (ran.status !== 0) {
       issues.push("exit gate: a named defect has no GitHub issue, pull, or comment");
       fixes.push("Open or comment the GitHub item, then put repo#n on the newest NOTES section");
     } else {
