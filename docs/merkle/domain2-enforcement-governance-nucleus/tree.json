@@ -10,7 +10,7 @@
   "leafCount": 44,
   "overlay": "merkle-overlay-3part+stale-receipts",
   "invariantsHash": "5d720d8b5f0f3576",
-  "root": "4e6c064ef06c4735"
+  "root": "302a31420905485b"
  },
  "components": [
   {
@@ -234,20 +234,18 @@
      "leaves": [
       {
        "id": "L-D2-10",
-       "path": "src/enforcement/loaders/codex-loader.ts:46-51,69 -> direct codex.json read bypassing CodexPolicyService",
+       "path": "src/enforcement/loaders/codex-loader.ts:69 -> load via CodexPolicyService",
        "expected": "rule: R-D2-01 CodexLoader obtains Codex data through CodexPolicyService SSOT instead of its own resolveCodexPath + loadJsonFile.",
-       "gap": "CODE-DRIFT",
-       "note": "Bypasses CodexPolicyService with direct resolveCodexPath() + loadJsonFile().",
+       "note": "PASS: load() reads the codex through getCodexPolicyService().getCurrentCodex.",
        "sites": [
-        "src/enforcement/loaders/codex-loader.ts:46-51#CodexLoader",
-        "src/enforcement/loaders/codex-loader.ts:69#codexData"
+        "src/enforcement/loaders/codex-loader.ts:69#getCodexPolicyService"
        ],
-       "scenario": "D2:L-D2-10:src/enforcement/loaders/codex-loader.ts:46-51,69",
+       "scenario": "D2:L-D2-10:codex-via-policy",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "d03e4180f8ab365b",
-       "codeHash": "22f284893796"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "a9a88896edbd820e",
+       "codeHash": "d34da89f575b"
       },
       {
        "id": "L-D2-11",
@@ -266,27 +264,26 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "d3ad8053b0368921",
-       "codeHash": "7baec661f8c8"
+       "codeHash": "86247902fcc8"
       },
       {
        "id": "L-D2-12",
-       "path": "src/enforcement/loaders/codex-loader.ts:234-238,320-322 -> empty no-op Term #2 and Term #38 blocks",
+       "path": "src/enforcement/loaders/codex-loader.ts:234,320 -> term 2 and term 38 record violations",
        "expected": "rule: R-D2-06 Term #2 and Term #38 handlers do not contain dead no-op branches that never push violations.",
-       "gap": "CODE-DRIFT",
-       "note": "Term #2 (lines 234-238) and Term #38 (lines 320-322) have empty blocks that never record violations.",
+       "note": "PASS: term 2 records a console.log patch. Term 38 records a commented-out declaration.",
        "sites": [
-        "src/enforcement/loaders/codex-loader.ts:234-238#termNum",
-        "src/enforcement/loaders/codex-loader.ts:320-322#exportedItems"
+        "src/enforcement/loaders/codex-loader.ts:234#termNum",
+        "src/enforcement/loaders/codex-loader.ts:320#termNum"
        ],
-       "scenario": "D2:L-D2-12:src/enforcement/loaders/codex-loader.ts:234-238,320-322",
+       "scenario": "D2:L-D2-12:term-2-and-38",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "c5e7d5bcc095749f",
-       "codeHash": "22f284893796"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "57d1399f210985c7",
+       "codeHash": "d34da89f575b"
       }
      ],
-     "hash": "23c4ec9eaad8845f"
+     "hash": "98dd7854f5735238"
     },
     {
      "id": "CH-D2-02B",
@@ -316,7 +313,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "dcab33f8ca2bbc50",
-       "codeHash": "22f284893796"
+       "codeHash": "d34da89f575b"
       },
       {
        "id": "L-D2-14",
@@ -331,7 +328,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "7aa4bb790998554a",
-       "codeHash": "22f284893796"
+       "codeHash": "d34da89f575b"
       }
      ],
      "hash": "1ac2cd572c6c2022"
@@ -400,7 +397,7 @@
      "hash": "c19e8dd56e8237ef"
     }
    ],
-   "hash": "afd774bb154b2dc6"
+   "hash": "bb2e87c18d94cbe3"
   },
   {
    "id": "C-D2-03",
@@ -424,25 +421,21 @@
      "leaves": [
       {
        "id": "L-D2-18",
-       "path": "src/enforcement/enforcer-tools.ts:55,57,62,68-72 -> 8 pruned Phase 1 MCP servers in ROUTING_MAPPINGS",
+       "path": "src/enforcement/enforcer-tools.ts routes only to live skill servers",
        "expected": "rule: R-D2-07 ROUTING_MAPPINGS contains zero pruned Phase 1 servers (auto-format, framework-compliance-audit, boot-orchestrator, model-health-check, performance-analysis, processor-pipeline, security-scan, state-manager).",
-       "gap": "CODE-DRIFT",
-       "note": "8 entries still route to deleted MCP servers from Phase 1 (#1431).",
+       "note": "PASS: routes that named missing skills now name a live server: tech-writer, code-review, performance-optimization, architecture-patterns, security-audit, session-management, or api-design.",
        "sites": [
-        "src/enforcement/enforcer-tools.ts:55#ROUTING_MAPPINGS",
-        "src/enforcement/enforcer-tools.ts:57#ROUTING_MAPPINGS",
-        "src/enforcement/enforcer-tools.ts:62#ROUTING_MAPPINGS",
-        "src/enforcement/enforcer-tools.ts:68-72#ROUTING_MAPPINGS"
+        "src/enforcement/enforcer-tools.ts:69#performance-optimization"
        ],
-       "scenario": "D2:L-D2-18:src/enforcement/enforcer-tools.ts:55,57,62,68-72",
+       "scenario": "D2:L-D2-18:live-skill-routes",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "41bbbb00e9dee2d8",
-       "codeHash": "88feb6587569"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "e04e1eaab7b49ff7",
+       "codeHash": "4fa066e763c1"
       }
      ],
-     "hash": "731aa1994920249f"
+     "hash": "bcdb573a316bc613"
     },
     {
      "id": "CH-D2-03B",
@@ -478,7 +471,7 @@
      "hash": "bc6e12ce4508b960"
     }
    ],
-   "hash": "de306ca3f6a4e269"
+   "hash": "1acdfd6cf30deeaa"
   },
   {
    "id": "C-D2-04",

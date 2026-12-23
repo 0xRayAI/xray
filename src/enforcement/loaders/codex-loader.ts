@@ -11,6 +11,7 @@
 
 import { frameworkLogger } from "../../core/framework-logger.js";
 import { resolveCodexPath } from "../../core/config-paths.js";
+import { getCodexPolicyService } from "../../governance/codex-policy.service.js";
 import { existsSync } from "fs";
 import {
   BaseLoader,
@@ -66,7 +67,9 @@ export class CodexLoader extends BaseLoader {
     const rules: RuleDefinition[] = [];
 
     try {
-      const codexData = await this.loadJsonFile<CodexData>(this.codexPath);
+      const snapshot = await getCodexPolicyService().getCurrentCodex(true);
+      const codexData = snapshot.codex as CodexData | undefined;
+      if (!codexData?.terms) return rules;
 
       // Convert codex terms to rules
       for (const [key, term] of Object.entries(codexData.terms)) {
@@ -233,7 +236,7 @@ export class CodexLoader extends BaseLoader {
       // Term 2: No Patches/Boiler/Stubs
       if (termNum === 2) {
         if (/console\.log\s*\(/g.test(newCode) && !newCode.includes("debug")) {
-          // console.log is a form of temporary debugging
+          violations.push("console.log is a temporary patch. Use frameworkLogger");
         }
       }
 
@@ -318,7 +321,9 @@ export class CodexLoader extends BaseLoader {
 
       // Term 38: Functionality Retention - no accidental deletions
       if (termNum === 38) {
-        // This is harder to check statically, but can warn about destructive patterns
+        if (/^\s*\/\/\s*(export\s+)?(async\s+)?(function|class)\b/m.test(newCode)) {
+          violations.push("Commented-out declaration. Do not drop behavior by commenting it out");
+        }
       }
 
       // Term 29: Security by Design - check for hardcoded secrets
