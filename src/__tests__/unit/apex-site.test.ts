@@ -33,7 +33,7 @@ describe('apex site', () => {
     expect(page).toContain('>AI OS for Agent Fleets and Factories</h1>');
     expect(page).toContain('assets/suit.webp');
     expect(page).toContain('assets/suit.png');
-    expect(page).toContain('0xRay v4.0 suit, hand raised');
+    expect(page).toContain('0xRay v4 suit, hand raised');
     expect(page).toContain('Survive compaction');
     expect(page).toContain('Build foundries');
     expect(page).toContain('Monitor the swarm');
