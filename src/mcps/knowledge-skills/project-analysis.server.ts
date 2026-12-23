@@ -6,6 +6,7 @@
  */
 
 import * as fs from "fs";
+import { isDirectRun } from "../direct-run.js";
 import * as path from "path";
 import { frameworkLogger } from "../../core/framework-logger.js";
 import { XrayKnowledgeSkillBase } from "../shared/knowledge-skill-base.js";
@@ -996,7 +997,7 @@ class ProjectAnalysisServer extends XrayKnowledgeSkillBase {
 }
 
 // Start the server if run directly
-if (import.meta.url === `file://${fs.realpathSync(process.argv[1]!)}`) {
+if (isDirectRun(import.meta.url)) {
   const server = new ProjectAnalysisServer();
   server.run().catch((error: unknown) => frameworkLogger.log("mcps/project-analysis", "run", "error", { error: String(error) }));
 }

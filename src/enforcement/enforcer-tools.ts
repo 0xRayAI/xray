@@ -4,7 +4,7 @@
  */
 
 import {
-  ruleEnforcer,
+  getRuleEnforcer,
   RuleValidationContext,
   ValidationReport,
 } from "./rule-enforcer.js";
@@ -392,7 +392,7 @@ async function ruleValidationSelf(
   context: RuleValidationContext,
   jobId: string,
 ): Promise<EnforcementResult> {
-  const report = await ruleEnforcer.validateOperation(operation, context);
+  const report = await getRuleEnforcer().validateOperation(operation, context);
   
   return {
     operation,
@@ -530,7 +530,7 @@ export async function ruleValidation(
   }
 
   // Use enhanced context with routing for validation
-  const report = await ruleEnforcer.validateOperation(operation, enhancedContext);
+  const report = await getRuleEnforcer().validateOperation(operation, enhancedContext);
 
   const result: EnforcementResult = {
     operation,
@@ -1017,7 +1017,7 @@ export async function getEnforcementStatus(): Promise<{
   success: boolean;
 }> {
   try {
-    const stats = ruleEnforcer.getRuleStats();
+    const stats = getRuleEnforcer().getRuleStats();
 
     return {
       rules: stats.totalRules,

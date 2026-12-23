@@ -57,6 +57,9 @@ export {
   shouldFlagFullTestSuite,
 } from './autonomy-kernel.js';
 
-export { registerDefaultPlugins } from './default-plugins.js';
-
 export type { DefaultPluginsResult } from './default-plugins.js';
+
+export async function registerDefaultPlugins(): Promise<import('./default-plugins.js').DefaultPluginsResult> {
+  const { registerDefaultPlugins: run } = await import('./default-plugins.js');
+  return run();
+}

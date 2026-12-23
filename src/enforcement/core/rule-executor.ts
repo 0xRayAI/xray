@@ -130,7 +130,6 @@ export class RuleExecutor implements IRuleExecutor {
           warnings.push(
             `${rule.id}: dependencies not satisfied (requires: ${deps.join(', ')})`,
           );
-          executedRules.add(rule.id);
           continue;
         }
 
@@ -459,9 +458,9 @@ export class RuleExecutor implements IRuleExecutor {
         return operation === 'write' && !!context.newCode;
       case 'no-over-engineering':
         return operation === 'write' && !!context.newCode;
-      case 'resolve-all-errors':
+      case 'error-resolution':
         return operation === 'write' && !!context.newCode;
-      case 'prevent-infinite-loops':
+      case 'loop-safety':
         return operation === 'write' && !!context.newCode;
       case 'state-management-patterns':
         return operation === 'write' && !!context.newCode;

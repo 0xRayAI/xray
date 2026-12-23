@@ -7,6 +7,7 @@
  */
 
 import * as fs from "fs";
+import { isDirectRun } from "../direct-run.js";
 import { XrayKnowledgeSkillBase } from "../shared/knowledge-skill-base.js";
 
 interface SEOIssue {
@@ -949,7 +950,7 @@ Sitemap: ${baseUrl}/sitemap.xml`;
   // run() removed — handled by XrayKnowledgeSkillBase
 }
 
-if (import.meta.url === `file://${fs.realpathSync(process.argv[1]!)}`) {
+if (isDirectRun(import.meta.url)) {
   const server = new SEOSpecialistServer();
   server.run().catch(() => {});
 }

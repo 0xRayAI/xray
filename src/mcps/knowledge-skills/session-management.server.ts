@@ -6,6 +6,7 @@
  */
 
 import * as fs from "fs";
+import { isDirectRun } from "../direct-run.js";
 import { frameworkLogger } from "../../core/framework-logger.js";
 import { XrayKnowledgeSkillBase, type ToolDefinition } from "../shared/knowledge-skill-base.js";
 
@@ -480,7 +481,7 @@ class SessionManagementServer extends XrayKnowledgeSkillBase {
   // run() removed — handled by XrayKnowledgeSkillBase
 }
 
-if (import.meta.url === `file://${fs.realpathSync(process.argv[1]!)}`) {
+if (isDirectRun(import.meta.url)) {
   const server = new SessionManagementServer();
   server.run().catch((error) => frameworkLogger.log("mcps/session-management", "run", "error", { error: String(error) }));
 }

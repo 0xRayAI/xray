@@ -28,8 +28,6 @@ import {
 } from "../memory-routing/index.js";
 import type { MemorySignalLessons } from "../memory-routing/types.js";
 
-initializeMemoryRouting();
-
 export type { ComplexityMetrics, ComplexityScore, ComplexityLevel, ComplexityThresholds };
 
 export const NUCLEUS_THIN_DISPATCH_VERSION = "0.1.0";
@@ -94,6 +92,7 @@ export function scoreAndRoute(
   context: unknown,
   thresholds?: ComplexityThresholds
 ): { score: ComplexityScore; agent: string; file?: string; lens?: string; memoryRouting?: { providerId: string; adjustedScore: number; signals: string[]; overridden: boolean; lessons?: MemorySignalLessons[] } } {
+  initializeMemoryRouting();
   const score = scoreComplexity(operation, context, thresholds);
   const plane = lensPlane(operation);
   if (plane.stop) {

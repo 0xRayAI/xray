@@ -11,6 +11,7 @@
  */
 
 import { XrayKnowledgeSkillBase } from "../shared/knowledge-skill-base.js";
+import { isDirectRun } from "../direct-run.js";
 import * as fs from "fs";
 import * as path from "path";
 import { frameworkLogger } from "../../core/framework-logger.js";
@@ -555,5 +556,5 @@ class CodeAnalyzerServer extends XrayKnowledgeSkillBase {
 
 }
 
-if (import.meta.url === `file://${fs.realpathSync(process.argv[1]!)}`) { new CodeAnalyzerServer().run().catch(() => {}); }
+if (isDirectRun(import.meta.url)) { new CodeAnalyzerServer().run().catch(() => {}); }
 export default CodeAnalyzerServer;

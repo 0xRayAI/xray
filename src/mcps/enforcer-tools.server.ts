@@ -6,6 +6,7 @@
  */
 
 import { CallToolRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { isDirectRun } from "./direct-run.js";
 import { XrayKnowledgeSkillBase } from "./shared/knowledge-skill-base.js";
 import * as fs from "fs";
 import * as path from "path";
@@ -1021,7 +1022,7 @@ class XrayEnforcerToolsServer extends XrayKnowledgeSkillBase {
   }
 }
 
-if (import.meta.url === `file://${fs.realpathSync(process.argv[1]!)}`) {
+if (isDirectRun(import.meta.url)) {
   const server = new XrayEnforcerToolsServer();
   server.run().catch((error) => frameworkLogger.log("mcps/enforcer", "run", "error", { error: String(error) }));
 }

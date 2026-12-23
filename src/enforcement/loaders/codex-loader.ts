@@ -338,7 +338,7 @@ export class CodexLoader extends BaseLoader {
       if (termNum === 12) {
         let maxNesting = 0;
         let currentNesting = 0;
-        let inString = false;
+        let inString: string | false = false;
         let inBlockComment = false;
         
         for (let i = 0; i < newCode.length; i++) {
@@ -351,14 +351,22 @@ export class CodexLoader extends BaseLoader {
             continue;
           }
           if (char === '/' && nextChar === '*') { inBlockComment = true; i++; continue; }
-          if (char === '/' && nextChar === '/') { i = newCode.indexOf('\n', i); continue; }
-          
-          // Handle strings
-          if (char === '"' || char === "'" || char === '`') {
-            inString = !inString;
+          if (char === '/' && nextChar === '/') {
+            const nl = newCode.indexOf('\n', i);
+            i = nl === -1 ? newCode.length : nl;
             continue;
           }
-          if (inString) continue;
+          
+          // Handle strings
+          if (!inString && (char === '"' || char === "'" || char === '`')) {
+            inString = char;
+            continue;
+          }
+          if (inString) {
+            if (char === '\\') { i++; continue; }
+            if (char === inString) inString = false;
+            continue;
+          }
           
           // Count nesting
           if (char === '{') {

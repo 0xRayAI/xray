@@ -6,6 +6,7 @@
  */
 
 import { XrayKnowledgeSkillBase } from "../shared/knowledge-skill-base.js";
+import { isDirectRun } from "../direct-run.js";
 import * as fs from "fs";
 import { frameworkLogger } from "../../core/framework-logger.js";
 import { createGracefulShutdown } from "../../utils/shutdown-handler.js";
@@ -1574,7 +1575,7 @@ spec:
 }
 
 // Run the server if this file is executed directly
-if (import.meta.url === `file://${fs.realpathSync(process.argv[1]!)}`) {
+if (isDirectRun(import.meta.url)) {
   const server = new XrayDevOpsDeploymentServer();
   server.run().catch(() => {});
 }

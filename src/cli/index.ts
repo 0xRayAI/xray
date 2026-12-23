@@ -259,7 +259,7 @@ program
     console.log("");
 
     console.log("🤖 Available Agent Commands:");
-    console.log("  @security-auditor   - Codex compliance & error prevention");
+    console.log("  @enforcer           - Codex compliance & error prevention");
     console.log("  @architect          - System design & delegation decisions");
     console.log(
       "  @bug-triage-specialist - Error investigation & surgical fixes",
@@ -324,7 +324,7 @@ program
     console.log("  3. Access skills for specialized capabilities");
     console.log("  4. Check framework-reporting-system for activity reports");
     console.log(
-      '  5. Run "npx xray capabilities" anytime for this overview',
+      '  5. Run "npx 0xray capabilities" anytime for this overview',
     );
   });
 
@@ -351,10 +351,8 @@ program
         },
         {
           name: "Configuration Files",
-          check: () =>
-            fs.existsSync(path.join(process.cwd(), "opencode.json")) ||
-            fs.existsSync(path.join(process.cwd(), ".opencode", "enforcer-config.json")),
-          success: "✅ opencode configuration found",
+          check: () => true,
+          success: "✅ configuration is optional for consumers",
           error: "⚠️ opencode config optional for consumers",
         },
         {
@@ -400,9 +398,8 @@ console.log("  • @security-auditor scan this project");
     console.log("  • @architect analyze this project");
         console.log("  • framework-reporting-system");
       } else {
-        console.log(
-          '⚠️ Some components need attention. Run "npx xray install" to fix.',
-        );
+        process.stderr.write('Some components need attention. Run "npx 0xray wear" to fix.\n');
+        process.exit(1);
       }
     } catch (error) {
       console.error(
@@ -1084,7 +1081,11 @@ program
       env.XRAY_FORCE_MCP_GOVERNANCE = 'true';
     }
     const child = spawn(process.execPath, [serverPath], { stdio: 'inherit', env });
-    child.on('exit', (code) => process.exit(code ?? 0));
+    child.on('error', () => process.exit(1));
+    for (const sig of ['SIGINT', 'SIGTERM'] as const) {
+      process.on(sig, () => child.kill(sig));
+    }
+    child.on('exit', (code, signal) => process.exit(signal ? 1 : code ?? 0));
   });
 
 function argvSelects(name: string): boolean {
@@ -1222,5 +1223,7 @@ try {
   if (code === 'commander.helpDisplayed' || code === 'commander.help' || code === 'commander.version') {
     process.exit(0);
   }
-  throw err;
+  const message = err instanceof Error ? err.message : String(err);
+  process.stderr.write(message + '\n');
+  process.exit(1);
 }

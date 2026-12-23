@@ -6,6 +6,7 @@
  */
 
 import * as fs from "fs";
+import { directRunEntry } from "../direct-run.js";
 import { fileURLToPath } from "url";
 import { frameworkLogger } from "../../core/framework-logger.js";
 import { XrayKnowledgeSkillBase, type ToolDefinition } from "../shared/knowledge-skill-base.js";
@@ -208,7 +209,7 @@ class StrategistServer extends XrayKnowledgeSkillBase {
   // run() removed — handled by XrayKnowledgeSkillBase
 }
 
-const entryPoint = fs.realpathSync(process.argv[1] ?? "");
+const entryPoint = directRunEntry();
 if (entryPoint && fileURLToPath(import.meta.url) === entryPoint) {
   const server = new StrategistServer();
   server.run().catch((error) => frameworkLogger.log("mcps/strategist", "run", "error", { error: String(error) }));

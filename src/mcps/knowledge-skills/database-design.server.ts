@@ -6,6 +6,7 @@
  */
 
 import { XrayKnowledgeSkillBase } from "../shared/knowledge-skill-base.js";
+import { isDirectRun } from "../direct-run.js";
 import * as fs from "fs";
 import * as path from "path";
 import { frameworkLogger } from "../../core/framework-logger.js";
@@ -1151,7 +1152,7 @@ class XrayDatabaseDesignServer extends XrayKnowledgeSkillBase {
 }
 
 // Run the server if this file is executed directly
-if (import.meta.url === `file://${fs.realpathSync(process.argv[1]!)}`) {
+if (isDirectRun(import.meta.url)) {
   const server = new XrayDatabaseDesignServer();
   server.run().catch(() => {});
 }

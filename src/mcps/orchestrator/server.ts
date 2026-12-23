@@ -6,6 +6,7 @@
  */
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import { isDirectRun } from "../direct-run.js";
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import {
   CallToolRequestSchema,
@@ -682,7 +683,7 @@ export function createOrchestratorServer(): OrchestratorServer {
 }
 
 // Run if called directly
-if (import.meta.url === `file://${fs.realpathSync(process.argv[1]!)}`) {
+if (isDirectRun(import.meta.url)) {
   const server = createOrchestratorServer();
   server.start().catch((error) => {
     frameworkLogger.log('orchestrator.server', 'fatal-error', 'error', {

@@ -9,6 +9,7 @@
  */
 
 import { type CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { isDirectRun } from "./direct-run.js";
 import * as fs from "fs";
 import * as path from "path";
 import { frameworkLogger } from "../core/framework-logger.js";
@@ -517,7 +518,7 @@ class XrayLibrarianServer extends XrayKnowledgeSkillBase {
 }
 
 // Run the server if this file is executed directly
-if (import.meta.url === `file://${fs.realpathSync(process.argv[1]!)}`) {
+if (isDirectRun(import.meta.url)) {
   const server = new XrayLibrarianServer();
   server.run().catch((error) => frameworkLogger.log("mcps/researcher", "run", "error", { error: String(error) }));
 }

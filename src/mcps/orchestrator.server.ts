@@ -8,6 +8,7 @@
  */
 
 import * as fs from 'fs';
+import { isDirectRun } from "./direct-run.js";
 import { frameworkLogger } from '../core/framework-logger.js';
 
 export { OrchestratorServer, createOrchestratorServer } from './orchestrator/server.js';
@@ -25,7 +26,7 @@ export type {
 } from './orchestrator/types.js';
 
 // Run if called directly
-if (import.meta.url === `file://${fs.realpathSync(process.argv[1]!)}`) {
+if (isDirectRun(import.meta.url)) {
   const { createOrchestratorServer } = await import('./orchestrator/server.js');
   const server = createOrchestratorServer();
   server.start().catch((error) => {

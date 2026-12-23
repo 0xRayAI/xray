@@ -26,6 +26,9 @@ export interface ConferHostPort {
 }
 
 export function conferAskPath(todoId: string, projectRoot: string): string {
+  if (!/^[\w.-]+$/.test(todoId) || todoId.includes('..')) {
+    throw new Error('confer todo id must be a single path segment');
+  }
   return path.join(projectRoot, '.xray', 'state', `confer-ask-${todoId}.json`);
 }
 

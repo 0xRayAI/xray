@@ -10,7 +10,7 @@
   "leafCount": 44,
   "overlay": "merkle-overlay-3part+stale-receipts",
   "invariantsHash": "5d720d8b5f0f3576",
-  "root": "eeadec7f9edc6f35"
+  "root": "b2d8e383c5fff571"
  },
  "components": [
   {
@@ -47,23 +47,22 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "6fda209e23299e3a",
-       "codeHash": "b8db797ecc72"
+       "codeHash": "d9efc5fa46cc"
       },
       {
        "id": "L-D2-02",
-       "path": "src/enforcement/rule-enforcer.ts:434 -> module-level singleton new RuleEnforcer() side effect on import",
+       "path": "src/enforcement/rule-enforcer.ts getRuleEnforcer -> no construct on import",
        "expected": "rule: R-D2-04 importing rule-enforcer.ts does not kick off unguarded async disk I/O + logging at module evaluation time.",
-       "gap": "CODE-DRIFT",
-       "note": "export const ruleEnforcer = new RuleEnforcer() triggers loadAsyncRules() immediately on import.",
+       "note": "PASS: importing the module does not construct RuleEnforcer. getRuleEnforcer builds it on the first call.",
        "sites": [
-        "src/enforcement/rule-enforcer.ts:434#ruleEnforcer"
+        "src/enforcement/rule-enforcer.ts:445#getRuleEnforcer"
        ],
-       "scenario": "D2:L-D2-02:src/enforcement/rule-enforcer.ts:434",
+       "scenario": "D2:L-D2-02:lazy-enforcer",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "d31f6674b3bcf93d",
-       "codeHash": "b8db797ecc72"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "2a00aa4f3640fdd5",
+       "codeHash": "d9efc5fa46cc"
       },
       {
        "id": "L-D2-03",
@@ -77,10 +76,10 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "c5a36453590d769c",
-       "codeHash": "b8db797ecc72"
+       "codeHash": "d9efc5fa46cc"
       }
      ],
-     "hash": "b23be021b05ce231"
+     "hash": "06371f9d937a6a13"
     },
     {
      "id": "CH-D2-01B",
@@ -109,7 +108,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "c999b902e4008d90",
-       "codeHash": "b8db797ecc72"
+       "codeHash": "d9efc5fa46cc"
       },
       {
        "id": "L-D2-05",
@@ -126,7 +125,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "e35931c169a07504",
-       "codeHash": "b8db797ecc72"
+       "codeHash": "d9efc5fa46cc"
       },
       {
        "id": "L-D2-06",
@@ -140,7 +139,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "3e7d3f5787449d35",
-       "codeHash": "b8db797ecc72"
+       "codeHash": "d9efc5fa46cc"
       }
      ],
      "hash": "f2f1684527b24823"
@@ -162,35 +161,34 @@
      "leaves": [
       {
        "id": "L-D2-07",
-       "path": "src/enforcement/core/rule-executor.ts:462-465 -> isRuleApplicable switch cases for error-resolution and loop-safety",
+       "path": "src/enforcement/core/rule-executor.ts:462 -> error-resolution and loop-safety",
        "expected": "rule: R-D2-05 isRuleApplicable switch cases match registered rule IDs error-resolution and loop-safety (not stale resolve-all-errors / prevent-infinite-loops).",
-       "gap": "CODE-DRIFT",
-       "note": "Uses stale IDs resolve-all-errors and prevent-infinite-loops so error-resolution and loop-safety fall through to default: return true.",
+       "note": "PASS: the switch uses error-resolution and loop-safety, the rule ids registered on the enforcer.",
        "sites": [
-        "src/enforcement/core/rule-executor.ts:462-465#rule"
+        "src/enforcement/core/rule-executor.ts:462#error-resolution",
+        "src/enforcement/core/rule-executor.ts:464#loop-safety"
        ],
-       "scenario": "D2:L-D2-07:src/enforcement/core/rule-executor.ts:462-465",
+       "scenario": "D2:L-D2-07:rule-ids",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "326671b7d70b1794",
-       "codeHash": "fb3f403d5fa8"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "0804c38d00442aff",
+       "codeHash": "3e20eb88f451"
       },
       {
        "id": "L-D2-08",
-       "path": "src/enforcement/core/rule-executor.ts:128-135 -> unsatisfied dependency handling in executedRules set",
+       "path": "src/enforcement/core/rule-executor.ts:128 -> skipped rules stay unexecuted",
        "expected": "rule: R-D2-05 a rule skipped due to unsatisfied dependencies is not added to executedRules so downstream dependents are not falsely satisfied.",
-       "gap": "CODE-DRIFT",
-       "note": "Line 133 executes executedRules.add(rule.id) even when dependencies failed and rule was skipped.",
+       "note": "PASS: a rule whose dependencies are not met is warned and not added to executedRules.",
        "sites": [
-        "src/enforcement/core/rule-executor.ts:128-135#executedRules"
+        "src/enforcement/core/rule-executor.ts:128#isDependencySatisfied"
        ],
-       "scenario": "D2:L-D2-08:src/enforcement/core/rule-executor.ts:128-135",
+       "scenario": "D2:L-D2-08:skipped-not-executed",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "8e9b6018d3f521b1",
-       "codeHash": "fb3f403d5fa8"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "fc0f949e15c3361c",
+       "codeHash": "3e20eb88f451"
       },
       {
        "id": "L-D2-09",
@@ -209,10 +207,10 @@
        "codeHash": "871f78f5daf5"
       }
      ],
-     "hash": "b242062110b30c0b"
+     "hash": "8aa819aaeaa63da1"
     }
    ],
-   "hash": "a710168f55c3e64a"
+   "hash": "c9d9407aec137b80"
   },
   {
    "id": "C-D2-02",
@@ -249,7 +247,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "d03e4180f8ab365b",
-       "codeHash": "4828b654ea41"
+       "codeHash": "22f284893796"
       },
       {
        "id": "L-D2-11",
@@ -268,7 +266,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "d3ad8053b0368921",
-       "codeHash": "4fa7154e658c"
+       "codeHash": "7baec661f8c8"
       },
       {
        "id": "L-D2-12",
@@ -285,7 +283,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "c5e7d5bcc095749f",
-       "codeHash": "4828b654ea41"
+       "codeHash": "22f284893796"
       }
      ],
      "hash": "23c4ec9eaad8845f"
@@ -307,38 +305,36 @@
      "leaves": [
       {
        "id": "L-D2-13",
-       "path": "src/enforcement/loaders/codex-loader.ts:354 -> trailing // comment without newline infinite loop",
+       "path": "src/enforcement/loaders/codex-loader.ts:354 -> line comment ends the scan",
        "expected": "rule: R-D2-06 Term #12 line-comment skip breaks when indexOf(\"\n\", i) === -1 instead of assigning i = -1 and looping forever.",
-       "gap": "CODE-DRIFT",
-       "note": "BUG: i = newCode.indexOf(\"\n\", i) returns -1 on final-line // comment without newline -> i++ becomes 0 -> infinite loop.",
+       "note": "PASS: a // comment with no newline ends the scan instead of restarting it.",
        "sites": [
-        "src/enforcement/loaders/codex-loader.ts:354#nextChar"
+        "src/enforcement/loaders/codex-loader.ts:354#indexOf"
        ],
-       "scenario": "D2:L-D2-13:src/enforcement/loaders/codex-loader.ts:354",
+       "scenario": "D2:L-D2-13:comment-end",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "1dbe506862d70115",
-       "codeHash": "4828b654ea41"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "dcab33f8ca2bbc50",
+       "codeHash": "22f284893796"
       },
       {
        "id": "L-D2-14",
-       "path": "src/enforcement/loaders/codex-loader.ts:357-360 -> string quote tracking without matching delimiter or escape handling",
+       "path": "src/enforcement/loaders/codex-loader.ts:357 -> quotes keep their delimiter",
        "expected": "rule: R-D2-06 Term #12 string scanner tracks the opening quote char and ignores escaped quotes so braces inside strings do not skew nesting.",
-       "gap": "CODE-DRIFT",
-       "note": "Toggles boolean inString on any quote char (single/double/backtick) and ignores backslash escapes.",
+       "note": "PASS: a string stays open until its own quote, and a backslash skips the next character.",
        "sites": [
-        "src/enforcement/loaders/codex-loader.ts:357-360#nextChar"
+        "src/enforcement/loaders/codex-loader.ts:357#inString"
        ],
-       "scenario": "D2:L-D2-14:src/enforcement/loaders/codex-loader.ts:357-360",
+       "scenario": "D2:L-D2-14:string-delimiter",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "26da1346f40ccafe",
-       "codeHash": "4828b654ea41"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "7aa4bb790998554a",
+       "codeHash": "22f284893796"
       }
      ],
-     "hash": "de49322f787d8660"
+     "hash": "1ac2cd572c6c2022"
     },
     {
      "id": "CH-D2-02C",
@@ -404,7 +400,7 @@
      "hash": "c19e8dd56e8237ef"
     }
    ],
-   "hash": "0158b79814d00b02"
+   "hash": "afd774bb154b2dc6"
   },
   {
    "id": "C-D2-03",
@@ -443,7 +439,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "41bbbb00e9dee2d8",
-       "codeHash": "4eec9f3a9878"
+       "codeHash": "88feb6587569"
       }
      ],
      "hash": "731aa1994920249f"
@@ -476,7 +472,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "d84904b10c360425",
-       "codeHash": "5154627d4182"
+       "codeHash": "dce9042a14ac"
       }
      ],
      "hash": "bc6e12ce4508b960"
@@ -705,20 +701,18 @@
       },
       {
        "id": "L-D2-30",
-       "path": "src/mcps/in-process-skill-registry.ts:5-10,62-77 vs src/governance/governance-service.ts:288-294 -> AnalyzeProposalArgs missing context field",
+       "path": "src/mcps/in-process-skill-registry.ts:10 & src/governance/governance-service.ts:317 -> context is passed",
        "expected": "rule: R-D2-13 AnalyzeProposalArgs declares optional context matching governance-service.ts and Railway 3-skill closure remains intact.",
-       "gap": "CODE-DRIFT",
-       "note": "PARITY-GAP: governance-service passes context at :293 but AnalyzeProposalArgs omits context.",
+       "note": "PASS: AnalyzeProposalArgs has context, and callSkillServer passes proposal context through.",
        "sites": [
-        "src/mcps/in-process-skill-registry.ts:5-10",
-        "src/mcps/in-process-skill-registry.ts:62-77#callInProcessSkill",
-        "src/governance/governance-service.ts:288-294#result"
+        "src/mcps/in-process-skill-registry.ts:10#context",
+        "src/governance/governance-service.ts:317#context"
        ],
-       "scenario": "D2:L-D2-30:src/mcps/in-process-skill-registry.ts:5-10,62-77_vs_src/governance/governance-se",
+       "scenario": "D2:L-D2-30:skill-context",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "e3f499c0d6b5c7f8",
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "a895f343e2b02645",
        "codeHash": "e9236a4fd6d8"
       },
       {
@@ -733,13 +727,13 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "14fa2d4ed4eeda2e",
-       "codeHash": "008a3afe4e17"
+       "codeHash": "1173d6c27aa3"
       }
      ],
-     "hash": "a1aea3c1293a7775"
+     "hash": "9c145f464efe0141"
     }
    ],
-   "hash": "4e8411c52d56ac66"
+   "hash": "217933a6c735b275"
   },
   {
    "id": "C-D2-05",
@@ -774,28 +768,25 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "0d7cbedc4471f768",
-       "codeHash": "e6d511a21ae4"
+       "codeHash": "87c2d2e5eba6"
       },
       {
        "id": "L-D2-33",
-       "path": "src/nucleus/index.ts:60 vs src/nucleus/kernel.ts:28 -> barrel eagerly imports all 25 MCP knowledge-skill servers via default-plugins.ts",
+       "path": "src/nucleus/index.ts registerDefaultPlugins is a dynamic import",
        "expected": "rule: R-D2-14 src/nucleus/index.ts does not statically pull all 25 MCP knowledge-skill servers (preserving kernel.ts:28 anti-goal; default-plugins stays an explicit subpath import).",
-       "gap": "CODE-DRIFT",
-       "note": "DRIFT: index.ts:60 statically re-exports registerDefaultPlugins from default-plugins.ts, pulling 25 MCP servers on barrel import.",
+       "note": "PASS: the nucleus barrel loads default-plugins only when registerDefaultPlugins is called.",
        "sites": [
-        "src/nucleus/index.ts:60",
-        "src/nucleus/kernel.ts:28",
-        "src/nucleus/default-plugins.ts:1"
+        "src/nucleus/index.ts:62#registerDefaultPlugins"
        ],
-       "scenario": "D2:L-D2-33:src/nucleus/index.ts:60_vs_src/nucleus/kernel.ts:28",
+       "scenario": "D2:L-D2-33:lazy-plugins",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "ef5a89c5167c45cb",
-       "codeHash": "d129bed4e16f"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "47692b63890dd823",
+       "codeHash": "f225e96c8f45"
       }
      ],
-     "hash": "e428ee7ba548e1ba"
+     "hash": "941012784f95de64"
     },
     {
      "id": "CH-D2-05B",
@@ -864,36 +855,34 @@
      "leaves": [
       {
        "id": "L-D2-36",
-       "path": "src/nucleus/default-plugins.ts:166,218-225 -> registerDefaultPlugins failed[] is never populated",
+       "path": "src/nucleus/default-plugins.ts:143 -> failed names the servers that did not register",
        "expected": "rule: R-D2-16 registerDefaultPlugins appends every failed serverName to result.failed instead of always returning [].",
-       "gap": "CODE-DRIFT",
-       "note": "BUG: const failed: string[] = [] is never mutated; registerBatch discards which servers failed.",
+       "note": "PASS: registerBatch records each label whose create or register throws, and registerDefaultPlugins returns that list.",
        "sites": [
-        "src/nucleus/default-plugins.ts:166#failed",
-        "src/nucleus/default-plugins.ts:218-225#registered"
+        "src/nucleus/default-plugins.ts:143#registerBatch",
+        "src/nucleus/default-plugins.ts:167#failed"
        ],
-       "scenario": "D2:L-D2-36:src/nucleus/default-plugins.ts:166,218-225",
+       "scenario": "D2:L-D2-36:failed-plugins",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "0669055308cec471",
-       "codeHash": "f7adaaa969d6"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "f6f721af909bc4a8",
+       "codeHash": "df63f2ea8e79"
       },
       {
        "id": "L-D2-37",
-       "path": "src/nucleus/thin-dispatch.ts:31 -> import-time initializeMemoryRouting() side effect",
+       "path": "src/nucleus/thin-dispatch.ts scoreAndRoute calls initializeMemoryRouting",
        "expected": "rule: R-D2-14 thin-dispatch.ts initializes memory routing lazily on first call rather than mutating global state at module import time (R-D2-17).",
-       "gap": "CODE-DRIFT",
-       "note": "DRIFT: top-level initializeMemoryRouting() at line 31 violates kernel.ts:27 no-side-effects-on-import when imported via nucleus/index.ts.",
+       "note": "PASS: initializeMemoryRouting runs inside scoreAndRoute, not at import.",
        "sites": [
-        "src/nucleus/thin-dispatch.ts:31"
+        "src/nucleus/thin-dispatch.ts:97#initializeMemoryRouting"
        ],
-       "scenario": "D2:L-D2-37:src/nucleus/thin-dispatch.ts:31",
+       "scenario": "D2:L-D2-37:routing-on-use",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "97e8071b12f45c5f",
-       "codeHash": "cd49e54ec491"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "8928a1025bf5c3bb",
+       "codeHash": "53085ac2d349"
       },
       {
        "id": "L-D2-38",
@@ -909,13 +898,13 @@
        "walk": "blocked-rule",
        "walkWhy": "open rule question for the owner",
        "hash": "4a14603ba3d53749",
-       "codeHash": "cd49e54ec491"
+       "codeHash": "53085ac2d349"
       }
      ],
-     "hash": "25c88492620c8afe"
+     "hash": "6df242a3a73ab90f"
     }
    ],
-   "hash": "88a524f08d17e1f1"
+   "hash": "b87b2b679c6cba31"
   },
   {
    "id": "C-D2-06",
@@ -939,19 +928,18 @@
      "leaves": [
       {
        "id": "L-D2-39",
-       "path": "src/nucleus/confer-host.ts:28-30 -> conferAskPath unsanitized todoId path join",
+       "path": "src/nucleus/confer-host.ts:28 -> confer todo id is one segment",
        "expected": "rule: R-D2-18 conferAskPath sanitizes or rejects path separators and \"..\" in todoId so writes cannot escape .xray/state/.",
-       "gap": "CODE-DRIFT",
-       "note": "BUG (hardening): todoId is interpolated directly into confer-ask-<todoId>.json without path-traversal guard.",
+       "note": "PASS: conferAskPath rejects a todo id that is not a single path segment.",
        "sites": [
-        "src/nucleus/confer-host.ts:28-30#conferAskPath"
+        "src/nucleus/confer-host.ts:28#conferAskPath"
        ],
-       "scenario": "D2:L-D2-39:src/nucleus/confer-host.ts:28-30",
+       "scenario": "D2:L-D2-39:confer-path-segment",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "10c59324033134c2",
-       "codeHash": "05dfce578f11"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "250fc487c90f5d54",
+       "codeHash": "37e71484f557"
       },
       {
        "id": "L-D2-40",
@@ -970,7 +958,7 @@
        "codeHash": "4e5692aa297b"
       }
      ],
-     "hash": "9eed00af713fa6c2"
+     "hash": "98b18738ba7a9d15"
     },
     {
      "id": "CH-D2-06B",
@@ -1068,7 +1056,7 @@
      "hash": "1384880663995c7d"
     }
    ],
-   "hash": "6aa67d16615a47bb"
+   "hash": "8db518f587f3d597"
   }
  ],
  "invariants": [
@@ -1148,7 +1136,7 @@
    ],
    "status": "ok",
    "hash": "59bb2e2c78ce13e1",
-   "codeHash": "b8db797ecc72"
+   "codeHash": "d9efc5fa46cc"
   },
   {
    "id": "INV-D2-05",
@@ -1166,7 +1154,7 @@
    ],
    "status": "ok",
    "hash": "f74811798ffe15d5",
-   "codeHash": "b8db797ecc72"
+   "codeHash": "d9efc5fa46cc"
   }
  ]
 }
