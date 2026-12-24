@@ -104,6 +104,7 @@
     "setup-dev": "node scripts/node/setup-dev.cjs",
     "prepare-consumer": "node scripts/node/prepare-consumer.cjs",
     "typecheck": "tsc --noEmit",
+    "check:merkle": "node scripts/merkle-tree/merkle-tree-check.mjs --strict",
     "lint": "eslint -c tests/config/eslint.config.js src",
     "lint:fix": "eslint src --fix",
     "security-audit": "npm audit || true",
