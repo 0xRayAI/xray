@@ -58,6 +58,14 @@ class EverySeatIsOurs(unittest.TestCase):
         for sample in ("reviewer", "tester", "'qa'", "coord", "operator", "triager", "growth", "seat-c", "chatbot", "seo-", "qa-one"):
             self.assertNotIn(sample, ids); self.assertNotIn(sample.strip("'"), keys.split("#")[0])
 
+    def test_guest_seat_needles_avoid_real_github_accounts(self):
+        extra = ROLES["extra_seats"]
+        self.assertEqual(extra["lookout"]["needles"], ["@lookout0x"])
+        self.assertEqual(extra["rivet"]["needles"], ["@rivet0x"])
+        all_needles = [n.lower() for rule in extra.values() for n in (rule.get("needles") or [])]
+        self.assertNotIn("@lookout", all_needles)
+        self.assertNotIn("@rivet", all_needles)
+
 
 class RealEventsLand(unittest.TestCase):
     def test_issue_opened_to_blinky(self):

@@ -71,37 +71,7 @@ function resolveFindProjectRootPath() {
   throw new Error("find-project-root.mjs not found — re-run: npx 0xray hermes install --force");
 }
 
-const { findProjectRoot } = await import(pathToFileURL(resolveFindProjectRootPath()).href);
-
-function xrayPackageRoot(start) {
-  let dir = start;
-  for (let i = 0; i < 8; i += 1) {
-    if (!dir) return '';
-    const own = join(dir, 'package.json');
-    if (existsSync(own)) {
-      try {
-        const pkg = JSON.parse(readFileSync(own, 'utf8'));
-        if (pkg && pkg.name === '0xray') return dir;
-      } catch {
-        /* keep walking */
-      }
-    }
-    const packed = join(dir, 'node_modules', '0xray');
-    const packedPkg = join(packed, 'package.json');
-    if (existsSync(packedPkg)) {
-      try {
-        const pkg = JSON.parse(readFileSync(packedPkg, 'utf8'));
-        if (pkg && pkg.name === '0xray') return packed;
-      } catch {
-        /* keep walking */
-      }
-    }
-    const parent = dirname(dir);
-    if (parent === dir) return '';
-    dir = parent;
-  }
-  return '';
-}
+const { findProjectRoot, xrayPackageRoot } = await import(pathToFileURL(resolveFindProjectRootPath()).href);
 
 function resolveSpeakPath() {
   const roots = [];

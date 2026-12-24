@@ -100,9 +100,15 @@ def check_nodes(rep, nodes, init, resolve=True):
 
 
 def mention_for(seat, roles, logins):
-    """The handle a real comment uses: the seat's GitHub login when it has one, else its @seat needle."""
+    """The handle a real comment uses: the seat's GitHub login when it has one, else its @-needle."""
     have = logins.get(seat) or []
-    return have[0] if have else seat
+    if have:
+        return have[0]
+    needles = ((roles.get("extra_seats") or {}).get(seat) or {}).get("needles") or []
+    for n in needles:
+        if isinstance(n, str) and n.startswith("@") and len(n) > 1:
+            return n[1:]
+    return seat
 
 
 def check_deliver_sim(rep, roles, seats, logins):

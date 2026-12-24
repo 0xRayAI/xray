@@ -594,8 +594,223 @@ export function evaluatePendingDelegationGate(
 const CONSTITUTION_ANY = /:\s*any\b|as\s+any\b/;
 const CONSTITUTION_TS_IGNORE = /@ts-ignore|@ts-expect-error/;
 const CONSTITUTION_EVAL = /\beval\s*\(/;
-const CONSTITUTION_DESTRUCTIVE =
-  /\brm\s+(?:-[a-z]*r[a-z]*f[a-z]*|-[a-z]*f[a-z]*r[a-z]*|-r\s+-f|-f\s+-r)\s+(?:--\s+)?\/+\.?(?:\/\*|\*|\/(?:\s|$)|\s|$)|\bmkfs\b|\bdd\s+if=|:\(\)\s*\{\s*:\|:&\s*\}\s*;:/i;
+const CONSTITUTION_DESTRUCTIVE_NON_RM =
+  /\bmkfs\b|\bdd\s+if=|:\(\)\s*\{\s*:\|:&\s*\}\s*;:/i;
+
+const DESTRUCTIVE_RM_TARGET =
+  /^(?:\/+\.?(?:\/\*|\*|\/)*|(?:~|\$HOME|\$\{HOME\})(?:\/\.?(?:\/\*|\*|\/)*)?)$/;
+
+function stripShellQuotes(token: string): string {
+  if (token.length >= 2) {
+    const first = token[0];
+    const last = token[token.length - 1];
+    if ((first === '"' && last === '"') || (first === "'" && last === "'")) {
+      return token.slice(1, -1);
+    }
+  }
+  return token;
+}
+
+function tokenizeSubcommand(sub: string): string[] {
+  const tokens: string[] = [];
+  let current = '';
+  let quote: '"' | "'" | null = null;
+  for (let i = 0; i < sub.length; i += 1) {
+    const ch = sub[i]!;
+    if (quote) {
+      // Inside double quotes an escaped quote does not close the string.
+      if (quote === '"' && ch === '\\' && i + 1 < sub.length) {
+        current += ch + sub[i + 1]!;
+        i += 1;
+        continue;
+      }
+      current += ch;
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      current += ch;
+      continue;
+    }
+    if (/\s/.test(ch)) {
+      if (current) {
+        tokens.push(current);
+        current = '';
+      }
+      continue;
+    }
+    current += ch;
+  }
+  if (current) tokens.push(current);
+  return tokens;
+}
+
+/**
+ * Split a shell command into subcommands on unquoted control operators
+ * (&&, ||, ;, |, &, newline) and on subshell / command-substitution
+ * delimiters ( (, ), backticks, and $( ). Backticks and $( ) are also split
+ * inside double quotes, where the shell still expands them.
+ */
+function splitShellSubcommands(command: string): string[] {
+  const parts: string[] = [];
+  let current = '';
+  let quote: '"' | "'" | null = null;
+  const flush = () => {
+    if (current.trim()) parts.push(current);
+    current = '';
+  };
+  for (let i = 0; i < command.length; i += 1) {
+    const ch = command[i]!;
+    const next = command[i + 1];
+    if (ch === '\\' && quote !== "'" && next !== undefined) {
+      current += ch + next;
+      i += 1;
+      continue;
+    }
+    if (quote === "'") {
+      current += ch;
+      if (ch === "'") quote = null;
+      continue;
+    }
+    const substitution = ch === '`' || (ch === '$' && next === '(');
+    if (quote === '"') {
+      if (ch === '"') {
+        quote = null;
+        current += ch;
+      } else if (substitution) {
+        flush();
+        if (ch === '$') i += 1;
+      } else {
+        current += ch;
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      current += ch;
+      continue;
+    }
+    if (substitution || ch === '(' || ch === ')' || ch === ';' || ch === '\n' || ch === '|' || ch === '&') {
+      flush();
+      if (ch === '$' || ((ch === '|' || ch === '&') && next === ch)) i += 1;
+      continue;
+    }
+    current += ch;
+  }
+  flush();
+  return parts;
+}
+
+const SUDO_FLAGS_WITH_VALUE = new Set([
+  '-u', '--user', '-g', '--group', '-p', '--prompt', '-C', '--close-from', '-D', '--chdir',
+  '-h', '--host', '-r', '--role', '-t', '--type', '-T', '--command-timeout', '-R', '--chroot',
+  '-U', '--other-user',
+]);
+const ENV_FLAGS_WITH_VALUE = new Set(['-u', '--unset', '-C', '--chdir', '-S', '--split-string']);
+const WRAPPER_PREFIXES = new Set(['command', 'builtin', 'exec', 'nohup', 'time']);
+const SHELL_INTERPRETERS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'ash']);
+const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
+
+function commandBasename(token: string): string {
+  const t = stripShellQuotes(token);
+  return t.slice(t.lastIndexOf('/') + 1);
+}
+
+/** Index of the real command word after env assignments and sudo/env/command wrappers (with their flags). */
+function skipShellWrappers(tokens: string[]): number {
+  let idx = 0;
+  while (idx < tokens.length) {
+    const t = stripShellQuotes(tokens[idx]!);
+    if (ASSIGNMENT.test(t) || WRAPPER_PREFIXES.has(t)) {
+      idx += 1;
+      continue;
+    }
+    if (t === 'sudo' || t === 'doas' || t === 'env') {
+      const withValue = t === 'env' ? ENV_FLAGS_WITH_VALUE : SUDO_FLAGS_WITH_VALUE;
+      idx += 1;
+      while (idx < tokens.length) {
+        const opt = stripShellQuotes(tokens[idx]!);
+        if (ASSIGNMENT.test(opt)) {
+          idx += 1;
+          continue;
+        }
+        if (opt === '--') {
+          idx += 1;
+          break;
+        }
+        if (opt.startsWith('-') && opt.length > 1) {
+          idx += 1;
+          if (!opt.includes('=') && withValue.has(opt)) idx += 1;
+          continue;
+        }
+        break;
+      }
+      continue;
+    }
+    break;
+  }
+  return idx;
+}
+
+const MAX_SHELL_C_DEPTH = 4;
+
+export function isDestructiveShellCommand(command: string, depth = 0): boolean {
+  if (CONSTITUTION_DESTRUCTIVE_NON_RM.test(command)) return true;
+  for (const sub of splitShellSubcommands(command)) {
+    const tokens = tokenizeSubcommand(sub.trim());
+    if (tokens.length === 0) continue;
+    const idx = skipShellWrappers(tokens);
+    const bin = commandBasename(tokens[idx] ?? '');
+
+    if (SHELL_INTERPRETERS.has(bin) && depth < MAX_SHELL_C_DEPTH) {
+      for (let i = idx + 1; i < tokens.length; i += 1) {
+        const opt = tokens[i]!;
+        const isCFlag =
+          opt === '--command' ||
+          (opt.startsWith('-') && !opt.startsWith('--') && opt.length > 1 && opt.includes('c'));
+        if (!isCFlag) continue;
+        const script = tokens[i + 1];
+        if (script !== undefined && isDestructiveShellCommand(stripShellQuotes(script).replace(/\\(["'`\\])/g, '$1'), depth + 1)) return true;
+        break;
+      }
+      continue;
+    }
+
+    if (bin !== 'rm') continue;
+
+    let hasRecursive = false;
+    let hasForce = false;
+    let endOfFlags = false;
+    const operands: string[] = [];
+
+    for (let i = idx + 1; i < tokens.length; i += 1) {
+      const raw = tokens[i]!;
+      if (!endOfFlags && raw === '--') {
+        endOfFlags = true;
+        continue;
+      }
+      if (!endOfFlags && raw.startsWith('-') && raw.length > 1) {
+        if (raw === '--recursive') hasRecursive = true;
+        else if (raw === '--force') hasForce = true;
+        else if (!raw.startsWith('--')) {
+          if (/[rR]/.test(raw)) hasRecursive = true;
+          if (/f/.test(raw)) hasForce = true;
+        }
+        continue;
+      }
+      operands.push(stripShellQuotes(raw));
+    }
+
+    if (hasRecursive && hasForce) {
+      for (const target of operands) {
+        if (DESTRUCTIVE_RM_TARGET.test(target)) return true;
+      }
+    }
+  }
+  return false;
+}
+
 const SURFACE_DENY = [
   /(?:^|\/)src\/mcps\/[^/]+\.server\.(ts|js)$/i,
   /(?:^|\/)src\/skills\/[^/]+\/SKILL\.md$/i,
@@ -982,7 +1197,7 @@ export function evaluateConstitutionGate(
     }
   }
 
-  if (isShellTool(toolName) && CONSTITUTION_DESTRUCTIVE.test(String(toolInput.command ?? ''))) {
+  if (isShellTool(toolName) && isDestructiveShellCommand(String(toolInput.command ?? ''))) {
     return {
       allow: false,
       reason: 'Blocked destructive shell command',

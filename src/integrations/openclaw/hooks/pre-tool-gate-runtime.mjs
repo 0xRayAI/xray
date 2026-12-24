@@ -4,7 +4,7 @@
  * Installed to ~/.openclaw/hooks/xray-pre-tool.mjs by `0xray openclaw install`.
  */
 import { createRequire } from 'node:module';
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -17,36 +17,6 @@ function pushRoot(roots, root) {
   if (root && !roots.includes(root)) roots.push(root);
 }
 
-function xrayPackageRoot(start) {
-  let dir = start;
-  for (let i = 0; i < 8; i += 1) {
-    if (!dir) return '';
-    const own = join(dir, 'package.json');
-    if (existsSync(own)) {
-      try {
-        const pkg = JSON.parse(readFileSync(own, 'utf8'));
-        if (pkg && pkg.name === '0xray') return dir;
-      } catch {
-        /* keep walking */
-      }
-    }
-    const packed = join(dir, 'node_modules', '0xray');
-    const packedPkg = join(packed, 'package.json');
-    if (existsSync(packedPkg)) {
-      try {
-        const pkg = JSON.parse(readFileSync(packedPkg, 'utf8'));
-        if (pkg && pkg.name === '0xray') return packed;
-      } catch {
-        /* keep walking */
-      }
-    }
-    const parent = dirname(dir);
-    if (parent === dir) return '';
-    dir = parent;
-  }
-  return '';
-}
-
 function markerRoot(file) {
   if (!file || !existsSync(file)) return '';
   try {
@@ -55,6 +25,46 @@ function markerRoot(file) {
     return '';
   }
 }
+
+function resolveSharedHelper(localRel, repoRels) {
+  const candidates = [join(__dirname, localRel), ...repoRels.map((r) => join(__dirname, r))];
+  for (const envRoot of [process.env.XRAY_AI_PATH, process.env.XRAY_ROOT]) {
+    if (envRoot) {
+      candidates.push(join(envRoot, localRel));
+      for (const r of repoRels) candidates.push(join(envRoot, r.replace(/^(\.\.\/)+/, '')));
+    }
+  }
+  const marked = markerRoot(join(homedir(), '.openclaw', 'xray-consumer-root.txt'));
+  if (marked) {
+    for (const base of [join(marked, 'node_modules', '0xray'), marked]) {
+      candidates.push(join(base, localRel));
+      for (const r of repoRels) candidates.push(join(base, r.replace(/^(\.\.\/)+/, '')));
+    }
+  }
+  for (const candidate of candidates) {
+    const abs = resolve(candidate);
+    if (existsSync(abs)) return abs;
+  }
+  throw new Error(`${localRel} not found — re-run: npx 0xray wear`);
+}
+
+const { xrayPackageRoot } = await import(
+  pathToFileURL(
+    resolveSharedHelper('scripts/helpers/find-project-root.mjs', [
+      '../../../../scripts/helpers/find-project-root.mjs',
+    ]),
+  ).href
+);
+
+const { moduleInvokedDirectly } = await import(
+  pathToFileURL(
+    resolveSharedHelper('runtime-helpers.mjs', [
+      '../../../utils/runtime-helpers.mjs',
+      'dist/utils/runtime-helpers.mjs',
+      'src/utils/runtime-helpers.mjs',
+    ]),
+  ).href
+);
 
 export function xrayRoots() {
   const roots = [];
@@ -185,20 +195,7 @@ async function main() {
   }
 }
 
-export function moduleInvokedDirectly(entry, moduleUrl) {
-  if (!entry) return false;
-  let resolved = resolve(entry);
-  try {
-    resolved = realpathSync(entry);
-  } catch {
-    /* a missing file keeps the path that was passed */
-  }
-  try {
-    return pathToFileURL(resolved).href === moduleUrl;
-  } catch {
-    return false;
-  }
-}
+export { moduleInvokedDirectly };
 
 const invokedDirectly = moduleInvokedDirectly(process.argv[1], import.meta.url);
 

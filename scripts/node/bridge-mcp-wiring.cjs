@@ -1116,6 +1116,19 @@ function installOpenClawHostWear(packageRoot, targetDir) {
   fs.mkdirSync(hookDir, { recursive: true });
   const dest = path.join(hookDir, "xray-pre-tool.mjs");
   fs.copyFileSync(source, dest);
+  const runtimeHelperSrc = [
+    path.join(packageRoot, "dist", "utils", "runtime-helpers.mjs"),
+    path.join(packageRoot, "src", "utils", "runtime-helpers.mjs"),
+  ].find((p) => fs.existsSync(p));
+  if (runtimeHelperSrc) {
+    fs.copyFileSync(runtimeHelperSrc, path.join(hookDir, "runtime-helpers.mjs"));
+  }
+  const findRootSrc = path.join(packageRoot, "scripts", "helpers", "find-project-root.mjs");
+  if (fs.existsSync(findRootSrc)) {
+    const findRootDst = path.join(hookDir, "scripts", "helpers", "find-project-root.mjs");
+    fs.mkdirSync(path.dirname(findRootDst), { recursive: true });
+    fs.copyFileSync(findRootSrc, findRootDst);
+  }
   const worn = resolveWornOpenClawPlugin(targetDir, packageRoot);
   const hookRoot =
     worn && isInstalledOpenClawPluginPath(worn) && targetDir

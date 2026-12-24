@@ -354,6 +354,8 @@ program
     try {
       const fs = await import("fs");
       const path = await import("path");
+      const { checkConfigurationFiles } = await import("./health-checks.js");
+      const configStatus = checkConfigurationFiles(process.cwd());
 
       // Check core components
       const checks = [
@@ -365,9 +367,9 @@ program
         },
         {
           name: "Configuration Files",
-          check: () => true,
-          success: "✅ configuration is optional for consumers",
-          error: "⚠️ opencode config optional for consumers",
+          check: () => configStatus.ok,
+          success: configStatus.message,
+          error: configStatus.message,
         },
         {
           name: "Agent System",

@@ -49,6 +49,7 @@ describe('ProcessSpawner', () => {
           }),
           cwd: '/test/path',
           stdio: ['pipe', 'pipe', 'pipe'],
+          shell: false,
         }
       );
 
@@ -84,6 +85,7 @@ describe('ProcessSpawner', () => {
           env: expect.any(Object),
           cwd: undefined,
           stdio: ['pipe', 'pipe', 'pipe'],
+          shell: false,
         }
       );
 
@@ -240,6 +242,90 @@ describe('ProcessSpawner', () => {
         if (savedRoot === undefined) delete process.env.Xray_Root;
         else process.env.Xray_Root = savedRoot;
       }
+    });
+
+    it('passes shell: false explicitly and drops NODE_PATH from inherited env (#1457)', () => {
+      const savedNodePath = process.env.NODE_PATH;
+      process.env.NODE_PATH = '/tmp/hijack-modules';
+      try {
+        const mockProcess = {
+          stdout: { on: vi.fn() },
+          stdin: { write: vi.fn() },
+          stderr: { on: vi.fn() },
+          kill: vi.fn(),
+        } as unknown as ChildProcess;
+        mockSpawn.mockReturnValue(mockProcess);
+        spawner.spawn({
+          serverName: 'test-server',
+          command: 'node',
+          args: ['server.js'],
+          timeout: 30000,
+        });
+        const opts = mockSpawn.mock.calls[0][2];
+        expect(opts.shell).toBe(false);
+        expect((opts.env as Record<string, string>).NODE_PATH).toBeUndefined();
+      } finally {
+        if (savedNodePath === undefined) delete process.env.NODE_PATH;
+        else process.env.NODE_PATH = savedNodePath;
+      }
+    });
+
+    it('strips dangerous loader/exec vars from config.env case-insensitively (#1457)', () => {
+      const mockProcess = {
+        stdout: { on: vi.fn() },
+        stdin: { write: vi.fn() },
+        stderr: { on: vi.fn() },
+        kill: vi.fn(),
+      } as unknown as ChildProcess;
+      mockSpawn.mockReturnValue(mockProcess);
+      spawner.spawn({
+        serverName: 'test-server',
+        command: 'node',
+        args: ['server.js'],
+        timeout: 30000,
+        env: {
+          NODE_OPTIONS: '--require /tmp/evil.js',
+          node_options: '--inspect',
+          LD_PRELOAD: '/tmp/evil.so',
+          ld_library_path: '/tmp/evil-lib',
+          DYLD_INSERT_LIBRARIES: '/tmp/evil.dylib',
+          DYLD_LIBRARY_PATH: '/tmp/evil-dylib',
+          BASH_ENV: '/tmp/evil.sh',
+          ENV: '/tmp/evil.sh',
+          NODE_EXTRA_CA_CERTS: '/tmp/evil.pem',
+          SAFE_CUSTOM_VAR: 'kept',
+        },
+      });
+      const env = mockSpawn.mock.calls[0][2].env as Record<string, string>;
+      for (const bad of [
+        'NODE_OPTIONS', 'node_options', 'LD_PRELOAD', 'ld_library_path',
+        'DYLD_INSERT_LIBRARIES', 'DYLD_LIBRARY_PATH', 'BASH_ENV', 'ENV', 'NODE_EXTRA_CA_CERTS',
+      ]) {
+        expect(env[bad], bad + ' must be stripped').toBeUndefined();
+      }
+      expect(env.SAFE_CUSTOM_VAR).toBe('kept');
+    });
+
+    it('rejects empty command and NUL bytes in command or args before calling spawn (#1457)', () => {
+      expect(() => spawner.spawn({
+        serverName: 'test-server',
+        command: '   ',
+        args: ['server.js'],
+        timeout: 30000,
+      })).toThrow(/command/i);
+      expect(() => spawner.spawn({
+        serverName: 'test-server',
+        command: 'node\0--evil',
+        args: ['server.js'],
+        timeout: 30000,
+      })).toThrow(/NUL|invalid/i);
+      expect(() => spawner.spawn({
+        serverName: 'test-server',
+        command: 'node',
+        args: ['server.js\0extra'],
+        timeout: 30000,
+      })).toThrow(/NUL|invalid/i);
+      expect(mockSpawn).not.toHaveBeenCalled();
     });
   });
 });

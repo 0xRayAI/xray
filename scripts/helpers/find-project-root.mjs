@@ -90,3 +90,38 @@ export function findProjectRoot(extraCandidates = []) {
 
   return normalizePath(gitRoot || process.cwd());
 }
+
+/**
+ * Walk up from `start` (up to 8 levels) looking for the `0xray` package root,
+ * either directly (`package.json` with `name === "0xray"`) or under
+ * `node_modules/0xray`. Returns empty string if not found.
+ */
+export function xrayPackageRoot(start) {
+  let dir = start;
+  for (let i = 0; i < 8; i += 1) {
+    if (!dir) return '';
+    const own = join(dir, 'package.json');
+    if (existsSync(own)) {
+      try {
+        const pkg = JSON.parse(readFileSync(own, 'utf8'));
+        if (pkg && pkg.name === '0xray') return dir;
+      } catch {
+        /* keep walking */
+      }
+    }
+    const packed = join(dir, 'node_modules', '0xray');
+    const packedPkg = join(packed, 'package.json');
+    if (existsSync(packedPkg)) {
+      try {
+        const pkg = JSON.parse(readFileSync(packedPkg, 'utf8'));
+        if (pkg && pkg.name === '0xray') return packed;
+      } catch {
+        /* keep walking */
+      }
+    }
+    const parent = dirname(dir);
+    if (parent === dir) return '';
+    dir = parent;
+  }
+  return '';
+}

@@ -14,7 +14,7 @@ export interface SpawnResult {
 
 /** Host runtime variables every spawned MCP child needs (matched case-insensitively, e.g. Windows `Path`). */
 const RUNTIME_ENV_KEYS = [
-  'PATH', 'HOME', 'NODE_PATH', 'TMPDIR', 'TEMP', 'TMP',
+  'PATH', 'HOME', 'TMPDIR', 'TEMP', 'TMP',
   'LANG', 'LC_ALL',
 ];
 
@@ -45,6 +45,20 @@ export const NON_SECRET_RUNTIME_ENV_KEYS = [
 const ALLOWED_ENV_KEYS = new Set([...RUNTIME_ENV_KEYS, ...NON_SECRET_RUNTIME_ENV_KEYS]);
 
 /**
+ * Loader/runtime injection variables that must never be injected via per-server `config.env`.
+ */
+const DENIED_CONFIG_ENV_KEYS = new Set([
+  'NODE_OPTIONS',
+  'LD_PRELOAD',
+  'LD_LIBRARY_PATH',
+  'DYLD_INSERT_LIBRARIES',
+  'DYLD_LIBRARY_PATH',
+  'BASH_ENV',
+  'ENV',
+  'NODE_EXTRA_CA_CERTS',
+]);
+
+/**
  * Process Spawner
  * Handles spawning of MCP server processes
  */
@@ -55,6 +69,19 @@ export class ProcessSpawner {
    * @returns SpawnResult with process and stdio streams
    */
   spawn(config: IServerConfig): SpawnResult {
+    if (typeof config.command !== 'string' || config.command.trim().length === 0) {
+      throw new Error('ProcessSpawner: config.command must be a non-empty string');
+    }
+    if (config.command.includes('\0')) {
+      throw new Error('ProcessSpawner: config.command must not contain NUL bytes');
+    }
+    const args = config.args ?? [];
+    for (const arg of args) {
+      if (typeof arg !== 'string' || arg.includes('\0')) {
+        throw new Error('ProcessSpawner: config.args must not contain NUL bytes');
+      }
+    }
+
     const safeEnv: Record<string, string> = {};
     for (const [key, value] of Object.entries(process.env)) {
       if (!value) continue;
@@ -62,10 +89,17 @@ export class ProcessSpawner {
         safeEnv[key] = value;
       }
     }
-    const proc = spawn(config.command, config.args, {
-      env: { ...safeEnv, ...config.env },
+    for (const [key, value] of Object.entries(config.env ?? {})) {
+      if (value === undefined) continue;
+      if (DENIED_CONFIG_ENV_KEYS.has(key.toUpperCase())) continue;
+      safeEnv[key] = value;
+    }
+
+    const proc = spawn(config.command, args, {
+      env: safeEnv,
       cwd: config.basePath,
       stdio: ['pipe', 'pipe', 'pipe'],
+      shell: false,
     });
 
     return {

@@ -779,4 +779,9 @@ describe('Grok hooks.json command strings', () => {
     expect(bridges).toContain('skip machine ~/.hermes plugin — isolated HOME');
     expect(bridges).toContain('skip machine ~/.openclaw skills — isolated HOME');
   });
+
+  it('shipped Grok pre-tool-use hook contains no TODO/FIXME/STUB comments (#1317)', () => {
+    const hookSrc = readFileSync(path.join(packageRoot, 'src/integrations/grok/hooks/pre-tool-use.js'), 'utf8');
+    expect(hookSrc).not.toMatch(/^\s*\/\/\s*(?:TODO\b|FIXME\b|Phase 1 SSOT controller stub\b)/im);
+  });
 });
