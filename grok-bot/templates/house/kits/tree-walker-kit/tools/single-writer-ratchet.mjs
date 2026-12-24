@@ -14,23 +14,7 @@
 // Tests import { checkSingleWriters } from this file.
 import fs from 'node:fs';
 import path from 'node:path';
-import { stripComments } from './check-layer-dag.mjs';
-
-const EXTS = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
-
-function walk(dir, root, out) {
-  if (!fs.existsSync(dir)) return;
-  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, ent.name);
-    if (ent.isDirectory()) {
-      if (ent.name === '__tests__' || ent.name === 'node_modules' || ent.name === 'dist') continue;
-      walk(full, root, out);
-      continue;
-    }
-    if (!EXTS.test(ent.name) || /\.(test|spec)\./.test(ent.name) || ent.name.endsWith('.d.ts')) continue;
-    out.push(path.relative(root, full).split(path.sep).join('/'));
-  }
-}
+import { stripComments, walkSourceFiles } from './check-layer-dag.mjs';
 
 export function checkSingleWriters({ repo = process.cwd(), boundaries = [] } = {}) {
   const violations = [];
@@ -40,7 +24,7 @@ export function checkSingleWriters({ repo = process.cwd(), boundaries = [] } = {
     const owners = new Set(b.owners ?? []);
     const allowed = new Set(b.allowlist ?? []);
     const files = [];
-    for (const r of b.roots ?? ['src']) walk(path.resolve(repo, r), repo, files);
+    for (const r of b.roots ?? ['src']) walkSourceFiles(path.resolve(repo, r), repo, files, false);
     const hits = [];
     for (const rel of [...new Set(files)].sort()) {
       const src = stripComments(fs.readFileSync(path.resolve(repo, rel), 'utf8'));

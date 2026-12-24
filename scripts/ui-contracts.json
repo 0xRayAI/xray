@@ -1,0 +1,7 @@
+{
+  "stateOwners": [],
+  "jsxGates": [],
+  "contracts": [],
+  "contradictions": [],
+  "brandLeaks": { "roots": ["src/components"], "patterns": [] }
+}

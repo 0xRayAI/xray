@@ -83,22 +83,24 @@ function resolveRel(fromFile, spec) {
   return null;
 }
 
-export function scanDag({ srcRoot = SRC_ROOT } = {}) {
-  const files = [];
-  const walk = (dir) => {
-    if (!fs.existsSync(dir)) return;
-    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, ent.name);
-      if (ent.isDirectory()) {
-        if (ent.name === '__tests__' || ent.name === 'node_modules' || ent.name === 'dist') continue;
-        walk(full);
-        continue;
-      }
-      if (!/\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/.test(ent.name) || /\.(test|spec)\./.test(ent.name) || ent.name.endsWith('.d.ts')) continue;
-      files.push(full);
+// Shared source-file walk for the kit tools: absolute paths of non-test source files under dir.
+export function walkSourceFiles(dir, root, out, absolute = true) {
+  if (!fs.existsSync(dir)) return out;
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, ent.name);
+    if (ent.isDirectory()) {
+      if (ent.name === '__tests__' || ent.name === 'node_modules' || ent.name === 'dist') continue;
+      walkSourceFiles(full, root, out, absolute);
+      continue;
     }
-  };
-  walk(srcRoot);
+    if (!/\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/.test(ent.name) || /\.(test|spec)\./.test(ent.name) || ent.name.endsWith('.d.ts')) continue;
+    out.push(absolute ? full : path.relative(root, full).split(path.sep).join('/'));
+  }
+  return out;
+}
+
+export function scanDag({ srcRoot = SRC_ROOT } = {}) {
+  const files = walkSourceFiles(srcRoot, root, []);
 
   const edges = new Map();
   const upwardViolations = [];
