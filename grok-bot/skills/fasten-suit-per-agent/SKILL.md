@@ -32,3 +32,5 @@ description: >-
 
 ## Do not
 Share one suit for “all bots.” Set `costume: true`. Skip inspect proof.
+
+Durable behavior memory: audit and seed a seat's standing rules with [SEAT-MEMORY-AUDIT](../../runbooks/SEAT-MEMORY-AUDIT.md).

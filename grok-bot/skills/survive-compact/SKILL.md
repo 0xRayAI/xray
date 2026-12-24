@@ -41,3 +41,5 @@ Cheap resume. Do not reload the world. Disk truth first. Executors return short 
 
 ## Done when
 You can state intent, live track ids, and what not to redo, from disk, before the next tool call. That is disk survival, not a claim that pre-compact chat turns are still in context.
+
+Durable behavior memory (not disk recovery): audit and seed a seat's standing rules with [SEAT-MEMORY-AUDIT](../../runbooks/SEAT-MEMORY-AUDIT.md).
