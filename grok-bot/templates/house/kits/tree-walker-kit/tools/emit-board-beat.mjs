@@ -56,14 +56,26 @@ export function formatChicagoIso(input = new Date()) {
   return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}${sign}${oh}:${om}`;
 }
 
+// Single-pass removal can re-form a banned word from the surrounding characters
+// ("bbodyody" -> "body"), so strip until the string stops changing.
+export function stripBannedWords(raw) {
+  let s = String(raw ?? '');
+  for (let prev = null; prev !== s; ) {
+    prev = s;
+    s = s.replace(ACT_BANNED_RE, '');
+  }
+  return s;
+}
+
 export function sanitizeValue(raw, maxLen = 80) {
-  let s = String(raw ?? '')
-    .replace(ACT_BANNED_RE, '')
+  let s = stripBannedWords(raw)
     .replace(ACT_VALUE_DISALLOWED_RE, '-')
     .replace(/-{2,}/g, '-')
     .replace(/^-+|-+$/g, '')
     .trim();
   if (s.length > maxLen) s = s.slice(0, maxLen).replace(/-+$/g, '').trim();
+  // Removing disallowed characters turns them into '-', which can join fragments; re-strip to a fixed point.
+  s = stripBannedWords(s).replace(/-{2,}/g, '-').replace(/^-+|-+$/g, '').trim();
   return s;
 }
 
@@ -91,8 +103,19 @@ function readKeyFile(filePath) {
   }
 }
 
+// Seat ids are joined into key file paths, so only plain ids are accepted (no '/', '.', spaces, ...).
+export const SEAT_ID_RE = /^[a-z0-9_-]+$/;
+
+export function isValidSeatId(seat) {
+  return SEAT_ID_RE.test(String(seat ?? ''));
+}
+
 export function resolveSeatKey(opts = {}, env = process.env) {
   const seat = String(opts.seat || env.EXO_SEAT || env.SEAT || '').trim().toLowerCase();
+  if (seat && !isValidSeatId(seat)) {
+    // Reject before any path.join / readFileSync so a seat can never traverse out of its key directory.
+    return { key: '', seat: '', rejectedGhs: false, invalidSeat: true };
+  }
   const candidates = [];
 
   if (typeof opts.seatKey === 'string' && opts.seatKey.trim()) {
@@ -126,13 +149,13 @@ export function resolveSeatKey(opts = {}, env = process.env) {
 
   for (const raw of candidates) {
     if (raw.startsWith('ghs_')) {
-      return { key: '', seat, rejectedGhs: true };
+      return { key: '', seat, rejectedGhs: true, invalidSeat: false };
     }
     if (raw.length > 0) {
-      return { key: raw, seat, rejectedGhs: false };
+      return { key: raw, seat, rejectedGhs: false, invalidSeat: false };
     }
   }
-  return { key: '', seat, rejectedGhs: false };
+  return { key: '', seat, rejectedGhs: false, invalidSeat: false };
 }
 
 export function buildActivityPayload(opts = {}) {
@@ -196,7 +219,10 @@ export async function emitBoardBeat(opts = {}, env = process.env) {
     ? Number(opts.timeoutMs)
     : 5000;
 
-  const { key, seat, rejectedGhs } = resolveSeatKey(opts, env);
+  const { key, seat, rejectedGhs, invalidSeat } = resolveSeatKey(opts, env);
+  if (invalidSeat) {
+    return { ok: false, posted: false, skipped: false, reason: 'invalid_seat', error: 'Seat must match /^[a-z0-9_-]+$/' };
+  }
   const payload = buildActivityPayload({ ...opts, seat: opts.seat || seat || undefined });
 
   const baseReceipt = {
@@ -318,6 +344,11 @@ export async function runCli(argv = process.argv.slice(2)) {
       'Usage: emit-board-beat.mjs --gate <name> --status <pass|fail> [--tag <tag>] [--ref <owner/repo#num>] [--seat <seat>] [--kind <turn|prompt>] [--action <tick|sent>] [--note <text>] [--receipt-file <path>] [--require-board] [--json]\n',
     );
     return 0;
+  }
+  const cliSeat = String(opts.seat || process.env.EXO_SEAT || process.env.SEAT || '').trim().toLowerCase();
+  if (cliSeat && !isValidSeatId(cliSeat)) {
+    process.stderr.write('EXO_BOARD_BEAT_USAGE: --seat must match /^[a-z0-9_-]+$/\n');
+    return 2;
   }
   const result = await emitBoardBeat(opts);
   if (opts.json) {

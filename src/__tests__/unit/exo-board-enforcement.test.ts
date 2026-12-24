@@ -620,3 +620,188 @@ describe('eXo PR 6 - Critic Strict FAIL 6501437610 regressions (check-board-and-
     expect(JSON.parse(r2.stdout).summary.burndown).toBe('failed');
   });
 });
+
+describe('eXo PR 6 - Critic Strict FAIL 6501462882 regressions (live cardsView shape, sanitizer, seat paths)', () => {
+  let workDir: string;
+  beforeEach(() => { workDir = mkdtempSync(path.join(tmpdir(), 'exo-critic2-pr6-')); });
+  afterEach(() => { rmSync(workDir, { recursive: true, force: true }); });
+
+  const KIT = path.join(ROOT, 'grok-bot', 'templates', 'house', 'kits', 'tree-walker-kit', 'tools');
+
+  // Real Bifrost GET /cards payload shape (house/live/app/server.mjs cardsView): numeric epoch-ms t,
+  // what, card-level owner + last_beat_t; only nudge and activity beats carry a per-beat seat.
+  const T_OPEN = Date.now() - 3_600_000;
+  const T_NUDGE = Date.now() - 1_800_000;
+  const liveCards = () => ({
+    seat: 'all',
+    cards: [
+      {
+        key: '0xrayai/xray#1466', kind: 'issue', repo: '0xRayAI/xray', number: 1466,
+        title: 'feat(merkle/overlays-4-5)', url: 'https://github.com/0xRayAI/xray/issues/1466',
+        owner: 'critic', packet: {}, stage: 'done', state: 'closed',
+        beats: [
+          { t: T_OPEN, what: 'opened', url: '', id: '0xRayAI/xray!1466:open' },
+          { t: T_NUDGE, what: 'nudge L1 → critic', nudge: true, level: 1, seat: 'critic', id: 'nudge:0xrayai/xray#1466:L1:' + T_OPEN },
+        ],
+        last_beat_t: T_OPEN, stall: false, lane: 'product',
+      },
+      {
+        key: '0xrayai/xray#1400', kind: 'pr', repo: '0xRayAI/xray', number: 1400,
+        title: 'other seat card', url: 'https://github.com/0xRayAI/xray/pull/1400',
+        owner: 'arch1', packet: {}, stage: 'open', state: 'live',
+        beats: [
+          { t: T_OPEN + 60_000, what: 'opened', url: '', id: '0xRayAI/xray#1400:open' },
+          { t: T_NUDGE, what: 'activity', via: 'activity', seat: 'forge', id: 'act:x.1', note: 'opened' },
+        ],
+        last_beat_t: T_OPEN + 60_000, stall: false, lane: 'product',
+      },
+    ],
+  });
+
+  const serveCards = (payload: unknown) => startMockBoard((req, res) => {
+    if (req.method === 'GET' && req.url.startsWith('/cards')) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(payload));
+      return;
+    }
+    res.writeHead(404); res.end();
+  });
+
+  it('fix A: Layer 4 --check-turn-beat reads numeric epoch-ms beat.t on live cardsView beats', async () => {
+    const board = await serveCards(liveCards());
+    try {
+      const turnStart = new Date(T_OPEN - 60_000).toISOString();
+      const r = await runNode([CHECK_SCRIPT, '--seat', 'critic', '--check-turn-beat', '--turn-start', turnStart, '--json'],
+        { env: cleanEnv({ LIVE_URL: board.url, SEAT_KEY: 'valid-seat-key' }) });
+      expect(board.requests.length).toBe(1);
+      expect(JSON.parse(r.stdout).summary.turnExitGate).toBe('ok');
+      expect(r.status).toBe(0);
+
+      // A turn that starts after every beat still fails.
+      const late = new Date(Date.now() + 60_000).toISOString();
+      const r2 = await runNode([CHECK_SCRIPT, '--seat', 'critic', '--check-turn-beat', '--turn-start', late, '--json'],
+        { env: cleanEnv({ LIVE_URL: board.url, SEAT_KEY: 'valid-seat-key' }) });
+      expect(r2.status).toBe(1);
+    } finally { await board.close(); }
+  });
+
+  it('fix A2: card.last_beat_t is the fallback timestamp when a card exposes no beats', async () => {
+    const board = await serveCards({ seat: 'all', cards: [{ key: '0xrayai/xray#1500', owner: 'critic', beats: [], last_beat_t: T_OPEN }] });
+    try {
+      const r = await runNode([CHECK_SCRIPT, '--seat', 'critic', '--check-turn-beat', '--turn-start', new Date(T_OPEN - 60_000).toISOString(), '--json'],
+        { env: cleanEnv({ LIVE_URL: board.url, SEAT_KEY: 'valid-seat-key' }) });
+      expect(r.status).toBe(0);
+      const other = await runNode([CHECK_SCRIPT, '--seat', 'forge', '--check-turn-beat', '--turn-start', new Date(T_OPEN - 60_000).toISOString(), '--json'],
+        { env: cleanEnv({ LIVE_URL: board.url, SEAT_KEY: 'valid-seat-key' }) });
+      expect(other.status).toBe(1);
+    } finally { await board.close(); }
+  });
+
+  it('fix B: --require-receipt opened matches the exact structured live what, never note/label', async () => {
+    const board = await serveCards(liveCards());
+    try {
+      const r = await runNode([CHECK_SCRIPT, '--ref', '0xRayAI/xray#1466', '--require-receipt', 'opened', '--json'],
+        { env: cleanEnv({ LIVE_URL: board.url, SEAT_KEY: 'valid-seat-key' }) });
+      expect(r.status).toBe(0);
+      const rs = await runNode([CHECK_SCRIPT, '--ref', '0xRayAI/xray#1466', '--seat', 'critic', '--require-receipt', 'opened', '--json'],
+        { env: cleanEnv({ LIVE_URL: board.url, SEAT_KEY: 'valid-seat-key' }) });
+      expect(rs.status).toBe(0);
+      // substring is not exact
+      const sub = await runNode([CHECK_SCRIPT, '--ref', '0xRayAI/xray#1466', '--require-receipt', 'open', '--json'],
+        { env: cleanEnv({ LIVE_URL: board.url, SEAT_KEY: 'valid-seat-key' }) });
+      expect(sub.status).toBe(1);
+    } finally { await board.close(); }
+
+    // what with an explicit non-passing status fails closed
+    const failing = await serveCards({ seat: 'all', cards: [{ key: '0xrayai/xray#1466', owner: 'critic', beats: [{ t: T_OPEN, what: 'opened', status: 'fail' }], last_beat_t: T_OPEN }] });
+    try {
+      const r = await runNode([CHECK_SCRIPT, '--ref', '0xRayAI/xray#1466', '--require-receipt', 'opened'],
+        { env: cleanEnv({ LIVE_URL: failing.url, SEAT_KEY: 'valid-seat-key' }) });
+      expect(r.status).toBe(1);
+    } finally { await failing.close(); }
+
+    // free-text note/label "opened" is never a receipt
+    const f = path.join(workDir, 'n.jsonl');
+    writeFileSync(f, JSON.stringify({ t_ct: new Date().toISOString(), note: 'opened', label: 'opened' }) + '\n', 'utf8');
+    expect((await runNode([CHECK_SCRIPT, '--receipt-file', f, '--require-receipt', 'opened'], { env: cleanEnv() })).status).toBe(1);
+  });
+
+  it('fix C: --seat scoping attributes seatless live card beats to card.owner and ignores nudges', async () => {
+    const board = await serveCards(liveCards());
+    try {
+      const turnStart = new Date(T_OPEN - 60_000).toISOString();
+      const run = (seat: string) => runNode([CHECK_SCRIPT, '--seat', seat, '--check-turn-beat', '--turn-start', turnStart, '--json'],
+        { env: cleanEnv({ LIVE_URL: board.url, SEAT_KEY: 'valid-seat-key' }) });
+
+      // critic owns #1466: its seatless opened beat counts for critic
+      expect((await run('critic')).status).toBe(0);
+      // arch1 owns #1400: its seatless opened beat counts for arch1
+      expect((await run('arch1')).status).toBe(0);
+      // forge only appears as an activity beat on arch1's card -> counts for forge via beat.seat
+      expect((await run('forge')).status).toBe(0);
+      // a seat with no beats at all fails closed
+      expect((await run('blinky')).status).toBe(1);
+      // critic asking for arch1's card receipt fails: that card's beats belong to arch1
+      const wrong = await runNode([CHECK_SCRIPT, '--ref', '0xRayAI/xray#1400', '--seat', 'critic', '--require-receipt', 'opened'],
+        { env: cleanEnv({ LIVE_URL: board.url, SEAT_KEY: 'valid-seat-key' }) });
+      expect(wrong.status).toBe(1);
+    } finally { await board.close(); }
+
+    // nudge-only card: a nudge to blinky does not prove blinky acted
+    const nudges = await serveCards({ seat: 'all', cards: [{ key: '0xrayai/xray#1501', owner: '', beats: [
+      { t: Date.now(), what: 'nudge L3 → blinky', nudge: true, level: 3, seat: 'blinky', id: 'nudge:x' },
+    ], last_beat_t: T_OPEN }] });
+    try {
+      const r = await runNode([CHECK_SCRIPT, '--seat', 'blinky', '--check-turn-beat', '--turn-start', new Date(T_OPEN - 60_000).toISOString()],
+        { env: cleanEnv({ LIVE_URL: nudges.url, SEAT_KEY: 'valid-seat-key' }) });
+      expect(r.status).toBe(1);
+    } finally { await nudges.close(); }
+
+    // genuinely unscoped synthetic receipt still fails closed under --seat (owner is not a receipt seat)
+    const f = path.join(workDir, 'u.jsonl');
+    writeFileSync(f, JSON.stringify({ t_ct: new Date().toISOString(), gate: 'dag', status: 'pass', owner: 'forge' }) + '\n', 'utf8');
+    expect((await runNode([CHECK_SCRIPT, '--receipt-file', f, '--seat', 'forge', '--check-turn-beat', '--turn-start', new Date(Date.now() - 60_000).toISOString()], { env: cleanEnv() })).status).toBe(1);
+  });
+
+  it('fix D: sanitizeValue / sanitizeTag strip banned words to a fixed point', async () => {
+    const mod = await import(path.join(KIT, 'emit-board-beat.mjs'));
+    const banned = /body|text|message/i;
+    for (const raw of ['bbodyody', 'ttextext', 'mmessagessage', 'bbbodyodyody', 'tebodxty', 'BBoOdDyody', 'mesmessagessagesage', 'bodytextmessage']) {
+      expect(banned.test(mod.sanitizeValue(raw))).toBe(false);
+      expect(banned.test(mod.sanitizeTag(raw, ''))).toBe(false);
+    }
+    expect(mod.sanitizeValue('bbodyody')).toBe('');
+    expect(mod.sanitizeTag('ttextext', '')).toBe('');
+    expect(mod.sanitizeTag('gate:dag:pass')).toBe('gate:dag:pass');
+  });
+
+  it('fix E: seat names outside /^[a-z0-9_-]+$/ are rejected before any key path is built', async () => {
+    const mod = await import(path.join(KIT, 'emit-board-beat.mjs'));
+    const root = path.join(workDir, 'trav');
+    const keysDir = path.join(root, 'keys');
+    mkdirSync(keysDir, { recursive: true });
+    writeFileSync(path.join(root, 'secret.key'), 'planted-traversal-key\n', 'utf8');
+    writeFileSync(path.join(keysDir, 'forge.key'), 'forge-key\n', 'utf8');
+
+    for (const bad of ['../secret', 'forge/../../secret', 'a/b', '..', 'for ge', 'forge.key', 'forge$']) {
+      const r = mod.resolveSeatKey({ seat: bad }, { SEAT_KEYS_DIR: keysDir, EXO_BOARD_NO_DEFAULT_KEYS: '1' });
+      expect(r.invalidSeat).toBe(true);
+      expect(r.key).toBe('');
+    }
+    expect(mod.resolveSeatKey({ seat: 'forge' }, { SEAT_KEYS_DIR: keysDir, EXO_BOARD_NO_DEFAULT_KEYS: '1' }).key).toBe('forge-key');
+
+    const board = await startMockBoard();
+    try {
+      const e = await runNode([EMIT_SCRIPT, '--gate', 'dag', '--status', 'pass', '--seat', '../secret'],
+        { env: cleanEnv({ LIVE_URL: board.url, SEAT_KEYS_DIR: keysDir }) });
+      expect(e.status).toBe(2);
+      expect(board.requests.length).toBe(0);
+      expect(e.stderr + e.stdout).not.toContain('planted-traversal-key');
+
+      const c = await runNode([CHECK_SCRIPT, '--seat', '../secret', '--check-turn-beat', '--turn-start', new Date().toISOString()],
+        { env: cleanEnv({ LIVE_URL: board.url, SEAT_KEYS_DIR: keysDir }) });
+      expect(c.status).toBe(2);
+      expect(board.requests.length).toBe(0);
+    } finally { await board.close(); }
+  });
+});

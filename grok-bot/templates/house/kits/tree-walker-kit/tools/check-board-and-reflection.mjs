@@ -9,7 +9,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { resolveSeatKey } from './emit-board-beat.mjs';
+import { resolveSeatKey, isValidSeatId } from './emit-board-beat.mjs';
 
 function parseNonNegInt(raw, flagName) {
   if (raw == null || !/^\d+$/.test(String(raw))) {
@@ -92,12 +92,47 @@ function cardMatchesRef(card, ref) {
   return false;
 }
 
+const CARD_CTX = Symbol('cardContext');
+
+function isNudgeBeat(beat) {
+  return Boolean(beat && typeof beat === 'object' && (beat.nudge === true || /^nudge\b/i.test(String(beat.what || ''))));
+}
+
+// Live Bifrost cardsView beats: tag each beat with its card so seatless card beats can be
+// attributed to card.owner and card.last_beat_t can serve as a timestamp fallback.
 function extractCardBeats(card) {
   if (!card || typeof card !== 'object') return [];
+  const ctx = {
+    owner: card.owner ?? card.seat ?? null,
+    lastBeatT: card.last_beat_t ?? null,
+  };
+  let beats = null;
   for (const key of ['beats', 'activity', 'events', 'history']) {
-    if (Array.isArray(card[key])) return card[key];
+    if (Array.isArray(card[key])) { beats = card[key]; break; }
   }
-  return [];
+  if (!beats || beats.length === 0) {
+    if (ctx.lastBeatT == null) return [];
+    // Card exposes no beats: represent it by its last_beat_t, attributed to the card owner.
+    return [{ t: ctx.lastBeatT, [CARD_CTX]: ctx, __cardFallback: true }];
+  }
+  return beats
+    .filter((b) => b && typeof b === 'object')
+    .map((b) => ({ ...b, [CARD_CTX]: ctx }));
+}
+
+// Seat a beat is attributed to:
+// - its own seat when present (activity beats, receipts);
+// - otherwise, for a live card beat, the card owner;
+// - nudge beats never prove a seat acted.
+// Local receipts without seat stay unscoped (fail closed).
+function attributedSeat(beat) {
+  if (!beat || typeof beat !== 'object' || isNudgeBeat(beat)) return '';
+  if (beat.seat != null && String(beat.seat).trim()) return String(beat.seat).trim().toLowerCase();
+  const ctx = beat[CARD_CTX];
+  if (ctx && beat.seat == null && ctx.owner != null && String(ctx.owner).trim()) {
+    return String(ctx.owner).trim().toLowerCase();
+  }
+  return '';
 }
 
 // Structured gate tag exactly as emit-board-beat.mjs writes it: gate:<gate>:<status>.
@@ -113,7 +148,10 @@ function beatMatchesGate(beat, requiredName) {
   const gate = String(beat.gate || '').trim().toLowerCase();
   if (gate && gate === want) return true;
   const t = structuredTag(beat);
-  return Boolean(t && t.gate === want);
+  if (t && t.gate === want) return true;
+  // Live cardsView beats carry a structured what (e.g. "opened"); exact match only, never note/label.
+  const what = String(beat.what || '').trim().toLowerCase();
+  return Boolean(what && what === want && !isNudgeBeat(beat) && beat[CARD_CTX]);
 }
 
 // Fail closed: only an explicit passing status, or the exact structured tag gate:<name>:pass, counts.
@@ -123,13 +161,33 @@ function beatIsPassing(beat, requiredName) {
   const t = structuredTag(beat);
   if (t && t.status === 'fail' && (!want || t.gate === want)) return false;
   if (st) return st === 'pass' || st === 'passed' || st === 'ok';
-  return Boolean(t && t.status === 'pass' && (!want || t.gate === want));
+  if (t) return t.status === 'pass' && (!want || t.gate === want);
+  // A live card lifecycle beat (exact what, no status/tag) is itself the recorded board event.
+  const what = String(beat.what || '').trim().toLowerCase();
+  return Boolean(want && what === want && !isNudgeBeat(beat) && beat[CARD_CTX]);
 }
 
+function parseTimeValue(raw) {
+  if (raw == null || raw === '') return NaN;
+  if (typeof raw === 'number') return Number.isFinite(raw) && raw > 0 ? raw : NaN;
+  const str = String(raw).trim();
+  if (/^\d+$/.test(str)) {
+    const n = Number(str);
+    return Number.isFinite(n) && n > 0 ? n : NaN;
+  }
+  return Date.parse(str);
+}
+
+// Live cardsView beats use numeric epoch-ms t; receipts use ISO t_ct. Fall back to card.last_beat_t.
 function beatTimestampMs(beat) {
-  const raw = beat.t_ct || beat.timestamp || beat.at || beat.createdAt;
-  if (!raw) return NaN;
-  return Date.parse(String(raw));
+  if (!beat || typeof beat !== 'object') return NaN;
+  for (const raw of [beat.t, beat.t_ct, beat.timestamp, beat.at, beat.createdAt]) {
+    const ms = parseTimeValue(raw);
+    if (Number.isFinite(ms)) return ms;
+  }
+  const ctx = beat[CARD_CTX];
+  if (ctx && !isNudgeBeat(beat)) return parseTimeValue(ctx.lastBeatT);
+  return NaN;
 }
 
 function isTestFile(filePath) {
@@ -184,8 +242,11 @@ export async function runCheck(opts, env = process.env) {
   // 1. Live board GET /cards?seat=<seat|all>
   if (url && (ref || opts.requireReceipts.length > 0 || opts.minBeats > 0 || requireBoard || opts.checkTurnBeat)) {
     hadBoardSource = true;
-    const { key, seat, rejectedGhs } = resolveSeatKey(opts, env);
-    if (rejectedGhs) {
+    const { key, seat, rejectedGhs, invalidSeat } = resolveSeatKey(opts, env);
+    if (invalidSeat) {
+      failures.push('Seat must match /^[a-z0-9_-]+$/');
+      summary.board = 'failed';
+    } else if (rejectedGhs) {
       failures.push('ghs_* tokens are not valid seat keys for GET /cards');
       summary.board = 'failed';
     } else {
@@ -241,7 +302,11 @@ export async function runCheck(opts, env = process.env) {
   // Fail closed: with --seat / EXO_SEAT, a beat must carry that exact seat (receipts, min-beats, turn gate).
   const scopeSeat = String(opts.seat || env.EXO_SEAT || '').trim().toLowerCase();
   if (scopeSeat) {
-    collectedBeats = collectedBeats.filter((b) => b && b.seat != null && String(b.seat).trim().toLowerCase() === scopeSeat);
+    // Fail closed: a beat counts for a seat only if it is attributed to exactly that seat.
+    collectedBeats = collectedBeats.filter((b) => attributedSeat(b) === scopeSeat);
+  } else {
+    // Nudge beats never count as board evidence that a seat acted.
+    collectedBeats = collectedBeats.filter((b) => !isNudgeBeat(b));
   }
 
   summary.beatsFound = collectedBeats.length;
@@ -360,6 +425,11 @@ export async function runCli(argv = process.argv.slice(2)) {
       'Usage: check-board-and-reflection.mjs [--ref <owner/repo#num>] [--seat <seat>] [--receipt-file <path>] [--min-beats <N>] [--require-receipt <gate>] [--max-age-minutes <M>] [--require-board] [--check-burndown] [--require-test-with-src --changed-files <csv>|--git-base <ref>] [--check-turn-beat --turn-start <ISO>] [--json]\n',
     );
     return 0;
+  }
+  const cliSeat = String(opts.seat || process.env.EXO_SEAT || '').trim().toLowerCase();
+  if (cliSeat && !isValidSeatId(cliSeat)) {
+    process.stderr.write('EXO_BOARD_REFLECTION_USAGE: --seat must match /^[a-z0-9_-]+$/\n');
+    return 2;
   }
   const result = await runCheck(opts);
   if (opts.json) {
