@@ -110,6 +110,8 @@
     "check:burndown": "node scripts/check-ratchet-burndown.mjs",
     "check:writers": "node grok-bot/templates/house/kits/tree-walker-kit/tools/single-writer-ratchet.mjs",
     "check:ui-contracts": "node scripts/check-ui-contracts.mjs",
+    "check:dist-boot": "node scripts/dist-boot-check.mjs",
+    "test:exo-e2e": "node scripts/run-exo-e2e.mjs",
     "lint": "eslint -c tests/config/eslint.config.js src",
     "lint:fix": "eslint src --fix",
     "security-audit": "npm audit || true",
