@@ -8,7 +8,7 @@
   "leafCount": 52,
   "overlay": "merkle-overlay-3part+stale-receipts",
   "invariantsHash": "3a7b5c90482ebb77",
-  "root": "52807716c08ab512"
+  "root": "b9b6030ccc2045dd"
  },
  "components": [
   {
@@ -176,7 +176,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "9c3bd9f1bd29cb29",
-       "codeHash": "6b9d61188aae"
+       "codeHash": "142bc1b19019"
       },
       {
        "id": "C1.3-L3",
@@ -246,7 +246,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "9c1734744dc3c0af",
-       "codeHash": "650f2e0e0638"
+       "codeHash": "3905da9c81aa"
       },
       {
        "id": "C2.1-L2",
@@ -274,7 +274,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "2304be3238857ab4",
-       "codeHash": "650f2e0e0638"
+       "codeHash": "3905da9c81aa"
       },
       {
        "id": "C2.1-L4",
@@ -288,7 +288,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "5aba034068842938",
-       "codeHash": "650f2e0e0638"
+       "codeHash": "3905da9c81aa"
       }
      ],
      "hash": "8833f03df92dad10"
@@ -321,7 +321,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "a978a9dda9d246d3",
-       "codeHash": "650f2e0e0638"
+       "codeHash": "3905da9c81aa"
       },
       {
        "id": "C2.2-L2",
@@ -335,7 +335,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "34bf770a965deeb9",
-       "codeHash": "650f2e0e0638"
+       "codeHash": "3905da9c81aa"
       },
       {
        "id": "C2.2-L3",
@@ -349,7 +349,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "85c32eb87401aaa3",
-       "codeHash": "650f2e0e0638"
+       "codeHash": "3905da9c81aa"
       },
       {
        "id": "C2.2-L4",
@@ -363,7 +363,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "f12b8adccb3dd731",
-       "codeHash": "650f2e0e0638"
+       "codeHash": "3905da9c81aa"
       }
      ],
      "hash": "e8e367c98e474c3e"
@@ -416,7 +416,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "4df2e3bb3bd03c85",
-       "codeHash": "6a41ff2ef0c3"
+       "codeHash": "46baa804f011"
       },
       {
        "id": "C3.1-L3",
@@ -430,7 +430,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "5adcc142b1d7c05b",
-       "codeHash": "6a41ff2ef0c3"
+       "codeHash": "46baa804f011"
       },
       {
        "id": "C3.1-L4",
@@ -478,7 +478,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "74d548bfa818e510",
-       "codeHash": "f2c22d5a3771"
+       "codeHash": "a948643f723d"
       },
       {
        "id": "C3.2-L2",
@@ -493,7 +493,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "24d91d054a3d7e92",
-       "codeHash": "b6b0ffd18524"
+       "codeHash": "70007d94ab62"
       },
       {
        "id": "C3.2-L3",
@@ -569,7 +569,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "9a6720d8422ece30",
-       "codeHash": "6a41ff2ef0c3"
+       "codeHash": "46baa804f011"
       },
       {
        "id": "C3.3-L3",
@@ -613,7 +613,7 @@
        "walk": "blocked-rule",
        "walkWhy": "open rule question for the owner",
        "hash": "3253d9065062802c",
-       "codeHash": "6a41ff2ef0c3"
+       "codeHash": "46baa804f011"
       },
       {
        "id": "C3.3-L6",
@@ -666,7 +666,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "84b2962e7d6de1d6",
-       "codeHash": "c823b3266767"
+       "codeHash": "196c0a700b93"
       },
       {
        "id": "C4.1-L2",
@@ -680,7 +680,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "83577d79a0740063",
-       "codeHash": "c823b3266767"
+       "codeHash": "196c0a700b93"
       },
       {
        "id": "C4.1-L3",
@@ -694,24 +694,26 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "8de442e0a3abcc26",
-       "codeHash": "c823b3266767"
+       "codeHash": "196c0a700b93"
       },
       {
        "id": "C4.1-L4",
        "path": "gate.destructive.shell",
-       "expected": "rule: R-D1-14 — CONSTITUTION_DESTRUCTIVE matches :(){ :|:& };:, rm -rf /, rm -fr /, rm -rf /*, mkfs, and dd if=.",
+       "expected": "rule: R-D1-14 — evaluateConstitutionGate calls isDestructiveShellCommand, which blocks rm -rf /, rm -fr /, rm -rf /*, long-flag, quoted, ~ and $HOME root wipes (including through sudo/env wrappers, subshells, $(...) and sh -c), plus mkfs, dd if=, and the :(){ :|:& };: fork bomb (CONSTITUTION_DESTRUCTIVE_NON_RM).",
        "sites": [
-        "src/nucleus/delegation-gate.ts:597#CONSTITUTION_DESTRUCTIVE"
+        "src/nucleus/delegation-gate.ts:597#CONSTITUTION_DESTRUCTIVE_NON_RM",
+        "src/nucleus/delegation-gate.ts:758#isDestructiveShellCommand",
+        "src/nucleus/delegation-gate.ts:1200#isDestructiveShellCommand"
        ],
        "scenario": "D1:C4.1-L4:gate.destructive.shell",
        "covered": false,
        "walk": "ready",
        "walkWhy": "rule present",
-       "hash": "c07c4899e8371df7",
-       "codeHash": "c823b3266767"
+       "hash": "d144fd958e07fe50",
+       "codeHash": "196c0a700b93"
       }
      ],
-     "hash": "5b162228ca9474a2"
+     "hash": "f7602d3d7b800ff0"
     },
     {
      "id": "C4.2",
@@ -740,7 +742,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "112c2e892bff0756",
-       "codeHash": "c823b3266767"
+       "codeHash": "196c0a700b93"
       },
       {
        "id": "C4.2-L2",
@@ -754,7 +756,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "aa37df674fa97553",
-       "codeHash": "c823b3266767"
+       "codeHash": "196c0a700b93"
       },
       {
        "id": "C4.2-L3",
@@ -768,7 +770,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "c23dedaa39c0758c",
-       "codeHash": "c823b3266767"
+       "codeHash": "196c0a700b93"
       },
       {
        "id": "C4.2-L4",
@@ -782,13 +784,13 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "29289f6fa7df2557",
-       "codeHash": "c823b3266767"
+       "codeHash": "196c0a700b93"
       }
      ],
      "hash": "cf4014ba63e7c650"
     }
    ],
-   "hash": "5bf98fc6d6664d0f"
+   "hash": "b29e750299c157ef"
   },
   {
    "id": "C5",
@@ -821,7 +823,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "d5846038242e022a",
-       "codeHash": "c823b3266767"
+       "codeHash": "196c0a700b93"
       },
       {
        "id": "C5.1-L2",
@@ -835,7 +837,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "c4efed32ce654789",
-       "codeHash": "c823b3266767"
+       "codeHash": "196c0a700b93"
       },
       {
        "id": "C5.1-L3",
@@ -849,7 +851,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "193f83c8dc340619",
-       "codeHash": "c823b3266767"
+       "codeHash": "196c0a700b93"
       }
      ],
      "hash": "15edd85d90140ee4"
@@ -881,7 +883,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "212455c651fb5f2a",
-       "codeHash": "c823b3266767"
+       "codeHash": "196c0a700b93"
       },
       {
        "id": "C5.2-L2",
@@ -895,7 +897,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "98895d3ac9fecd4a",
-       "codeHash": "c823b3266767"
+       "codeHash": "196c0a700b93"
       }
      ],
      "hash": "a8902bb6e5ebeade"
@@ -935,7 +937,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "e248a5b9f451d89a",
-       "codeHash": "aee9b7ee07b4"
+       "codeHash": "17cb5d3ca559"
       },
       {
        "id": "C6.1-L2",
@@ -1029,7 +1031,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "428b0674d4674cf0",
-       "codeHash": "89f3d8e3b5ae"
+       "codeHash": "1713c4a5eb38"
       },
       {
        "id": "C6.3-L2",
@@ -1044,7 +1046,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "058f9a2296606f7c",
-       "codeHash": "c9b1c6bdba22"
+       "codeHash": "8b4c3e16dca6"
       },
       {
        "id": "C6.3-L3",
@@ -1059,7 +1061,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "92794efef013910d",
-       "codeHash": "731d53845ee8"
+       "codeHash": "936d0b5bf9d2"
       }
      ],
      "hash": "ca2206c3ffd90fad"
@@ -1086,7 +1088,7 @@
    ],
    "status": "ok",
    "hash": "0e6b337b207635ec",
-   "codeHash": "650f2e0e0638"
+   "codeHash": "3905da9c81aa"
   },
   {
    "id": "INV-D1-02",
@@ -1124,7 +1126,7 @@
    ],
    "status": "ok",
    "hash": "ea66a6d0fc0a23b3",
-   "codeHash": "7e74352adb39"
+   "codeHash": "f6ee5f5a4f5a"
   },
   {
    "id": "INV-D1-04",
@@ -1146,7 +1148,7 @@
    ],
    "status": "ok",
    "hash": "95b0c3167f438670",
-   "codeHash": "3ed8690aac79"
+   "codeHash": "fd8b40ffc0d2"
   }
  ]
 }
