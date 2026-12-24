@@ -34,6 +34,10 @@ jobs:
         run: npm run typecheck
       - name: ESLint
         run: npm run lint
+      - name: Strict Merkle tree & receipt check
+        run: npm run check:merkle
+      - name: Merkle check regression tests
+        run: npx vitest run src/__tests__/unit/merkle-tree-check.test.ts src/__tests__/unit/tree-tool-check.test.ts
 
   mill:
     name: Foundry mill
