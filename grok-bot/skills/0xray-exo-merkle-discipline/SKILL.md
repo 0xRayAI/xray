@@ -44,7 +44,7 @@ When editing a leaf's `expected`, `owner`, or `gate`:
 
 ## 4. The 5 Overlays + closed-loop gates
 
-> **Ship status:** `tree-tool.mjs` ships today in `tree-walker-kit`; `merkle-tree-check.mjs` CLI/CI wiring (`#1395`) and the Overlay 1–5 gate scripts below are target kit gates tracked in `0xRayAI/xray#1464` (Overlay 1), `#1465` (Overlays 2–3), and `#1466` (Overlays 4–5) (not yet present in `scripts/`).
+> **Ship status:** shipped in the tree-walker kit (`grok-bot/templates/house/kits/tree-walker-kit/`) with repo wrappers in `scripts/`: `tree-tool.mjs`, the strict `merkle-tree-check.mjs` CLI/CI gate (`#1395`), Overlay 1 layer DAG, ratchet burn-down, and single-writer gates (`#1464`), Overlay 2 & 3 UI/UX owner and live-contract scans (`#1465`), and Overlay 4 & 5 dist boot check, zero-skip E2E gate, and migration/hand-walk templates (`#1466`).
 
 - **Overlay 1 — Code & anti-pattern:**
   - Zero-dep repo-wide one-way layer DAG (`types -> pure lib -> stores -> hooks -> components`, zero new cycles) via `scripts/check-layer-dag.mjs` + allowlist ratchet (`npm run check:dag`, wired into `npm test`).
@@ -55,10 +55,15 @@ When editing a leaf's `expected`, `owner`, or `gate`:
 - **Overlay 3 — Error, warning & live-contract:**
   - Zero-dependency leaf `external-api-contracts.ts` with runtime drift validators, repo-wide contradiction scan deleting dead handler branches after live probes, single warning banner slot, and internal brand-leak scan.
 - **Overlay 4 — Build & bundle:**
-  - `scripts/dist-boot-check.mjs` (`npm run check:dist-boot`) boots compiled `dist/` in headless Chromium and fails on any `pageerror` or empty root (wired in CI after `npm run build`).
+  - `scripts/dist-boot-check.mjs` (`npm run check:dist-boot`) boots compiled `dist/` in headless Chromium and fails on any `pageerror` or empty root (wired in CI after `npm run build`). Kit tool: `tools/dist-boot-check.mjs`; `--playwright <module>` injects a stub so unit tests need no browser.
 - **Overlay 5 — Live browser + closed-loop migrations:**
   - Persisted legacy-state migration tests guarding returning-user snapshots from prior releases.
   - Tiered Merkle receipts (`requiredTier`) + Playwright E2E flows covering primary and alternate paths.
+  - **Depth upgrade:** run every required E2E invocation through `scripts/run-exo-e2e.mjs` (`npm run test:exo-e2e -- <playwright args>`), which parses `--reporter=json` and exits 1 with `EXO_E2E_GATE_BLOCK` on any `skipped > 0`, `expected === 0`, `unexpected > 0`, `flaky > 0`, non-zero Playwright exit, or unparsable report.
+  - Enumerate every **Entry Point x Variant x Lifecycle** cell as a `requiredTier: "live-walk"` leaf before calling a domain verified; single-screen happy paths miss cross-entry-point variant coercion.
+  - Every live-walk spec asserts the **3-layer boundary proof**: UI interaction (real actions, zero `pageerror`s), live API/persistence round-trip (HTTP 200 contract or storage reload), and the final generated artifact (HTTP 200, non-zero bytes, expected dimensions/content).
+  - Ban soft-pass timeout fallbacks in live E2E helpers: a timeout is a failure, never a PASS (`pollUntilComplete` in `templates/exo-hand-walk.template.spec.ts` throws).
+  - Templates: `templates/legacy-state-migration.template.test.ts` and `templates/exo-hand-walk.template.spec.ts`.
 
 ## 5. Compiled Constitution
 Prose rules decay across compaction; compiled invariants do not. Every time you consolidate a writer, fix a stale UI flag, or prove a live API contract, lock it into a repo-wide test in the same PR and graduate it out of prose `OP-PROC`. Keep only human-judgment boundaries in a 1-page prose Constitution (release authority, seat separation, privacy/scrubbing, compute frugality, and Negative Test First).
