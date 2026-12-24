@@ -89,11 +89,14 @@ function skipRegex(src, i) {
 // <Foo extends={1}>...</Foo> is still JSX.
 function isGenericArrowAt(src, i) {
   let depth = 0;
+  let nest = 0; // brace/paren/bracket nesting inside <...>, e.g. <T extends { a: 1; b: 2 }>
   let j = i;
   for (; j < src.length; j++) {
     const c = src[j];
     if (c === '"' || c === "'" || c === '\x60') { j = skipString(src, j) - 1; continue; }
-    if (c === ';') return false;
+    if ('{(['.includes(c)) nest++;
+    else if ('})]'.includes(c)) { nest--; if (nest < 0) return false; }
+    if (c === ';' && nest === 0) return false; // statement end, not a type-member separator
     if (c === '/' && src[j + 1] === '>') return false; // self-closing JSX tag
     if (c === '<') { depth++; continue; }
     if (c === '>') {
@@ -125,8 +128,12 @@ function isGenericArrowAt(src, i) {
       const c = src[k];
       if (c === '"' || c === "'" || c === '\x60') { k = skipString(src, k) - 1; continue; }
       if (c === '=' && src[k + 1] === '>' && d === 0) break;
+      // A return type never contains a closing JSX tag, a top-level ',', or an unbalanced
+      // closer; any of these means this '<' opened real JSX (review 6501241655).
+      if (c === '<' && src[k + 1] === '/' && d === 0) return false;
+      if (c === ',' && d <= 0) return false;
       if ('<({['.includes(c)) d++;
-      else if ('>)}]'.includes(c)) { if (c === '>' && src[k - 1] === '=') continue; d--; }
+      else if ('>)}]'.includes(c)) { if (c === '>' && src[k - 1] === '=') continue; d--; if (d < 0) return false; }
       else if ((c === ';' || c === '=') && d <= 0) return false;
     }
   }
