@@ -1,0 +1,9 @@
+{
+  "src/types": "types",
+  "src/config": "lib",
+  "src/utils": "lib",
+  "src/validation": "lib",
+  "src/state": "stores",
+  "src/cli": "components",
+  "src/mcps": "components"
+}
