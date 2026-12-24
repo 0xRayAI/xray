@@ -42,6 +42,10 @@ jobs:
         run: npm run check:burndown
       - name: Overlay 1 single-writer ratchet
         run: npm run check:writers
+      - name: Overlay 2 & 3 UI/UX owner scans and live API contract gates
+        run: npm run check:ui-contracts
+      - name: Overlay 2 & 3 guardrail regression tests
+        run: npx vitest run src/__tests__/unit/overlays23-guardrails.test.ts
       - name: Merkle check regression tests
         run: npx vitest run src/__tests__/unit/merkle-tree-check.test.ts src/__tests__/unit/tree-tool-check.test.ts
 

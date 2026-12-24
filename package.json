@@ -109,6 +109,7 @@
     "check:dag": "node scripts/check-layer-dag.mjs",
     "check:burndown": "node scripts/check-ratchet-burndown.mjs",
     "check:writers": "node grok-bot/templates/house/kits/tree-walker-kit/tools/single-writer-ratchet.mjs",
+    "check:ui-contracts": "node scripts/check-ui-contracts.mjs",
     "lint": "eslint -c tests/config/eslint.config.js src",
     "lint:fix": "eslint src --fix",
     "security-audit": "npm audit || true",
