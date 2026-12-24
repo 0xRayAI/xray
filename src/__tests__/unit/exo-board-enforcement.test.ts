@@ -486,3 +486,137 @@ describe('eXo PR 6 — Layers 2 & 4: check-board-and-reflection.mjs', async () =
     expect(resBad.stderr).toMatch(/Burn-down regression/);
   });
 });
+
+describe('eXo PR 6 - Critic Strict FAIL 6501437610 regressions (check-board-and-reflection.mjs)', () => {
+  let workDir: string;
+  beforeEach(() => { workDir = mkdtempSync(path.join(tmpdir(), 'exo-critic-pr6-')); });
+  afterEach(() => { rmSync(workDir, { recursive: true, force: true }); });
+
+  const writeJsonl = (file: string, rows: unknown[]) => writeFileSync(file, rows.map((r) => JSON.stringify(r)).join('\n') + '\n', 'utf8');
+
+  it('fix 1: free-text note/label and missing explicit pass status never satisfy --require-receipt dag', async () => {
+    const f = path.join(workDir, 'r.jsonl');
+    const now = new Date().toISOString();
+    const base = ['--receipt-file', f, '--require-receipt', 'dag'];
+
+    writeJsonl(f, [{ t_ct: now, kind: 'prompt', action: 'sent', note: 'dag failed badly' }]);
+    expect((await runNode([CHECK_SCRIPT, ...base], { env: cleanEnv() })).status).toBe(1);
+
+    writeJsonl(f, [{ t_ct: now, label: 'forge turn tick dag' }]);
+    expect((await runNode([CHECK_SCRIPT, ...base], { env: cleanEnv() })).status).toBe(1);
+
+    // gate named but no status and no structured pass tag -> not explicitly passing
+    writeJsonl(f, [{ t_ct: now, gate: 'dag' }]);
+    expect((await runNode([CHECK_SCRIPT, ...base], { env: cleanEnv() })).status).toBe(1);
+
+    // substring tag is not a receipt; failing structured tag is not passing
+    writeJsonl(f, [{ t_ct: now, tag: 'not-dag-pass' }]);
+    expect((await runNode([CHECK_SCRIPT, ...base], { env: cleanEnv() })).status).toBe(1);
+    writeJsonl(f, [{ t_ct: now, tag: 'gate:dag:fail' }]);
+    expect((await runNode([CHECK_SCRIPT, ...base], { env: cleanEnv() })).status).toBe(1);
+
+    // explicit pass: status or exact emitter tag gate:<name>:pass
+    writeJsonl(f, [{ t_ct: now, gate: 'dag', status: 'pass' }]);
+    expect((await runNode([CHECK_SCRIPT, ...base], { env: cleanEnv() })).status).toBe(0);
+    writeJsonl(f, [{ t_ct: now, kind: 'turn', action: 'tick', tag: 'gate:dag:pass' }]);
+    expect((await runNode([CHECK_SCRIPT, ...base], { env: cleanEnv() })).status).toBe(0);
+  });
+
+  it('fix 1b: emitter tag and checker agree on the exact gate:<name>:pass format', async () => {
+    const board = await startMockBoard();
+    try {
+      const f = path.join(workDir, 'emitted.jsonl');
+      const e = await runNode([EMIT_SCRIPT, '--gate', 'merkle', '--status', 'pass', '--receipt-file', f],
+        { env: cleanEnv({ LIVE_URL: board.url, SEAT_KEY: 'valid-seat-key' }) });
+      expect(e.status).toBe(0);
+      expect(JSON.parse(board.requests[0].body).tag).toBe('gate:merkle:pass');
+      const c = await runNode([CHECK_SCRIPT, '--receipt-file', f, '--require-receipt', 'merkle'], { env: cleanEnv() });
+      expect(c.status).toBe(0);
+    } finally { await board.close(); }
+  });
+
+  it('fix 2: receipts without ref / beats without seat do not satisfy --ref / --seat', async () => {
+    const f = path.join(workDir, 'u.jsonl');
+    const now = new Date().toISOString();
+    const turnStart = new Date(Date.now() - 60_000).toISOString();
+
+    // Critic live repro: unscoped receipt, --ref, --seat, turn check
+    writeJsonl(f, [{ t_ct: now, gate: 'merkle', status: 'pass' }]);
+    const repro = await runNode([CHECK_SCRIPT, '--receipt-file', f, '--ref', '0xRayAI/xray#9999', '--seat', 'critic',
+      '--require-receipt', 'merkle', '--min-beats', '1', '--check-turn-beat', '--turn-start', turnStart], { env: cleanEnv() });
+    expect(repro.status).toBe(1);
+
+    // missing ref fails when --ref set; wrong ref fails; matching ref passes
+    const noRef = await runNode([CHECK_SCRIPT, '--receipt-file', f, '--ref', '0xRayAI/xray#9999', '--require-receipt', 'merkle'], { env: cleanEnv() });
+    expect(noRef.status).toBe(1);
+    writeJsonl(f, [{ t_ct: now, gate: 'merkle', status: 'pass', ref: '0xRayAI/xray#1', seat: 'forge' }]);
+    expect((await runNode([CHECK_SCRIPT, '--receipt-file', f, '--ref', '0xRayAI/xray#9999', '--require-receipt', 'merkle'], { env: cleanEnv() })).status).toBe(1);
+    writeJsonl(f, [{ t_ct: now, gate: 'merkle', status: 'pass', ref: '0xRayAI/xray#9999', seat: 'forge' }]);
+    expect((await runNode([CHECK_SCRIPT, '--receipt-file', f, '--ref', '0xRayAI/xray#9999', '--require-receipt', 'merkle'], { env: cleanEnv() })).status).toBe(0);
+
+    // turn exit gate: beat missing seat, or another seat, fails when --seat / EXO_SEAT set; matching seat passes
+    writeJsonl(f, [{ t_ct: now, gate: 'dag', status: 'pass' }]);
+    expect((await runNode([CHECK_SCRIPT, '--receipt-file', f, '--seat', 'forge', '--check-turn-beat', '--turn-start', turnStart], { env: cleanEnv() })).status).toBe(1);
+    expect((await runNode([CHECK_SCRIPT, '--receipt-file', f, '--check-turn-beat', '--turn-start', turnStart], { env: cleanEnv({ EXO_SEAT: 'forge' }) })).status).toBe(1);
+    writeJsonl(f, [{ t_ct: now, gate: 'dag', status: 'pass', seat: 'critic' }]);
+    expect((await runNode([CHECK_SCRIPT, '--receipt-file', f, '--seat', 'forge', '--check-turn-beat', '--turn-start', turnStart], { env: cleanEnv() })).status).toBe(1);
+    writeJsonl(f, [{ t_ct: now, gate: 'dag', status: 'pass', seat: 'forge' }]);
+    expect((await runNode([CHECK_SCRIPT, '--receipt-file', f, '--seat', 'forge', '--check-turn-beat', '--turn-start', turnStart], { env: cleanEnv() })).status).toBe(0);
+  });
+
+  it('fix 3: --check-turn-beat with LIVE_URL fetches the live board', async () => {
+    const turnStart = new Date(Date.now() - 60_000).toISOString();
+    const mk = (beats: unknown[]) => startMockBoard((req, res) => {
+      if (req.method === 'GET' && req.url.startsWith('/cards')) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ seat: 'all', cards: [{ key: '0xRayAI/xray#1475', beats }] }));
+        return;
+      }
+      res.writeHead(404); res.end();
+    });
+
+    const empty = await mk([]);
+    try {
+      const r = await runNode([CHECK_SCRIPT, '--check-turn-beat', '--turn-start', turnStart, '--seat', 'forge', '--json'],
+        { env: cleanEnv({ LIVE_URL: empty.url, SEAT_KEY: 'valid-seat-key' }) });
+      expect(empty.requests.filter((q) => q.method === 'GET' && q.url.startsWith('/cards')).length).toBe(1);
+      expect(r.status).toBe(1);
+      expect(JSON.parse(r.stdout).summary.turnExitGate).toBe('failed');
+    } finally { await empty.close(); }
+
+    const other = await mk([{ t_ct: new Date().toISOString(), seat: 'critic', kind: 'turn', action: 'tick', tag: 'gate:dag:pass' }]);
+    try {
+      const r = await runNode([CHECK_SCRIPT, '--check-turn-beat', '--turn-start', turnStart, '--seat', 'forge'],
+        { env: cleanEnv({ LIVE_URL: other.url, SEAT_KEY: 'valid-seat-key' }) });
+      expect(other.requests.length).toBe(1);
+      expect(r.status).toBe(1);
+    } finally { await other.close(); }
+
+    const mine = await mk([
+      { t_ct: new Date(Date.now() - 120_000).toISOString(), seat: 'forge', kind: 'turn', action: 'start' },
+      { t_ct: new Date().toISOString(), seat: 'forge', kind: 'turn', action: 'tick', tag: 'gate:dag:pass' },
+    ]);
+    try {
+      const r = await runNode([CHECK_SCRIPT, '--check-turn-beat', '--turn-start', turnStart, '--seat', 'forge', '--json'],
+        { env: cleanEnv({ LIVE_URL: mine.url, SEAT_KEY: 'valid-seat-key' }) });
+      expect(mine.requests.length).toBe(1);
+      expect(r.status).toBe(0);
+      expect(JSON.parse(r.stdout).summary.turnExitGate).toBe('ok');
+    } finally { await mine.close(); }
+  });
+
+  it('fix 4: summary.burndown reflects only burndown-specific failures', async () => {
+    const f = path.join(workDir, 'none.jsonl');
+    const r = await runNode([CHECK_SCRIPT, '--check-burndown', '--receipt-file', f, '--require-receipt', 'dag', '--json'],
+      { cwd: ROOT, env: cleanEnv() });
+    expect(r.status).toBe(1);
+    const out = JSON.parse(r.stdout);
+    expect(out.summary.burndown).toMatch(/^ok /);
+
+    const badAllow = path.join(workDir, 'bad.json');
+    writeFileSync(badAllow, JSON.stringify({ upwardViolations: ['a->b', 'c->d'], cycles: [], highWater: { upwardViolations: 1, cycles: 0 } }), 'utf8');
+    const r2 = await runNode([CHECK_SCRIPT, '--check-burndown', '--allowlist', badAllow, '--json'], { env: cleanEnv() });
+    expect(r2.status).toBe(1);
+    expect(JSON.parse(r2.stdout).summary.burndown).toBe('failed');
+  });
+});

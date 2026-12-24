@@ -100,27 +100,30 @@ function extractCardBeats(card) {
   return [];
 }
 
-function beatMatchesGate(beat, requiredName) {
-  const want = String(requiredName).trim().toLowerCase();
-  if (!beat || typeof beat !== 'object') return false;
-  const gate = String(beat.gate || '').trim().toLowerCase();
-  const tag = String(beat.tag || '').trim().toLowerCase();
-  const note = String(beat.note || '').trim().toLowerCase();
-  const label = String(beat.label || '').trim().toLowerCase();
-  if (gate && gate === want) return true;
-  if (tag && (tag === `gate:${want}:pass` || tag === `gate:${want}:fail` || tag.includes(want))) return true;
-  if (note && note.includes(want)) return true;
-  if (label && label.includes(want)) return true;
-  return false;
+// Structured gate tag exactly as emit-board-beat.mjs writes it: gate:<gate>:<status>.
+// Free-text note/label and substring tags are never gate receipts.
+function structuredTag(beat) {
+  const m = /^gate:([a-z0-9._-]+):(pass|fail)$/.exec(String(beat.tag || '').trim().toLowerCase());
+  return m ? { gate: m[1], status: m[2] } : null;
 }
 
-function beatIsPassing(beat) {
+function beatMatchesGate(beat, requiredName) {
+  const want = String(requiredName).trim().toLowerCase();
+  if (!beat || typeof beat !== 'object' || !want) return false;
+  const gate = String(beat.gate || '').trim().toLowerCase();
+  if (gate && gate === want) return true;
+  const t = structuredTag(beat);
+  return Boolean(t && t.gate === want);
+}
+
+// Fail closed: only an explicit passing status, or the exact structured tag gate:<name>:pass, counts.
+function beatIsPassing(beat, requiredName) {
+  const want = String(requiredName || '').trim().toLowerCase();
   const st = String(beat.status || '').trim().toLowerCase();
+  const t = structuredTag(beat);
+  if (t && t.status === 'fail' && (!want || t.gate === want)) return false;
   if (st) return st === 'pass' || st === 'passed' || st === 'ok';
-  const tag = String(beat.tag || '').trim().toLowerCase();
-  if (tag.endsWith(':fail')) return false;
-  if (tag.endsWith(':pass')) return true;
-  return true;
+  return Boolean(t && t.status === 'pass' && (!want || t.gate === want));
 }
 
 function beatTimestampMs(beat) {
@@ -179,7 +182,7 @@ export async function runCheck(opts, env = process.env) {
   let hadBoardSource = false;
 
   // 1. Live board GET /cards?seat=<seat|all>
-  if (url && (ref || opts.requireReceipts.length > 0 || opts.minBeats > 0 || requireBoard)) {
+  if (url && (ref || opts.requireReceipts.length > 0 || opts.minBeats > 0 || requireBoard || opts.checkTurnBeat)) {
     hadBoardSource = true;
     const { key, seat, rejectedGhs } = resolveSeatKey(opts, env);
     if (rejectedGhs) {
@@ -227,11 +230,18 @@ export async function runCheck(opts, env = process.env) {
   if (receiptFile) {
     hadBoardSource = true;
     const rows = readReceiptFile(receiptFile);
+    // Fail closed: with --ref, a receipt must carry that exact ref.
     const matching = ref
-      ? rows.filter((r) => !r.ref || String(r.ref).trim().toLowerCase() === ref.toLowerCase())
+      ? rows.filter((r) => r.ref != null && String(r.ref).trim().toLowerCase() === ref.toLowerCase())
       : rows;
     collectedBeats.push(...matching);
     if (summary.board === 'skipped') summary.board = 'receipt_file';
+  }
+
+  // Fail closed: with --seat / EXO_SEAT, a beat must carry that exact seat (receipts, min-beats, turn gate).
+  const scopeSeat = String(opts.seat || env.EXO_SEAT || '').trim().toLowerCase();
+  if (scopeSeat) {
+    collectedBeats = collectedBeats.filter((b) => b && b.seat != null && String(b.seat).trim().toLowerCase() === scopeSeat);
   }
 
   summary.beatsFound = collectedBeats.length;
@@ -249,7 +259,7 @@ export async function runCheck(opts, env = process.env) {
         failures.push(`Missing required receipt for "${reqGate}"`);
         continue;
       }
-      const passing = matches.filter(beatIsPassing);
+      const passing = matches.filter((b) => beatIsPassing(b, reqGate));
       if (passing.length === 0) {
         failures.push(`Receipt for "${reqGate}" has failing status`);
         continue;
@@ -283,7 +293,10 @@ export async function runCheck(opts, env = process.env) {
         if (Number.isFinite(hw.cycles) && cy > hw.cycles) {
           failures.push(`Burn-down regression: cycles (${cy}) > highWater (${hw.cycles})`);
         }
-        summary.burndown = failures.length === 0 ? `ok (upward=${up}, cycles=${cy})` : 'failed';
+        const burndownFailed =
+          (Number.isFinite(hw.upwardViolations) && up > hw.upwardViolations) ||
+          (Number.isFinite(hw.cycles) && cy > hw.cycles);
+        summary.burndown = burndownFailed ? 'failed' : `ok (upward=${up}, cycles=${cy})`;
       } catch (err) {
         failures.push(`Invalid allowlist JSON at ${allowlistPath}: ${err.message}`);
         summary.burndown = 'failed';
@@ -313,10 +326,9 @@ export async function runCheck(opts, env = process.env) {
       failures.push('EXO_TURN_EXIT_GATE_FAIL: --turn-start must be a valid ISO timestamp');
       summary.turnExitGate = 'failed';
     } else {
-      const wantSeat = String(opts.seat || env.EXO_SEAT || '').trim().toLowerCase();
-      const seatBeats = wantSeat
-        ? collectedBeats.filter((b) => !b.seat || String(b.seat).trim().toLowerCase() === wantSeat)
-        : collectedBeats;
+      // Seat scoping already applied to collectedBeats above (fail closed on missing seat).
+      const wantSeat = scopeSeat;
+      const seatBeats = collectedBeats;
       const latestMs = seatBeats.reduce((best, b) => {
         const t = beatTimestampMs(b);
         return Number.isFinite(t) && t > best ? t : best;
