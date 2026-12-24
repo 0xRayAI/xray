@@ -363,6 +363,61 @@ describe('delegation-gate temperament', () => {
     }
   });
 
+  it('constitution still denies wrapped, subshell, and shell -c root wipes (#1461 review)', () => {
+    fs.writeFileSync(
+      path.join(tmp, '.xray', 'features.json'),
+      JSON.stringify({
+        suit_temperament: { profile: 'frontier' },
+        multi_agent_orchestration: { lead_dev_mode: true },
+      }),
+    );
+    const features = loadDelegationGateFeatures(tmp, 'grok');
+    const blocked = [
+      'sudo -u root rm -rf /',
+      'sudo --user=root rm -rf /',
+      'sudo -E rm -rf /',
+      'env -i FOO=bar rm -rf /',
+      'env FOO=1 sudo -u root rm -rf /',
+      '(rm -rf /*)',
+      '( rm -rf / )',
+      '$(rm -rf /*)',
+      'echo $(rm -rf /)',
+      'echo `rm -rf /`',
+      'sh -c "rm -rf /*"',
+      "bash -lc 'rm -rf /'",
+      'bash -c "rm -rf /"',
+      'zsh -c "sudo -u root rm -rf /"',
+      'dash -c "(rm -rf /*)"',
+      'sudo -u root sh -c "rm -rf /"',
+      'sh -c "bash -c \\"rm -rf /\\""',
+    ];
+    for (const command of blocked) {
+      const result = evaluatePreToolGate(
+        'run_terminal_command',
+        { command },
+        { projectRoot: tmp, sessionId: 's', features, host: 'grok' },
+      );
+      expect(result.allow, command).toBe(false);
+      if (!result.allow) expect(result.gate, command).toBe('destructive-shell');
+    }
+    for (const safe of [
+      'rm -rf /tmp/batch2-safe',
+      'rm -rf ~/project/dist',
+      'rm -rf $HOME/tmp/cache',
+      'sudo -u root rm -rf /tmp/batch2-safe',
+      '(rm -rf ~/project/dist)',
+      'sh -c "rm -rf $HOME/tmp/cache"',
+      'echo "rm -rf /"',
+    ]) {
+      const kept = evaluatePreToolGate(
+        'run_terminal_command',
+        { command: safe },
+        { projectRoot: tmp, sessionId: 's', features, host: 'grok' },
+      );
+      expect(kept.allow, safe).toBe(true);
+    }
+  });
+
   it('constitution denies any on hermes write even on frontier', () => {
     fs.writeFileSync(
       path.join(tmp, '.xray', 'features.json'),
