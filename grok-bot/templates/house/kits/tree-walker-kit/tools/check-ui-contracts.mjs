@@ -118,50 +118,78 @@ function jsxTagAt(src, i) {
   return { name, newline };
 }
 
-// src[start] === '<' of an opening JSX tag. Returns tag info and position after the tag.
-function readOpenTag(src, start, name) {
+// src[i] is the start of a JSX element. Returns the index after the element.
+function skipJsxElement(src, i) {
+  return collectJsxElement(src, i, null);
+}
+
+// If src[i] === '<' starts a child element or fragment inside JSX children, return its tag
+// name ('' for a fragment); otherwise return null. Inside children any '<' followed by a tag
+// name or '>' is unambiguously JSX, so no JS-context check applies.
+function childTagAt(src, i) {
+  const rest = src.slice(i + 1);
+  if (rest.startsWith('>')) return '';
+  const m = rest.match(/^([A-Za-z_$][A-Za-z0-9_.:-]*)/);
+  return m ? m[1] : null;
+}
+
+// Recursive JSX element walker. src[start] === '<' of an opening tag or fragment. Walks the
+// opening tag's attributes (collecting every prop={...} container), ends at '/>', or walks the
+// children until the matching closing tag, collecting every child {...} container and recursing
+// into every sibling or nested child element. When out is an array, each collected expression
+// is pushed and scanned for nested JSX. Returns the index after the element.
+function collectJsxElement(src, start, out) {
+  const name = childTagAt(src, start) ?? '';
   let i = start + 1 + name.length;
   while (i < src.length) {
     const c = src[i];
     if (c === '"' || c === "'" || c === '\x60') { i = skipString(src, i); continue; }
-    if (c === '{') { i = matchBrace(src, i); continue; }
-    if (c === '>') return { end: i + 1, selfClosing: src[i - 1] === '/' };
+    if (c === '{') {
+      const end = matchBrace(src, i);
+      collectExpr(src, i, end, out);
+      i = end;
+      continue;
+    }
+    if (c === '>') {
+      if (src[i - 1] === '/') return i + 1;
+      return collectJsxChildren(src, i + 1, name, out);
+    }
     i++;
   }
-  return { end: src.length, selfClosing: true };
+  return src.length;
 }
 
-// src[i] is the start of a JSX element. Returns the index after the element.
-function skipJsxElement(src, i) {
-  const tag = jsxTagAt(src, i) ?? { name: '' };
-  const open = readOpenTag(src, i, tag.name);
-  if (open.selfClosing) return open.end;
-  return skipJsxChildren(src, open.end, tag.name).end;
-}
-
-// Scan JSX children from i. Returns { end, exprs } where exprs are [start, end) ranges of
-// top-level {...} expression containers in these children (start at '{', end after '}').
-function skipJsxChildren(src, i, name) {
-  const exprs = [];
+// Walk children from i until the closing tag of name (or </> for fragments).
+function collectJsxChildren(src, i, name, out) {
   while (i < src.length) {
     const c = src[i];
     if (c === '{') {
       const end = matchBrace(src, i);
-      exprs.push([i, end]);
+      collectExpr(src, i, end, out);
       i = end;
       continue;
     }
-    if (c === '<' && src[i + 1] === '/') {
-      const close = src.indexOf('>', i);
-      return { end: close < 0 ? src.length : close + 1, exprs };
-    }
     if (c === '<') {
-      const t = jsxTagAt(src, i);
-      if (t) { i = skipJsxElement(src, i); continue; }
+      if (src[i + 1] === '/') {
+        const close = src.indexOf('>', i);
+        const end = close < 0 ? src.length : close + 1;
+        const closeName = src.slice(i + 2, close < 0 ? src.length : close).trim();
+        if (closeName === name) return end;
+        i = end; // mismatched closing tag: keep walking
+        continue;
+      }
+      if (childTagAt(src, i) !== null) { i = collectJsxElement(src, i, out); continue; }
     }
     i++;
   }
-  return { end: src.length, exprs };
+  return src.length;
+}
+
+// Record the {...} container [open, end) and scan its body for nested JSX elements.
+function collectExpr(src, open, end, out) {
+  if (!out) return;
+  out.push(src.slice(open + 1, end - 1));
+  scanJsForJsx(src, open + 1, end - 1, out);
 }
 
 // src[open] === '{'. Returns the index after the matching '}', skipping strings, regex
@@ -198,68 +226,31 @@ function tagEnd(src, start) {
   return src.length;
 }
 
-// All JSX expression containers in a .tsx/.jsx source, as the expression text inside {...}.
-function jsxExpressions(src) {
-  const out = [];
-  const visit = (exprStart, exprEnd) => {
-    // Inside an expression container: JS code that may itself contain JSX elements.
-    let i = exprStart;
-    while (i < exprEnd) {
-      const c = src[i];
-      if (c === '"' || c === "'" || c === '\x60') { i = skipString(src, i); continue; }
-      if (c === '/' && src[i + 1] !== '/' && src[i + 1] !== '*' && regexAllowed(src, i)) { i = skipRegex(src, i); continue; }
-      if (c === '<') {
-        const t = jsxTagAt(src, i);
-        if (t) {
-          const open = readOpenTag(src, i, t.name);
-          collectTagExprs(src, i, open, t.name, out, visit);
-          i = open.selfClosing ? open.end : skipJsxChildren(src, open.end, t.name).end;
-          continue;
-        }
-      }
-      i++;
-    }
-  };
-  const top = { i: 0 };
-  while (top.i < src.length) {
-    const c = src[top.i];
-    if (c === '"' || c === "'" || c === '\x60') { top.i = skipString(src, top.i); continue; }
-    if (c === '/' && src[top.i + 1] !== '/' && src[top.i + 1] !== '*' && regexAllowed(src, top.i)) { top.i = skipRegex(src, top.i); continue; }
+// Scan JS code in [start, end) for JSX elements (JS context, so '<' is checked with jsxTagAt)
+// and collect every expression container of each element found.
+function scanJsForJsx(src, start, end, out) {
+  let i = start;
+  while (i < end) {
+    const c = src[i];
+    if (c === '"' || c === "'" || c === '\x60') { i = skipString(src, i); continue; }
+    if (c === '/' && src[i + 1] !== '/' && src[i + 1] !== '*' && regexAllowed(src, i)) { i = skipRegex(src, i); continue; }
     if (c === '<') {
-      const t = jsxTagAt(src, top.i);
+      const t = jsxTagAt(src, i);
       if (t) {
-        const open = readOpenTag(src, top.i, t.name);
-        collectTagExprs(src, top.i, open, t.name, out, visit);
-        top.i = open.selfClosing ? open.end : skipJsxChildren(src, open.end, t.name).end;
+        const next = collectJsxElement(src, i, out);
+        i = next > i ? next : i + 1;
         continue;
       }
     }
-    top.i++;
-  }
-  return out;
-}
-
-// Attribute expressions tag={...} and children expressions of this element.
-function collectTagExprs(src, start, open, name, out, visit) {
-  let i = start + 1 + name.length;
-  while (i < open.end) {
-    const c = src[i];
-    if (c === '"' || c === "'" || c === '\x60') { i = skipString(src, i); continue; }
-    if (c === '{') {
-      const end = matchBrace(src, i);
-      out.push(src.slice(i + 1, end - 1));
-      visit(i + 1, end - 1);
-      i = end;
-      continue;
-    }
     i++;
   }
-  if (open.selfClosing) return;
-  const kids = skipJsxChildren(src, open.end, name);
-  for (const [a, b] of kids.exprs) {
-    out.push(src.slice(a + 1, b - 1));
-    visit(a + 1, b - 1);
-  }
+}
+
+// All JSX expression containers in a .tsx/.jsx source, as the expression text inside {...}.
+function jsxExpressions(src) {
+  const out = [];
+  scanJsForJsx(src, 0, src.length, out);
+  return out;
 }
 
 // Does the expression branch on a forbidden field with &&, ||, ??, or a ternary?

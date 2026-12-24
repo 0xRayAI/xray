@@ -124,6 +124,33 @@ describe('Overlay 2: static JSX-gate ban', () => {
     expect(r.out).toMatch(/JSX GATE: src\/components\/ReturnRow\.tsx/);
   });
 
+// Critic review 6499595888 (#1470): sibling and nested child elements must not hide later or inner {...} expressions.
+  it.each([
+    ['sibling <header> child before the branch', 'export const Row = ({ row }: any) => (<div><header>Title</header>{row.recipientFlag && <button>Reject</button>}</div>);\n'],
+    ['sibling <span> child before the branch', 'export const Row = ({ row }: any) => (<div><span>Title</span>{row.recipientFlag && <button>Reject</button>}</div>);\n'],
+    ['sibling <span> child with its own expression before the branch', 'export const Row = ({ row }: any) => (<div><span>{row.id}</span>{row.recipientFlag && <Btn/>}</div>);\n'],
+    ['nested <section> child after {x}', 'export const Row = ({ row, x }: any) => <div>{x}<section>{row.recipientFlag && <button>Reject</button>}</section></div>;\n'],
+    ['nested fragment <><div><p>{...}</p></div></>', 'export const Row = ({ row }: any) => <><div><p>{row.recipientFlag && <button />}</p></div></>;\n'],
+    ['branch inside a nested child prop expression', 'export const Row = ({ row }: any) => <div><header>T</header><Item show={row.recipientFlag ? 1 : 0} /></div>;\n'],
+    ['branch inside JSX produced by .map in a child', 'export const Row = ({ row }: any) => (<ul><li>head</li>{[row].map((r: any) => <li>{r.recipientFlag && <button />}</li>)}</ul>);\n'],
+    ['branch inside a nested child without parens after return', 'export function Row({ row }: any) { return <main><nav>n</nav><div><p>{row.recipientFlag && <button />}</p></div></main>; }\n'],
+  ])('fails RED on an inline JSX branch hidden by child elements (%s)', (_name, body) => {
+    const dir = fixture(Object.fromEntries([comp('Hidden.tsx', body)]), config);
+    const r = run(dir);
+    expect(r.status).toBe(1);
+    expect(r.out).toMatch(/JSX GATE: src\/components\/Hidden\.tsx/);
+  });
+
+  it('passes clean sibling and nested children that render from the pure predicate', () => {
+    const dir = fixture(Object.fromEntries([
+      comp('CleanSiblings.tsx', "import { getReviewRowActions } from '../lib/review-row-actions';\nexport function CleanSiblings({ row, opts }: any) {\n  const actions = getReviewRowActions({ recipientFlag: row.recipientFlag }, opts);\n  return (\n    <div>\n      <header>Title</header>\n      <span>{row.id}</span>\n      <section>{actions.showReject && <button>Reject</button>}</section>\n      <>{actions.showApprove && <button>Approve</button>}</>\n    </div>\n  );\n}\n"),
+    ]), config);
+    const r = run(dir);
+    expect(r.out).not.toMatch(/JSX GATE/);
+    expect(r.out).toMatch(/RESULT PASS/);
+    expect(r.status).toBe(0);
+  });
+
   it.each([
     ['comparison between identifiers', 'export function C(a: number, b: number) { const lt = a < b; return <i>{String(lt)}</i>; }\n'],
     ['generic call', 'declare function identity<T>(x: T): T;\nexport function G() { const xs = identity<Row>({ recipientFlag: true } && []); return <i>{String(xs)}</i>; }\n'],
