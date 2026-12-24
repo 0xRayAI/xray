@@ -23,7 +23,15 @@ const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 && argv[i + 1] !== undefined ? argv[i + 1] : d; };
 const distDir = path.resolve(opt('--dist', 'dist'));
 const rootSelector = opt('--root-selector', '#root');
-const minRootLen = Number(opt('--min-root-len', '1'));
+// Critic note on #1472: a malformed --min-root-len must not become NaN (or a negative bound) and
+// silently skip the empty-root check. Only a non-negative integer is accepted; otherwise exit 2.
+const minRootLenIdx = argv.indexOf('--min-root-len');
+const minRootLenRaw = minRootLenIdx >= 0 ? argv[minRootLenIdx + 1] : '1';
+if (minRootLenRaw === undefined || !/^\d+$/.test(minRootLenRaw.trim()) || !Number.isSafeInteger(Number(minRootLenRaw))) {
+  process.stderr.write('DIST_BOOT_CHECK: usage error: --min-root-len must be a non-negative integer, got ' + JSON.stringify(minRootLenRaw ?? null) + '\n');
+  process.exit(2);
+}
+const minRootLen = Number(minRootLenRaw);
 const settleMs = Number(opt('--settle-ms', '1200'));
 const timeoutMs = Number(opt('--timeout-ms', '15000'));
 const playwrightModule = opt('--playwright', 'playwright');

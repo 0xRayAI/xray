@@ -120,6 +120,36 @@ describe('Overlay 4: dist boot check', () => {
     expect(r.status).toBe(0);
   });
 
+  // Critic non-blocking note on #1472: a malformed --min-root-len must be a usage error (exit 2),
+  // never NaN / a negative bound that silently skips the empty-root check.
+  it.each(['abc', '-1', 'NaN', '1.5', 'Infinity', '', '1abc'])('rejects a malformed --min-root-len %j with exit 2', (bad) => {
+    if (!existsSync(bootTool)) throw new Error(missing(bootTool));
+    const dir = distFixture('<!doctype html><html><body><div id="root"></div></body></html>');
+    const r = node([bootTool, '--dist', 'dist', '--min-root-len', bad, '--playwright', fakePlaywright(dir, { rootLen: 0 })], dir);
+    expect(r.status).toBe(2);
+    expect(r.out).toMatch(/--min-root-len/);
+    expect(r.out).not.toMatch(/DIST_BOOT_CHECK: PASS/);
+  });
+
+  it('rejects --min-root-len with a missing value with exit 2', () => {
+    if (!existsSync(bootTool)) throw new Error(missing(bootTool));
+    const dir = distFixture(VALID_HTML);
+    const r = node([bootTool, '--dist', 'dist', '--playwright', fakePlaywright(dir, { rootLen: 5000 }), '--min-root-len'], dir);
+    expect(r.status).toBe(2);
+    expect(r.out).toMatch(/--min-root-len/);
+  });
+
+  it('still accepts a valid --min-root-len and keeps the empty-root check', () => {
+    if (!existsSync(bootTool)) throw new Error(missing(bootTool));
+    const dir = distFixture(VALID_HTML);
+    const ok = node([bootTool, '--dist', 'dist', '--min-root-len', '10', '--playwright', fakePlaywright(dir, { rootLen: 5000 })], dir);
+    expect(ok.out).toMatch(/DIST_BOOT_CHECK: PASS/);
+    expect(ok.status).toBe(0);
+    const empty = node([bootTool, '--dist', 'dist', '--min-root-len', '1', '--playwright', fakePlaywright(dir, { rootLen: 0 })], dir);
+    expect(empty.status).toBe(1);
+    expect(empty.out).toMatch(/DIST_BOOT_CHECK: FAIL/);
+  });
+
   it('ships a repo wrapper that delegates to the kit tool', () => {
     const wrapper = path.join(repoRoot, 'scripts/dist-boot-check.mjs');
     if (!existsSync(wrapper)) throw new Error(missing(wrapper));
