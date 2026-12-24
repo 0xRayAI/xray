@@ -23,6 +23,7 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { emitBoardBeat } from './emit-board-beat.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const toolCandidates = [
@@ -224,4 +225,5 @@ for (const p of failures) out.push(`  ${strict ? 'strict ' : ''}FAIL: ${p}`);
 out.push(`RESULT ${result}`);
 process.stdout.write(out.join('\n') + '\n');
 if (jsonOut) writeFileSync(jsonOut, JSON.stringify({ trees: trees.map((t) => ({ tree: t.name, root: t.tree.meta.root, problems: t.problems })), walks: walkFiles.map(rel), failures, result }, null, 2) + '\n');
+await emitBoardBeat({ gate: 'merkle', status: result === 'PASS' ? 'pass' : 'fail' }).catch(() => {});
 process.exit(result === 'PASS' ? 0 : 1);

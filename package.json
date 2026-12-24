@@ -112,6 +112,8 @@
     "check:ui-contracts": "node scripts/check-ui-contracts.mjs",
     "check:dist-boot": "node scripts/dist-boot-check.mjs",
     "test:exo-e2e": "node scripts/run-exo-e2e.mjs",
+    "exo:beat": "node scripts/emit-board-beat.mjs",
+    "check:board-reflection": "node scripts/check-board-and-reflection.mjs --check-burndown",
     "lint": "eslint -c tests/config/eslint.config.js src",
     "lint:fix": "eslint src --fix",
     "security-audit": "npm audit || true",

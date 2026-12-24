@@ -50,6 +50,10 @@ jobs:
         run: npx vitest run src/__tests__/unit/overlays45-guardrails.test.ts
       - name: Merkle check regression tests
         run: npx vitest run src/__tests__/unit/merkle-tree-check.test.ts src/__tests__/unit/tree-tool-check.test.ts
+      - name: eXo board & reflection enforcement gate
+        run: npm run check:board-reflection
+      - name: eXo board & reflection enforcement tests
+        run: npx vitest run src/__tests__/unit/exo-board-enforcement.test.ts
 
   mill:
     name: Foundry mill
