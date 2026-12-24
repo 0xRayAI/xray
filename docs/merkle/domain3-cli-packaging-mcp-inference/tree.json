@@ -2,15 +2,15 @@
  "meta": {
   "domain": "domain3-cli-packaging-mcp-inference",
   "repo": "0xRayAI/xray",
-  "base": "2f1d687b2bcb07443720ce86d43ecbc2f9667c4b",
+  "base": "b4dc220bf0094992e0e96dadfc33db0e4c2acaec",
   "builtBy": "critic",
   "rulesFile": "RULES.md",
   "useCasesFile": "USE-CASES.md",
   "findingsFile": "FINDINGS.md",
   "leafCount": 35,
   "overlay": "merkle-overlay-3part+stale-receipts",
-  "invariantsHash": "ebb408f613af53a6",
-  "root": "b3748ea1b75973c5"
+  "invariantsHash": "81113b8dce631899",
+  "root": "d1bb14340e8dd33b"
  },
  "components": [
   {
@@ -48,7 +48,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "c991c65da74a6508",
-       "codeHash": "3c347e1bc91f"
+       "codeHash": "f2de5b369dc3"
       },
       {
        "id": "L-D3-02",
@@ -64,7 +64,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "44699462b708b438",
-       "codeHash": "3c347e1bc91f"
+       "codeHash": "f2de5b369dc3"
       }
      ],
      "hash": "15558fec60aad082"
@@ -99,7 +99,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "8849eb8cad66baa5",
-       "codeHash": "fe4e5e6690a3"
+       "codeHash": "db4a162996c2"
       },
       {
        "id": "L-D3-04",
@@ -114,24 +114,25 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "96ea5f78a21a166d",
-       "codeHash": "3c347e1bc91f"
+       "codeHash": "f2de5b369dc3"
       },
       {
        "id": "L-D3-05",
-       "path": "src/cli/index.ts:71-78,530-555 -> 0xray install & 0xray fix stubs",
-       "expected": "ASK OWNER (RQ-D3-01 / R-D3-05 / UC-D3-04): Retire or implement no-op install/fix commands that currently print \"nothing written\".",
-       "gap": "RULE-GAP",
-       "gapStatus": "OPEN: RQ-D3-01",
+       "path": "src/cli/index.ts:75,207,547 -> install, init, fix run install-bridges.cjs setup",
+       "expected": "rule: R-D3-05 (UC-D3-04): install, init, and fix perform their advertised setup instead of a silent no-op (RQ-D3-01 KEEP, Forge & Critic decision delegated by Blaze, #1458).",
        "sites": [
-        "src/cli/index.ts:71#command",
-        "src/cli/index.ts:530#command"
+        "src/cli/index.ts:75#runNodeScript",
+        "src/cli/index.ts:207#runNodeScript",
+        "src/cli/index.ts:547#runNodeScript"
        ],
-       "scenario": "D3:L-D3-05:src/cli/index.ts:71,530",
+       "scenario": "D3:L-D3-05:install-init-fix-setup",
        "covered": false,
-       "walk": "blocked-rule",
-       "walkWhy": "open rule question for the owner",
-       "hash": "ec592c7a7a71b2cc",
-       "codeHash": "3c347e1bc91f"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "a1a985c95e2f1cc9",
+       "codeHash": "f2de5b369dc3",
+       "observed": "PASS: install, init, and fix each run install-bridges.cjs setup.",
+       "gapStatus": "RULED: RQ-D3-01 KEEP install/init/fix running install-bridges.cjs setup (#1458)"
       },
       {
        "id": "L-D3-08",
@@ -146,7 +147,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "b47b32ab023bdeb6",
-       "codeHash": "3c347e1bc91f"
+       "codeHash": "f2de5b369dc3"
       },
       {
        "id": "L-D3-09",
@@ -165,7 +166,7 @@
        "codeHash": "8ba9d76cf2ee"
       }
      ],
-     "hash": "763a118b62537354"
+     "hash": "7d73f7e679ac8c70"
     },
     {
      "id": "C1.3",
@@ -196,7 +197,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "8031cc0e59adfbff",
-       "codeHash": "3c347e1bc91f"
+       "codeHash": "f2de5b369dc3"
       },
       {
        "id": "L-D3-07",
@@ -218,7 +219,7 @@
      "hash": "405a02ad1c9577da"
     }
    ],
-   "hash": "49dd40945078b97b"
+   "hash": "5dd7b6cc46843830"
   },
   {
    "id": "C2",
@@ -244,21 +245,20 @@
      "leaves": [
       {
        "id": "L-D3-10",
-       "path": "package.json:58,108 & src/scripts/integration.ts:53,265-293 -> bin[\"0xray-integration\"]",
-       "expected": "ASK OWNER (RQ-D3-02 / R-D3-08 / UC-D3-07): Keep (fix chmod +x, entry-point guard, dynamic version, error clearTimeout) or deprecate/remove 0xray-integration bin.",
-       "gap": "RULE-GAP",
-       "gapStatus": "OPEN: RQ-D3-02",
+       "path": "package.json bin & src/scripts/integration.ts:293-294 -> 0xray-integration bin removed",
+       "expected": "rule: R-D3-08 (UC-D3-07): the 0xray-integration bin stays removed; integration.ts runs main() only when invoked directly (RQ-D3-02 KEEP removed, Forge & Critic decision delegated by Blaze, #1458).",
        "sites": [
-        "src/scripts/integration.ts:53#args",
-        "src/scripts/integration.ts:265-293#result",
-        "package.json:1"
+        "package.json:1",
+        "src/scripts/integration.ts:294#moduleInvokedDirectly"
        ],
-       "scenario": "D3:L-D3-10:package.json:58,108_&_src/scripts/integration.ts:53,265-293",
+       "scenario": "D3:L-D3-10:integration-bin-removed",
        "covered": false,
-       "walk": "blocked-rule",
-       "walkWhy": "open rule question for the owner",
-       "hash": "d73a358259859a5b",
-       "codeHash": "91460912d4ac"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "5176b205d14bb670",
+       "codeHash": "e53cd3c429fc",
+       "observed": "PASS: package.json bin exposes only 0xray. integration.ts guards main() with the shared moduleInvokedDirectly from src/utils/runtime-helpers.mjs.",
+       "gapStatus": "RULED: RQ-D3-02 KEEP 0xray-integration bin removed (#1458)"
       },
       {
        "id": "L-D3-16",
@@ -275,10 +275,10 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "341245b614db4e38",
-       "codeHash": "03ca583a5ac7"
+       "codeHash": "017fa5415044"
       }
      ],
-     "hash": "e168222c5a38ec21"
+     "hash": "5998aba783f08def"
     },
     {
      "id": "C2.2",
@@ -309,7 +309,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "8d6fa6747c9cf4d6",
-       "codeHash": "87c2d2e5eba6"
+       "codeHash": "30ee5a535446"
       },
       {
        "id": "L-D3-12",
@@ -324,7 +324,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "9ffd2297acc52e17",
-       "codeHash": "87c2d2e5eba6"
+       "codeHash": "30ee5a535446"
       },
       {
        "id": "L-D3-13",
@@ -339,7 +339,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "9453e4bd9e68d458",
-       "codeHash": "87c2d2e5eba6"
+       "codeHash": "30ee5a535446"
       },
       {
        "id": "L-D3-17",
@@ -354,7 +354,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "99da92bf0114c998",
-       "codeHash": "87c2d2e5eba6"
+       "codeHash": "30ee5a535446"
       }
      ],
      "hash": "7d5bd526db0f1fce"
@@ -388,7 +388,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "a953eafab41164f9",
-       "codeHash": "6a2480ba51c2"
+       "codeHash": "7384b8493eee"
       },
       {
        "id": "L-D3-15",
@@ -403,7 +403,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "4cc505bd5c5f03d9",
-       "codeHash": "87c2d2e5eba6"
+       "codeHash": "30ee5a535446"
       },
       {
        "id": "L-D3-18",
@@ -424,7 +424,7 @@
      "hash": "6d2277361254f18c"
     }
    ],
-   "hash": "ba1eaa27291cf092"
+   "hash": "a4a7ac3268dcf6fd"
   },
   {
    "id": "C3",
@@ -462,7 +462,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "1b6548efaf981b8d",
-       "codeHash": "3a7a78369530"
+       "codeHash": "69513b0c78fb"
       },
       {
        "id": "L-D3-22",
@@ -479,7 +479,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "b4d195ba101dc9ea",
-       "codeHash": "c29d44685023"
+       "codeHash": "28ae81ff2e22"
       }
      ],
      "hash": "718394fcd2fd9b3d"
@@ -502,19 +502,22 @@
      "leaves": [
       {
        "id": "L-D3-23",
-       "path": "src/mcps/connection/process-spawner.ts:27-33 -> ALLOWED_ENV_KEYS",
-       "expected": "ASK OWNER (RQ-D3-04 / R-D3-14 / UC-D3-09): Forward required XRAY_*, DYNAMO_*, GOVERNANCE_*, and provider key env vars via allowlist or explicit ServerConfigRegistry config.env.",
-       "gap": "RULE-GAP",
-       "gapStatus": "OPEN: RQ-D3-04",
+       "path": "src/mcps/connection/process-spawner.ts:29-59 -> non-secret runtime allowlist",
+       "expected": "rule: R-D3-14 (UC-D3-09): ProcessSpawner forwards only non-secret runtime vars to MCP children; secrets reach a child only through explicit per-server config.env (RQ-D3-04 resolved by #1459 and #1461).",
        "sites": [
-        "src/mcps/connection/process-spawner.ts:27-33#ALLOWED_ENV_KEYS"
+        "src/mcps/connection/process-spawner.ts:29#NON_SECRET_RUNTIME_ENV_KEYS",
+        "src/mcps/connection/process-spawner.ts:45#ALLOWED_ENV_KEYS",
+        "src/mcps/connection/process-spawner.ts:50#DENIED_CONFIG_ENV_KEYS",
+        "src/mcps/connection/process-spawner.ts:102#shell"
        ],
-       "scenario": "D3:L-D3-23:src/mcps/connection/process-spawner.ts:27-33",
+       "scenario": "D3:L-D3-23:non-secret-allowlist",
        "covered": false,
-       "walk": "blocked-rule",
-       "walkWhy": "open rule question for the owner",
-       "hash": "c11a36e3ba36a1c0",
-       "codeHash": "fc424c470b2f"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "25efd8d10057aa34",
+       "codeHash": "f048b28061fc",
+       "observed": "PASS: NON_SECRET_RUNTIME_ENV_KEYS forwards non-secret XRAY_* paths, modes, flags, log settings, model names, and GOVERNANCE_ENDPOINT. No DYNAMO_* var, no NODE_PATH, and no *_KEY/*_SECRET/*_TOKEN is inherited. config.env drops loader vars (NODE_OPTIONS, LD_PRELOAD, DYLD_*, BASH_ENV, ENV, NODE_EXTRA_CA_CERTS). spawn uses shell: false and rejects empty or NUL-bearing command/args.",
+       "gapStatus": "RULED: RQ-D3-04 resolved by #1459 (dc67a1e1) and #1461 (b4dc220b)"
       },
       {
        "id": "L-D3-24",
@@ -533,7 +536,7 @@
        "codeHash": "06f450924cf1"
       }
      ],
-     "hash": "1e42d3dad81f6a96"
+     "hash": "8f14a73fa3163bb9"
     },
     {
      "id": "C3.3",
@@ -566,7 +569,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "c234f2dfff2fd18d",
-       "codeHash": "1173d6c27aa3"
+       "codeHash": "57fa40712d60"
       },
       {
        "id": "L-D3-26",
@@ -583,7 +586,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "5e368b3b3fb3d787",
-       "codeHash": "7a6ee314ece2"
+       "codeHash": "5582ff8902ee"
       },
       {
        "id": "L-D3-27",
@@ -623,7 +626,7 @@
      "hash": "01be806e801a22f1"
     }
    ],
-   "hash": "e6f889daa5ccfa42"
+   "hash": "f97e231c8362ed7d"
   },
   {
    "id": "C4",
@@ -822,7 +825,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "ff801bf4d669c5b6",
-       "codeHash": "89f3d8e3b5ae"
+       "codeHash": "1713c4a5eb38"
       },
       {
        "id": "L-D3-42",
@@ -920,29 +923,30 @@
    ],
    "status": "ok",
    "hash": "2bd6e7fa57d16663",
-   "codeHash": "fe4e5e6690a3"
+   "codeHash": "db4a162996c2"
   },
   {
    "id": "INV-D3-03",
    "rule": "R-D3-14",
-   "carries": "runtime/governance env vars (XRAY_*, DYNAMO_*, LLM keys) and config.env survive from ServerConfigRegistry through McpConnection and ProcessSpawner into spawned MCP children",
+   "carries": "non-secret runtime vars (XRAY_* paths, modes, flags, GOVERNANCE_ENDPOINT) survive from the parent env through ProcessSpawner into spawned MCP children, while secret keys, DYNAMO_* vars, NODE_PATH, and loader-injection vars in config.env do not",
    "sites": [
     "src/mcps/config/server-config-registry.ts:32#XRAY_DEV_PATH",
     "src/mcps/connection/mcp-connection.ts:66#spawn",
-    "src/mcps/connection/process-spawner.ts:25#spawn",
-    "src/mcps/connection/process-spawner.ts:27#ALLOWED_ENV_KEYS",
-    "src/mcps/connection/process-spawner.ts:35#safeEnv"
+    "src/mcps/connection/process-spawner.ts:71#spawn",
+    "src/mcps/connection/process-spawner.ts:45#ALLOWED_ENV_KEYS",
+    "src/mcps/connection/process-spawner.ts:85#safeEnv",
+    "src/mcps/connection/process-spawner.ts:94#DENIED_CONFIG_ENV_KEYS"
    ],
    "edges": [
-    "0 env vars forwarded beyond the POSIX allowlist",
+    "0 env vars forwarded beyond the runtime allowlist",
     "config.env absent",
-    "config.env set explicitly",
+    "config.env sets a secret explicitly for one server",
+    "config.env sets NODE_OPTIONS (dropped)",
     "XRAY_DEV_PATH set"
    ],
-   "status": "broken",
-   "finding": "L-D3-23",
-   "hash": "9c10f2734baeadbb",
-   "codeHash": "a5854a246523"
+   "status": "ok",
+   "hash": "f3b97fae6d9d14ea",
+   "codeHash": "5bfb537207ca"
   },
   {
    "id": "INV-D3-04",
@@ -961,7 +965,7 @@
    ],
    "status": "ok",
    "hash": "626af621cfeeff18",
-   "codeHash": "1173d6c27aa3"
+   "codeHash": "57fa40712d60"
   },
   {
    "id": "INV-D3-05",
@@ -978,7 +982,7 @@
    ],
    "status": "ok",
    "hash": "7cbb452654cd7907",
-   "codeHash": "6a2480ba51c2"
+   "codeHash": "7384b8493eee"
   }
  ]
 }

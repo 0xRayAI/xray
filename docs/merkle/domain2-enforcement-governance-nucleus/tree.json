@@ -2,7 +2,7 @@
  "meta": {
   "domain": "domain2-enforcement-governance-nucleus",
   "repo": "0xRayAI/xray",
-  "base": "2f1d687b2bcb07443720ce86d43ecbc2f9667c4b",
+  "base": "b4dc220bf0094992e0e96dadfc33db0e4c2acaec",
   "builtAt": "2026-12-22",
   "rulesFile": "RULES.md",
   "useCasesFile": "USE-CASES.md",
@@ -10,7 +10,7 @@
   "leafCount": 44,
   "overlay": "merkle-overlay-3part+stale-receipts",
   "invariantsHash": "5d720d8b5f0f3576",
-  "root": "b2d8e383c5fff571"
+  "root": "d2d3ce50b01c2305"
  },
  "components": [
   {
@@ -192,25 +192,24 @@
       },
       {
        "id": "L-D2-09",
-       "path": "src/enforcement/core/violation-fixer.ts:368 -> performance-analysis pruned MCP skill route",
+       "path": "src/enforcement/core/violation-fixer.ts:369 -> memory-optimization routes to analyze-memory",
        "expected": "rule: R-D2-07 ViolationFixer routes only to live MCP skills (never pruned performance-analysis).",
-       "gap": "CODE-DRIFT",
-       "note": "violation-fixer.ts:368 routes to pruned skill performance-analysis (deleted in #1431).",
+       "note": "PASS: memory-optimization routes to the live tool analyze-memory; the pruned performance-analysis skill is gone.",
        "sites": [
-        "src/enforcement/core/violation-fixer.ts:368"
+        "src/enforcement/core/violation-fixer.ts:369#analyze-memory"
        ],
        "scenario": "D2:L-D2-09:src/enforcement/core/violation-fixer.ts:368",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "676b465decc5dfa4",
-       "codeHash": "871f78f5daf5"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "d60f0a41182b07f5",
+       "codeHash": "29740494148e"
       }
      ],
-     "hash": "8aa819aaeaa63da1"
+     "hash": "d47c64dcacecac34"
     }
    ],
-   "hash": "c9d9407aec137b80"
+   "hash": "40da2171c0d78f11"
   },
   {
    "id": "C-D2-02",
@@ -247,26 +246,23 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "d03e4180f8ab365b",
-       "codeHash": "22f284893796"
+       "codeHash": "8a7ff1b24524"
       },
       {
        "id": "L-D2-11",
-       "path": "src/enforcement/loaders/codex-loader.ts:127,241-335,421 vs src/enforcement/rule-enforcer.ts:154-206 -> duplicate Codex term rules",
-       "expected": "rule: R-D2-03 each Codex term (#3, #7, #8, #29, #46, #47) has a single enforcement owner instead of running twice under named ID and codex-N.",
-       "gap": "CODE-DRIFT",
-       "note": "codex-3, codex-7, codex-8, codex-29, codex-46, codex-47 duplicate static RuleEnforcer rules with divergent logic and severities.",
+       "path": "src/enforcement/loaders/codex-loader.ts:27,78 -> STATIC_OWNED_TERMS skips terms a static rule owns",
+       "expected": "rule: R-D2-03 each Codex term has a single enforcement owner instead of running twice under named ID and codex-N.",
+       "note": "PASS: STATIC_OWNED_TERMS (codex-loader.ts:27) skips codex terms already enforced by a static RuleEnforcer rule (line 78), so no term is registered twice.",
        "sites": [
-        "src/enforcement/loaders/codex-loader.ts:127#convertTermToRule",
-        "src/enforcement/loaders/codex-loader.ts:241-335#termNum",
-        "src/enforcement/loaders/codex-loader.ts:421#count",
-        "src/enforcement/rule-enforcer.ts:154-206#ruleMetadata"
+        "src/enforcement/loaders/codex-loader.ts:27#STATIC_OWNED_TERMS",
+        "src/enforcement/loaders/codex-loader.ts:78#STATIC_OWNED_TERMS"
        ],
        "scenario": "D2:L-D2-11:src/enforcement/loaders/codex-loader.ts:127,241-335,421_vs_src/enforcement/rule-",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "d3ad8053b0368921",
-       "codeHash": "7baec661f8c8"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "9b1f8c2d28992973",
+       "codeHash": "8a7ff1b24524"
       },
       {
        "id": "L-D2-12",
@@ -283,10 +279,10 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "c5e7d5bcc095749f",
-       "codeHash": "22f284893796"
+       "codeHash": "8a7ff1b24524"
       }
      ],
-     "hash": "23c4ec9eaad8845f"
+     "hash": "e1d019d09e7aa8f9"
     },
     {
      "id": "CH-D2-02B",
@@ -316,7 +312,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "dcab33f8ca2bbc50",
-       "codeHash": "22f284893796"
+       "codeHash": "8a7ff1b24524"
       },
       {
        "id": "L-D2-14",
@@ -331,7 +327,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "7aa4bb790998554a",
-       "codeHash": "22f284893796"
+       "codeHash": "8a7ff1b24524"
       }
      ],
      "hash": "1ac2cd572c6c2022"
@@ -400,7 +396,7 @@
      "hash": "c19e8dd56e8237ef"
     }
    ],
-   "hash": "afd774bb154b2dc6"
+   "hash": "4464adcec0afdb6c"
   },
   {
    "id": "C-D2-03",
@@ -424,25 +420,21 @@
      "leaves": [
       {
        "id": "L-D2-18",
-       "path": "src/enforcement/enforcer-tools.ts:55,57,62,68-72 -> 8 pruned Phase 1 MCP servers in ROUTING_MAPPINGS",
+       "path": "src/enforcement/enforcer-tools.ts:29 -> ROUTING_MAPPINGS names only live skills",
        "expected": "rule: R-D2-07 ROUTING_MAPPINGS contains zero pruned Phase 1 servers (auto-format, framework-compliance-audit, boot-orchestrator, model-health-check, performance-analysis, processor-pipeline, security-scan, state-manager).",
-       "gap": "CODE-DRIFT",
-       "note": "8 entries still route to deleted MCP servers from Phase 1 (#1431).",
+       "note": "PASS: ROUTING_MAPPINGS contains none of the 8 pruned Phase 1 servers (auto-format, framework-compliance-audit, boot-orchestrator, model-health-check, performance-analysis, processor-pipeline, security-scan, state-manager).",
        "sites": [
-        "src/enforcement/enforcer-tools.ts:55#ROUTING_MAPPINGS",
-        "src/enforcement/enforcer-tools.ts:57#ROUTING_MAPPINGS",
-        "src/enforcement/enforcer-tools.ts:62#ROUTING_MAPPINGS",
-        "src/enforcement/enforcer-tools.ts:68-72#ROUTING_MAPPINGS"
+        "src/enforcement/enforcer-tools.ts:29#ROUTING_MAPPINGS"
        ],
        "scenario": "D2:L-D2-18:src/enforcement/enforcer-tools.ts:55,57,62,68-72",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "41bbbb00e9dee2d8",
-       "codeHash": "88feb6587569"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "93b822471035288e",
+       "codeHash": "896c7dedd2f9"
       }
      ],
-     "hash": "731aa1994920249f"
+     "hash": "4071ad28b4047a80"
     },
     {
      "id": "CH-D2-03B",
@@ -478,7 +470,7 @@
      "hash": "bc6e12ce4508b960"
     }
    ],
-   "hash": "de306ca3f6a4e269"
+   "hash": "7b5331fc306ca722"
   },
   {
    "id": "C-D2-04",
@@ -599,7 +591,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "6724f536b8579808",
-       "codeHash": "41758fba5e99"
+       "codeHash": "6a822aa6806c"
       },
       {
        "id": "L-D2-25",
@@ -613,7 +605,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "0480d61f9e31a541",
-       "codeHash": "6c3138494bc1"
+       "codeHash": "baa7159ed309"
       }
      ],
      "hash": "8e4b607e284795b1"
@@ -635,20 +627,19 @@
      "leaves": [
       {
        "id": "L-D2-26",
-       "path": "src/governance/governance-service.ts:456 & src/governance/llm-governance-provider.ts:234 -> two vote parsers, header and clamp landed",
-       "expected": "rule: R-D2-11 parseVoteFromText parses only the pre-REASONING header, rejects NaN (e.g. \".\"), and clamps confidence to [0, 1] via one shared vote parser.",
-       "gap": "CODE-DRIFT",
-       "note": "REMAINING: both parsers read DECISION only before REASONING and clamp confidence to [0, 1], including NaN. They are still two functions, not one shared parser.",
+       "path": "src/governance/llm-governance-provider.ts:234 & src/governance/governance-service.ts:461-466 -> one shared parseVote",
+       "expected": "rule: R-D2-11 vote parsers parse only the pre-REASONING header, reject NaN, and clamp confidence to [0, 1] via one shared vote parser.",
+       "note": "PASS: governance-service parseVoteFromText delegates to the exported parseVote in llm-governance-provider.ts, which reads DECISION only before REASONING, clamps confidence to [0, 1], guards NaN, and uses sanitizeGovernanceReasoning.",
        "sites": [
-        "src/governance/governance-service.ts:456#parseVoteFromText",
+        "src/governance/governance-service.ts:461#parseVoteFromText",
         "src/governance/llm-governance-provider.ts:234#parseVote"
        ],
        "scenario": "D2:L-D2-26:two-vote-parsers",
        "covered": false,
-       "walk": "ready-red",
-       "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
-       "hash": "4fc85d9258d539cb",
-       "codeHash": "2f190b203cf6"
+       "walk": "ready",
+       "walkWhy": "rule present",
+       "hash": "7958f8c4dfefb4a2",
+       "codeHash": "829ecfc4f643"
       },
       {
        "id": "L-D2-27",
@@ -664,7 +655,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "a87eebb0e9c67c10",
-       "codeHash": "8d588fdebdf4"
+       "codeHash": "b1f87fd81479"
       },
       {
        "id": "L-D2-28",
@@ -681,7 +672,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "7c16b60076265fe2",
-       "codeHash": "6c3138494bc1"
+       "codeHash": "baa7159ed309"
       },
       {
        "id": "L-D2-29",
@@ -697,7 +688,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "276d7ff0f90d473e",
-       "codeHash": "6c3138494bc1"
+       "codeHash": "baa7159ed309"
       },
       {
        "id": "L-D2-30",
@@ -713,7 +704,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "a895f343e2b02645",
-       "codeHash": "e9236a4fd6d8"
+       "codeHash": "d23dd53e5b76"
       },
       {
        "id": "L-D2-31",
@@ -727,13 +718,13 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "14fa2d4ed4eeda2e",
-       "codeHash": "1173d6c27aa3"
+       "codeHash": "57fa40712d60"
       }
      ],
-     "hash": "9c145f464efe0141"
+     "hash": "614b16a2d5228546"
     }
    ],
-   "hash": "217933a6c735b275"
+   "hash": "2d7892d7f64358f4"
   },
   {
    "id": "C-D2-05",
@@ -768,7 +759,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "0d7cbedc4471f768",
-       "codeHash": "87c2d2e5eba6"
+       "codeHash": "30ee5a535446"
       },
       {
        "id": "L-D2-33",
@@ -1078,7 +1069,7 @@
    ],
    "status": "ok",
    "hash": "a59b6488513f0879",
-   "codeHash": "d9faafc7b229"
+   "codeHash": "644dab8d1e03"
   },
   {
    "id": "INV-D2-02",
@@ -1097,7 +1088,7 @@
    ],
    "status": "ok",
    "hash": "bb835a2d94b9a033",
-   "codeHash": "41758fba5e99"
+   "codeHash": "6a822aa6806c"
   },
   {
    "id": "INV-D2-03",
