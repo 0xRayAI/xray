@@ -149,6 +149,34 @@ describe('Overlay 1: check-ratchet-burndown', () => {
   it('passes on this repo', () => {
     expect(run(burndownScript, repoRoot).status).toBe(0);
   });
+
+  function grownFixture(): string {
+    const dir = debtFixture();
+    const p = path.join(dir, 'scripts/layer-dag-allowlist.json');
+    const base = readJson(p);
+    base.highWater.cycles = 0;
+    writeFileSync(p, JSON.stringify(base, null, 2));
+    return dir;
+  }
+
+  it('--prune-baseline cannot launder a grown baseline (burn-down)', () => {
+    const dir = grownFixture();
+    expect(run(burndownScript, dir).out).toMatch(/BASELINE GREW/);
+    const r = run(burndownScript, dir, '--prune-baseline');
+    expect(r.status).toBe(1);
+    expect(r.out).toMatch(/BASELINE GREW/);
+    expect(readJson(path.join(dir, 'scripts/layer-dag-allowlist.json')).highWater.cycles).toBe(0);
+    expect(run(burndownScript, dir).status).toBe(1);
+  });
+
+  it('check-layer-dag --prune-baseline cannot raise a high-water count', () => {
+    const dir = grownFixture();
+    const r = run(dagScript, dir, '--prune-baseline');
+    expect(r.status).toBe(1);
+    expect(r.out).toMatch(/BASELINE GREW/);
+    expect(readJson(path.join(dir, 'scripts/layer-dag-allowlist.json')).highWater.cycles).toBe(0);
+    expect(run(burndownScript, dir).status).toBe(1);
+  });
 });
 
 describe('Overlay 1: single-writer ratchet', () => {

@@ -14,31 +14,9 @@
 // Tests import { checkSingleWriters } from this file.
 import fs from 'node:fs';
 import path from 'node:path';
+import { stripComments } from './check-layer-dag.mjs';
 
 const EXTS = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
-
-export function stripComments(src) {
-  let out = '';
-  let i = 0;
-  let quote = null;
-  while (i < src.length) {
-    const c = src[i];
-    const n = src[i + 1];
-    if (quote) {
-      out += c;
-      if (c === '\\') { out += n ?? ''; i += 2; continue; }
-      if (c === quote) quote = null;
-      i++;
-      continue;
-    }
-    if (c === '"' || c === "'" || c === '`') { quote = c; out += c; i++; continue; }
-    if (c === '/' && n === '/') { while (i < src.length && src[i] !== '\n') i++; continue; }
-    if (c === '/' && n === '*') { i += 2; while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) i++; i += 2; out += ' '; continue; }
-    out += c;
-    i++;
-  }
-  return out;
-}
 
 function walk(dir, root, out) {
   if (!fs.existsSync(dir)) return;

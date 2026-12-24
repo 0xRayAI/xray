@@ -63,14 +63,21 @@ const drainedCyc = baseline.cycles.filter((c) => !cur.cycles.includes(c));
 const drained = drainedUp.length + drainedCyc.length;
 
 if (argv.includes('--prune-baseline')) {
-  if (newUp.length || newCyc.length) {
+  // Refuse on ANY failure, including BASELINE GREW, so pruning can never launder a grown baseline.
+  if (failures.length > 0) {
     for (const f of failures) process.stderr.write(f + '\n');
-    process.stderr.write('RATCHET_BURNDOWN: refusing to prune while new debt exists\n');
+    process.stderr.write('RATCHET_BURNDOWN: refusing to prune while the ratchet fails (new debt or BASELINE GREW)\n');
     process.exit(1);
   }
   const up = baseline.upwardViolations.filter((v) => cur.upwardViolations.includes(v));
   const cy = baseline.cycles.filter((c) => cur.cycles.includes(c));
-  dag.writeAllowlist({ upwardViolations: up, cycles: cy, highWater: { upwardViolations: up.length, cycles: cy.length } }, allowlistPath);
+  // The high-water count only ever moves down.
+  const lower = (prev, remaining) => (Number.isFinite(prev) ? Math.min(prev, remaining) : remaining);
+  dag.writeAllowlist({
+    upwardViolations: up,
+    cycles: cy,
+    highWater: { upwardViolations: lower(hw.upwardViolations, up.length), cycles: lower(hw.cycles, cy.length) },
+  }, allowlistPath);
   process.stdout.write(`RATCHET_BURNDOWN_PRUNED: drained=${drained} upward=${up.length} cycles=${cy.length}\n`);
   process.exit(0);
 }

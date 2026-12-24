@@ -185,7 +185,30 @@ function main() {
     const up = baseline.upwardViolations.filter((v) => cur.upwardViolations.includes(v));
     const cy = baseline.cycles.filter((c) => cur.cycles.includes(c));
     const drained = (baseline.upwardViolations.length - up.length) + (baseline.cycles.length - cy.length);
-    writeAllowlist({ upwardViolations: up, cycles: cy, highWater: { upwardViolations: up.length, cycles: cy.length } });
+    // Refuse to prune while the ratchet fails: new debt outside the allowlist, or BASELINE GREW.
+    const hw = baseline.highWater;
+    const refusals = [];
+    if (hw) {
+      for (const k of ['upwardViolations', 'cycles']) {
+        if (Number.isFinite(hw[k]) && baseline[k].length > hw[k]) refusals.push('BASELINE GREW: layer-dag allowlist ' + k + ' has ' + baseline[k].length + ' entries, high-water is ' + hw[k]);
+      }
+    }
+    const allowedUp = new Set(baseline.upwardViolations);
+    const allowedCyc = new Set(baseline.cycles);
+    for (const v of cur.upwardViolations.filter((x) => !allowedUp.has(x))) refusals.push('NEW UPWARD IMPORT: ' + v);
+    for (const c of cur.cycles.filter((x) => !allowedCyc.has(x))) refusals.push('NEW CIRCULAR IMPORT: ' + c);
+    if (refusals.length > 0) {
+      for (const f of refusals) process.stderr.write(f + '\n');
+      process.stderr.write('LAYER_DAG_BASELINE_PRUNE_REFUSED: new debt or BASELINE GREW\n');
+      return 1;
+    }
+    // The high-water count only ever moves down.
+    const lower = (prev, remaining) => (Number.isFinite(prev) ? Math.min(prev, remaining) : remaining);
+    writeAllowlist({
+      upwardViolations: up,
+      cycles: cy,
+      highWater: { upwardViolations: lower(hw ? hw.upwardViolations : undefined, up.length), cycles: lower(hw ? hw.cycles : undefined, cy.length) },
+    });
     process.stdout.write(`LAYER_DAG_BASELINE_PRUNED: drained=${drained} upward=${up.length} cycles=${cy.length}\n`);
     return 0;
   }
