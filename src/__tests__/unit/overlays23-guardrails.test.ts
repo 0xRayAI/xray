@@ -93,6 +93,28 @@ describe('Overlay 2: static JSX-gate ban', () => {
     expect(r.status).toBe(0);
   });
 
+  it('passes a clean component with TS prop types, object literals, and a predicate call on an object argument', () => {
+    const dir = fixture(Object.fromEntries([
+      comp('CleanRow.tsx', "import { getReviewRowActions } from '../lib/review-row-actions';\ninterface Props { row: { recipientFlag?: boolean }; opts: any; }\nexport function CleanRow({ row, opts }: Props) {\n  const empty = { recipientFlag: false };\n  const actions = getReviewRowActions({ recipientFlag: row.recipientFlag }, opts);\n  void empty;\n  return <RowActionBar actions={actions} />;\n}\n"),
+    ]), config);
+    const r = run(dir);
+    expect(r.out).not.toMatch(/JSX GATE/);
+    expect(r.out).toMatch(/RESULT PASS/);
+    expect(r.status).toBe(0);
+  });
+
+  it.each([
+    ['&&', 'export const A = ({ row }: any) => <div>{row.recipientFlag && <button />}</div>;\n'],
+    ['negated &&', 'export const B = ({ row }: any) => <div>{!row.recipientFlag && <span />}</div>;\n'],
+    ['ternary', 'export const C = ({ row }: any) => <div>{row.recipientFlag ? <button /> : null}</div>;\n'],
+    ['nested depth-2 callback body', 'export const D = ({ row, items }: any) => <div>{row.recipientFlag && items.map((x: any) => { if (x) { return <span>ok</span>; } })}</div>;\n'],
+  ])('still fails RED on a real inline JSX conditional branch (%s)', (_name, body) => {
+    const dir = fixture(Object.fromEntries([comp('Branch.tsx', body)]), config);
+    const r = run(dir);
+    expect(r.status).toBe(1);
+    expect(r.out).toMatch(/JSX GATE: src\/components\/Branch\.tsx/);
+  });
+
   it('ships a pure truth-table template and a single shared action-bar view (flex-nowrap, notices above buttons)', async () => {
     const t = await loadTemplate('review-row-actions.template.ts');
     const row = { recipientFlag: true };
@@ -175,6 +197,25 @@ describe('Overlay 3: single warning-banner slot', () => {
     expect(r.status).toBe(1);
     expect(r.out).toMatch(/WARNING BANNER/);
     expect(r.out).toMatch(/src\/components\/Preview\.tsx/);
+  });
+
+  it('reads the slot after an arrow-function prop that contains =>', () => {
+    const dir = fixture(Object.fromEntries([
+      comp('Footer.tsx', 'export const Footer = ({ dismiss }: any) => <div data-warning-banner onClick={() => dismiss()} data-warning-slot="footer" />;\n'),
+    ]), config);
+    const r = run(dir);
+    expect(r.out).not.toMatch(/WARNING BANNER/);
+    expect(r.out).toMatch(/RESULT PASS/);
+    expect(r.status).toBe(0);
+  });
+
+  it('still fails RED when an arrow-function prop precedes a banner in the wrong slot', () => {
+    const dir = fixture(Object.fromEntries([
+      comp('Preview.tsx', 'export const Preview = ({ dismiss }: any) => <div data-warning-banner onClick={() => dismiss()} data-warning-slot="preview" />;\n'),
+    ]), config);
+    const r = run(dir);
+    expect(r.status).toBe(1);
+    expect(r.out).toMatch(/slot preview, allowed slot is footer/);
   });
 
   it('passes GREEN with exactly one banner in the footer slot', () => {
