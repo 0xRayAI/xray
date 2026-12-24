@@ -95,18 +95,21 @@ function jsxTagAt(src, i) {
   const c = src[j];
   const newline = src.slice(j + 1, i).includes('\n');
   if (c === '>' && src[j - 1] !== '=') return null; // '>' ends '=>', which can precede JSX
-  if (/[A-Za-z0-9_$)\]]/.test(c)) return null;
+  // ')' and ']' end an expression, so a following '<' is a comparison.
+  if (c === ')' || c === ']') return null;
   if (/['"\x60]/.test(c)) return null;
   if (c === '.') return null;
-  if (/[a-z]/.test(name[0] ?? 'a') || name === '') {
-    if (!(REGEX_PREFIX_CHARS.has(c) || c === '(' )) {
-      let k = j;
-      while (k >= 0 && /[A-Za-z0-9_$]/.test(src[k])) k--;
-      const word = src.slice(k + 1, j + 1);
-      if (!REGEX_PREFIX_WORDS.has(word)) return null;
-    }
-    return { name, newline };
+  if (/[A-Za-z0-9_$]/.test(c)) {
+    // An identifier before '<' is a comparison or generic, unless it is a keyword such as
+    // return, case, throw, yield, or await, which can be followed by JSX.
+    let k = j;
+    while (k >= 0 && /[A-Za-z0-9_$]/.test(src[k])) k--;
+    const word = src.slice(k + 1, j + 1);
+    if (!REGEX_PREFIX_WORDS.has(word)) return null;
+  } else if (/[a-z]/.test(name[0] ?? 'a') || name === '') {
+    if (!(REGEX_PREFIX_CHARS.has(c) || c === '(')) return null;
   }
+  if (/[a-z]/.test(name[0] ?? 'a') || name === '') return { name, newline };
   // Capitalized component: <Foo ...>, <Foo>, <Foo/>. Reject generic calls like identity<T>(x) and Foo<T>.
   const after = src.slice(i + 1 + name.length);
   if (/^\s*(\/?>|\s)/.test(after)) return { name, newline };

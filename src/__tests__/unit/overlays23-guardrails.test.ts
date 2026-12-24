@@ -115,6 +115,25 @@ describe('Overlay 2: static JSX-gate ban', () => {
     expect(r.out).toMatch(/JSX GATE: src\/components\/Branch\.tsx/);
   });
 
+  it('fails RED on an inline JSX branch returned without parentheses (return <div>...)', () => {
+    const dir = fixture(Object.fromEntries([
+      comp('ReturnRow.tsx', 'export function A({ row }: any) { return <div>{row.recipientFlag && <button />}</div>; }\n'),
+    ]), config);
+    const r = run(dir);
+    expect(r.status).toBe(1);
+    expect(r.out).toMatch(/JSX GATE: src\/components\/ReturnRow\.tsx/);
+  });
+
+  it.each([
+    ['comparison between identifiers', 'export function C(a: number, b: number) { const lt = a < b; return <i>{String(lt)}</i>; }\n'],
+    ['generic call', 'declare function identity<T>(x: T): T;\nexport function G() { const xs = identity<Row>({ recipientFlag: true } && []); return <i>{String(xs)}</i>; }\n'],
+  ])('does not treat a %s as JSX', (_n, body) => {
+    const dir = fixture(Object.fromEntries([comp('Cmp.tsx', body)]), config);
+    const r = run(dir);
+    expect(r.out).not.toMatch(/JSX GATE/);
+    expect(r.status).toBe(0);
+  });
+
   it('ships a pure truth-table template and a single shared action-bar view (flex-nowrap, notices above buttons)', async () => {
     const t = await loadTemplate('review-row-actions.template.ts');
     const row = { recipientFlag: true };
