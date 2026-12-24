@@ -1,5 +1,6 @@
 ## [Unreleased]
 
+- Spawned MCP children receive an explicit allowlist of non-secret `XRAY_*` and `GOVERNANCE_*` runtime vars (paths, modes, flags, log settings, model names, endpoints) instead of every var with those prefixes. API keys, secrets, and tokens such as `XRAY_API_KEY`, `GOVERNANCE_API_KEY`, `XRAY_LLM_API_KEY`, `XRAY_GOVERNANCE_LLM_API_KEY`, `XRAY_JWT_SECRET`, `XRAY_ENCRYPTION_KEY`, and `XRAY_RELOAD_TOKEN` no longer reach the child from the parent env. (#1455)
 - The worn-turn plate names `evaluatePreToolGate` as the single Cursor Codex 11 and 29 check, and the line refs match the current hooks. (#1428)
 - The apex hero test matches the alt the page already ships, `0xRay v4 suit, hand raised`. `pid_alive` treats a pid above the signed 32-bit maximum as not alive. Skill text and the direct model share one vote parser, so a header `needs_revision` stays and a decision inside the reasoning body does not count. The memory-optimization fix calls `analyze-memory`.
 - Spawned children keep `PATH` when the host spells it `Path`, and the runtime prefixes. The security-by-design rule flags a long hardcoded password, secret, or api key.
