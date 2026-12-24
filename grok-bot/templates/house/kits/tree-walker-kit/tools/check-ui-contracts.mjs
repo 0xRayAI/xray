@@ -82,10 +82,62 @@ function skipRegex(src, i) {
   return i;
 }
 
+// #1471: src[i] === '<' of a TSX generic arrow type-parameter list, e.g.
+// <T>(x: T) =>, <T extends Foo>(x: T) =>, <T extends A, U = B>(x: T) =>, <const T>(x: T) =>.
+// True only when the balanced <...> is followed by a parameter list '(' ... ')' and then '=>'
+// (optionally after a ': ReturnType' annotation), so real JSX such as <Foo>(text)</Foo> or
+// <Foo extends={1}>...</Foo> is still JSX.
+function isGenericArrowAt(src, i) {
+  let depth = 0;
+  let j = i;
+  for (; j < src.length; j++) {
+    const c = src[j];
+    if (c === '"' || c === "'" || c === '\x60') { j = skipString(src, j) - 1; continue; }
+    if (c === ';') return false;
+    if (c === '/' && src[j + 1] === '>') return false; // self-closing JSX tag
+    if (c === '<') { depth++; continue; }
+    if (c === '>') {
+      if (src[j - 1] === '=') continue; // '=>' inside a constraint or default type
+      depth--;
+      if (depth === 0) break;
+    }
+  }
+  if (j >= src.length || depth !== 0) return false;
+  const params = src.slice(i + 1, j);
+  if (!/^\s*(?:(?:const|in|out)\s+)*[A-Za-z_$][\w$]*\s*(?:extends\b|=(?!>)|,|>|$)/.test(params + '>')) return false;
+  let k = j + 1;
+  while (k < src.length && /\s/.test(src[k])) k++;
+  if (src[k] !== '(') return false;
+  let pd = 0;
+  for (; k < src.length; k++) {
+    const c = src[k];
+    if (c === '"' || c === "'" || c === '\x60') { k = skipString(src, k) - 1; continue; }
+    if (c === '(') pd++;
+    else if (c === ')') { pd--; if (pd === 0) break; }
+  }
+  if (k >= src.length || pd !== 0) return false;
+  k++;
+  while (k < src.length && /\s/.test(src[k])) k++;
+  if (src[k] === ':') {
+    // Skip a return-type annotation up to the '=>' at nesting depth 0.
+    let d = 0;
+    for (k++; k < src.length; k++) {
+      const c = src[k];
+      if (c === '"' || c === "'" || c === '\x60') { k = skipString(src, k) - 1; continue; }
+      if (c === '=' && src[k + 1] === '>' && d === 0) break;
+      if ('<({['.includes(c)) d++;
+      else if ('>)}]'.includes(c)) { if (c === '>' && src[k - 1] === '=') continue; d--; }
+      else if ((c === ';' || c === '=') && d <= 0) return false;
+    }
+  }
+  return src[k] === '=' && src[k + 1] === '>';
+}
+
 // If src[i] === '<', decide whether a JSX element or fragment starts here and return its tag
 // name ('' for a fragment); otherwise return null (comparison or generic type argument).
 function jsxTagAt(src, i) {
   const rest = src.slice(i + 1);
+  if (isGenericArrowAt(src, i)) return null; // TSX generic arrow <T extends ...>(...) => (#1471)
   const m = rest.match(/^([A-Za-z][A-Za-z0-9_.:-]*)/) ?? (rest.startsWith('>') ? ['', ''] : null);
   if (!m) return null;
   const name = m[1];

@@ -151,6 +151,37 @@ describe('Overlay 2: static JSX-gate ban', () => {
     expect(r.status).toBe(0);
   });
 
+  // #1471: a TSX generic arrow `<T extends ...>(...) =>` is not a JSX opening tag, so a later
+  // non-JSX branch on a forbidden field must not be reported as a JSX GATE.
+  it.each([
+    ['extends constraint (issue repro)', 'export const helper = <T extends { recipientFlag: boolean }>(x: T) => {\n  if (x.recipientFlag && true) return null;\n  return <div>ok</div>;\n};\n'],
+    ['multi-param with extends', 'export const helper = <T extends string, U>(x: T, u: U) => {\n  if (x.recipientFlag && true) return null;\n  return <div>ok</div>;\n};\n'],
+    ['default type argument', 'export const helper = <T = { recipientFlag: boolean }>(x: T) => {\n  if (x.recipientFlag && true) return null;\n  return <div>ok</div>;\n};\n'],
+    ['bare single type parameter', 'export const helper = <T>(x: T) => {\n  if (x.recipientFlag && true) return null;\n  return <div>ok</div>;\n};\n'],
+    ['const modifier', 'export const helper = <const T extends Foo>(x: T) => {\n  if (x.recipientFlag && true) return null;\n  return <div>ok</div>;\n};\n'],
+    ['explicit return type before =>', 'export const helper = <T extends Foo>(x: T): number => {\n  if (x.recipientFlag && true) return 1;\n  return 0;\n};\n'],
+    ['generic arrow assigned in a component body', 'export function Row({ row }: any) {\n  const pick = <T extends { recipientFlag: boolean }>(x: T) => { if (x.recipientFlag && true) return 1; return 0; };\n  return <div>{String(pick(row))}</div>;\n}\n'],
+  ])('passes GREEN when a TSX generic arrow (%s) only branches outside JSX', (_n, body) => {
+    const dir = fixture(Object.fromEntries([comp('Generic.tsx', body)]), config);
+    const r = run(dir);
+    expect(r.out).not.toMatch(/JSX GATE/);
+    expect(r.out).toMatch(/RESULT PASS/);
+    expect(r.status).toBe(0);
+  });
+
+  it.each([
+    ['generic arrow returning JSX', 'export const helper = <T extends Foo>(row: T) => <div>{row.recipientFlag && <button />}</div>;\n'],
+    ['generic arrow with block returning JSX', 'export const helper = <T extends Foo, U>(row: T) => {\n  return <div>{row.recipientFlag ? <button /> : null}</div>;\n};\n'],
+    ['generic arrow with return type returning parenthesized JSX', 'export const helper = <T extends Foo>(row: T): any => (<div><span>x</span>{row.recipientFlag && <button />}</div>);\n'],
+    ['JSX children starting with (', 'export const A = ({ row }: any) => <Foo>(x){row.recipientFlag && <button />}</Foo>;\n'],
+    ['JSX attribute named extends', 'export const A = ({ row }: any) => <Foo extends={1}>{row.recipientFlag && <button />}</Foo>;\n'],
+  ])('still fails RED on a real inline JSX branch after/inside %s', (_n, body) => {
+    const dir = fixture(Object.fromEntries([comp('GenericJsx.tsx', body)]), config);
+    const r = run(dir);
+    expect(r.status).toBe(1);
+    expect(r.out).toMatch(/JSX GATE: src\/components\/GenericJsx\.tsx/);
+  });
+
   it.each([
     ['comparison between identifiers', 'export function C(a: number, b: number) { const lt = a < b; return <i>{String(lt)}</i>; }\n'],
     ['generic call', 'declare function identity<T>(x: T): T;\nexport function G() { const xs = identity<Row>({ recipientFlag: true } && []); return <i>{String(xs)}</i>; }\n'],
