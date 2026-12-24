@@ -1,0 +1,488 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { spawn } from 'node:child_process';
+
+function runNode(args: string[], opts: { env?: NodeJS.ProcessEnv; cwd?: string } = {}): Promise<{ status: number | null; stdout: string; stderr: string }> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, args, { env: opts.env, cwd: opts.cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+    const out: Buffer[] = [];
+    const err: Buffer[] = [];
+    child.stdout.on('data', (c) => out.push(Buffer.from(c)));
+    child.stderr.on('data', (c) => err.push(Buffer.from(c)));
+    child.on('error', reject);
+    child.on('close', (code) => resolve({ status: code, stdout: Buffer.concat(out).toString('utf8'), stderr: Buffer.concat(err).toString('utf8') }));
+  });
+}
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const EMIT_SCRIPT = path.join(ROOT, 'scripts', 'emit-board-beat.mjs');
+const CHECK_SCRIPT = path.join(ROOT, 'scripts', 'check-board-and-reflection.mjs');
+const DAG_SCRIPT = path.join(ROOT, 'scripts', 'check-layer-dag.mjs');
+
+interface RecordedRequest {
+  method: string;
+  url: string;
+  headers: IncomingMessage['headers'];
+  body: string;
+}
+
+async function startMockBoard(handler?: (req: RecordedRequest, res: ServerResponse) => void) {
+  const requests: RecordedRequest[] = [];
+  const server = createServer((req, res) => {
+    const chunks: Buffer[] = [];
+    req.on('data', (c) => chunks.push(Buffer.from(c)));
+    req.on('end', async () => {
+      const rec: RecordedRequest = {
+        method: req.method || 'GET',
+        url: req.url || '/',
+        headers: req.headers,
+        body: Buffer.concat(chunks).toString('utf8'),
+      };
+      requests.push(rec);
+      if (handler) {
+        handler(rec, res);
+        return;
+      }
+      if (rec.method === 'POST' && rec.url === '/activity') {
+        res.writeHead(202, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: true }));
+        return;
+      }
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'not found' }));
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+  const addr = server.address();
+  const port = typeof addr === 'object' && addr ? addr.port : 0;
+  return {
+    url: `http://127.0.0.1:${port}`,
+    requests,
+    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  };
+}
+
+function cleanEnv(extra: Record<string, string | undefined> = {}): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {
+    PATH: process.env.PATH,
+    HOME: process.env.HOME,
+    TMPDIR: process.env.TMPDIR,
+    EXO_BOARD_NO_DEFAULT_KEYS: '1',
+  };
+  for (const [k, v] of Object.entries(extra)) {
+    if (v !== undefined) env[k] = v;
+  }
+  return env;
+}
+
+describe('eXo PR 6 — Layer 1: emit-board-beat.mjs (Bifrost auth & schema alignment)', async () => {
+  let workDir: string;
+
+  beforeEach(() => {
+    workDir = mkdtempSync(path.join(tmpdir(), 'exo-board-pr6-'));
+  });
+
+  afterEach(() => {
+    rmSync(workDir, { recursive: true, force: true });
+  });
+
+  it('posts a valid Bifrost turn/tick beat to LIVE_URL/activity using SEAT_KEYS_DIR/<seat>.key', async () => {
+    const board = await startMockBoard();
+    try {
+      const keysDir = path.join(workDir, 'keys');
+      mkdirSync(keysDir, { recursive: true });
+      const secretKey = 'test-seat-key-0123456789abcdef0123456789abcdef';
+      writeFileSync(path.join(keysDir, 'forge.key'), secretKey + '\n', 'utf8');
+      const receiptFile = path.join(workDir, 'beats.jsonl');
+
+      const res = await runNode([
+          EMIT_SCRIPT,
+          '--gate', 'dag',
+          '--status', 'pass',
+          '--ref', '0xRayAI/xray#1475',
+          '--seat', 'forge',
+          '--receipt-file', receiptFile,
+          '--json',
+        ],
+        {
+          env: cleanEnv({ LIVE_URL: board.url, SEAT_KEYS_DIR: keysDir }),
+        },
+      );
+
+      expect(res.status).toBe(0);
+      expect(board.requests).toHaveLength(1);
+      const req = board.requests[0];
+      expect(req.method).toBe('POST');
+      expect(req.url).toBe('/activity');
+      expect(req.headers.authorization).toBe(`Bearer ${secretKey}`);
+      expect(req.body.includes('\n')).toBe(false);
+      expect(Buffer.byteLength(req.body, 'utf8')).toBeLessThanOrEqual(1024);
+
+      const payload = JSON.parse(req.body);
+      expect(payload.kind).toBe('turn');
+      expect(payload.action).toBe('tick');
+      expect(payload.t_ct).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/);
+      expect(payload.tag).toBe('gate:dag:pass');
+      expect(payload.tag.length).toBeLessThanOrEqual(40);
+      // note is only accepted by server.mjs for kind === 'prompt'
+      expect(payload.note).toBeUndefined();
+
+      // Secret hygiene: key must never appear in stdout, stderr, or local receipt file
+      expect(res.stdout).not.toContain(secretKey);
+      expect(res.stderr).not.toContain(secretKey);
+      const receiptRaw = readFileSync(receiptFile, 'utf8');
+      expect(receiptRaw).not.toContain(secretKey);
+      const receipt = JSON.parse(receiptRaw.trim());
+      expect(receipt.posted).toBe(true);
+      expect(receipt.httpStatus).toBe(202);
+      expect(receipt.gate).toBe('dag');
+      expect(receipt.status).toBe('pass');
+      expect(receipt.ref).toBe('0xRayAI/xray#1475');
+    } finally {
+      await board.close();
+    }
+  });
+
+  it('rejects GH_TOKEN / ghs_* tokens and ignores LIVE_BOARD_URL (Negative Test First)', async () => {
+    const board = await startMockBoard();
+    try {
+      // 1. LIVE_BOARD_URL + GH_TOKEN (old broken Comment 5 env vars) must NOT post
+      const resLegacy = await runNode([EMIT_SCRIPT, '--gate', 'merkle', '--status', 'pass', '--json'],
+        {
+          env: cleanEnv({
+            LIVE_BOARD_URL: board.url,
+            GH_TOKEN: 'ghs_fakeInstallationTokenShouldNeverBeUsed',
+          }),
+        },
+      );
+      expect(resLegacy.status).toBe(0);
+      expect(board.requests).toHaveLength(0);
+      const parsedLegacy = JSON.parse(resLegacy.stdout.trim());
+      expect(parsedLegacy.skipped).toBe(true);
+
+      // 2. Passing a ghs_* token in SEAT_KEY with --require-board must fail loudly without leaking it
+      const fakeGhs = 'ghs_secretBuilderTokenNeverAllowedHere123';
+      const resGhs = await runNode([EMIT_SCRIPT, '--gate', 'merkle', '--status', 'pass', '--require-board'],
+        {
+          env: cleanEnv({ LIVE_URL: board.url, SEAT_KEY: fakeGhs }),
+        },
+      );
+      expect(resGhs.status).toBe(1);
+      expect(board.requests).toHaveLength(0);
+      expect(resGhs.stdout + resGhs.stderr).not.toContain(fakeGhs);
+      expect(resGhs.stderr).toMatch(/ghs_/i);
+    } finally {
+      await board.close();
+    }
+  });
+
+  it('gracefully skips offline/unconfigured runs (exit 0) and fails loudly under --require-board (exit 1)', async () => {
+    const receiptFile = path.join(workDir, 'offline.jsonl');
+    const resSoft = await runNode([EMIT_SCRIPT, '--gate', 'dist-boot', '--status', 'pass', '--receipt-file', receiptFile, '--json'],
+      { env: cleanEnv() },
+    );
+    expect(resSoft.status).toBe(0);
+    const softJson = JSON.parse(resSoft.stdout.trim());
+    expect(softJson.skipped).toBe(true);
+    const saved = JSON.parse(readFileSync(receiptFile, 'utf8').trim());
+    expect(saved.posted).toBe(false);
+    expect(saved.skipped).toBe(true);
+
+    const resStrict = await runNode([EMIT_SCRIPT, '--gate', 'dist-boot', '--status', 'pass', '--require-board'],
+      { env: cleanEnv() },
+    );
+    expect(resStrict.status).toBe(1);
+    expect(resStrict.stderr).toMatch(/LIVE_URL|seat key/i);
+  });
+
+  it('handles non-2xx board responses cleanly without leaking SEAT_KEY', async () => {
+    const board = await startMockBoard((_req, res) => {
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'unauthorized' }));
+    });
+    try {
+      const secret = 'super-secret-seat-key-do-not-print';
+      const res = await runNode([EMIT_SCRIPT, '--gate', 'dag', '--status', 'fail', '--require-board'],
+        { env: cleanEnv({ LIVE_URL: board.url, SEAT_KEY: secret }) },
+      );
+      expect(res.status).toBe(1);
+      expect(res.stdout + res.stderr).not.toContain(secret);
+      expect(res.stderr).toMatch(/HTTP 401/);
+    } finally {
+      await board.close();
+    }
+  });
+
+  it('sanitizes tag against server.mjs ACT_BANNED (body|text|message) and caps tag <= 40 chars', async () => {
+    const board = await startMockBoard();
+    try {
+      const res = await runNode([
+          EMIT_SCRIPT,
+          '--gate', 'dag',
+          '--status', 'pass',
+          '--tag', 'body-text-message-very-long-tag-that-exceeds-forty-characters-by-far',
+        ],
+        { env: cleanEnv({ LIVE_URL: board.url, SEAT_KEY: 'valid-seat-key-abc' }) },
+      );
+      expect(res.status).toBe(0);
+      expect(board.requests).toHaveLength(1);
+      const payload = JSON.parse(board.requests[0].body);
+      expect(payload.tag.length).toBeLessThanOrEqual(40);
+      expect(/body|text|message/i.test(payload.tag)).toBe(false);
+    } finally {
+      await board.close();
+    }
+  });
+
+  it('auto-emits a board beat when check-layer-dag.mjs runs with LIVE_URL + SEAT_KEY', async () => {
+    const board = await startMockBoard();
+    try {
+      const res = await runNode([DAG_SCRIPT], {
+        cwd: ROOT,
+        env: cleanEnv({
+          LIVE_URL: board.url,
+          SEAT_KEY: 'valid-seat-key-for-dag',
+          EXO_BOARD_REF: '0xRayAI/xray#1475',
+        }),
+      });
+      expect(res.status).toBe(0);
+      expect(board.requests).toHaveLength(1);
+      const payload = JSON.parse(board.requests[0].body);
+      expect(payload.kind).toBe('turn');
+      expect(payload.action).toBe('tick');
+      expect(payload.tag).toBe('gate:dag:pass');
+    } finally {
+      await board.close();
+    }
+  });
+});
+
+describe('eXo PR 6 — Layers 2 & 4: check-board-and-reflection.mjs', async () => {
+  let workDir: string;
+
+  beforeEach(() => {
+    workDir = mkdtempSync(path.join(tmpdir(), 'exo-reflect-pr6-'));
+  });
+
+  afterEach(() => {
+    rmSync(workDir, { recursive: true, force: true });
+  });
+
+  it('fails (Red) on missing, failing, or stale receipts and passes (Green) on fresh passing receipts', async () => {
+    const receiptFile = path.join(workDir, 'beats.jsonl');
+    const now = Date.now();
+    const staleIso = new Date(now - 48 * 3600 * 1000).toISOString();
+    const freshIso = new Date(now - 60 * 1000).toISOString();
+
+    // Red 1: missing receipt file -> exit 1 when --require-receipt is set
+    const resMissing = await runNode([
+        CHECK_SCRIPT,
+        '--receipt-file', receiptFile,
+        '--ref', '0xRayAI/xray#1475',
+        '--require-receipt', 'dag',
+        '--require-board',
+      ],
+      { env: cleanEnv() },
+    );
+    expect(resMissing.status).toBe(1);
+    expect(resMissing.stderr).toMatch(/EXO_BOARD_REFLECTION_FAIL/);
+
+    // Red 2: stale receipt -> exit 1
+    writeFileSync(
+      receiptFile,
+      JSON.stringify({ t_ct: staleIso, gate: 'dag', status: 'pass', ref: '0xRayAI/xray#1475', seat: 'forge' }) + '\n',
+      'utf8',
+    );
+    const resStale = await runNode([
+        CHECK_SCRIPT,
+        '--receipt-file', receiptFile,
+        '--ref', '0xRayAI/xray#1475',
+        '--require-receipt', 'dag',
+        '--max-age-minutes', '60',
+      ],
+      { env: cleanEnv() },
+    );
+    expect(resStale.status).toBe(1);
+    expect(resStale.stderr).toMatch(/stale/i);
+
+    // Red 3: failing receipt -> exit 1
+    writeFileSync(
+      receiptFile,
+      JSON.stringify({ t_ct: freshIso, gate: 'dag', status: 'fail', ref: '0xRayAI/xray#1475', seat: 'forge' }) + '\n',
+      'utf8',
+    );
+    const resFail = await runNode([
+        CHECK_SCRIPT,
+        '--receipt-file', receiptFile,
+        '--ref', '0xRayAI/xray#1475',
+        '--require-receipt', 'dag',
+      ],
+      { env: cleanEnv() },
+    );
+    expect(resFail.status).toBe(1);
+
+    // Green: fresh passing receipts for all required gates -> exit 0
+    writeFileSync(
+      receiptFile,
+      [
+        JSON.stringify({ t_ct: freshIso, gate: 'dag', status: 'pass', ref: '0xRayAI/xray#1475', seat: 'forge' }),
+        JSON.stringify({ t_ct: freshIso, gate: 'merkle', status: 'pass', ref: '0xRayAI/xray#1475', seat: 'forge' }),
+      ].join('\n') + '\n',
+      'utf8',
+    );
+    const resGreen = await runNode([
+        CHECK_SCRIPT,
+        '--receipt-file', receiptFile,
+        '--ref', '0xRayAI/xray#1475',
+        '--require-receipt', 'dag',
+        '--require-receipt', 'merkle',
+        '--max-age-minutes', '60',
+      ],
+      { env: cleanEnv() },
+    );
+    expect(resGreen.status).toBe(0);
+    expect(resGreen.stdout).toMatch(/EXO_BOARD_REFLECTION_PASS/);
+  });
+
+  it('queries GET LIVE_URL/cards?seat=all and enforces card beat presence', async () => {
+    const nowIso = new Date().toISOString();
+    const board = await startMockBoard((req, res) => {
+      if (req.method === 'GET' && req.url.startsWith('/cards')) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            seat: 'all',
+            cards: [
+              {
+                id: '0xRayAI/xray#1475',
+                beats: [{ t_ct: nowIso, gate: 'dag', status: 'pass', tag: 'gate:dag:pass' }],
+              },
+              {
+                id: '0xRayAI/xray#9999',
+                beats: [],
+              },
+            ],
+          }),
+        );
+        return;
+      }
+      res.writeHead(404);
+      res.end();
+    });
+    try {
+      // Card with 0 beats fails
+      const resZero = await runNode([CHECK_SCRIPT, '--ref', '0xRayAI/xray#9999', '--min-beats', '1', '--require-board'],
+        { env: cleanEnv({ LIVE_URL: board.url, SEAT_KEY: 'valid-seat-key' }) },
+      );
+      expect(resZero.status).toBe(1);
+
+      // Card with 1 fresh passing beat passes
+      const resOk = await runNode([
+          CHECK_SCRIPT,
+          '--ref', '0xRayAI/xray#1475',
+          '--min-beats', '1',
+          '--require-receipt', 'dag',
+          '--require-board',
+        ],
+        { env: cleanEnv({ LIVE_URL: board.url, SEAT_KEY: 'valid-seat-key' }) },
+      );
+      expect(resOk.status).toBe(0);
+    } finally {
+      await board.close();
+    }
+  });
+
+  it('enforces Negative-Test-First when --require-test-with-src is passed', async () => {
+    const resNoTest = await runNode([CHECK_SCRIPT, '--require-test-with-src', '--changed-files', 'src/core/foo.ts,README.md'],
+      { env: cleanEnv() },
+    );
+    expect(resNoTest.status).toBe(1);
+    expect(resNoTest.stderr).toMatch(/Negative Test First/i);
+
+    const resWithTest = await runNode([
+        CHECK_SCRIPT,
+        '--require-test-with-src',
+        '--changed-files', 'src/core/foo.ts,src/__tests__/unit/foo.test.ts',
+      ],
+      { env: cleanEnv() },
+    );
+    expect(resWithTest.status).toBe(0);
+  });
+
+  it('enforces Layer 4 station turn exit gate (last_beat_t > turn_start)', async () => {
+    const receiptFile = path.join(workDir, 'turn-beats.jsonl');
+    const turnStart = new Date(Date.now() - 60_000).toISOString();
+    const olderBeat = new Date(Date.now() - 120_000).toISOString();
+    const newerBeat = new Date(Date.now() - 10_000).toISOString();
+
+    writeFileSync(
+      receiptFile,
+      JSON.stringify({ t_ct: olderBeat, gate: 'dag', status: 'pass', seat: 'forge' }) + '\n',
+      'utf8',
+    );
+    const resOld = await runNode([CHECK_SCRIPT, '--check-turn-beat', '--turn-start', turnStart, '--seat', 'forge', '--receipt-file', receiptFile],
+      { env: cleanEnv() },
+    );
+    expect(resOld.status).toBe(1);
+    expect(resOld.stderr).toMatch(/EXO_TURN_EXIT_GATE_FAIL/);
+
+    writeFileSync(
+      receiptFile,
+      JSON.stringify({ t_ct: newerBeat, gate: 'dag', status: 'pass', seat: 'forge' }) + '\n',
+      'utf8',
+    );
+    const resNew = await runNode([CHECK_SCRIPT, '--check-turn-beat', '--turn-start', turnStart, '--seat', 'forge', '--receipt-file', receiptFile],
+      { env: cleanEnv() },
+    );
+    expect(resNew.status).toBe(0);
+  });
+
+  it('allows note only on kind=prompt and validates numeric CLI flags on check-board-and-reflection.mjs', async () => {
+    const board = await startMockBoard();
+    try {
+      const resPrompt = await runNode(
+        [
+          EMIT_SCRIPT,
+          '--kind', 'prompt',
+          '--action', 'sent',
+          '--from', 'forge',
+          '--to', 'critic',
+          '--note', 'PR 6 ready for strict review',
+        ],
+        { env: cleanEnv({ LIVE_URL: board.url, SEAT_KEY: 'valid-seat-key-prompt' }) },
+      );
+      expect(resPrompt.status).toBe(0);
+      expect(board.requests).toHaveLength(1);
+      const p = JSON.parse(board.requests[0].body);
+      expect(p.kind).toBe('prompt');
+      expect(p.action).toBe('sent');
+      expect(p.note).toBe('PR 6 ready for strict review');
+    } finally {
+      await board.close();
+    }
+
+    const resBadMin = await runNode([CHECK_SCRIPT, '--min-beats', 'NaN'], { env: cleanEnv() });
+    expect(resBadMin.status).toBe(2);
+    const resBadAge = await runNode([CHECK_SCRIPT, '--max-age-minutes', '-5'], { env: cleanEnv() });
+    expect(resBadAge.status).toBe(2);
+  });
+
+  it('enforces ratchet burn-down via --check-burndown (passes on repo allowlist, fails on regression)', async () => {
+    const resRepo = await runNode([CHECK_SCRIPT, '--check-burndown'], { cwd: ROOT, env: cleanEnv() });
+    expect(resRepo.status).toBe(0);
+
+    const badAllow = path.join(workDir, 'bad-allowlist.json');
+    writeFileSync(
+      badAllow,
+      JSON.stringify({ upwardViolations: ['a->b', 'c->d'], cycles: [], highWater: { upwardViolations: 1, cycles: 0 } }),
+      'utf8',
+    );
+    const resBad = await runNode([CHECK_SCRIPT, '--check-burndown', '--allowlist', badAllow], { env: cleanEnv() });
+    expect(resBad.status).toBe(1);
+    expect(resBad.stderr).toMatch(/Burn-down regression/);
+  });
+});

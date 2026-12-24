@@ -18,6 +18,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { emitBoardBeat } from './emit-board-beat.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 && argv[i + 1] !== undefined ? argv[i + 1] : d; };
@@ -39,16 +40,17 @@ const executablePath = opt('--executable-path', process.env.DIST_BOOT_CHROMIUM ?
 
 const failures = [];
 const fail = (msg) => { failures.push(msg); };
-const finish = (summary) => {
+const finish = async (summary) => {
   const lines = ['DIST_BOOT_CHECK: ' + (failures.length ? 'FAIL' : 'PASS') + (summary ? ' ' + summary : '')];
   for (const f of failures) lines.push('  FAIL: ' + f);
   process.stdout.write(lines.join('\n') + '\n');
+  await emitBoardBeat({ gate: 'dist-boot', status: failures.length ? 'fail' : 'pass' }).catch(() => {});
   process.exit(failures.length ? 1 : 0);
 };
 
 if (!fs.existsSync(path.join(distDir, 'index.html')) || !fs.statSync(path.join(distDir, 'index.html')).isFile()) {
   fail(path.join(path.basename(distDir), 'index.html') + ' missing - run the production build first');
-  finish('dist=' + distDir);
+  await finish('dist=' + distDir);
 }
 
 const MIME = {
@@ -94,7 +96,7 @@ server.listen(0, '127.0.0.1', async () => {
   const addr = server.address();
   const port = typeof addr === 'object' && addr ? addr.port : 0;
   const chromium = await loadChromium();
-  if (!chromium) { server.close(); finish(); return; }
+  if (!chromium) { server.close(); await finish(); return; }
   let browser;
   let summary = '';
   try {
@@ -120,5 +122,5 @@ server.listen(0, '127.0.0.1', async () => {
     if (browser) await browser.close().catch(() => {});
     server.close();
   }
-  finish(summary);
+  await finish(summary);
 });

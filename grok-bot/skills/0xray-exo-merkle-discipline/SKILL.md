@@ -68,5 +68,12 @@ When editing a leaf's `expected`, `owner`, or `gate`:
 ## 5. Compiled Constitution
 Prose rules decay across compaction; compiled invariants do not. Every time you consolidate a writer, fix a stale UI flag, or prove a live API contract, lock it into a repo-wide test in the same PR and graduate it out of prose `OP-PROC`. Keep only human-judgment boundaries in a 1-page prose Constitution (release authority, seat separation, privacy/scrubbing, compute frugality, and Negative Test First).
 
+## 6. 4-Layer Mechanical Board & Reflection Enforcement
+Prose reminders to log activity drift under load. Enforce board presence and reflection mechanically across the four pipes seats already touch:
+- **Layer 1 (Zero-Memory Gate Beat Emission):** `scripts/emit-board-beat.mjs` (`npm run exo:beat`) is embedded in `check-layer-dag.mjs`, `merkle-tree-check.mjs`, `dist-boot-check.mjs`, and `run-exo-e2e.mjs`. It authenticates to `POST $LIVE_URL/activity` using the seat key (`SEAT_KEY` or `SEAT_KEYS_DIR/<seat>.key`, never `GH_TOKEN` / `ghs_*`), emits a valid Bifrost `turn/tick` payload with America/Chicago `t_ct` and sanitized `tag` (`<= 40` chars), skips cleanly (exit 0) when `LIVE_URL` or a seat key is absent, and fails loudly under `--require-board` / `EXO_BOARD_STRICT=1`.
+- **Layer 2 (CI Board-Presence, Receipt & Reflection Gate):** `scripts/check-board-and-reflection.mjs` (`npm run check:board-reflection`) checks `GET $LIVE_URL/cards?seat=<seat|all>` and/or local JSONL receipts for required passing gates and freshness (`--max-age-minutes`), verifies ratchet burn-down (`--check-burndown`), and enforces Negative Test First (`--require-test-with-src`).
+- **Layer 3 (Board-Driven Dispatch):** Cross-seat handoffs and verdicts (`ready`, `merge`, `critic_fail`, `ci_fail`, `live_pass`) flow through the board card queue (`inbox-queue`) and `SEAT_WEBHOOKS` so the next seat wakes from the board rather than private side-channels.
+- **Layer 4 (Station Turn Exit Gate):** For non-PR turns (debugging, research, owner decisions), `check-board-and-reflection.mjs --check-turn-beat --turn-start <ISO>` verifies `last_beat_t > turn_start` before turn closeout.
+
 ## Fail
 Flipping Step 1 and Step 3 · failing Implementer for Critic-owned Merkle/receipt drift · failing Strict solely for a not-yet-run post-merge live walk · overwriting `tree` directly with `tool.build(tree)` · clearing UI/error leaves with unit-only receipts · leaving consolidated invariants in prose instead of a compiled test

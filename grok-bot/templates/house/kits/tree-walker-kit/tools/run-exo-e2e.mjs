@@ -13,6 +13,7 @@
 //   - the JSON report cannot be parsed.
 // EXO_E2E_PLAYWRIGHT_CMD overrides the Playwright command as a JSON argv array (tests inject a stub).
 import { spawnSync } from 'node:child_process';
+import { emitBoardBeat } from './emit-board-beat.mjs';
 
 const args = process.argv.slice(2);
 if (args.length === 0) {
@@ -34,8 +35,9 @@ const res = spawnSync(cmd[0], [...cmd.slice(1), ...args, '--reporter=json'], {
   maxBuffer: 50 * 1024 * 1024,
 });
 
-const block = (reason) => {
+const block = async (reason) => {
   process.stderr.write('EXO_E2E_GATE_BLOCK: ' + reason + '\n');
+  await emitBoardBeat({ gate: 'exo-e2e', status: 'fail' }).catch(() => {});
   process.exit(1);
 };
 
@@ -46,11 +48,11 @@ try {
   if (start >= 0) report = JSON.parse(out.slice(start));
 } catch { report = null; }
 
-if (res.error) block('could not start Playwright: ' + String(res.error.message ?? res.error));
+if (res.error) await block('could not start Playwright: ' + String(res.error.message ?? res.error));
 if (!report || !report.stats) {
   process.stderr.write(res.stdout || '');
   process.stderr.write(res.stderr || '');
-  block('could not parse Playwright JSON report');
+  await block('could not parse Playwright JSON report');
 }
 
 const { expected = 0, skipped = 0, unexpected = 0, flaky = 0 } = report.stats;
@@ -83,5 +85,6 @@ if (expected === 0) reasons.push('expected=0 (nothing ran)');
 if (unexpected > 0) reasons.push(unexpected + ' unexpected failure(s)');
 if (flaky > 0) reasons.push(flaky + ' flaky test(s)');
 if (res.status !== 0) reasons.push('Playwright exited ' + (res.status === null ? 'on signal ' + res.signal : res.status));
-if (reasons.length) block(reasons.join('; '));
+if (reasons.length) await block(reasons.join('; '));
+await emitBoardBeat({ gate: 'exo-e2e', status: 'pass' }).catch(() => {});
 process.exit(0);

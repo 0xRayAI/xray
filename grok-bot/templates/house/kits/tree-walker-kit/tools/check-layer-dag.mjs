@@ -17,6 +17,7 @@
 // high-water counts (monotonic burn-down).
 import fs from 'node:fs';
 import path from 'node:path';
+import { emitBoardBeat } from './emit-board-beat.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 && argv[i + 1] !== undefined ? argv[i + 1] : d; };
@@ -229,4 +230,7 @@ function main() {
 
 // Run as a CLI when executed directly or through the thin repo wrapper of the same name.
 const invoked = Boolean(process.argv[1]) && path.basename(process.argv[1]) === 'check-layer-dag.mjs';
-if (invoked) process.exit(main());
+if (invoked) {
+  const code = main();
+  emitBoardBeat({ gate: 'dag', status: code === 0 ? 'pass' : 'fail' }).catch(() => {}).finally(() => process.exit(code));
+}
