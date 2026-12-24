@@ -594,8 +594,101 @@ export function evaluatePendingDelegationGate(
 const CONSTITUTION_ANY = /:\s*any\b|as\s+any\b/;
 const CONSTITUTION_TS_IGNORE = /@ts-ignore|@ts-expect-error/;
 const CONSTITUTION_EVAL = /\beval\s*\(/;
-const CONSTITUTION_DESTRUCTIVE =
-  /\brm\s+(?:-[a-z]*r[a-z]*f[a-z]*|-[a-z]*f[a-z]*r[a-z]*|-r\s+-f|-f\s+-r)\s+(?:--\s+)?\/+\.?(?:\/\*|\*|\/(?:\s|$)|\s|$)|\bmkfs\b|\bdd\s+if=|:\(\)\s*\{\s*:\|:&\s*\}\s*;:/i;
+const CONSTITUTION_DESTRUCTIVE_NON_RM =
+  /\bmkfs\b|\bdd\s+if=|:\(\)\s*\{\s*:\|:&\s*\}\s*;:/i;
+
+const DESTRUCTIVE_RM_TARGET =
+  /^(?:\/+\.?(?:\/\*|\*|\/)*|(?:~|\$HOME|\$\{HOME\})(?:\/\.?(?:\/\*|\*|\/)*)?)$/;
+
+function stripShellQuotes(token: string): string {
+  if (token.length >= 2) {
+    const first = token[0];
+    const last = token[token.length - 1];
+    if ((first === '"' && last === '"') || (first === "'" && last === "'")) {
+      return token.slice(1, -1);
+    }
+  }
+  return token;
+}
+
+function tokenizeSubcommand(sub: string): string[] {
+  const tokens: string[] = [];
+  let current = '';
+  let quote: '"' | "'" | null = null;
+  for (let i = 0; i < sub.length; i += 1) {
+    const ch = sub[i]!;
+    if (quote) {
+      current += ch;
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      current += ch;
+      continue;
+    }
+    if (/\s/.test(ch)) {
+      if (current) {
+        tokens.push(current);
+        current = '';
+      }
+      continue;
+    }
+    current += ch;
+  }
+  if (current) tokens.push(current);
+  return tokens;
+}
+
+export function isDestructiveShellCommand(command: string): boolean {
+  if (CONSTITUTION_DESTRUCTIVE_NON_RM.test(command)) return true;
+  const subcommands = command.split(/(?:&&|\|\||;|\||\n|(?<![>&])&(?![>&]))/);
+  for (const sub of subcommands) {
+    const tokens = tokenizeSubcommand(sub.trim());
+    if (tokens.length === 0) continue;
+    let idx = 0;
+    while (idx < tokens.length) {
+      const t = tokens[idx]!;
+      if (t === 'sudo' || t === 'command' || t === 'env' || /^[A-Za-z_][A-Za-z0-9_]*=/.test(t)) {
+        idx += 1;
+        continue;
+      }
+      break;
+    }
+    const bin = stripShellQuotes(tokens[idx] ?? '');
+    if (bin !== 'rm' && !bin.endsWith('/rm')) continue;
+
+    let hasRecursive = false;
+    let hasForce = false;
+    let endOfFlags = false;
+    const operands: string[] = [];
+
+    for (let i = idx + 1; i < tokens.length; i += 1) {
+      const raw = tokens[i]!;
+      if (!endOfFlags && raw === '--') {
+        endOfFlags = true;
+        continue;
+      }
+      if (!endOfFlags && raw.startsWith('-') && raw.length > 1) {
+        if (raw === '--recursive') hasRecursive = true;
+        else if (raw === '--force') hasForce = true;
+        else if (!raw.startsWith('--')) {
+          if (/[rR]/.test(raw)) hasRecursive = true;
+          if (/f/.test(raw)) hasForce = true;
+        }
+        continue;
+      }
+      operands.push(stripShellQuotes(raw));
+    }
+
+    if (hasRecursive && hasForce) {
+      for (const target of operands) {
+        if (DESTRUCTIVE_RM_TARGET.test(target)) return true;
+      }
+    }
+  }
+  return false;
+}
 const SURFACE_DENY = [
   /(?:^|\/)src\/mcps\/[^/]+\.server\.(ts|js)$/i,
   /(?:^|\/)src\/skills\/[^/]+\/SKILL\.md$/i,
@@ -982,7 +1075,7 @@ export function evaluateConstitutionGate(
     }
   }
 
-  if (isShellTool(toolName) && CONSTITUTION_DESTRUCTIVE.test(String(toolInput.command ?? ''))) {
+  if (isShellTool(toolName) && isDestructiveShellCommand(String(toolInput.command ?? ''))) {
     return {
       allow: false,
       reason: 'Blocked destructive shell command',

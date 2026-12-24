@@ -102,4 +102,22 @@ describe('ProcessSpawner env isolation (#1455)', () => {
     expect(env.GOVERNANCE_API_KEY).toBe('explicit-config-value');
     expect(env.XRAY_API_KEY).toBeUndefined();
   });
+
+  it('strips NODE_PATH from parent env and loader-injection vars from config.env in a real child (#1457)', async () => {
+    const env = await withParentEnv({ NODE_PATH: '/tmp/hijack-node-path' }, () =>
+      childEnv({
+        NODE_OPTIONS: '--max-old-space-size=64',
+        LD_PRELOAD: '/tmp/evil.so',
+        BASH_ENV: '/tmp/evil.sh',
+        NODE_EXTRA_CA_CERTS: '/tmp/evil.pem',
+        SAFE_CHILD_FLAG: 'ok',
+      }),
+    );
+    expect(env.NODE_PATH).toBeUndefined();
+    expect(env.NODE_OPTIONS).toBeUndefined();
+    expect(env.LD_PRELOAD).toBeUndefined();
+    expect(env.BASH_ENV).toBeUndefined();
+    expect(env.NODE_EXTRA_CA_CERTS).toBeUndefined();
+    expect(env.SAFE_CHILD_FLAG).toBe('ok');
+  });
 });

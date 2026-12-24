@@ -201,15 +201,15 @@
     },
     "lookout": {
       "needles": [
-        "@lookout"
+        "@lookout0x"
       ],
-      "reason": "explicit @lookout ask for Lookout (X research, outside the fleet)"
+      "reason": "explicit @lookout0x ask for Lookout (X research, outside the fleet)"
     },
     "rivet": {
       "needles": [
-        "@rivet"
+        "@rivet0x"
       ],
-      "reason": "explicit @rivet ask for Rivet (Grok template, outside the fleet)"
+      "reason": "explicit @rivet0x ask for Rivet (Grok template, outside the fleet)"
     },
     "forge": {
       "kinds": [

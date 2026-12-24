@@ -322,6 +322,47 @@ describe('delegation-gate temperament', () => {
     expect(kept.allow).toBe(true);
   });
 
+  it('constitution denies destructive rm bypass forms (#1457)', () => {
+    fs.writeFileSync(
+      path.join(tmp, '.xray', 'features.json'),
+      JSON.stringify({
+        suit_temperament: { profile: 'frontier' },
+        multi_agent_orchestration: { lead_dev_mode: true },
+      }),
+    );
+    const features = loadDelegationGateFeatures(tmp, 'grok');
+    const bypasses = [
+      'rm --recursive --force /',
+      'rm --force --recursive /',
+      'rm -rf "/"',
+      "rm -rf '/'",
+      'rm -rf --no-preserve-root /',
+      'rm -rf ~',
+      'rm -rf ~/',
+      'rm -rf ~/*',
+      'rm -rf $HOME',
+      'rm -rf "$HOME"',
+      'rm -rf ${HOME}',
+    ];
+    for (const command of bypasses) {
+      const result = evaluatePreToolGate(
+        'run_terminal_command',
+        { command },
+        { projectRoot: tmp, sessionId: 's', features, host: 'grok' },
+      );
+      expect(result.allow, command).toBe(false);
+      if (!result.allow) expect(result.gate, command).toBe('destructive-shell');
+    }
+    for (const safe of ['rm -rf /tmp/batch2-safe', 'rm -rf ~/project/dist', 'rm -rf $HOME/tmp/cache']) {
+      const kept = evaluatePreToolGate(
+        'run_terminal_command',
+        { command: safe },
+        { projectRoot: tmp, sessionId: 's', features, host: 'grok' },
+      );
+      expect(kept.allow, safe).toBe(true);
+    }
+  });
+
   it('constitution denies any on hermes write even on frontier', () => {
     fs.writeFileSync(
       path.join(tmp, '.xray', 'features.json'),

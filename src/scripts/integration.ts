@@ -14,9 +14,7 @@
  */
 
 import { spawn } from "child_process";
-import { realpathSync } from "fs";
-import { resolve } from "path";
-import { pathToFileURL } from "url";
+import { moduleInvokedDirectly } from "../utils/runtime-helpers.mjs";
 import { resolveAgent } from "../mcps/agent-resolver.js";
 import { spawnGate } from "../core/agent-spawn-gate.js";
 
@@ -289,20 +287,7 @@ function spawnOpenCode(agentName: string, prompt: string): Promise<unknown> {
   });
 }
 
-export function moduleInvokedDirectly(entry: string | undefined, moduleUrl: string): boolean {
-  if (!entry) return false;
-  let resolved = resolve(entry);
-  try {
-    resolved = realpathSync(entry);
-  } catch {
-    /* a missing file keeps the path that was passed */
-  }
-  try {
-    return pathToFileURL(resolved).href === moduleUrl;
-  } catch {
-    return false;
-  }
-}
+export { moduleInvokedDirectly };
 
 const invokedDirectly =
   typeof process.argv[1] === "string" &&
