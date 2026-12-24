@@ -176,10 +176,11 @@ describe('ProcessSpawner', () => {
       );
     });
 
-    it('forwards runtime prefixes and drops unrelated keys', () => {
-      const keys = ['XRAY_ROOT', 'GOVERNANCE_API_KEY', 'DYNAMO_SOLAR_URL', 'UNRELATED_SECRET'];
+    it('forwards allowlisted non-secret runtime vars and drops secrets and unrelated keys', () => {
+      const keys = ['XRAY_ROOT', 'GOVERNANCE_ENDPOINT', 'GOVERNANCE_API_KEY', 'DYNAMO_SOLAR_URL', 'UNRELATED_SECRET'];
       const saved = new Map(keys.map((key) => [key, process.env[key]]));
       process.env.XRAY_ROOT = '/tmp/xray-root';
+      process.env.GOVERNANCE_ENDPOINT = 'https://governance.example.test';
       process.env.GOVERNANCE_API_KEY = 'gov-test';
       process.env.DYNAMO_SOLAR_URL = 'https://example.test/solar';
       process.env.UNRELATED_SECRET = 'nope';
@@ -199,8 +200,9 @@ describe('ProcessSpawner', () => {
         });
         const env = mockSpawn.mock.calls[0][2].env as Record<string, string>;
         expect(env.XRAY_ROOT).toBe('/tmp/xray-root');
-        expect(env.GOVERNANCE_API_KEY).toBe('gov-test');
-        expect(env.DYNAMO_SOLAR_URL).toBe('https://example.test/solar');
+        expect(env.GOVERNANCE_ENDPOINT).toBe('https://governance.example.test');
+        expect(env.GOVERNANCE_API_KEY).toBeUndefined();
+        expect(env.DYNAMO_SOLAR_URL).toBeUndefined();
         expect(env.UNRELATED_SECRET).toBeUndefined();
       } finally {
         for (const [key, value] of saved) {
@@ -210,7 +212,7 @@ describe('ProcessSpawner', () => {
       }
     });
 
-    it('forwards Path and a mixed-case runtime prefix', () => {
+    it('forwards Path and a mixed-case allowlisted runtime var', () => {
       const savedPath = process.env.Path;
       const savedRoot = process.env.Xray_Root;
       process.env.Path = 'C:\\Windows\\system32';
