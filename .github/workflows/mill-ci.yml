@@ -36,6 +36,12 @@ jobs:
         run: npm run lint
       - name: Strict Merkle tree & receipt check
         run: npm run check:merkle
+      - name: Overlay 1 layer DAG & circular-import ratchet
+        run: npm run check:dag
+      - name: Overlay 1 ratchet burn-down
+        run: npm run check:burndown
+      - name: Overlay 1 single-writer ratchet
+        run: npm run check:writers
       - name: Merkle check regression tests
         run: npx vitest run src/__tests__/unit/merkle-tree-check.test.ts src/__tests__/unit/tree-tool-check.test.ts
 

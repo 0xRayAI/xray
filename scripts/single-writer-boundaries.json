@@ -1,0 +1,12 @@
+{
+  "boundaries": [
+    {
+      "name": "server-state-manager-persistence",
+      "roots": ["src"],
+      "write": "writeFileSync\\(\\s*this\\.persistencePath\\s*,\\s*JSON\\.stringify\\(\\s*data\\b",
+      "owners": ["src/state/state-manager.ts"],
+      "allowlist": [],
+      "highWater": 0
+    }
+  ]
+}

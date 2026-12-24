@@ -1,0 +1,16 @@
+{
+  "upwardViolations": [],
+  "cycles": [
+    "src/core/config-loader.ts -> src/core/features-config.ts -> src/core/config-loader.ts",
+    "src/core/context-loader.ts -> src/utils/codex-parser.ts -> src/core/context-loader.ts",
+    "src/execution/proposal-applier.ts -> src/inference/inference-agent-invoker.ts -> src/inference/inference-applier.ts -> src/inference/inference-cycle.ts -> src/inference/inference-proposal-generator.ts -> src/execution/proposal-applier.ts",
+    "src/governance/llm-governance-provider.ts -> src/governance/local-confer.ts -> src/governance/llm-governance-provider.ts",
+    "src/nucleus/lead-dev-plan-persistence.ts -> src/nucleus/pending-delegations.ts -> src/nucleus/spawn-plan-resolution.ts -> src/nucleus/synthesis-completion.ts -> src/nucleus/user-aside.ts -> src/nucleus/lead-dev-plan-persistence.ts",
+    "src/postprocessor/PostProcessor.ts -> src/postprocessor/triggers/APITrigger.ts -> src/postprocessor/triggers/GitHookTrigger.ts -> src/postprocessor/triggers/WebhookTrigger.ts -> src/postprocessor/PostProcessor.ts",
+    "src/session/session-cleanup-manager.ts -> src/session/session-monitor.ts -> src/session/session-cleanup-manager.ts"
+  ],
+  "highWater": {
+    "upwardViolations": 0,
+    "cycles": 7
+  }
+}
