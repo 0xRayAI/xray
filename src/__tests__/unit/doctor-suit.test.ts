@@ -19,7 +19,8 @@ describe('doctor wear proof and goggles', () => {
     const metaOnly = runDoctor(dir);
     expect(metaOnly.text).toContain('not worn');
     expect(metaOnly.text).not.toContain('worn (no git: hooks skipped)');
-    expect(metaOnly.exitCode).toBe(0);
+    // No package or repertoire installed: hard errors exit 1 (#1482).
+    expect(metaOnly.exitCode).toBe(1);
 
     skill(dir, 'mill');
     const millOnly = runDoctor(dir);
@@ -35,7 +36,8 @@ describe('doctor wear proof and goggles', () => {
     const result = runDoctor(dir);
     expect(result.text).toContain('worn (no git: hooks skipped)');
     expect(result.text).not.toContain('not worn');
-    expect(result.exitCode).toBe(0);
+    // No package or repertoire installed: hard errors exit 1 (#1482).
+    expect(result.exitCode).toBe(1);
   });
 
   it('fails when goggles.enabled is false', () => {
@@ -47,6 +49,12 @@ describe('doctor wear proof and goggles', () => {
     );
     skill(dir, 'mill');
     skill(dir, 'inspect');
+    // Install the package and repertoire so the only error left is goggles.
+    mkdirSync(path.join(dir, 'node_modules', '0xray', 'vendor', '@0xray', 'repertoire'), { recursive: true });
+    writeFileSync(
+      path.join(dir, 'node_modules', '0xray', 'vendor', '@0xray', 'repertoire', 'package.json'),
+      '{"name":"@0xray/repertoire","version":"0.2.9"}\n',
+    );
     const off = runDoctor(dir);
     expect(off.exitCode).toBe(1);
     expect(off.text).toContain('goggles off — the suit keeps goggles on');
@@ -77,7 +85,8 @@ describe('doctor wear proof and goggles', () => {
     const result = runDoctor(dir);
     expect(result.text).toMatch(/^worn$/m);
     expect(result.text).not.toContain('not worn');
-    expect(result.exitCode).toBe(0);
+    // No package or repertoire installed: hard errors exit 1 (#1482).
+    expect(result.exitCode).toBe(1);
   });
 
   it('names the packed vendor repertoire and misses when no copy is on disk', () => {
@@ -85,7 +94,8 @@ describe('doctor wear proof and goggles', () => {
     const missed = runDoctor(missing);
     expect(missed.text).toContain('repertoire missing');
     expect(missed.text).not.toContain('No issues found');
-    expect(missed.exitCode).toBe(0);
+    // A missing repertoire is a hard error and exits 1 (#1482).
+    expect(missed.exitCode).toBe(1);
 
     const dir = mkdtempSync(path.join(os.tmpdir(), '0xray-doctor-rep-packed-'));
     const pkg = path.join(dir, 'node_modules', '0xray', 'vendor', '@0xray', 'repertoire', 'package.json');
