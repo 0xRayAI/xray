@@ -2,6 +2,9 @@
  * Framework doctor. Worn is features.json plus the fastened plant's skills.
  * A missing git checkout does not make a worn suit "not worn".
  * goggles.enabled false fails the command. A missing key stays on.
+ * Every entry in the issues list is a hard error and exits 1 (#1482).
+ * Informational findings (no config directory, a stray .mcp.json) are
+ * warnings only and never change the exit code.
  */
 import { createRequire } from "node:module";
 import { spawnSync } from "node:child_process";
@@ -117,7 +120,7 @@ export function runDoctor(cwd: string, nodeVersion: string = process.version): D
     }
   }
   lines.push("");
-  return { text: `${lines.join("\n")}\n`, exitCode: gogglesOff ? 1 : 0 };
+  return { text: `${lines.join("\n")}\n`, exitCode: issues.length > 0 ? 1 : 0 };
 }
 
 function repertoireOnDisk(cwd: string): string | null {
