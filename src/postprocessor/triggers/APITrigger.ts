@@ -9,8 +9,7 @@
  */
 
 import express from 'express';
-import { PostProcessor } from '../PostProcessor.js';
-import { PostProcessorContext } from '../types.js';
+import { PostProcessorContext, PostProcessorExecutor } from '../types.js';
 import { frameworkLogger } from '../../core/framework-logger.js';
 
 export interface APIConfig {
@@ -30,7 +29,7 @@ export class APITrigger {
   private app: express.Application;
   private config: APIConfig;
 
-  constructor(private postProcessor: PostProcessor, config: APIConfig) {
+  constructor(private postProcessor: PostProcessorExecutor, config: APIConfig) {
     this.config = {
       enabled: true,
       path: '/api/post-process',

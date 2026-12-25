@@ -10,8 +10,7 @@
 
 import express from 'express';
 import crypto from 'crypto';
-import { PostProcessor } from '../PostProcessor.js';
-import { PostProcessorContext } from '../types.js';
+import { PostProcessorContext, PostProcessorExecutor } from '../types.js';
 import { frameworkLogger } from '../../core/framework-logger.js';
 
 export interface WebhookConfig {
@@ -36,7 +35,7 @@ export class WebhookTrigger {
   private config: WebhookConfig;
 
   constructor(
-    private postProcessor: PostProcessor,
+    private postProcessor: PostProcessorExecutor,
     config?: WebhookConfig  // Make config optional
   ) {
     this.config = {

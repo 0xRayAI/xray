@@ -1,6 +1,6 @@
 import { frameworkLogger } from "../core/framework-logger.js";
 import { invokeViaOpencode as invokeOpencodeFromEngine } from "../execution/opencode-cli-invoker.js";
-import type { AgentInvoker } from "./inference-cycle.js";
+import type { AgentInvoker } from "./types.js";
 
 const MCP_TIMEOUT_MS = 8000;
 

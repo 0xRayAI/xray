@@ -86,6 +86,15 @@ export interface PostProcessorContext {
   args?: Record<string, unknown>;
 }
 
+/**
+ * Narrow view of PostProcessor that the triggers call (constructor-injected).
+ * Triggers depend on this interface instead of the PostProcessor class, which
+ * imports the triggers, so the trigger pipeline no longer forms a cycle (#1477).
+ */
+export interface PostProcessorExecutor {
+  executePostProcessorLoop(context: PostProcessorContext): Promise<PostProcessorResult>;
+}
+
 export interface PostProcessorResult {
   success: boolean;
   commitSha: string;

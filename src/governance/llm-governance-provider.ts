@@ -2,20 +2,19 @@ import { execFileSync } from "node:child_process";
 import { frameworkLogger } from "../core/framework-logger.js";
 import { sanitizeGovernanceReasoning } from "./local-confer.js";
 
-export type GovernanceRole = "code-review" | "security-audit" | "researcher" | "architect";
-
-export type GovernanceMiss = "not-configured" | "error" | "timeout" | "empty" | "unparseable";
-
-export interface GovernanceAttempt {
-  vote: GovernanceVote | null;
-  miss: GovernanceMiss | null;
-}
-
-export interface GovernanceVote {
-  decision: "approve" | "reject" | "abstain" | "needs_revision";
-  confidence: number;
-  reasoning: string;
-}
+// Governance types moved to the leaf module llm-governance-types.ts (#1477).
+import type {
+  GovernanceAttempt,
+  GovernanceMiss,
+  GovernanceRole,
+  GovernanceVote,
+} from "./llm-governance-types.js";
+export type {
+  GovernanceAttempt,
+  GovernanceMiss,
+  GovernanceRole,
+  GovernanceVote,
+} from "./llm-governance-types.js";
 
 const DEFAULT_HERMES_PROVIDER = "xai-oauth";
 const DEFAULT_HERMES_MODEL = "grok-4.3";

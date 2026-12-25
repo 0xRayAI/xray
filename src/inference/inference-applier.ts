@@ -3,7 +3,7 @@ import * as path from "path";
 import { ProposalApplier } from "../execution/proposal-applier.js";
 import { invokeAgent } from "./inference-agent-invoker.js";
 import { frameworkLogger } from "../core/framework-logger.js";
-import type { InferenceProposal, AgentInvoker } from "./inference-cycle.js";
+import type { InferenceProposal, AgentInvoker } from "./types.js";
 
 function extractTargetFiles(evidence: string[]): string[] {
   const filePattern = /[a-zA-Z0-9/_-]+\.(ts|js|mjs|json|yml|yaml)/g;

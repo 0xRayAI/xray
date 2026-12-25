@@ -1,4 +1,4 @@
-import type { GovernanceMiss, GovernanceRole, GovernanceVote } from "./llm-governance-provider.js";
+import type { GovernanceMiss, GovernanceRole, GovernanceVote } from "./llm-governance-types.js";
 
 export type LocalConferInput = {
   role: GovernanceRole;

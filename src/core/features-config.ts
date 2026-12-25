@@ -19,6 +19,16 @@ import type {
 
 export type { MemoryRoutingConfig };
 
+/**
+ * Backward-compatible XrayConfig slice returned by getXrayConfig().
+ * Moved here from config-loader.ts to drain the config-loader <-> features-config cycle (#1477).
+ */
+export interface XrayConfig {
+  multi_agent_orchestration: MultiAgentOrchestrationConfig;
+  autonomous_reporting: AutonomousReportingConfig;
+  disabled_agents: string[];
+}
+
 // ============================================================================
 // Type Definitions
 // ============================================================================
@@ -1021,7 +1031,7 @@ this.featuresPath = featuresPath || resolveConfigPath("features.json") || path.j
    * Get XrayConfig-shaped slice for backward compatibility
    * @deprecated Use individual getters or loadConfig() directly instead.
    */
-  public getXrayConfig(): import("./config-loader.js").XrayConfig {
+  public getXrayConfig(): XrayConfig {
     const config = this.loadConfig();
     return {
       multi_agent_orchestration: config.multi_agent_orchestration,

@@ -7,7 +7,7 @@
  * @since 2026-01-07
  */
 
-import { CodexContext, CodexTerm } from "../core/context-loader.js";
+import type { CodexContext, CodexTerm } from "../core/codex-context-types.js";
 import { frameworkLogger } from "../core/framework-logger.js";
 import * as fs from "fs";
 import * as path from "path";

@@ -1,4 +1,4 @@
-import type { InferenceProposal, InferenceCycleResult } from "./inference-cycle.js";
+import type { InferenceProposal, InferenceCycleResult } from "./types.js";
 import type { InferenceCorpus, RecurringPattern, RecurringProblem } from "./inference-accumulator.js";
 import { LESSON_TEXT_CAP } from "../memory-routing/types.js";
 

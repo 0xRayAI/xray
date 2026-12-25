@@ -12,54 +12,19 @@ import { applyDecisionMatrix } from "../governance/governance-core.js";
 import { recordLesson } from "../memory-routing/record-lesson.js";
 import { writeLessonPickup } from "../memory-routing/lesson-pickup.js";
 
-export interface InferenceProposal {
-  id: string;
-  type: "fix" | "refactor" | "automate" | "guard" | "codify";
-  title: string;
-  description: string;
-  evidence: string[];
-  confidence: number;
-  source: "recurring_problem" | "recurring_pattern" | "wrong_turn";
-  status: "pending" | "approved" | "rejected" | "applied" | "failed";
-  /** Repertoire signals the sessions behind this proposal already named. */
-  namedSignals?: string[];
-  /** Approaches, solutions, or the wrong turn from those sessions. */
-  lesson?: string;
-}
-
-export interface InferenceCycleResult {
-  cycleId: string;
-  triggered: boolean;
-  triggerReason: string;
-  corpusSummary: {
-    sessions: number;
-    totalCommits: number;
-    recurringPatterns: number;
-    recurringProblems: number;
-  };
-  proposals: InferenceProposal[];
-  votes: {
-    proposalId: string;
-    decision: string;
-    confidence: number;
-    details: string[];
-  }[];
-  deployVerification?: DeployVerificationResult | undefined;
-  phase: CyclePhase;
-  completedAt: string;
-  duration: number;
-}
-
-export type CyclePhase =
-  | "idle"
-  | "collecting"
-  | "proposing"
-  | "governing"
-  | "applying"
-  | "deploying"
-  | "verifying"
-  | "complete"
-  | "failed";
+// Inference proposal/result/phase types moved to the leaf module types.ts (#1477).
+import type {
+  AgentInvoker,
+  CyclePhase,
+  InferenceCycleResult,
+  InferenceProposal,
+} from "./types.js";
+export type {
+  AgentInvoker,
+  CyclePhase,
+  InferenceCycleResult,
+  InferenceProposal,
+} from "./types.js";
 
 const CYCLE_STATE_FILE = "inference-cycle-state.json";
 const CYCLE_HISTORY_FILE = "inference-cycle-history.json";
@@ -79,8 +44,6 @@ function lessonIdsFromUnknown(parsed: unknown): string[] {
   }
   return ids;
 }
-
-export type AgentInvoker = (agentName: string, prompt: string) => Promise<string>;
 
 export interface InferenceCycleOptions {
   skipDeployVerify?: boolean;

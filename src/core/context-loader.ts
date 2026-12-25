@@ -16,32 +16,9 @@ import {
 } from "../utils/codex-parser.js";
 import { resolveCodexPath } from "./config-paths.js";
 
-/**
- * Codex term structure
- */
-export interface CodexTerm {
-  number: number;
-  description: string;
-  category: "core" | "extended" | "architecture" | "advanced";
-  zeroTolerance?: boolean;
-  enforcementLevel?: "low" | "medium" | "high" | "blocking";
-}
-
-/**
- * Parsed codex context
- */
-export interface CodexContext {
-  version: string;
-  lastUpdated: string;
-  terms: Map<number, CodexTerm>;
-  interweaves: string[];
-  lenses: string[];
-  principles: string[];
-  antiPatterns: string[];
-  validationCriteria: Record<string, boolean>;
-  frameworkAlignment: Record<string, string>;
-  errorPreventionTarget: number;
-}
+// CodexTerm / CodexContext moved to the leaf module codex-context-types.ts (#1477).
+export type { CodexTerm, CodexContext } from "./codex-context-types.js";
+import type { CodexTerm, CodexContext } from "./codex-context-types.js";
 
 /**
  * Context loading result
