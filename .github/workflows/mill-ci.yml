@@ -86,6 +86,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Install Playwright chromium
+        # Overlay 4 boots the built dashboard in headless Chromium. npm ci does not download a browser.
+        run: npx playwright install --with-deps chromium
+      - name: Overlay 4 dist boot check
+        # npm run build copies public/* to dist/public (no dist/index.html). The dashboard root is .container, not #root.
+        run: npm run check:dist-boot -- --dist dist/public --root-selector .container
       - name: Plugin infrastructure
         run: node scripts/test/validate-plugins-e2e.cjs --structural-only
 
