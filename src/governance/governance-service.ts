@@ -39,7 +39,7 @@ import {
 } from './governance-core.js';
 import { frameworkLogger } from '../core/framework-logger.js';
 import { parseVote } from './llm-governance-provider.js';
-import { featuresConfigLoader } from '../core/features-config.js';
+import { featuresConfigLoader, type InferenceGovernanceConfig } from '../core/features-config.js';
 import { lensPlane } from '../integrations/hooks/goggles-pipeline.mjs';
 
 export class GovernanceService {
@@ -134,21 +134,29 @@ export class GovernanceService {
     };
   }
 
+  private readInferenceGovernance(): InferenceGovernanceConfig | undefined {
+    try {
+      return featuresConfigLoader.loadConfig().inference_governance;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** Shipped inference_governance.enabled is false. Only an explicit true turns Dynamo on. */
+  private isInferenceGovernanceEnabled(): boolean {
+    return this.readInferenceGovernance()?.enabled === true;
+  }
+
   private resolveRequireExternalDynamo(explicit?: boolean): boolean {
+    const ig = this.readInferenceGovernance();
+    // enabled:false is the master switch: an explicit requireExternalDynamo true cannot reopen Dynamo.
+    if (ig?.enabled !== true) return false;
     if (explicit !== undefined) return explicit;
     if (process.env.XRAY_LOCAL_MODE === '1' || process.env.XRAY_LOCAL_MODE === 'true') {
       return false;
     }
-    try {
-      const config = featuresConfigLoader.loadConfig() as {
-        inference_governance?: { local_mode?: boolean; require_external_dynamo?: boolean };
-      };
-      const ig = config.inference_governance;
-      if (ig?.require_external_dynamo === false) return false;
-      if (ig?.local_mode === true) return false;
-    } catch {
-      /* default strict */
-    }
+    if (ig.require_external_dynamo === false) return false;
+    if (ig.local_mode === true) return false;
     return true;
   }
 
@@ -360,6 +368,19 @@ export class GovernanceService {
     const integration = getGovernanceIntegration();
 
     const integrationAvailable = integration?.isAvailable?.() === true;
+
+    // enabled:false must make zero outbound Dynamo calls, even if a client is already armed.
+    if (!this.isInferenceGovernanceEnabled()) {
+      for (const proposal of proposals) {
+        results.push([{
+          server: 'external-dynamo',
+          decision: 'abstain',
+          confidence: 0.2,
+          reasoning: 'inference_governance.enabled is false — Dynamo not called',
+        }]);
+      }
+      return results;
+    }
 
     if (!integrationAvailable) {
       const message =

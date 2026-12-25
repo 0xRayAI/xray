@@ -1,4 +1,23 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+import { mkdtempSync, writeFileSync, rmSync } from 'fs';
+import { join } from 'path';
+import { tmpdir } from 'os';
+import { featuresConfigLoader } from '../../core/features-config.js';
+
+function enableInferenceGovernance(): () => void {
+  const loader = featuresConfigLoader as unknown as { featuresPath: string };
+  const saved = loader.featuresPath;
+  const dir = mkdtempSync(join(tmpdir(), 'xray-gov-enabled-'));
+  writeFileSync(join(dir, 'features.json'), JSON.stringify({ inference_governance: { enabled: true } }));
+  loader.featuresPath = join(dir, 'features.json');
+  featuresConfigLoader.clearCache();
+  return () => {
+    loader.featuresPath = saved;
+    featuresConfigLoader.clearCache();
+    rmSync(dir, { recursive: true, force: true });
+  };
+}
 
 vi.mock('../../mcps/mcp-client.js', () => ({
   mcpClientManager: { callServerTool: vi.fn() },
@@ -17,8 +36,11 @@ function makeTextResponse(decision: string, confidence: string, reasoning: strin
 }
 
 describe('GovernanceService metamorphosis + PHI/TAU wiring', () => {
+  let restoreFeatures: (() => void) | undefined;
+
   beforeEach(() => {
     vi.clearAllMocks();
+    restoreFeatures = enableInferenceGovernance();
     process.env.XRAY_LOCAL_MODE = 'true';
     (mcpClientManager.callServerTool as ReturnType<typeof vi.fn>).mockResolvedValue(
       makeTextResponse('approve', '0.85', 'ok'),
@@ -28,6 +50,8 @@ describe('GovernanceService metamorphosis + PHI/TAU wiring', () => {
       checkProposal: vi.fn(),
     });
   });
+
+  afterEach(() => { restoreFeatures?.(); });
 
   it('sets metamorphosisScore on metamorphosis proposals', async () => {
     const service = new GovernanceService();

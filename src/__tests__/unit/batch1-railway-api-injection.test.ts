@@ -27,12 +27,18 @@ import { InferenceCycle } from "../../inference/inference-cycle.js";
 import { analyzeStructuralPatterns } from "../../inference/semantic-patterns.js";
 import { captureSessionInference } from "../../inference/session-capture.js";
 import type { GovernanceVote } from "../../governance/governance-types.js";
+import { featuresConfigLoader } from "../../core/features-config.js";
 
 const root = resolve(__dirname, "../../..");
 const cli = join(root, "dist", "cli", "index.js");
 const temps: string[] = [];
 const tmp = () => { const d = mkdtempSync(join(tmpdir(), "xray-b1-")); temps.push(d); return d; };
-afterEach(() => { for (const d of temps.splice(0)) rmSync(d, { recursive: true, force: true }); });
+let restoreBatchFeatures: (() => void) | undefined;
+afterEach(() => {
+  restoreBatchFeatures?.();
+  restoreBatchFeatures = undefined;
+  for (const d of temps.splice(0)) rmSync(d, { recursive: true, force: true });
+});
 
 const vote = (decision: GovernanceVote["decision"], confidence = 0.8): GovernanceVote => ({
   server: "s", decision, confidence, reasoning: "r",
@@ -51,11 +57,27 @@ describe("mergeVotes keeps abstain / needs_revision", () => {
   });
 });
 
+
+function enableInferenceGovernance(): () => void {
+  const loader = featuresConfigLoader as unknown as { featuresPath: string };
+  const saved = loader.featuresPath;
+  const dir = mkdtempSync(join(tmpdir(), "xray-gov-enabled-"));
+  writeFileSync(join(dir, "features.json"), JSON.stringify({ inference_governance: { enabled: true } }));
+  loader.featuresPath = join(dir, "features.json");
+  featuresConfigLoader.clearCache();
+  return () => {
+    loader.featuresPath = saved;
+    featuresConfigLoader.clearCache();
+    rmSync(dir, { recursive: true, force: true });
+  };
+}
+
 const text = (d: string, c = "0.8") => ({ content: [{ text: `DECISION: ${d}\nCONFIDENCE: ${c}\nREASONING: ok` }] });
 
 describe("GovernanceService", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    restoreBatchFeatures = enableInferenceGovernance();
     process.env.XRAY_LOCAL_MODE = "true";
     delete process.env.RAILWAY_ENVIRONMENT;
     delete process.env.XRAY_GOVERNANCE_IN_PROCESS;
