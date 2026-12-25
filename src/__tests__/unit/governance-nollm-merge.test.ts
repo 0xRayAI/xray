@@ -169,6 +169,7 @@ describe("no-LLM confer votes cannot PASS without Dynamo", () => {
   });
 
   it("throws before merge when Dynamo is required and unavailable", async () => {
+    pointFeaturesAt({ enabled: true });
     await expect(govern()).rejects.toThrow(/Dynamo Solar SSOT is required/);
   });
 });

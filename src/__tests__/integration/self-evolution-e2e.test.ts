@@ -219,7 +219,7 @@ describe('Self-Evolution E2E — Simulated Long-Running Session', () => {
     await engine.onPhase('monitoring-complete', {});
 
     const call = (handleGovernRequest as any).mock.calls[0][0];
-    expect(call.options.requireExternalDynamo).toBe(true);
+    expect(call.options.requireExternalDynamo).toBeUndefined();
     expect(call.options.metamorphosisThreshold).toBe(0.7);
     expect(call.proposals[0].source).toBe('metamorphosis');
     expect(call.proposals[0].confidence).toBe(0.7);

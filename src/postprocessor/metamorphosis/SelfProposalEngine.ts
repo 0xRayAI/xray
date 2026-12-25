@@ -416,7 +416,7 @@ export class SelfProposalEngine implements MetamorphosisEngine {
         tags: ['0xray'],
       },
       options: {
-        requireExternalDynamo: true,
+        // Leave requireExternalDynamo unset so GovernanceService reads inference_governance.enabled.
         metamorphosisThreshold: this.config.metamorphosisThreshold,
       },
     };

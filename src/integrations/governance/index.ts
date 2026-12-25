@@ -185,10 +185,15 @@ export class InferenceGovernanceIntegration extends BaseIntegration {
     agentReviews: string[],
     historicalIds: string[],
   ): Promise<GovernanceVoteResult> {
+    // Live evaluate_governance schema requires agentReviews minItems 1.
+    // An empty list is aligned to one UNREVIEWED review so the call is not rejected on first use.
+    const reviews = agentReviews.length > 0
+      ? agentReviews
+      : ['UNREVIEWED: no agent review submitted'];
     const response = await this.client!.evaluateGovernance({
       proposalId: proposal.id,
       proposalText: `${proposal.title}\n\n${proposal.description}`,
-      agentReviews,
+      agentReviews: reviews,
       historicalSignalIds: historicalIds,
     });
     return this.applyDecisionLogic(response);

@@ -1,5 +1,24 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
+import { mkdtempSync, writeFileSync, rmSync } from 'fs';
+import { join } from 'path';
+import { tmpdir } from 'os';
+import { featuresConfigLoader } from '../../core/features-config.js';
+
+function enableInferenceGovernance(): () => void {
+  const loader = featuresConfigLoader as unknown as { featuresPath: string };
+  const saved = loader.featuresPath;
+  const dir = mkdtempSync(join(tmpdir(), 'xray-gov-enabled-'));
+  writeFileSync(join(dir, 'features.json'), JSON.stringify({ inference_governance: { enabled: true } }));
+  loader.featuresPath = join(dir, 'features.json');
+  featuresConfigLoader.clearCache();
+  return () => {
+    loader.featuresPath = saved;
+    featuresConfigLoader.clearCache();
+    rmSync(dir, { recursive: true, force: true });
+  };
+}
+
 vi.mock('../../mcps/mcp-client.js', () => ({
   mcpClientManager: { callServerTool: vi.fn() },
 }));
@@ -42,8 +61,11 @@ describe('GovernanceService', () => {
   let service: GovernanceService;
   let mockIntegration: { isAvailable: ReturnType<typeof vi.fn>; checkProposal: ReturnType<typeof vi.fn> };
 
+  let restoreFeatures: (() => void) | undefined;
+
   beforeEach(() => {
     vi.clearAllMocks();
+    restoreFeatures = enableInferenceGovernance();
 
     (mcpClientManager.callServerTool as any).mockResolvedValue(
       makeTextResponse('approve', '0.85', 'All checks passed'),
@@ -68,7 +90,7 @@ describe('GovernanceService', () => {
     service = new GovernanceService();
   });
 
-  afterEach(() => { vi.restoreAllMocks(); });
+  afterEach(() => { restoreFeatures?.(); vi.restoreAllMocks(); });
 
   describe('govern()', () => {
     it('revises a proposal that names a plane and is not about that file', async () => {

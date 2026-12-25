@@ -394,6 +394,29 @@ export interface StorytellingConfig {
   quality_requirements: StorytellingQualityRequirements;
 }
 
+export interface InferenceGovernanceProposalDefaults {
+  source?: string;
+  onChain?: boolean;
+}
+
+export interface InferenceGovernanceDecisionLogic {
+  pass_confidence_min?: number;
+  revision_confidence_max?: number;
+  vote_weight_multiplier?: number;
+}
+
+/** Full inference_governance block. Shipped enabled is false. */
+export interface InferenceGovernanceConfig {
+  enabled?: boolean;
+  request_timeout_ms?: number;
+  min_confidence_threshold?: number;
+  proposal_defaults?: InferenceGovernanceProposalDefaults;
+  local_mode?: boolean;
+  require_external_dynamo?: boolean;
+  endpoint_url?: string;
+  decision_logic?: InferenceGovernanceDecisionLogic;
+}
+
 export interface FeaturesConfig {
   version?: string;
   description: string;
@@ -420,9 +443,7 @@ export interface FeaturesConfig {
   auto_reflection?: AutoReflectionConfig;
   inference?: InferenceConfig;
   /** External Dynamo pass. Off uses the local decision matrix. */
-  inference_governance?: {
-    enabled?: boolean;
-  };
+  inference_governance?: InferenceGovernanceConfig;
   memory_routing?: MemoryRoutingConfig;
   /** Marker is opt-in and the shipped default is off. */
   grok_postprocessor_light?: boolean;
