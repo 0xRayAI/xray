@@ -3806,13 +3806,22 @@ const safeEq = (a, b) => crypto.timingSafeEqual(sha(a), sha(b)); // fixed-length
 const sign = v => crypto.createHmac('sha256', SESSION_SECRET).update('mesh-session:' + v).digest('base64url');
 
 function makeSession() { const exp = String(Date.now() + SESSION_TTL_MS); return exp + '.' + sign(exp); }
-function validSession(req) {
-  if (PUBLIC) return true;   // public mode: no login, the page and feed are open
+// Signed mesh_session cookie only. PUBLIC never short-circuits this check (#1483).
+function sessionCookieValid(req) {
   const m = /(?:^|;\s*)mesh_session=([^;]+)/.exec(req.headers.cookie || '');
   if (!m) return false;
   const [exp, sig] = m[1].split('.');
   if (!exp || !sig || !/^\d+$/.test(exp)) return false;
   return safeEq(sig, sign(exp)) && Number(exp) > Date.now();
+}
+// Read-only public views (/history*, the page, the feed, /routing, favicon): public mode opens them.
+function canReadPublic(req) {
+  if (PUBLIC) return true;   // public mode: no login, the page and feed are open
+  return sessionCookieValid(req);
+}
+// Writes and privileged routes. Never short-circuits on PUBLIC: a real signed session is required even when PUBLIC=1.
+function requireAuthenticatedSession(req) {
+  return sessionCookieValid(req);
 }
 
 // ---- rate limit (failed logins per client IP) ----
@@ -3937,7 +3946,7 @@ async function handle(req, res) {
     return json(req, res, 200, { date, kind, lines: readArchive(date, kind).lines });
   }
   if ((p === '/history' || p === '/history/cards' || p === '/history/transitions' || p === '/history/export') && m === 'GET') {
-    if (!validSession(req)) return json(req, res, 401, { error: 'unauthorized' });
+    if (!canReadPublic(req)) return json(req, res, 401, { error: 'unauthorized' });
     const q = {
       state: url.searchParams.get('state') || '',
       card: url.searchParams.get('card') || '',
@@ -4232,7 +4241,7 @@ async function handle(req, res) {
   if (p === '/routing') {   // GET /routing: the routing map, read-only (seat, login, aliases, status). No keys, no webhook URLs.
     if (m !== 'GET') return json(req, res, 405, { error: 'method not allowed' }, { Allow: 'GET' });
     let who = null; try { who = await seatOf(req); } catch { /* fall through to session / public */ }
-    if (!who && !PUBLIC && !validSession(req)) return json(req, res, 401, { error: 'unauthorized' });
+    if (!who && !canReadPublic(req)) return json(req, res, 401, { error: 'unauthorized' });
     return json(req, res, 200, { ok: ROUTING.ok, conflicts: ROUTING.conflicts || [], seats: ROUTING_MAP.map(e => ({ seat: e.seat, login: e.login, aliases: e.aliases, status: e.status })) });
   }
   if (p === '/cards/start-after') {   // POST {repo, number, start_after}: owner or a fleet seat, inside 30 days. Wins over the collector field while stored.
@@ -4357,13 +4366,17 @@ async function handle(req, res) {
     return send(req, res, 303, 'text/plain', '', { Location: '/', 'Set-Cookie': cookie('', 0) });
   }
 
-  if (m !== 'GET' && m !== 'HEAD') return send(req, res, 405, 'text/plain', 'method not allowed', { Allow: 'GET, HEAD' });
+  if (m !== 'GET' && m !== 'HEAD') {
+    // Unhandled write/drag on a public view path: PUBLIC is not a session (#1483).
+    if (!requireAuthenticatedSession(req)) { req.resume(); return json(req, res, 401, { error: 'unauthorized' }); }
+    return send(req, res, 405, 'text/plain', 'method not allowed', { Allow: 'GET, HEAD' });
+  }
 
-  if (p === '/favicon.ico' && (PUBLIC || validSession(req))) {   // public mode: open like the page (was a 401)
+  if (p === '/favicon.ico' && canReadPublic(req)) {   // public mode: open like the page (was a 401)
     const fi = STATIC.get('/favicon.png');
     return fi ? send(req, res, 200, fi.type, fi.body) : send(req, res, 204, 'image/png', Buffer.alloc(0));
   }
-  if (!validSession(req)) {
+  if (!canReadPublic(req)) {
     if (p === '/live-events.json') return json(req, res, 401, { error: 'login required' });
     return send(req, res, 401, 'text/html; charset=utf-8', loginPage());
   }
