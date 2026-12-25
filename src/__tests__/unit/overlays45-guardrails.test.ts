@@ -362,6 +362,18 @@ describe('Overlays 4 & 5: wiring and skill', () => {
     expect(ci).toContain('src/__tests__/unit/overlays45-guardrails.test.ts');
   });
 
+  it('runs Overlay 4 check:dist-boot in the Build job after npm run build', () => {
+    const ci = readFileSync(path.join(repoRoot, '.github/workflows/mill-ci.yml'), 'utf8');
+    const buildJob = ci.split(/\n  build:\n/)[1]?.split(/\n  [a-z0-9-]+:\n/)[0] ?? '';
+    expect(buildJob).toContain('npm run build');
+    const buildAt = buildJob.indexOf('npm run build');
+    const bootAt = buildJob.indexOf('npm run check:dist-boot');
+    expect(bootAt).toBeGreaterThan(buildAt);
+    // The package build copies public/* to dist/public; dist/index.html is not emitted.
+    expect(buildJob).toContain('--dist dist/public');
+    expect(buildJob).toMatch(/npx playwright install[^\n]*chromium/);
+  });
+
   it('documents the Overlay 5 depth upgrade in the eXo Merkle discipline skill', () => {
     const s = readFileSync(path.join(repoRoot, 'grok-bot/skills/0xray-exo-merkle-discipline/SKILL.md'), 'utf8');
     expect(s).toMatch(/run-exo-e2e\.mjs/);
