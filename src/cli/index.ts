@@ -1081,7 +1081,9 @@ program
       console.error(`MCP server not found at ${serverPath}. Is xray installed correctly?`);
       process.exit(1);
     }
-    const env: Record<string, string> = { ...process.env as Record<string, string> };
+    // #1460: forward only the shared non-secret MCP allowlist plus this server's opt-ins.
+    const { buildMcpServerEnv } = await import('../mcps/connection/process-spawner.js');
+    const env = buildMcpServerEnv(process.env, { server });
     if (server === 'governance') {
       env.XRAY_FORCE_MCP_GOVERNANCE = 'true';
     }
