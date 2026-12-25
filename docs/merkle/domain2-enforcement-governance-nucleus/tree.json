@@ -525,7 +525,7 @@
        "walk": "ready-red",
        "walkWhy": "rule present, the product disagrees: expect RED, record it, do not fix it",
        "hash": "8fc985ce316d37bc",
-       "codeHash": "5760a26e924b"
+       "codeHash": "7d50624a2d3f"
       },
       {
        "id": "L-D2-22",
@@ -639,7 +639,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "7958f8c4dfefb4a2",
-       "codeHash": "829ecfc4f643"
+       "codeHash": "aa5a76d370f1"
       },
       {
        "id": "L-D2-27",
@@ -655,7 +655,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "a87eebb0e9c67c10",
-       "codeHash": "b1f87fd81479"
+       "codeHash": "15d82762ad15"
       },
       {
        "id": "L-D2-28",

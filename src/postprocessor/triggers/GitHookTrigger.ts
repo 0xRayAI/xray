@@ -2,8 +2,7 @@
  * Git Hook Trigger for Post-Processor
  */
 
-import { PostProcessor } from "../PostProcessor.js";
-import { PostProcessorContext } from "../types.js";
+import { PostProcessorContext, PostProcessorExecutor } from "../types.js";
 import * as fs from "fs";
 import * as path from "path";
 import { pipeline } from "stream/promises";
@@ -352,7 +351,7 @@ async function cleanupLogFiles(
 export class GitHookTrigger {
   private initialized = false;
 
-  constructor(private postProcessor: PostProcessor) {}
+  constructor(private postProcessor: PostProcessorExecutor) {}
 
   async initialize(): Promise<void> {
     if (this.initialized) return;

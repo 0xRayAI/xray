@@ -2,7 +2,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { spawnSync } from "child_process";
 import { frameworkLogger } from "../core/framework-logger.js";
-import type { InferenceProposal } from "../inference/inference-cycle.js";
+import type { InferenceProposal } from "../inference/types.js";
 
 function sanitizeGitArgument(s: string): string {
   if (!/^[a-zA-Z0-9 \-_.\/@]+$/.test(s)) {

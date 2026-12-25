@@ -17,11 +17,11 @@ import * as path from "path";
 
 export type { MultiAgentOrchestrationConfig, AutonomousReportingConfig } from "./features-config.js";
 
-export interface XrayConfig {
-  multi_agent_orchestration: import("./features-config.js").MultiAgentOrchestrationConfig;
-  autonomous_reporting: import("./features-config.js").AutonomousReportingConfig;
-  disabled_agents: string[];
-}
+// XrayConfig lives in features-config.ts (the single source of truth) so that
+// features-config no longer needs an inline import("./config-loader.js") type query,
+// which formed a circular import. Re-exported here for backward compatibility.
+export type { XrayConfig } from "./features-config.js";
+import type { XrayConfig } from "./features-config.js";
 
 export class XrayConfigLoader {
   private configPath: string;
