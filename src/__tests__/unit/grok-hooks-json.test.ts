@@ -439,7 +439,7 @@ describe('Grok hooks.json command strings', () => {
     }
   });
 
-  it('the launcher runs src after dist is gone and allows a missing hook', () => {
+  it('the launcher runs src after dist is gone and denies a missing or throwing gate hook', () => {
     const root = mkdtempSync(path.join(tmpdir(), 'xray-hook-launch-'));
     const launcherDir = path.join(root, 'scripts', 'mjs');
     const srcHook = path.join(root, 'src', 'integrations', 'grok', 'hooks', 'pre-tool-use.js');
@@ -458,12 +458,16 @@ describe('Grok hooks.json command strings', () => {
 
       const missing = spawnSync(process.execPath, [launcher, 'gone.js'], { encoding: 'utf8' });
       expect(missing.status).toBe(0);
-      expect(missing.stdout.trim()).toBe('{"decision":"allow"}');
+      expect(missing.stdout.trim()).toBe(
+        '{"decision":"deny","reason":"0xRay pre-tool gate failed to load"}',
+      );
 
       writeFileSync(srcHook, 'throw new Error("boom");\n');
       const broken = spawnSync(process.execPath, [launcher, 'pre-tool-use.js'], { encoding: 'utf8' });
       expect(broken.status).toBe(0);
-      expect(broken.stdout.trim()).toBe('{"decision":"allow"}');
+      expect(broken.stdout.trim()).toBe(
+        '{"decision":"deny","reason":"0xRay pre-tool gate failed to load"}',
+      );
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
