@@ -9,8 +9,8 @@
   "findingsFile": "FINDINGS.md",
   "leafCount": 35,
   "overlay": "merkle-overlay-3part+stale-receipts",
-  "invariantsHash": "81113b8dce631899",
-  "root": "d1bb14340e8dd33b"
+  "invariantsHash": "732acf1031f6a053",
+  "root": "f454df47d6917009"
  },
  "components": [
   {
@@ -48,7 +48,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "c991c65da74a6508",
-       "codeHash": "f2de5b369dc3"
+       "codeHash": "0fe9ab011174"
       },
       {
        "id": "L-D3-02",
@@ -64,7 +64,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "44699462b708b438",
-       "codeHash": "f2de5b369dc3"
+       "codeHash": "0fe9ab011174"
       }
      ],
      "hash": "15558fec60aad082"
@@ -99,7 +99,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "8849eb8cad66baa5",
-       "codeHash": "db4a162996c2"
+       "codeHash": "df48df8dfddd"
       },
       {
        "id": "L-D3-04",
@@ -114,7 +114,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "96ea5f78a21a166d",
-       "codeHash": "f2de5b369dc3"
+       "codeHash": "0fe9ab011174"
       },
       {
        "id": "L-D3-05",
@@ -130,7 +130,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "a1a985c95e2f1cc9",
-       "codeHash": "f2de5b369dc3",
+       "codeHash": "0fe9ab011174",
        "observed": "PASS: install, init, and fix each run install-bridges.cjs setup.",
        "gapStatus": "RULED: RQ-D3-01 KEEP install/init/fix running install-bridges.cjs setup (#1458)"
       },
@@ -147,7 +147,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "b47b32ab023bdeb6",
-       "codeHash": "f2de5b369dc3"
+       "codeHash": "0fe9ab011174"
       },
       {
        "id": "L-D3-09",
@@ -186,18 +186,18 @@
      "leaves": [
       {
        "id": "L-D3-06",
-       "path": "src/cli/index.ts:1086 -> mcp child error and signal",
+       "path": "src/cli/index.ts:1090 -> mcp child error and signal",
        "expected": "rule: R-D3-06 (UC-D3-05): Handles child error event, propagates signals, and exits non-zero when killed by signal (matching run-goggles-mcp.mjs).",
        "observed": "PASS: the mcp child exits 1 on spawn error or a signal, and SIGINT and SIGTERM are forwarded.",
        "sites": [
-        "src/cli/index.ts:1086#spawn"
+        "src/cli/index.ts:1090#spawn"
        ],
        "scenario": "D3:L-D3-06:mcp-child",
        "covered": false,
        "walk": "ready",
        "walkWhy": "rule present",
-       "hash": "8031cc0e59adfbff",
-       "codeHash": "f2de5b369dc3"
+       "hash": "c49128da5dc1d4cc",
+       "codeHash": "0fe9ab011174"
       },
       {
        "id": "L-D3-07",
@@ -216,10 +216,10 @@
        "codeHash": "57e8e826594f"
       }
      ],
-     "hash": "405a02ad1c9577da"
+     "hash": "1fc4da51e50f601f"
     }
    ],
-   "hash": "5dd7b6cc46843830"
+   "hash": "c397413e14b797a3"
   },
   {
    "id": "C2",
@@ -275,7 +275,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "341245b614db4e38",
-       "codeHash": "2f22ce4c5296"
+       "codeHash": "3b2eab60348d"
       }
      ],
      "hash": "5998aba783f08def"
@@ -502,20 +502,20 @@
      "leaves": [
       {
        "id": "L-D3-23",
-       "path": "src/mcps/connection/process-spawner.ts:29-59 -> non-secret runtime allowlist",
+       "path": "src/mcps/connection/process-spawner.ts:29-119 -> non-secret runtime allowlist (shared buildMcpServerEnv)",
        "expected": "rule: R-D3-14 (UC-D3-09): ProcessSpawner forwards only non-secret runtime vars to MCP children; secrets reach a child only through explicit per-server config.env (RQ-D3-04 resolved by #1459 and #1461).",
        "sites": [
         "src/mcps/connection/process-spawner.ts:29#NON_SECRET_RUNTIME_ENV_KEYS",
         "src/mcps/connection/process-spawner.ts:45#ALLOWED_ENV_KEYS",
-        "src/mcps/connection/process-spawner.ts:50#DENIED_CONFIG_ENV_KEYS",
-        "src/mcps/connection/process-spawner.ts:102#shell"
+        "src/mcps/connection/process-spawner.ts:70#DENIED_CONFIG_ENV_KEYS",
+        "src/mcps/connection/process-spawner.ts:151#shell"
        ],
        "scenario": "D3:L-D3-23:non-secret-allowlist",
        "covered": false,
        "walk": "ready",
        "walkWhy": "rule present",
-       "hash": "25efd8d10057aa34",
-       "codeHash": "f048b28061fc",
+       "hash": "b6da9ff5c9c54c04",
+       "codeHash": "1c1d5371cfa9",
        "observed": "PASS: NON_SECRET_RUNTIME_ENV_KEYS forwards non-secret XRAY_* paths, modes, flags, log settings, model names, and GOVERNANCE_ENDPOINT. No DYNAMO_* var, no NODE_PATH, and no *_KEY/*_SECRET/*_TOKEN is inherited. config.env drops loader vars (NODE_OPTIONS, LD_PRELOAD, DYLD_*, BASH_ENV, ENV, NODE_EXTRA_CA_CERTS). spawn uses shell: false and rejects empty or NUL-bearing command/args.",
        "gapStatus": "RULED: RQ-D3-04 resolved by #1459 (dc67a1e1) and #1461 (b4dc220b)"
       },
@@ -536,7 +536,7 @@
        "codeHash": "06f450924cf1"
       }
      ],
-     "hash": "8f14a73fa3163bb9"
+     "hash": "e7240b691cb986a2"
     },
     {
      "id": "C3.3",
@@ -626,7 +626,7 @@
      "hash": "01be806e801a22f1"
     }
    ],
-   "hash": "f97e231c8362ed7d"
+   "hash": "cb04c7ca7cf64711"
   },
   {
    "id": "C4",
@@ -923,7 +923,7 @@
    ],
    "status": "ok",
    "hash": "2bd6e7fa57d16663",
-   "codeHash": "db4a162996c2"
+   "codeHash": "df48df8dfddd"
   },
   {
    "id": "INV-D3-03",
@@ -932,10 +932,10 @@
    "sites": [
     "src/mcps/config/server-config-registry.ts:32#XRAY_DEV_PATH",
     "src/mcps/connection/mcp-connection.ts:66#spawn",
-    "src/mcps/connection/process-spawner.ts:71#spawn",
+    "src/mcps/connection/process-spawner.ts:131#spawn",
     "src/mcps/connection/process-spawner.ts:45#ALLOWED_ENV_KEYS",
-    "src/mcps/connection/process-spawner.ts:85#safeEnv",
-    "src/mcps/connection/process-spawner.ts:94#DENIED_CONFIG_ENV_KEYS"
+    "src/mcps/connection/process-spawner.ts:145#safeEnv",
+    "src/mcps/connection/process-spawner.ts:115#DENIED_CONFIG_ENV_KEYS"
    ],
    "edges": [
     "0 env vars forwarded beyond the runtime allowlist",
@@ -945,8 +945,8 @@
     "XRAY_DEV_PATH set"
    ],
    "status": "ok",
-   "hash": "f3b97fae6d9d14ea",
-   "codeHash": "5bfb537207ca"
+   "hash": "42e4a060bdd41a2e",
+   "codeHash": "ac98cf1b660b"
   },
   {
    "id": "INV-D3-04",

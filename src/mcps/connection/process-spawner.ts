@@ -45,6 +45,26 @@ export const NON_SECRET_RUNTIME_ENV_KEYS = [
 const ALLOWED_ENV_KEYS = new Set([...RUNTIME_ENV_KEYS, ...NON_SECRET_RUNTIME_ENV_KEYS]);
 
 /**
+ * Non-secret HTTP transport settings read by the host-launched governance and skills
+ * servers (`MCP_PORT` selects Streamable HTTP over stdio). Forwarded only to those
+ * two servers on the `0xray mcp <server>` CLI path (#1460).
+ */
+const HTTP_TRANSPORT_ENV_KEYS: Record<string, readonly string[]> = {
+  governance: ['MCP_PORT', 'MCP_HOST', 'MCP_ALLOWED_HOSTS'],
+  skills: ['MCP_PORT', 'MCP_HOST'],
+};
+
+/**
+ * Per-server secret opt-in for the `0xray mcp <server>` CLI path (#1460).
+ * `GOVERNANCE_API_KEY` authenticates the governance HTTP transport
+ * (`governance.server.ts` runHttp), which hosts launch through `0xray mcp governance`.
+ * No other CLI MCP server receives a parent secret.
+ */
+const SERVER_SECRET_ENV_OPT_IN: Record<string, readonly string[]> = {
+  governance: ['GOVERNANCE_API_KEY'],
+};
+
+/**
  * Loader/runtime injection variables that must never be injected via per-server `config.env`.
  */
 const DENIED_CONFIG_ENV_KEYS = new Set([
@@ -57,6 +77,50 @@ const DENIED_CONFIG_ENV_KEYS = new Set([
   'ENV',
   'NODE_EXTRA_CA_CERTS',
 ]);
+
+export interface McpServerEnvOptions {
+  /** CLI MCP server name (`governance`, `skills`, ...). Enables that server's per-server opt-ins. */
+  server?: string;
+  /** Explicit env overlay (ProcessSpawner per-server `config.env`). Loader-injection keys are dropped. */
+  explicitEnv?: Record<string, string | undefined>;
+}
+
+/**
+ * Build the env for a spawned MCP child (#1455, #1460).
+ * Copies only the shared non-secret allowlist from `parentEnv` (case-insensitive key match,
+ * so Windows `Path` is kept), then the per-server opt-ins for `options.server`, then the
+ * explicit overlay minus loader-injection variables. Every other parent variable, including
+ * ambient secrets such as `XRAY_API_KEY`, `GITHUB_TOKEN`, and `DYNAMO_RECEIPT_KEY`, is dropped.
+ * Used by both `ProcessSpawner.spawn` and the `0xray mcp <server>` CLI launcher.
+ */
+export function buildMcpServerEnv(
+  parentEnv: NodeJS.ProcessEnv,
+  options: McpServerEnvOptions = {},
+): Record<string, string> {
+  const perServer = new Set<string>();
+  if (options.server) {
+    if (Object.hasOwn(HTTP_TRANSPORT_ENV_KEYS, options.server)) {
+      for (const key of HTTP_TRANSPORT_ENV_KEYS[options.server] ?? []) perServer.add(key);
+    }
+    if (Object.hasOwn(SERVER_SECRET_ENV_OPT_IN, options.server)) {
+      for (const key of SERVER_SECRET_ENV_OPT_IN[options.server] ?? []) perServer.add(key);
+    }
+  }
+  const safeEnv: Record<string, string> = {};
+  for (const [key, value] of Object.entries(parentEnv)) {
+    if (!value) continue;
+    const upper = key.toUpperCase();
+    if (ALLOWED_ENV_KEYS.has(upper) || perServer.has(upper)) {
+      safeEnv[key] = value;
+    }
+  }
+  for (const [key, value] of Object.entries(options.explicitEnv ?? {})) {
+    if (value === undefined) continue;
+    if (DENIED_CONFIG_ENV_KEYS.has(key.toUpperCase())) continue;
+    safeEnv[key] = value;
+  }
+  return safeEnv;
+}
 
 /**
  * Process Spawner
@@ -82,18 +146,7 @@ export class ProcessSpawner {
       }
     }
 
-    const safeEnv: Record<string, string> = {};
-    for (const [key, value] of Object.entries(process.env)) {
-      if (!value) continue;
-      if (ALLOWED_ENV_KEYS.has(key.toUpperCase())) {
-        safeEnv[key] = value;
-      }
-    }
-    for (const [key, value] of Object.entries(config.env ?? {})) {
-      if (value === undefined) continue;
-      if (DENIED_CONFIG_ENV_KEYS.has(key.toUpperCase())) continue;
-      safeEnv[key] = value;
-    }
+    const safeEnv = buildMcpServerEnv(process.env, config.env ? { explicitEnv: config.env } : {});
 
     const proc = spawn(config.command, args, {
       env: safeEnv,
