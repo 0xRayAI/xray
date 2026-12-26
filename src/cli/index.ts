@@ -990,6 +990,7 @@ program
   .option('--url <url>', 'Repository URL')
   .option('--desc <desc>', 'Description')
   .option('--license <license>', 'License type')
+  .option('--sha256 <hash>', 'Pin the expected SHA-256 hash of the skill content')
   .action(async (action, options) => {
     const { skillRegistryCommand } = await import('./commands/skill-install.js');
     await skillRegistryCommand(action, options);
@@ -1001,6 +1002,7 @@ program
   .description('Install skills from the registry or any git repo')
   .option('--path <dir>', 'Subdirectory in repo containing skills')
   .option('--force', 'Reinstall even if already installed')
+  .option('--sha256 <hash>', 'Require the downloaded skill content to match this SHA-256 hash')
   .action(async (sourceArg, options) => {
     const { skillInstallCommand } = await import('./commands/skill-install.js');
     await skillInstallCommand(sourceArg, options);

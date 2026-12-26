@@ -1,6 +1,7 @@
-import { existsSync, readdirSync, readFileSync, mkdirSync, writeFileSync, cpSync, rmSync, statSync, unlinkSync, copyFileSync, lstatSync, realpathSync, type Stats } from "fs";
+import { existsSync, readdirSync, readFileSync, mkdirSync, writeFileSync, cpSync, rmSync, statSync, unlinkSync, copyFileSync, lstatSync, realpathSync, readlinkSync, type Stats } from "fs";
 import { join, basename, dirname, resolve, relative, isAbsolute, sep, posix, win32 } from "path";
 import { fileURLToPath } from "url";
+import { createHash, timingSafeEqual } from "crypto";
 import { execFileSync } from "child_process";
 import { buildMcpServerEnv } from "../../mcps/connection/process-spawner.js";
 import { getConfigDir } from "../../core/config-paths.js";
@@ -10,6 +11,7 @@ interface RegistrySource {
   url: string;
   description?: string | undefined;
   license?: string | undefined;
+  sha256?: string | undefined;
 }
 
 interface LocalRegistry {
@@ -168,6 +170,60 @@ function assertTreeContained(root: string, start: string, label = "Skill path"):
     visited.add(real);
     for (const entry of readdirSync(real)) pending.push(join(real, entry));
   }
+}
+
+/** Reject symlinks in installer-owned paths below the current project. */
+function assertProjectInstallPath(target: string): void {
+  const root = realpathSync(process.cwd());
+  const rel = relative(resolve(process.cwd()), resolve(target));
+  if (!isWithin(resolve(process.cwd()), resolve(target))) {
+    throw new Error("Skill installation path must stay inside the project.");
+  }
+  let current = root;
+  for (const part of rel ? rel.split(sep) : []) {
+    current = join(current, part);
+    const st = lstatIfExists(current);
+    if (!st) break;
+    if (st.isSymbolicLink()) {
+      throw new Error("Skill installation path must not contain symbolic links.");
+    }
+    if (st.isFile() && st.nlink > 1) {
+      throw new Error("Skill installation path must not contain hard-linked files.");
+    }
+  }
+}
+
+function validateSha256(value: unknown): asserts value is string | undefined {
+  if (value === undefined) return;
+  if (typeof value !== "string" || !/^[a-fA-F0-9]{64}$/.test(value)) {
+    throw new Error("Skill content hash must be a 64-character SHA-256 hex digest.");
+  }
+}
+
+/** Deterministic hash of the selected skill tree, excluding Git metadata. */
+function hashSkillTree(root: string): string {
+  const hash = createHash("sha256");
+  const visit = (dir: string): void => {
+    for (const name of readdirSync(dir).sort()) {
+      if (name === ".git") continue;
+      const file = join(dir, name);
+      const st = lstatSync(file);
+      const rel = relative(root, file).split(sep).join("/");
+      if (st.isDirectory()) {
+        hash.update(JSON.stringify(["directory", rel]) + "\n");
+        visit(file);
+      } else if (st.isFile()) {
+        const digest = createHash("sha256").update(readFileSync(file)).digest("hex");
+        hash.update(JSON.stringify(["file", rel, digest]) + "\n");
+      } else if (st.isSymbolicLink()) {
+        hash.update(JSON.stringify(["symlink", rel, readlinkSync(file)]) + "\n");
+      } else {
+        throw new Error("Skill content contains an unsupported file type.");
+      }
+    }
+  };
+  visit(root);
+  return hash.digest("hex");
 }
 
 function skillDestination(skillsDir: string, sourcePrefix: string, name: string): string {
@@ -515,7 +571,7 @@ function installFlatMd(repoDir: string, skillsDir: string, sourcePrefix: string,
 
 export async function skillInstallCommand(
   sourceArg?: string,
-  options?: { force?: boolean; path?: string },
+  options?: { force?: boolean; path?: string; sha256?: string },
 ): Promise<void> {
   const registry = getRegistry();
   const skillsDir = join(process.cwd(), ".opencode", "skills");
@@ -576,6 +632,18 @@ export async function skillInstallCommand(
   const sourcePrefix = resolveSourcePrefix(sourceArg, source);
 
   const tmpDir = join(process.cwd(), ".opencode", "_tmp", "install");
+  validateSha256(options?.sha256);
+  validateSha256(source?.sha256);
+  if (
+    options?.sha256 !== undefined &&
+    source?.sha256 !== undefined &&
+    options.sha256.toLowerCase() !== source.sha256.toLowerCase()
+  ) {
+    throw new Error("Skill content hash does not match the registered source.");
+  }
+  const expectedHash = source?.sha256 ?? options?.sha256;
+  assertProjectInstallPath(tmpDir);
+  assertProjectInstallPath(skillsDir);
   let count = 0;
   let removed = 0;
   let format: RepoFormat = "unknown";
@@ -593,6 +661,17 @@ export async function skillInstallCommand(
     format = detected.format;
     const root = containedPath(repoDir, relative(repoDir, detected.root), "Skill path");
 
+    const contentHash = hashSkillTree(searchDir);
+    if (expectedHash !== undefined) {
+      const actual = Buffer.from(contentHash, "hex");
+      const expected = Buffer.from(expectedHash, "hex");
+      if (!timingSafeEqual(actual, expected)) {
+        throw new Error("Skill content hash verification failed.");
+      }
+    }
+    console.log("  Content SHA-256: " + contentHash);
+
+    assertProjectInstallPath(skillsDir);
     // Validate existing destinations before removing or replacing any installed skills.
     if (existsSync(skillsDir)) {
       for (const entry of readdirSync(skillsDir)) {
@@ -625,6 +704,7 @@ export async function skillInstallCommand(
       }
     }
   } finally {
+    assertProjectInstallPath(dirname(tmpDir));
     rmSync(tmpDir, { recursive: true, force: true });
   }
 
@@ -680,8 +760,10 @@ export async function skillRegistryCommand(
 
     validateDirectoryName(name, "skill source name");
     requireRepoSlug(url);
+    validateSha256(args?.sha256);
 
     const localPath = getLocalRegistryPath();
+    assertProjectInstallPath(localPath);
     let existing = { sources: [] } as LocalRegistry;
     if (existsSync(localPath)) {
       existing = JSON.parse(readFileSync(localPath, "utf-8"));
@@ -692,6 +774,7 @@ export async function skillRegistryCommand(
       url,
       description: args?.desc || args?.description,
       license: args?.license,
+      ...(args?.sha256 !== undefined ? { sha256: args.sha256.toLowerCase() } : {}),
     };
 
     const idx = existing.sources.findIndex((s) => s.name === name);
@@ -717,6 +800,7 @@ export async function skillRegistryCommand(
     }
 
     const localPath = getLocalRegistryPath();
+    assertProjectInstallPath(localPath);
     if (!existsSync(localPath)) {
       console.log(`  "${name}" not found in local registry.`);
       return;

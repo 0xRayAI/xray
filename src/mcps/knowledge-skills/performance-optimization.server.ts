@@ -7,10 +7,9 @@
 
 import { frameworkLogger, generateJobId } from "../../core/framework-logger.js";
 import { isDirectRun } from "../direct-run.js";
-import fs from "fs";
+import { knowledgeFs as fs, clampDepth, safeResolvePath } from "../shared/knowledge-skill-fs.js";
 import path from "path";
 import os from "os";
-import { execSync } from "child_process";
 import { XrayKnowledgeSkillBase } from "../shared/knowledge-skill-base.js";
 
 interface ProfileApplicationArgs {
@@ -1012,7 +1011,8 @@ ${result.recommendations.slice(0, 5).map((r, i) => `${i + 1}. ${r}`).join("\n") 
     const benchmarks: Benchmark[] = [];
     let comparison: BenchmarkComparison | undefined;
 
-    if (testFile && fs.existsSync(path.join(projectRoot, testFile))) {
+    const projectDir = safeResolvePath(process.cwd(), projectRoot);
+    if (testFile && fs.existsSync(safeResolvePath(projectDir, testFile))) {
       const benchmark = this.runSingleBenchmark(projectRoot, testFile, iterations, warmupRuns);
       benchmarks.push(benchmark);
     } else {
@@ -1952,8 +1952,9 @@ ${result.recommendations.slice(0, 5).map((r, i) => `${i + 1}. ${r}`).join("\n") 
     const extensions = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"];
     const files: string[] = [];
 
+    const depthLimit = clampDepth(maxDepth);
     const scanDir = (dir: string, depth: number) => {
-      if (depth > maxDepth) return;
+      if (depth > depthLimit) return;
 
       try {
         const items = fs.readdirSync(dir);

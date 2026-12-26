@@ -103,14 +103,10 @@ function localRegistry(sources: Array<{ name: string; url: string }>): string {
 }
 
 function mcp(tool: string, args: Record<string, unknown>): Promise<unknown> {
-  const server = Object.create(SkillInvocationServer.prototype) as SkillInvocationServer;
-  const handlers: Record<string, (a: Record<string, unknown>) => Promise<unknown>> = {
-    "install-skill": (a) =>
-      (server as unknown as { handleInstallSkill: (x: unknown) => Promise<unknown> }).handleInstallSkill(a),
-    "skill-registry-add": (a) =>
-      (server as unknown as { handleSkillRegistryAdd: (x: unknown) => Promise<unknown> }).handleSkillRegistryAdd(a),
-  };
-  return ({ handlers } as McpHandlers).handlers[tool]!(args);
+  const server = new SkillInvocationServer() as unknown as McpHandlers;
+  const handler = server.handlers[tool];
+  if (!handler) return Promise.reject(new Error("Unknown tool: " + tool));
+  return handler(args);
 }
 
 beforeEach(() => {
@@ -344,17 +340,44 @@ describe("skill-install security (#1493)", () => {
     expect(installed()).toEqual(["other--keep", "repo--nested-skill"]);
   });
 
-  it("enforces the same validation through the MCP install and registry tools", async () => {
+  it("no longer exposes MCP install and registry mutation tools", async () => {
     await expect(mcp("install-skill", { source: "owner/repo; touch /tmp/pwn" })).rejects.toThrow();
     await expect(mcp("install-skill", { source: "file:///tmp/repo" })).rejects.toThrow();
     await expect(mcp("install-skill", { source: "owner/repo", path: "../../outside" })).rejects.toThrow();
     await expect(mcp("install-skill", { source: "" })).rejects.toThrow();
-    await expect(mcp("install-skill", { source: 42 })).rejects.toThrow();
+    await expect(mcp("install-skill", { source: 42 } as unknown as Record<string, unknown>)).rejects.toThrow();
     await expect(mcp("skill-registry-add", { name: "custom", url: "http://github.com/owner/repo" })).rejects.toThrow();
+    await expect(mcp("install-skill", { source: "https://github.com/owner/repo", path: "nested" })).rejects.toThrow();
+    expect(installed()).toEqual([]);
+    expect(state.calls).toEqual([]);
+  });
+
+  it("verifies pinned content hashes before replacing installed skills", async () => {
+    await skillInstallCommand("owner/repo");
+    const logs = vi.mocked(console.log).mock.calls.flat().map(String);
+    const line = logs.find((entry) => entry.includes("Content SHA-256:"));
+    expect(line).toBeDefined();
+    const hash = line!.trim().split(" ").pop()!;
+    expect(hash).toMatch(/^[a-f0-9]{64}$/);
+
+    await skillRegistryCommand("add", { name: "pinned", url: "https://github.com/owner/repo", sha256: hash });
+    await skillInstallCommand("pinned");
+    expect(installed()).toContain("pinned--root-skill");
+
+    state.populate = (dir) => writeSkill(path.join(dir, "skills", "changed"), "changed");
+    await expect(skillInstallCommand("pinned")).rejects.toThrow(/hash verification failed/);
+    await expect(skillInstallCommand("owner/repo", { sha256: "0".repeat(64) })).rejects.toThrow(/hash verification failed/);
+    expect(installed()).toEqual(["pinned--root-skill", "repo--root-skill"]);
+  });
+
+  it("rejects symlinked installer and registry directories before making changes", async () => {
+    fs.symlinkSync(outside, path.join(state.project, ".opencode"), "dir");
+    await expect(skillInstallCommand("owner/repo")).rejects.toThrow(/symbolic links/);
     expect(state.calls).toEqual([]);
 
-    await mcp("install-skill", { source: "https://github.com/owner/repo", path: "nested" });
-    expect(installed()).toEqual(["repo--nested-skill"]);
-    expect(state.calls.every((c) => !c.legacyShell && c.options.shell === false)).toBe(true);
+    fs.symlinkSync(outside, path.join(state.project, ".xray"), "dir");
+    await expect(skillRegistryCommand("add", { name: "custom", url: "https://github.com/owner/repo" })).rejects.toThrow(/symbolic links/);
+    await expect(skillRegistryCommand("remove", { name: "custom" })).rejects.toThrow(/symbolic links/);
+    expect(fs.existsSync(path.join(outside, "skill-registry.json"))).toBe(false);
   });
 });

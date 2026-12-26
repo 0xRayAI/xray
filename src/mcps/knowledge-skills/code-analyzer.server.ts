@@ -12,7 +12,7 @@
 
 import { XrayKnowledgeSkillBase } from "../shared/knowledge-skill-base.js";
 import { isDirectRun } from "../direct-run.js";
-import * as fs from "fs";
+import { knowledgeFs as fs, clampDepth, clampResults, safeResolvePath } from "../shared/knowledge-skill-fs.js";
 import * as path from "path";
 import { frameworkLogger } from "../../core/framework-logger.js";
 import { createGracefulShutdown } from "../../utils/shutdown-handler.js";
@@ -385,9 +385,10 @@ class CodeAnalyzerServer extends XrayKnowledgeSkillBase {
   }
 
   private handleExploreCodebase(args: unknown) {
-    const { patterns, basePath = ".", maxResults = 50 } = args as { patterns: string[]; basePath?: string; maxResults?: number };
+    const { patterns, basePath = ".", maxResults: requestedResults = 50 } = args as { patterns: string[]; basePath?: string; maxResults?: number };
+    const maxResults = clampResults(requestedResults);
     const results: string[] = [];
-    const root = path.resolve(basePath);
+    const root = safeResolvePath(process.cwd(), basePath);
     const walk = (dir: string, depth = 0) => {
       if (results.length >= maxResults || depth > 10) return;
       try {
@@ -411,9 +412,10 @@ class CodeAnalyzerServer extends XrayKnowledgeSkillBase {
   }
 
   private handleFindPatterns(args: unknown) {
-    const { pattern, fileTypes = [], basePath = ".", maxMatches = 100 } = args as { pattern: string; fileTypes?: string[]; basePath?: string; maxMatches?: number };
+    const { pattern, fileTypes = [], basePath = ".", maxMatches: requestedMatches = 100 } = args as { pattern: string; fileTypes?: string[]; basePath?: string; maxMatches?: number };
+    const maxMatches = clampResults(requestedMatches);
     const results: PatternMatch[] = [];
-    const root = path.resolve(basePath);
+    const root = safeResolvePath(process.cwd(), basePath);
     const search = (file: string) => {
       try {
         const lines = fs.readFileSync(file, "utf-8").split("\n");
@@ -468,8 +470,9 @@ class CodeAnalyzerServer extends XrayKnowledgeSkillBase {
   }
 
   private handleGetFileStructure(args: unknown) {
-    const { path: dirPath, maxDepth = 3, includeFiles = true } = args as { path: string; maxDepth?: number; includeFiles?: boolean };
-    const root = path.resolve(dirPath);
+    const { path: dirPath, maxDepth: requestedDepth = 3, includeFiles = true } = args as { path: string; maxDepth?: number; includeFiles?: boolean };
+    const maxDepth = clampDepth(requestedDepth);
+    const root = safeResolvePath(process.cwd(), dirPath);
     const build = (dir: string, depth: number): FileTreeNode | null => {
       if (depth > maxDepth) return null;
       try {
@@ -486,7 +489,8 @@ class CodeAnalyzerServer extends XrayKnowledgeSkillBase {
   }
 
   private handleAnalyzeDependencies(args: unknown) {
-    const { rootDir, maxDepth = 3 } = args as { rootDir: string; maxDepth?: number };
+    const { rootDir, maxDepth: requestedDepth = 3 } = args as { rootDir: string; maxDepth?: number };
+    const maxDepth = clampDepth(requestedDepth);
     const deps: Record<string, string[]> = {};
     const visited = new Set<string>();
     const process = (file: string, depth: number) => {
@@ -513,7 +517,7 @@ class CodeAnalyzerServer extends XrayKnowledgeSkillBase {
         }
       } catch { /* skip */ }
     };
-    walk(path.resolve(rootDir), 0);
+    walk(safeResolvePath(globalThis.process.cwd(), rootDir), 0);
     return { content: [{ type: "text", text: JSON.stringify({ totalFiles: Object.keys(deps).length, externalDependencies: [...new Set(Object.values(deps).flat())], dependencies: deps }, null, 2) }] };
   }
 
@@ -549,7 +553,7 @@ class CodeAnalyzerServer extends XrayKnowledgeSkillBase {
         }
       } catch { /* skip */ }
     };
-    walk(path.resolve(directory));
+    walk(safeResolvePath(process.cwd(), directory));
     const duplicates = [...blocks.entries()].filter(([_, f]) => f.length > 1).map(([block, files]) => ({ block: block.substring(0, 100) + "...", files, length: block.split("\n").length }));
     return { content: [{ type: "text", text: JSON.stringify({ totalDuplicates: duplicates.length, duplicates }, null, 2) }] };
   }
