@@ -26,8 +26,9 @@ function runWithUtils(utils: string | null, input = JSON.stringify({ tool_name: 
   mkdirSync(hooks, { recursive: true });
   mkdirSync(path.join(root, 'integrations', 'hooks'), { recursive: true });
   copyFileSync(path.join(srcHooks, 'pre-tool-use.js'), path.join(hooks, 'pre-tool-use.js'));
+  copyFileSync(path.join(repoRoot, 'src/integrations/hooks/host-pre-tool-gate.mjs'), path.join(root, 'integrations', 'hooks', 'host-pre-tool-gate.mjs'));
   writeFileSync(path.join(root, 'integrations', 'hooks', 'pre-tool-speak.mjs'),
-    'export const lensDecision = () => null; export const repertoireRoute = () => null;\n');
+    'export const lensBeforeResearch = () => null; export const lensDecision = () => null; export const repertoireRoute = () => null;\n');
   writeFileSync(path.join(root, 'package.json'), '{"type":"module"}\n');
   if (utils !== null) writeFileSync(path.join(hooks, 'cursor-hook-utils.js'), utils);
   const r = spawnSync(process.execPath, [path.join(hooks, 'pre-tool-use.js')], { cwd: root, input, encoding: 'utf8' });

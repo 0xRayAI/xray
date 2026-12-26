@@ -942,42 +942,32 @@ async function handleDelegationGate(command, projectRoot, logDir) {
       await recordHermesSynthesisTurn(projectRoot, sessionId);
     }
 
-    const features = gate.loadDelegationGateFeatures(projectRoot, host);
-    const outcome = gate.evaluatePreToolGate(tool, args, {
-      projectRoot,
-      sessionId,
-      features,
-      host,
+    const { evaluatePreToolGate } = await import("./pre-tool-gate.mjs");
+    const { loadSpeakFromPath } = await import("../hooks/host-pre-tool-gate.mjs");
+    // Hermes commands cannot select another host's profile.
+    if (host !== "hermes") {
+      return { allow: false, phase: "pre", gate: "unknown-host", reason: "Hermes bridge only evaluates the hermes host" };
+    }
+    const decision = await evaluatePreToolGate(tool, args, { projectRoot, sessionId }, {
+      gate,
+      loadSpeak: () => loadSpeakFromPath(resolveSpeakPath()),
     });
+    if (decision.stage === "error") throw decision.error;
 
-    if (!outcome.allow) {
+    if (decision.allow !== true) {
+      if (decision.stage === "lens") {
+        return { allow: false, phase: "pre", gate: decision.gate, reason: decision.reason };
+      }
       logToActivity(
         logDir,
-        `[delegation-gate] deny tool=${tool} gate=${outcome.gate} reason=${outcome.reason}`,
+        `[delegation-gate] deny tool=${tool} gate=${decision.gate} reason=${decision.reason}`,
       );
-      return { phase: "pre", ...outcome };
+      return { phase: "pre", ...decision.core, allow: false, reason: decision.reason, gate: decision.gate };
     }
-
-    const spoken = `${tool} ${JSON.stringify(args)}`.slice(0, 500);
-    const speakPath = resolveSpeakPath();
-    if (!speakPath) {
-      throw new Error("pre-tool-speak.mjs missing — re-run: npx 0xray hermes install --force");
+    if (decision.stage === "lens") {
+      return { phase: "pre", ...decision.core, gate: "lens", reason: decision.reason };
     }
-    const { lensDecision, repertoireRoute } = await import(pathToFileURL(speakPath).href);
-    const lens = lensDecision(projectRoot, tool, spoken);
-    if (lens?.decision === "deny") {
-      return {
-        allow: false,
-        phase: "pre",
-        gate: lens.gate || "lens",
-        reason: lens.reason,
-      };
-    }
-    if (lens?.decision === "allow" && lens.reason) {
-      return { phase: "pre", ...outcome, gate: "lens", reason: lens.reason };
-    }
-    const route = repertoireRoute(spoken);
-    return { phase: "pre", ...outcome, ...(route || {}) };
+    return { phase: "pre", ...decision.core, ...(decision.route || {}), allow: true };
   } catch (error) {
     const message = `delegation-gate failed: ${error.message || error}`;
     logToActivity(logDir, `[delegation-gate] error ${message}`);

@@ -256,7 +256,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "5176b205d14bb670",
-       "codeHash": "4889e3cd1df6",
+       "codeHash": "48d3cfbf66c6",
        "observed": "PASS: package.json bin exposes only 0xray. integration.ts guards main() with the shared moduleInvokedDirectly from src/utils/runtime-helpers.mjs.",
        "gapStatus": "RULED: RQ-D3-02 KEEP 0xray-integration bin removed (#1458)"
       },
@@ -275,7 +275,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "341245b614db4e38",
-       "codeHash": "4bda9e605610"
+       "codeHash": "75d4c02f9e9f"
       }
      ],
      "hash": "5998aba783f08def"
@@ -309,7 +309,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "8d6fa6747c9cf4d6",
-       "codeHash": "93905719f7d9"
+       "codeHash": "569960d407fc"
       },
       {
        "id": "L-D3-12",
@@ -317,14 +317,14 @@
        "expected": "rule: R-D3-09 (UC-D3-07): Every static entry in package.json files[] exists on disk or is produced by npm run build.",
        "observed": "PASS: scripts/integrations is not on disk and is not in package.json files.",
        "sites": [
-        "package.json:161#files"
+        "package.json:162#files"
        ],
        "scenario": "D3:L-D3-12:no-integrations-dir",
        "covered": false,
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "9ffd2297acc52e17",
-       "codeHash": "93905719f7d9"
+       "codeHash": "569960d407fc"
       },
       {
        "id": "L-D3-13",
@@ -332,14 +332,14 @@
        "expected": "rule: R-D3-10 (UC-D3-07): dependencies lists only runtime-imported packages with no unused libraries or dead ambient .d.ts shims.",
        "observed": "PASS: jsonwebtoken and its type package are not dependencies, and the local declaration file is gone.",
        "sites": [
-        "package.json:240#dependencies"
+        "package.json:251#dependencies"
        ],
        "scenario": "D3:L-D3-13:no-jsonwebtoken",
        "covered": false,
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "9453e4bd9e68d458",
-       "codeHash": "93905719f7d9"
+       "codeHash": "569960d407fc"
       },
       {
        "id": "L-D3-17",
@@ -354,7 +354,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "99da92bf0114c998",
-       "codeHash": "93905719f7d9"
+       "codeHash": "569960d407fc"
       }
      ],
      "hash": "7d5bd526db0f1fce"
@@ -396,14 +396,14 @@
        "expected": "rule: R-D3-12 (UC-D3-07): Root 0xray only packs grok-bot entrypoints whose required lib/*.cjs modules are present or handles missing subpackage libs cleanly.",
        "observed": "PASS: the root package ships grok-bot.js together with bifrost-cli, kit-tools, and the other libs that file requires.",
        "sites": [
-        "package.json:222#grok-bot.js"
+        "package.json:233#grok-bot.js"
        ],
        "scenario": "D3:L-D3-15:grok-bot-libs",
        "covered": false,
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "4cc505bd5c5f03d9",
-       "codeHash": "93905719f7d9"
+       "codeHash": "569960d407fc"
       },
       {
        "id": "L-D3-18",

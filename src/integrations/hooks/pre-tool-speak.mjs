@@ -64,6 +64,8 @@ export function repertoireRoute(operation) {
   }
 }
 
+export { lensBeforeResearch };
+
 /** The card for this tool, or null when the tool just runs. */
 export function lensDecision(root, toolName, spoken) {
   try {

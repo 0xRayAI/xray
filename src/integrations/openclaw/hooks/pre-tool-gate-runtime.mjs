@@ -125,52 +125,40 @@ function readStdin() {
 }
 
 async function decide(event, gate) {
-  const projectRoot =
-    event.cwd || event.workspaceRoot || event.projectRoot || process.cwd();
-  const sessionId = event.sessionId || event.session_id || 'openclaw';
-  const toolName = event.tool || event.toolName || event.name || 'unknown';
-  const args = event.args || event.toolInput || event.input || {};
-  const features = gate.loadDelegationGateFeatures(projectRoot, 'openclaw');
-  const outcome = gate.evaluatePreToolGate(toolName, args, {
-    projectRoot,
-    sessionId,
-    features,
-    host: 'openclaw',
+  const seamPath = [
+    join(__dirname, '../../hooks/host-pre-tool-gate.mjs'),
+    firstExisting([
+      'dist/integrations/hooks/host-pre-tool-gate.mjs',
+      'src/integrations/hooks/host-pre-tool-gate.mjs',
+    ]),
+  ].find((candidate) => candidate && existsSync(candidate));
+  if (!seamPath) throw new Error('host-pre-tool-gate.mjs missing — build 0xray or npm install 0xray');
+  const { createHostPreToolGate, loadSpeakFromPath } = await import(pathToFileURL(seamPath).href);
+  const evaluatePreToolGate = createHostPreToolGate('openclaw', {
+    gate,
+    loadSpeak: () => loadSpeakFromPath(resolveSpeakPath()),
+    routeAfterLensNotice: true,
   });
-  if (!outcome.allow) {
-    return {
-      action: 'block',
-      allow: false,
-      reason: outcome.reason,
-      gate: outcome.gate,
-    };
+  const decision = await evaluatePreToolGate(
+    event.tool || event.toolName || event.name || 'unknown',
+    event.args || event.toolInput || event.input || {},
+    {
+      projectRoot: event.cwd || event.workspaceRoot || event.projectRoot || process.cwd(),
+      sessionId: event.sessionId || event.session_id || 'openclaw',
+    },
+  );
+  if (decision.allow !== true) {
+    return { action: 'block', allow: false, reason: decision.reason, gate: decision.gate };
   }
-
-  const spoken = `${toolName} ${JSON.stringify(args)}`.slice(0, 500);
-  const speakPath = resolveSpeakPath();
-  if (!speakPath) {
-    throw Object.assign(new Error('pre-tool-speak.mjs missing — build 0xray or npm install 0xray'), { code: 'ERR_MODULE_NOT_FOUND' });
-  }
-  const { lensDecision, repertoireRoute } = await import(pathToFileURL(speakPath).href);
-  const lens = lensDecision(projectRoot, toolName, spoken);
-  if (lens?.decision === 'deny') {
-    return {
-      action: 'block',
-      allow: false,
-      reason: lens.reason,
-      gate: lens.gate || 'lens',
-    };
-  }
-  const route = repertoireRoute(spoken);
   const allowed = {
     action: 'allow',
     allow: true,
-    reason: lens?.reason || outcome.reason,
-    gate: lens?.reason ? 'lens' : outcome.gate,
-    warn: Boolean(lens?.reason || outcome.reason),
+    reason: decision.reason,
+    gate: decision.stage === 'lens' ? 'lens' : decision.gate,
+    warn: Boolean(decision.reason),
   };
-  if (route?.hookSpecificOutput) {
-    allowed.hookSpecificOutput = route.hookSpecificOutput;
+  if (decision.route?.hookSpecificOutput) {
+    allowed.hookSpecificOutput = decision.route.hookSpecificOutput;
   }
   return allowed;
 }
