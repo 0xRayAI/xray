@@ -138,7 +138,7 @@ function cleanEnv() {
   return env;
 }
 
-function run(cmd, args, cwd, forward = false, step = cmd) {
+function run(cmd, args, cwd, forward = false) {
   try {
     const options = {
       cwd,
@@ -148,6 +148,7 @@ function run(cmd, args, cwd, forward = false, step = cmd) {
       maxBuffer: 64 * 1024 * 1024,
     };
     if (forward && quiet) {
+      const step = cmd === "npm" ? "build" : path.basename(args[0]) === "wear-cursor-hooks.cjs" ? "wear" : "doctor";
       const r = spawnSync(cmd, args, options);
       if (r.error || r.status !== 0) {
         const e = r.error || new Error("Command failed: " + [cmd, ...args].join(" "));
@@ -427,7 +428,7 @@ function cut(opts = {}) {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), "xray-hotpack-cut-"));
   try {
     if (rootPkg.scripts && typeof rootPkg.scripts.build === "string") {
-      run("npm", ["run", "build"], root, true, "build");
+      run("npm", ["run", "build"], root, true);
     }
     const packages = [];
     for (const source of sources) {
@@ -1098,14 +1099,14 @@ function wearInstalled(target) {
   const installed = checked(target, PACKAGES["0xray"], "dir");
   const wearScript = checked(installed, "scripts/node/wear-cursor-hooks.cjs");
   if (!lstat(wearScript)) throw new Error("installed 0xray package has no wear engine");
-  run(process.execPath, [wearScript, target], target, true, "wear");
+  run(process.execPath, [wearScript, target], target, true);
 }
 
 function runDoctor(target) {
   const installed = checked(target, PACKAGES["0xray"], "dir");
   const cli = checked(installed, "dist/cli/index.js");
   if (!lstat(cli)) throw new Error("installed 0xray package has no doctor CLI");
-  run(process.execPath, [cli, "doctor"], target, true, "doctor");
+  run(process.execPath, [cli, "doctor"], target, true);
   const s = status({ dir: target });
   if (!s.ok) throw new Error(formatStatus(s));
   return s;
