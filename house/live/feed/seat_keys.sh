@@ -7,6 +7,38 @@
 # of strings or objects with id / plate.seat). Unset keeps the example seat list.
 # Service: LIVE_RAILWAY_SERVICE (required for publish, no default; ours is burst-live, #1047). Deploy dir: MESH_APP_DEPLOY_DIR (default /srv/live/deploy).
 set -euo pipefail
+
+# Help and argument validation happen before any seat configuration or key is read.
+for arg in "$@"; do
+  case "$arg" in
+    --help|-h)
+      action="$1"
+      if [ "$action" = "--help" ] || [ "$action" = "-h" ]; then
+        action=""
+        if [ "$#" -gt 1 ]; then action="$2"; fi
+      fi
+      case "$action" in
+        mint) echo "usage: seat-keys mint" ;;
+        publish) echo "usage: seat-keys publish" ;;
+        *)
+          echo "usage: seat-keys mint|publish"
+          echo "  mint     create missing keys in SEAT_KEYS_DIR"
+          echo "  publish  set SEAT_KEYS (sha256 hashes only) on Railway service LIVE_RAILWAY_SERVICE"
+          ;;
+      esac
+      exit 0
+      ;;
+  esac
+done
+if [ "$#" -gt 1 ]; then
+  case "$1" in
+    mint|publish)
+      echo "usage: $0 mint|publish" >&2
+      exit 2
+      ;;
+  esac
+fi
+
 DIR=${SEAT_KEYS_DIR:-/srv/live/run/secrets/seat-keys}
 SERVICE=${LIVE_RAILWAY_SERVICE:-}
 DEPLOY=${MESH_APP_DEPLOY_DIR:-/srv/live/deploy}

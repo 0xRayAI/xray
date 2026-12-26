@@ -346,6 +346,21 @@ function grantReport(file = grantPath()) {
   return `Grant file: present\nMode: 0${mode.toString(8)}\nPath: ${file}`;
 }
 
+const HELP_VALUE_FLAGS = new Set([
+  '--owner', '--name', '--public-key', '--intent', '--signature', '--delegate',
+  '--from', '--to', '--amount', '--agent', '--out', '--actions', '--destinations',
+  '--per-tx', '--daily', '--weekly', '--monthly', '--hourly', '--owner-approval',
+]);
+
+function helpRequested(argv) {
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--help' || arg === '-h') return true;
+    if (HELP_VALUE_FLAGS.has(arg) && i + 1 < argv.length && !argv[i + 1].startsWith('--')) i += 1;
+  }
+  return false;
+}
+
 function parseFlags(argv) {
   const out = { _: [] };
   for (let i = 0; i < argv.length; i += 1) {
@@ -571,6 +586,14 @@ async function signDelegate(saved, env = process.env) {
 async function runNearAgentCli(argv, io = {}) {
   const stdout = io.stdout || process.stdout;
   const stderr = io.stderr || process.stderr;
+  if (Array.isArray(argv) && helpRequested(argv)) {
+    const command = parseFlags(argv)._[0];
+    const lines = USAGE.split('\n');
+    const specific = lines.filter((line) => line.split(' ')[2] === command);
+    const selected = specific.length ? specific : lines;
+    stdout.write('usage: ' + selected.join('\n       ') + '\n');
+    return 0;
+  }
   const fetchImpl = io.fetch;
   const apiFactory = io.apiFactory || liveApi;
   const flags = parseFlags(argv);

@@ -396,7 +396,17 @@ async function getQuote(opts = {}) {
 function runNear1clickCli(argv, io = {}) {
   const stdout = io.stdout || process.stdout;
   const stderr = io.stderr || process.stderr;
-  if (!argv || argv[0] === '--help' || argv[0] === '-h') {
+  if (argv) {
+    for (let i = 0; i < argv.length; i += 1) {
+      const arg = argv[i];
+      if (arg === '--help' || arg === '-h') {
+        stdout.write('usage: ' + LEDGER_USAGE + '\n');
+        return 0;
+      }
+      if (arg === '--ledger' && i + 1 < argv.length && !argv[i + 1].startsWith('--')) i += 1;
+    }
+  }
+  if (!argv) {
     stdout.write(`${LEDGER_USAGE}\n`);
     return argv && argv[0] ? 0 : 2;
   }

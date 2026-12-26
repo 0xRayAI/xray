@@ -341,7 +341,7 @@
     "suit": {
       "kind": "suit",
       "version": "5",
-      "sha256": "e06c68dc5570919135f73fb7b751dde29b5314b6e47355c059f1d92a9447a0ba",
+      "sha256": "763e50b7092c7d8b787cfa8f8285d5aaa18ec672a032f773aa123e8bbc69ab4c",
       "files": {
         ".github/workflows/exo-suit.yml": {
           "sha256": "9b58618f90d484c13f80bdcea43cb4c0563bf883fe7514c34012186828e9c361",
@@ -564,7 +564,7 @@
           "mode": 420
         },
         "house/live/tools/exit-gate.mjs": {
-          "sha256": "c727d38757ddd2329db4fac080b8b9ec831501b875e4f4a1df2e6cbf9c6b7779",
+          "sha256": "f4e0fceae002001397e6c99904fe81943f191c2e7c5ef09dd82b13c24140b82e",
           "mode": 420
         },
         "house/live/tools/packet-body.mjs": {
@@ -606,5 +606,5 @@
       }
     }
   },
-  "sha256": "512fa044f772677d98a999d8a8a42edd32715d5db98e455b5a67880757693c54"
+  "sha256": "26deb4b29f45620f83bda99828b970c5fe8c7d4563b0f6e4cf5ab21a1a45ca54"
 }

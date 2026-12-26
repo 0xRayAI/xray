@@ -129,6 +129,11 @@ export function findSuitRoot(start) {
 }
 
 async function main() {
+  // --git and --exo take optional directories; neither consumes an argument starting with '-'.
+  if (process.argv.slice(2).some((arg) => arg === '--help' || arg === '-h')) {
+    process.stdout.write('usage: exit-gate [--git [dir]] [--exo [dir]] <file>...\n');
+    return;
+  }
   const { files, gitDir, exoDir } = parseArgs(process.argv.slice(2));
   if (!files.length) {
     process.stderr.write('usage: exit-gate.mjs [--git [dir]] [--exo [dir]] <file>...\n');

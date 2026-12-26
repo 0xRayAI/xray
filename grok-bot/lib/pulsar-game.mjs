@@ -204,6 +204,14 @@ export function claimPulsar(opts) {
 
 export function runRangeCli(argv, io = {}) {
   const stdout = io.stdout || process.stdout;
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--help' || arg === '-h') {
+      stdout.write('usage: grok-bot range <charge> [--seat <seat>]\n');
+      return 0;
+    }
+    if (arg === '--seat' && i + 1 < argv.length && !argv[i + 1].startsWith('--')) i += 1;
+  }
   const cwd = io.cwd || process.cwd();
   let seat = '';
   const words = [];
