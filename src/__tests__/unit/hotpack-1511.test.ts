@@ -354,6 +354,9 @@ describe("hotpack workflow (#1511)", { retry: 0, timeout: 60000 }, () => {
 
     // Publish fixture releases to a local registry. Status and doctor must not graduate.
     put(path.join(source, "marker.txt"), "release\n");
+    for (const file of [path.join(source, "package.json"), path.join(source, "grok-bot/package.json")]) {
+      putJson(file, { ...json(file), version: "1.0.1" });
+    }
     commit(source);
     const release = cut(["--with-grok-bot", "--out", path.join(work, "release")]);
     const db: Record<string, any> = {};
@@ -388,11 +391,11 @@ describe("hotpack workflow (#1511)", { retry: 0, timeout: 60000 }, () => {
     refused(["graduate", "--dir", target, "--version", "9.9.9", "--registry", url], /npm view failed|not found/);
     expect(fs.readFileSync(stateFile, "utf8")).toBe(before);
 
-    const graduated = hpOk(["graduate", "--dir", target, "--version", "1.0.0", "--grok-bot-version", "1.0.0", "--registry", url]);
+    const graduated = hpOk(["graduate", "--dir", target, "--version", "1.0.1", "--grok-bot-version", "1.0.1", "--registry", url]);
     expect(graduated).toMatchObject({ ok: true, kind: "graduated", integrity: "verified", registry: url });
     expect(fs.existsSync(stateFile)).toBe(false);
     expect(fs.existsSync(path.join(target, ".xray/state/hotpack-artifacts"))).toBe(false);
-    expect(json(path.join(target, "package.json")).dependencies).toEqual({ "0xray": "1.0.0", "@0xray/grok-bot": "1.0.0" });
+    expect(json(path.join(target, "package.json")).dependencies).toEqual({ "0xray": "1.0.1", "@0xray/grok-bot": "1.0.1" });
     expect(fs.readFileSync(installed, "utf8")).toBe("release\n");
     expect(fs.readdirSync(path.join(target, ".xray/state")).filter((n) => n.includes("hotpack-transaction") || n === "hotpack.lock" || n.endsWith(".tmp"))).toEqual([]);
     refused(["graduate", "--dir", target, "--registry", url], /not wearing a hotpack/);
@@ -457,7 +460,23 @@ describe("hotpack end to end with the real packages", { retry: 0 }, () => {
     const grokStatus = JSON.parse(must(process.execPath, [path.join(standalone, "bin/grok-bot.js"), "hotpack", "status", "--dir", target, "--json"], target, e));
     expect(grokStatus.commit).toBe(head);
 
-    const graduated = hpOk(["graduate", "--dir", target], base, e);
+    const stateBefore = fs.readFileSync(path.join(target, ".xray/state/hotpack.json"), "utf8");
+    const preview = hp(["graduate", "--dir", target, "--dry-run", "--json"], base, e);
+    const plan = JSON.parse(preview.out);
+    expect(plan, preview.all).toMatchObject({ kind: "graduate-plan", dryRun: true });
+    expect(preview.code, preview.all).toBe(plan.ok ? 0 : 1);
+    expect(fs.readFileSync(path.join(target, ".xray/state/hotpack.json"), "utf8")).toBe(stateBefore);
+    const override: string[] = [];
+    if (!plan.ok) {
+      // The current npm release may still be the hotpack's base version.
+      expect(plan.packages.some((p: any) => p.comparison !== "newer")).toBe(true);
+      const refused = hp(["graduate", "--dir", target], base, e);
+      expect(refused.code, refused.all).not.toBe(0);
+      expect(refused.err).toMatch(/refusing to graduate/);
+      expect(fs.readFileSync(path.join(target, ".xray/state/hotpack.json"), "utf8")).toBe(stateBefore);
+      override.push("--allow-downgrade");
+    }
+    const graduated = hpOk(["graduate", "--dir", target, ...override], base, e);
     expect(graduated).toMatchObject({ ok: true, kind: "graduated", integrity: "verified", registry: "https://registry.npmjs.org/" });
     expect(fs.existsSync(path.join(target, ".xray/state/hotpack.json"))).toBe(false);
     expect(fs.existsSync(path.join(target, ".xray/state/hotpack-artifacts"))).toBe(false);

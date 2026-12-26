@@ -1246,23 +1246,159 @@ function verifyRegistryIntegrity(data, integrity) {
   throw new Error("registry package has no supported integrity metadata");
 }
 
+function compareVersions(a, b) {
+  function parts(v) {
+    const [withoutBuild] = v.split("+");
+    const dash = withoutBuild.indexOf("-");
+    const core = (dash === -1 ? withoutBuild : withoutBuild.slice(0, dash)).split(".");
+    const pre = dash === -1 ? null : withoutBuild.slice(dash + 1).split(".");
+    return { core, pre };
+  }
+  function numeric(x, y) {
+    const a = BigInt(x), b = BigInt(y);
+    return a < b ? -1 : a > b ? 1 : 0;
+  }
+  const x = parts(a), y = parts(b);
+  for (let i = 0; i < 3; i++) {
+    const c = numeric(x.core[i], y.core[i]);
+    if (c) return c;
+  }
+  if (!x.pre || !y.pre) return x.pre ? -1 : y.pre ? 1 : 0;
+  for (let i = 0; i < Math.max(x.pre.length, y.pre.length); i++) {
+    const p = x.pre[i], q = y.pre[i];
+    if (p === undefined) return -1;
+    if (q === undefined) return 1;
+    if (p === q) continue;
+    const pn = /^\d+$/.test(p), qn = /^\d+$/.test(q);
+    if (pn && qn) {
+      const c = numeric(p, q);
+      if (c) return c;
+      continue;
+    }
+    if (pn !== qn) return pn ? -1 : 1;
+    return p < q ? -1 : 1;
+  }
+  return 0;
+}
+
+function registryTarball(meta, name) {
+  const value = meta.dist && meta.dist.tarball;
+  let u;
+  try {
+    if (typeof value !== "string" || !value) throw new Error("missing");
+    u = new URL(value);
+  } catch {
+    throw new Error("registry package has no valid tarball URL: " + name);
+  }
+  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname);
+  if ((u.protocol !== "https:" && !(u.protocol === "http:" && loopback)) || u.username || u.password) {
+    throw new Error("registry tarball URL must be HTTPS (HTTP is allowed only on loopback): " + name);
+  }
+  return value;
+}
+
+function graduationCheck(previous, release, opts) {
+  const c = compareVersions(release.version, previous.version);
+  const comparison = c > 0 ? "newer" : c < 0 ? "older" : "same";
+  const hashChanged = release.sha256 !== previous.sha256;
+  const required = previous.name === "0xray"
+    ? ["scripts/node/hotpack.cjs", "scripts/node/wear-cursor-hooks.cjs", "dist/cli/index.js"]
+    : ["lib/hotpack.cjs", "lib/hotpack-cli.cjs"];
+  const missing = required.filter((file) =>
+    Object.prototype.hasOwnProperty.call(previous.files, file) && !release.files.has(file));
+  if (previous.name === "0xray") {
+    for (const file of ["scripts/node/wear-cursor-hooks.cjs", "dist/cli/index.js"]) {
+      if (!release.files.has(file) && !missing.includes(file)) missing.push(file);
+    }
+  }
+  const compatible = missing.length === 0;
+  const versionAllowed = c > 0 || opts.allowDowngrade === true || (c === 0 && opts.allowSameVersion === true);
+  // An explicit downgrade may return to a release that predates hotpack support.
+  // The wear engine and doctor CLI are always required to complete graduation.
+  const compatibilityAllowed = missing.every((file) =>
+    !(previous.name === "0xray" && (file === "scripts/node/wear-cursor-hooks.cjs" || file === "dist/cli/index.js")) &&
+    (opts.allowDowngrade === true || (c === 0 && opts.allowSameVersion === true)));
+  const diagnostics = [];
+  if (c <= 0) {
+    diagnostics.push(
+      previous.name + ": graduating to " + release.version + " (<= " + previous.version +
+      ") would silently downgrade a post-" + previous.version + " hotpack to an older published build" +
+      (c === 0 ? (hashChanged ? " (same version, different SHA-256)" : " (same version, identical SHA-256)") : "") +
+      "; worn sha256 " + previous.sha256 + ", registry sha256 " + release.sha256 +
+      ". Choose a higher version or pass " + (c === 0 ? "--allow-downgrade or --allow-same-version" : "--allow-downgrade") + " to proceed intentionally"
+    );
+  }
+  if (!compatible) {
+    diagnostics.push(previous.name + "@" + release.version + " is incompatible with the worn hotpack; missing " + missing.join(", "));
+  }
+  const ok = versionAllowed && compatibilityAllowed;
+  return {
+    name: release.name,
+    version: release.version,
+    tarball: release.tarball,
+    integrity: release.integrity,
+    sha256: release.sha256,
+    previousVersion: previous.version,
+    previousSha256: previous.sha256,
+    comparison,
+    hashChanged,
+    compatible,
+    ok,
+    overridden: ok && (c <= 0 || !compatible),
+    diagnostics,
+  };
+}
+
+function formatGraduationPlan(plan) {
+  const lines = ["hotpack" + (plan.ok ? "" : " FAIL") + ": graduate dry run from " + plan.registry + " (no changes made)"];
+  for (const p of plan.packages) {
+    lines.push("  " + p.name + "@" + p.version + " (worn " + p.previousVersion + ")");
+    lines.push("    tarball " + p.tarball);
+    lines.push("    integrity " + p.integrity);
+    lines.push("    sha256 " + p.sha256 + " (worn sha256 " + p.previousSha256 + "; " + (p.hashChanged ? "different" : "identical") + ")");
+    lines.push("    check " + (p.ok ? (p.overridden ? "allowed by explicit override" : "passed") : "blocked") +
+      "; semver " + p.comparison + "; compatibility " + (p.compatible ? "passed" : "failed"));
+    for (const d of p.diagnostics) lines.push("    " + d);
+  }
+  return lines.join("\n");
+}
+
 function graduate(opts = {}) {
   const target = checkRoot(opts.dir || process.cwd());
   preflightTarget(target);
   const stateFile = checked(target, STATE);
   if (!lstat(stateFile)) throw new Error("this repo or seat is not wearing a hotpack");
-  const previous = parseJson(readRegular(stateFile), STATE);
-  if (previous.kind !== "hotpack" || !Array.isArray(previous.packages) || !previous.packages.some((p) => p.name === "0xray")) {
+  const stateData = readRegular(stateFile);
+  const previous = parseJson(stateData, STATE);
+  if (previous.kind !== "hotpack" || !Array.isArray(previous.packages) || !previous.packages.some((p) => p && p.name === "0xray")) {
     throw new Error("invalid " + STATE);
   }
+  const seen = new Set();
+  for (const p of previous.packages) {
+    if (!p || !Object.prototype.hasOwnProperty.call(PACKAGES, p.name)) throw new Error("unsupported package in hotpack state");
+    if (seen.has(p.name)) throw new Error("duplicate package in hotpack state: " + p.name);
+    seen.add(p.name);
+    if (typeof p.version !== "string" || !VERSION.test(p.version)) throw new Error("invalid recorded version in hotpack state for " + p.name);
+    if (typeof p.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(p.sha256)) throw new Error("invalid recorded SHA-256 in hotpack state for " + p.name);
+    if (!p.files || typeof p.files !== "object" || Array.isArray(p.files) || !Object.keys(p.files).length) {
+      throw new Error("missing recorded file hashes in hotpack state for " + p.name);
+    }
+  }
   const registry = normalizeRegistry(opts.registry);
+  if (opts.dryRun) {
+    const tempRoot = fs.realpathSync(os.tmpdir());
+    if (inside(fs.realpathSync(target), tempRoot)) {
+      throw new Error("dry run requires a temporary directory outside the target seat");
+    }
+  }
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), "xray-hotpack-graduate-"));
   try {
     const releases = [];
+    const checks = [];
+    const cacheArgs = opts.dryRun ? ["--cache", path.join(temp, "npm-cache")] : [];
     for (const p of previous.packages) {
-      if (!Object.prototype.hasOwnProperty.call(PACKAGES, p.name)) throw new Error("unsupported package in hotpack state");
       const wanted = requestedVersion(p.name === "0xray" ? opts.version : opts.grokBotVersion);
-      const raw = run("npm", ["view", p.name + "@" + wanted, "--json", "--registry", registry], temp);
+      const raw = run("npm", ["view", p.name + "@" + wanted, "--json", "--registry", registry, ...cacheArgs], temp);
       let meta;
       try { meta = JSON.parse(raw); }
       catch { throw new Error("invalid registry metadata for " + p.name); }
@@ -1274,20 +1410,35 @@ function graduate(opts = {}) {
         throw new Error("published registry release not found for " + p.name + "@" + wanted);
       }
       if (VERSION.test(wanted) && meta.version !== wanted) throw new Error("registry returned a different version for " + p.name);
+      const tarball = registryTarball(meta, p.name);
       const dest = fs.mkdtempSync(path.join(temp, "release-"));
-      run("npm", ["pack", p.name + "@" + meta.version, "--ignore-scripts", "--pack-destination", dest, "--registry", registry], temp);
+      run("npm", ["pack", p.name + "@" + meta.version, "--ignore-scripts", "--pack-destination", dest, "--registry", registry, ...cacheArgs], temp);
       const packed = fs.readdirSync(dest);
       if (packed.length !== 1) throw new Error("could not download registry release for " + p.name);
       const data = readRegular(artifactPath(dest, packed[0]));
       verifyRegistryIntegrity(data, meta.dist && meta.dist.integrity);
       const files = archivePackage(data, meta);
-      releases.push({
+      const release = {
         name: p.name, version: meta.version, sha256: sha(data), bytes: data.length,
-        integrity: meta.dist.integrity, files,
-      });
+        integrity: meta.dist.integrity, tarball, files,
+      };
+      releases.push(release);
+      checks.push(graduationCheck(p, release, opts));
+    }
+
+    const ok = checks.every((p) => p.ok);
+    if (opts.dryRun) {
+      return { ok, kind: "graduate-plan", dryRun: true, target, registry, previousCommit: previous.commit, packages: checks };
+    }
+    if (!ok) {
+      throw new Error("refusing to graduate; the worn hotpack was not changed:\n" +
+        checks.filter((p) => !p.ok).flatMap((p) => p.diagnostics).join("\n"));
     }
 
     return transaction(target, () => {
+      if (!readRegular(checked(target, STATE)).equals(stateData)) {
+        throw new Error("hotpack state changed during graduation; retry the command");
+      }
       installPackages(target, releases.map((p) => ({ name: p.name, spec: p.name + "@" + p.version })), registry);
       const packages = releases.map((p) => ({ ...recorded(p, p.files), integrity: p.integrity }));
       verifyInstalled(target, packages);
@@ -1331,6 +1482,11 @@ function usage(program = "0xray") {
     "  status [--dir <target>]",
     "  doctor [--dir <target>]",
     "  graduate [--dir <target>] [--version <version>] [--grok-bot-version <version>] [--registry <url>]",
+    "           [--dry-run] [--allow-downgrade | --allow-same-version]",
+    "",
+    "  --dry-run              Preview registry releases and checks without changing the seat.",
+    "  --allow-downgrade      Allow graduation to an older or identical version.",
+    "  --allow-same-version   Allow graduation to the same version only (not an older one).",
     "",
     "All commands accept --json. Graduate only after Dist GO and the npm release.",
     "",
@@ -1352,7 +1508,7 @@ function main(argv, program = "0xray") {
       wear: ["dir", "seat", "manifest", "public-key", "json"],
       status: ["dir", "json"],
       doctor: ["dir", "json"],
-      graduate: ["dir", "version", "grok-bot-version", "registry", "json"],
+      graduate: ["dir", "version", "grok-bot-version", "registry", "dry-run", "allow-downgrade", "allow-same-version", "json"],
     };
     if (!Object.prototype.hasOwnProperty.call(allowed, command)) throw new Error("unknown hotpack command: " + command);
     const opts = {};
@@ -1369,7 +1525,7 @@ function main(argv, program = "0xray") {
         if (!allowed[command].includes(key)) throw new Error("unknown option for hotpack " + command + ": --" + key);
         const prop = key.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
         if (Object.prototype.hasOwnProperty.call(opts, prop)) throw new Error("duplicate option: --" + key);
-        if (key === "json" || key === "with-grok-bot") {
+        if (["json", "with-grok-bot", "dry-run", "allow-downgrade", "allow-same-version"].includes(key)) {
           if (eq !== -1) throw new Error("--" + key + " does not take a value");
           opts[prop] = true;
         } else {
@@ -1398,6 +1554,8 @@ function main(argv, program = "0xray") {
     else if (command === "cut") {
       process.stdout.write("hotpack: cut " + result.manifest.commit + " -> " + result.manifestPath + "\n");
       for (const p of result.manifest.packages) process.stdout.write("  " + p.name + "@" + p.version + " " + p.filename + " sha256 " + p.sha256 + "\n");
+    } else if (command === "graduate" && opts.dryRun) {
+      process.stdout.write(formatGraduationPlan(result) + "\n");
     } else process.stdout.write(formatStatus(result) + "\n");
     return result.ok ? 0 : 1;
   } catch (e) {
