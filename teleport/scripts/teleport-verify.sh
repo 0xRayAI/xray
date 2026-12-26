@@ -30,7 +30,7 @@ while [ $# -gt 0 ]; do
     --sha256) EXPECT="$2"; SHA_GIVEN=1; shift 2 ;;
     --key-file) KEY_FILE="$2"; shift 2 ;;
     --key-sha256) KEY_SHA="$2"; shift 2 ;;
-    --seat) KEY_SEAT="$2"; shift 2 ;;
+    --seat) KEY_SEAT="$2"; V5+=("$1" "$2"); shift 2 ;;
     --head-sha|--mode) V5+=("$1" "$2"); shift 2 ;;
     --require-v5) REQUIRE_V5=1; shift ;;
     --allow-secret) ALLOW+=("${2#./}"); shift 2 ;;

@@ -15,7 +15,7 @@
     "discipline:0xray-exo-merkle-discipline": {
       "kind": "discipline",
       "version": "1.0.0",
-      "sha256": "286697c65dc5fb4c75224ead978c49e6a57fcbf3950d8b015ad0df71b241b1d3",
+      "sha256": "aef88f979a1e3d3b8234c3c85babc4bd11858d710c315124eeb5ca24ebffdd3d",
       "files": {
         ".agents/skills/0xray-exo-merkle-discipline/SKILL.md": {
           "sha256": "37dcfe7c1365455b3bf9d714e8e635c98737ea2bf2b3577e1e7030fa424698e5",
@@ -39,6 +39,18 @@
         },
         ".opencode/skills/0xray-exo-merkle-discipline/SKILL.md": {
           "sha256": "37dcfe7c1365455b3bf9d714e8e635c98737ea2bf2b3577e1e7030fa424698e5",
+          "mode": 420
+        },
+        "disciplines/0xray-exo-merkle-discipline/CONSTITUTION.md": {
+          "sha256": "c0e5aaad2d032e5b85ecb7f94f20432bf337a7d2085fda9ed55595f8b4b255b4",
+          "mode": 420
+        },
+        "disciplines/0xray-exo-merkle-discipline/discipline.json": {
+          "sha256": "6e631e0b1f1b5617d802173b7d4ac774a8677a824730636b4bd951309c71a592",
+          "mode": 420
+        },
+        "disciplines/0xray-exo-merkle-discipline/receipt.schema.json": {
+          "sha256": "53b5920d60a77904631a1e436b4a7cc286ddf0cc3819b855e351a1beba8d1cd5",
           "mode": 420
         },
         "house/exo/disciplines/0xray-exo-merkle-discipline/SKILL.md": {
@@ -329,7 +341,7 @@
     "suit": {
       "kind": "suit",
       "version": "5",
-      "sha256": "942bf8e8d5741204e083b21a30bb8ae82b9684b6e5d5c5a24ceb86afa997195c",
+      "sha256": "e06c68dc5570919135f73fb7b751dde29b5314b6e47355c059f1d92a9447a0ba",
       "files": {
         ".github/workflows/exo-suit.yml": {
           "sha256": "9b58618f90d484c13f80bdcea43cb4c0563bf883fe7514c34012186828e9c361",
@@ -512,7 +524,7 @@
           "mode": 420
         },
         "house/kits/tree-walker-kit/tools/check-layer-dag.mjs": {
-          "sha256": "acb8b8ddd9339cefc1b6bf167d3162444a0571be54dfa603b628447385f0b930",
+          "sha256": "9ae04a8902e8f6d5b7c61daf1dc31417333f527744bc079ad6692a397d930be5",
           "mode": 420
         },
         "house/kits/tree-walker-kit/tools/check-ratchet-burndown.mjs": {
@@ -594,5 +606,5 @@
       }
     }
   },
-  "sha256": "23a345ba1746a847bf769efbf274ad4ea48dc4153b609b8972ac7a065f19512e"
+  "sha256": "512fa044f772677d98a999d8a8a42edd32715d5db98e455b5a67880757693c54"
 }

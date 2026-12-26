@@ -141,6 +141,34 @@ describe('Teleport v5 (#1505)', () => {
     expect(fs.existsSync(path.join(dest, 'suit/forge.key'))).toBe(false);
   }, 30000);
 
+  it('rejects a bundle packed for another seat during verification and unpacking', () => {
+    const f = fixture();
+    ok(pack(f, ['--mode', 'new-seat', '--seat', 'other', '--parent-seat', 'forge']));
+    const keys = path.join(tmp, 'keys');
+    put(keys, 'other.key', randomBytes(32).toString('hex'));
+    put(keys, 'child.key', randomBytes(32).toString('hex'));
+    const e = { SEAT_KEYS_DIR: keys };
+    const hash = sha(fs.readFileSync(f.bundle));
+
+    const verify = run('bash', [script('verify'), f.bundle, '--sha256', hash, '--seat', 'child'], repo, e);
+    fail(verify);
+    expect(verify.out).toContain('OK   seat key 64 bytes');
+    expect(verify.out).toContain('receipt seat does not match expected seat');
+    expect(verify.out).toContain('TELEPORT VERIFY: FAIL');
+
+    const dest = path.join(tmp, 'child');
+    const unpacked = run('bash', [script('unpack'), f.bundle, '--dest', dest, '--sha256', hash, '--seat', 'child'], repo, e);
+    fail(unpacked);
+    expect(unpacked.out).toContain('receipt seat does not match expected seat');
+    expect(unpacked.out).toContain('UNPACK REFUSED');
+    expect(fs.existsSync(dest)).toBe(false);
+
+    ok(run('bash', [script('verify'), f.bundle, '--sha256', hash, '--seat', 'other'], repo, e));
+    const matching = path.join(tmp, 'other');
+    ok(run('bash', [script('unpack'), f.bundle, '--dest', matching, '--sha256', hash, '--seat', 'other'], repo, e));
+    expect(JSON.parse(get(matching, '.teleport-receipt.json')).seat).toBe('other');
+  }, 30000);
+
   it('requires the bundle hash and a valid receipt schema', () => {
     const f = fixture();
     ok(pack(f));
@@ -231,6 +259,7 @@ describe('0xray upskill (#1505)', () => {
     const files = [
       'dist/', 'scripts/foundry/', 'scripts/node/upskill.cjs', 'scripts/node/upskill-pins.json',
       'grok-bot/templates/house/', 'grok-bot/skills/0xray-exo-merkle-discipline/',
+      'disciplines/',
       'grok-bot/skills/station/', 'grok-bot/skills/survive-compact/', 'grok-bot/skills/seat-label/',
       'teleport/onboarding/', 'house/live/tools/exit-gate.mjs', 'house/live/tools/packet-body.mjs',
       'xray/features.json',
@@ -268,6 +297,7 @@ describe('0xray upskill (#1505)', () => {
     const lock = JSON.parse(get(target, '.xray/upskill-lock.json'));
     expect(lock.components['discipline:0xray-exo-merkle-discipline'].sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(lock.components.suit.version).toBe('5');
+    expect(get(target, 'disciplines/0xray-exo-merkle-discipline/discipline.json')).toBe(get(repo, 'disciplines/0xray-exo-merkle-discipline/discipline.json'));
     expect(get(repo, 'src/cli/index.ts')).toContain('registerUpskill(program, packageRoot)');
   }, 60000);
 
