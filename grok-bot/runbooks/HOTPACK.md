@@ -32,6 +32,8 @@ A hotpack is a short-lived pack cut from a main tip that just merged. Seats wear
 0xray hotpack graduate --dir ../seat --version <published-version>
 ```
 
+All commands accept `--json`, which writes one JSON document to stdout. Build, wear, and doctor output is captured in the `output` array instead of being printed as human-readable text. Successful JSON commands write nothing to stderr. If a JSON command throws an error, it exits nonzero and returns `ok: false` and `error`, while retaining the failure message on stderr.
+
 The default output is `.xray/state/hotpacks/<commit>/`; `--out <dir>` chooses another directory. Cut always refuses a dirty tree and rebuilds `0xray` before packing. The manifest records SHA-256 hashes. To also sign it, pass `--sign-key <ed25519-private-key>` to `cut` and `--public-key <ed25519-public-key>` to `wear`.
 
 Wear keeps the verified artifacts in the target and records `.xray/state/hotpack.json`. Graduation installs the published registry release, wears it, runs doctor, and removes the hotpack state only after success. It never runs automatically. If graduation fails, the previous hotpack remains recorded. If wear or graduation fails, hotpack restores the target directory, including generated files, dependencies, and symlinks, and restores any Git exclude file it changed. Grok folder trust is written to `~/.grok/trusted_folders.toml` only after the operation succeeds.

@@ -7,7 +7,7 @@ const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
 const zlib = require("zlib");
-const { execFileSync } = require("child_process");
+const { execFileSync, spawnSync } = require("child_process");
 
 const MANIFEST = "hotpack-manifest.json";
 const STATE = ".xray/state/hotpack.json";
@@ -21,6 +21,7 @@ const PACKAGES = {
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
 let quiet = false;
+let captured = [];
 const DEFER_TRUST = "XRAY_HOTPACK_DEFER_TRUST";
 
 function sha(data, alg = "sha256") {
@@ -137,19 +138,29 @@ function cleanEnv() {
   return env;
 }
 
-function run(cmd, args, cwd, forward = false) {
+function run(cmd, args, cwd, forward = false, step = cmd) {
   try {
-    const out = execFileSync(cmd, args, {
+    const options = {
       cwd,
       env: cleanEnv(),
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
       maxBuffer: 64 * 1024 * 1024,
-    });
-    if (forward && out) {
-      if (quiet) process.stderr.write(out);
-      else process.stdout.write(out);
+    };
+    if (forward && quiet) {
+      const r = spawnSync(cmd, args, options);
+      if (r.error || r.status !== 0) {
+        const e = r.error || new Error("Command failed: " + [cmd, ...args].join(" "));
+        e.stdout = r.stdout;
+        e.stderr = r.stderr;
+        captured.push({ step, stdout: r.stdout || "", stderr: r.stderr || "" });
+        throw e;
+      }
+      if (r.stdout || r.stderr) captured.push({ step, stdout: r.stdout || "", stderr: r.stderr || "" });
+      return r.stdout;
     }
+    const out = execFileSync(cmd, args, options);
+    if (forward && out) process.stdout.write(out);
     return out;
   } catch (e) {
     const detail = [e.stdout, e.stderr].filter(Boolean).map(String).join("\n").trim();
@@ -416,7 +427,7 @@ function cut(opts = {}) {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), "xray-hotpack-cut-"));
   try {
     if (rootPkg.scripts && typeof rootPkg.scripts.build === "string") {
-      run("npm", ["run", "build"], root, true);
+      run("npm", ["run", "build"], root, true, "build");
     }
     const packages = [];
     for (const source of sources) {
@@ -1087,14 +1098,14 @@ function wearInstalled(target) {
   const installed = checked(target, PACKAGES["0xray"], "dir");
   const wearScript = checked(installed, "scripts/node/wear-cursor-hooks.cjs");
   if (!lstat(wearScript)) throw new Error("installed 0xray package has no wear engine");
-  run(process.execPath, [wearScript, target], target, true);
+  run(process.execPath, [wearScript, target], target, true, "wear");
 }
 
 function runDoctor(target) {
   const installed = checked(target, PACKAGES["0xray"], "dir");
   const cli = checked(installed, "dist/cli/index.js");
   if (!lstat(cli)) throw new Error("installed 0xray package has no doctor CLI");
-  run(process.execPath, [cli, "doctor"], target, true);
+  run(process.execPath, [cli, "doctor"], target, true, "doctor");
   const s = status({ dir: target });
   if (!s.ok) throw new Error(formatStatus(s));
   return s;
@@ -1495,6 +1506,9 @@ function usage(program = "0xray") {
 
 function main(argv, program = "0xray") {
   const previousQuiet = quiet;
+  const previousCaptured = captured;
+  quiet = false;
+  captured = [];
   try {
     let command = argv[0];
     if (!command || command === "help" || command === "--help" || command === "-h") {
@@ -1550,7 +1564,10 @@ function main(argv, program = "0xray") {
     else if (command === "doctor") result = doctor(opts);
     else result = graduate(opts);
 
-    if (opts.json) process.stdout.write(JSON.stringify(result, null, 2) + "\n");
+    if (opts.json) {
+      const output = captured.length ? { ...result, output: captured } : result;
+      process.stdout.write(JSON.stringify(output, null, 2) + "\n");
+    }
     else if (command === "cut") {
       process.stdout.write("hotpack: cut " + result.manifest.commit + " -> " + result.manifestPath + "\n");
       for (const p of result.manifest.packages) process.stdout.write("  " + p.name + "@" + p.version + " " + p.filename + " sha256 " + p.sha256 + "\n");
@@ -1559,10 +1576,18 @@ function main(argv, program = "0xray") {
     } else process.stdout.write(formatStatus(result) + "\n");
     return result.ok ? 0 : 1;
   } catch (e) {
-    process.stderr.write(program + " hotpack: FAIL: " + (e && e.message ? e.message : String(e)) + "\n");
+    const message = e && e.message ? e.message : String(e);
+    // Argument parsing can fail before opts.json is known.
+    if (quiet || argv.slice(1).includes("--json")) {
+      const failure = { ok: false, error: message };
+      if (captured.length) failure.output = captured;
+      process.stdout.write(JSON.stringify(failure, null, 2) + "\n");
+    }
+    process.stderr.write(program + " hotpack: FAIL: " + message + "\n");
     return 1;
   } finally {
     quiet = previousQuiet;
+    captured = previousCaptured;
   }
 }
 
