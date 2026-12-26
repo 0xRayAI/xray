@@ -1320,8 +1320,17 @@ function grokConfigHome(env) {
 function trustGrokFolder(targetDir, env) {
   const home = grokConfigHome(env);
   const grokDir = path.join(home, ".grok");
-  fs.mkdirSync(grokDir, { recursive: true });
   const file = path.join(grokDir, "trusted_folders.toml");
+  const deferred = process.env.XRAY_HOTPACK_DEFER_TRUST || (env && env.XRAY_HOTPACK_DEFER_TRUST);
+  if (deferred) {
+    fs.appendFileSync(deferred, JSON.stringify({
+      packageRoot: __dirname,
+      targetDir: path.resolve(targetDir),
+      home,
+    }) + "\n", { mode: 0o600 });
+    return file;
+  }
+  fs.mkdirSync(grokDir, { recursive: true });
   let text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
   const folders = [path.resolve(targetDir)];
   try {
@@ -1338,7 +1347,34 @@ function trustGrokFolder(targetDir, env) {
     text = `${text.replace(/\s*$/, "")}\n${header}\ntrusted = true\ndecided_at = ${now}\n`;
     added += 1;
   }
-  if (added > 0) fs.writeFileSync(file, text.endsWith("\n") ? text : `${text}\n`);
+  if (added > 0) {
+    const body = text.endsWith("\n") ? text : text + "\n";
+    let dest = file;
+    let st = null;
+    try { st = fs.lstatSync(file); } catch (e) { if (e.code !== "ENOENT") throw e; }
+    if (st && st.isSymbolicLink()) {
+      try { dest = fs.realpathSync(file); }
+      catch (e) {
+        if (e.code !== "ENOENT") throw e;
+        dest = path.resolve(path.dirname(file), fs.readlinkSync(file));
+      }
+      try { st = fs.lstatSync(dest); } catch (e) { if (e.code !== "ENOENT") throw e; st = null; }
+    }
+    const tmp = path.join(path.dirname(dest), "." + path.basename(dest) + "." + require("crypto").randomBytes(8).toString("hex") + ".tmp");
+    let fd;
+    try {
+      fd = fs.openSync(tmp, "wx", st ? st.mode & 0o7777 : 0o666);
+      fs.writeFileSync(fd, body);
+      if (st) fs.fchmodSync(fd, st.mode & 0o7777);
+      fs.fsyncSync(fd);
+      fs.closeSync(fd);
+      fd = undefined;
+      fs.renameSync(tmp, dest);
+    } finally {
+      if (fd !== undefined) fs.closeSync(fd);
+      fs.rmSync(tmp, { force: true });
+    }
+  }
   return file;
 }
 

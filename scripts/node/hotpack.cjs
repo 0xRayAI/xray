@@ -21,6 +21,7 @@ const PACKAGES = {
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
 let quiet = false;
+const DEFER_TRUST = "XRAY_HOTPACK_DEFER_TRUST";
 
 function sha(data, alg = "sha256") {
   return crypto.createHash(alg).update(data).digest("hex");
@@ -657,52 +658,418 @@ function removePath(p) {
   fs.rmSync(p, { recursive: true, force: true });
 }
 
-function transaction(target, fn) {
+function entryStat(p) {
+  try { return fs.lstatSync(p, { bigint: true }); }
+  catch (e) {
+    if (e.code === "ENOENT" || e.code === "ENOTDIR") return null;
+    throw e;
+  }
+}
+
+function entryType(st) {
+  if (st.isSymbolicLink()) return "symlink";
+  if (st.isDirectory()) return "dir";
+  if (st.isFile()) return "file";
+  return "special";
+}
+
+function ensureWritableDir(dir) {
+  const st = fs.lstatSync(dir);
+  if (st.isDirectory() && (st.mode & 0o700) !== 0o700) {
+    fs.chmodSync(dir, (st.mode & 0o7777) | 0o700);
+  }
+}
+
+function removeTree(p) {
+  const st = entryStat(p);
+  if (!st) return;
+  if (st.isDirectory()) {
+    ensureWritableDir(p);
+    for (const name of fs.readdirSync(p)) removeTree(path.join(p, name));
+    fs.rmdirSync(p);
+  } else {
+    fs.unlinkSync(p);
+  }
+}
+
+function equalFiles(a, b) {
+  const sa = entryStat(a);
+  const sb = entryStat(b);
+  if (!sa || !sb || !sa.isFile() || !sb.isFile() || sa.size !== sb.size) return false;
+  const fa = fs.openSync(a, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
+  let fb;
+  try {
+    fb = fs.openSync(b, "r");
+    const ba = Buffer.allocUnsafe(64 * 1024);
+    const bb = Buffer.allocUnsafe(64 * 1024);
+    let pos = 0;
+    while (true) {
+      const na = fs.readSync(fa, ba, 0, ba.length, pos);
+      const nb = fs.readSync(fb, bb, 0, bb.length, pos);
+      if (na !== nb) return false;
+      if (na === 0) return true;
+      if (!ba.subarray(0, na).equals(bb.subarray(0, nb))) return false;
+      pos += na;
+    }
+  } finally {
+    fs.closeSync(fa);
+    if (fb !== undefined) fs.closeSync(fb);
+  }
+}
+
+// Resolve existing ancestors without requiring the final path to exist.
+function canonicalPath(p) {
+  const abs = path.resolve(p);
+  const missing = [];
+  let cur = abs;
+  while (true) {
+    try {
+      return path.join(fs.realpathSync(cur), ...missing.reverse());
+    } catch (e) {
+      if (e.code !== "ENOENT" && e.code !== "ENOTDIR") throw e;
+      const parent = path.dirname(cur);
+      if (parent === cur) return abs;
+      missing.push(path.basename(cur));
+      cur = parent;
+    }
+  }
+}
+
+function grokTrustFile() {
+  const home = process.env.HOME || process.env.USERPROFILE;
+  return path.join(home ? path.resolve(home) : os.homedir(), ".grok", "trusted_folders.toml");
+}
+
+function restoreExternal(entry) {
+  const file = entry.file;
+  const now = entryStat(file);
+  let same = false;
+  if (!entry.exists) {
+    same = !now;
+  } else if (now && entry.type === "file" && now.isFile()) {
+    try {
+      same = Number(now.mode & 0o7777n) === entry.mode && equalFiles(file, entry.dest);
+    } catch {
+      same = false;
+    }
+  } else if (now && entry.type === "symlink" && now.isSymbolicLink()) {
+    same = fs.readlinkSync(file) === entry.link;
+  }
+
+  if (!same) {
+    if (!entry.exists) {
+      removeTree(file);
+    } else {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      const tmp = path.join(path.dirname(file), "." + path.basename(file) + "." + crypto.randomBytes(8).toString("hex") + ".tmp");
+      try {
+        if (entry.type === "symlink") {
+          fs.symlinkSync(entry.link, tmp);
+        } else {
+          const fd = fs.openSync(tmp, "wx", 0o600);
+          try {
+            fs.writeFileSync(fd, fs.readFileSync(entry.dest));
+            fs.fchmodSync(fd, entry.mode);
+            fs.fsyncSync(fd);
+          } finally {
+            fs.closeSync(fd);
+          }
+        }
+        if (now && now.isDirectory()) removeTree(file);
+        fs.renameSync(tmp, file);
+      } finally {
+        fs.rmSync(tmp, { force: true });
+      }
+    }
+  }
+  for (const dir of entry.missingDirs) {
+    try { fs.rmdirSync(dir); }
+    catch (e) {
+      if (e.code !== "ENOENT" && e.code !== "ENOTEMPTY" && e.code !== "EEXIST") throw e;
+    }
+  }
+}
+
+function transaction(target, fn, createdRoots = []) {
   preflightTarget(target);
-  fs.mkdirSync(checked(target, ".xray/state", "dir"), { recursive: true });
-  excludeLocal(target, [STATE, GRADUATED, ARTIFACTS + "/", ".xray/state/hotpack.lock", ".xray/state/.hotpack-transaction-*"]);
+  const lockRel = path.join(".xray", "state", "hotpack.lock");
   const lock = checked(target, ".xray/state/hotpack.lock");
+  if (lstat(lock)) throw new Error("another hotpack operation holds " + lock);
+
+  const createdState = [".xray", path.join(".xray", "state")].filter((rel) => !lstat(path.join(target, rel)));
+  fs.mkdirSync(checked(target, ".xray/state", "dir"), { recursive: true });
   let fd;
   try { fd = fs.openSync(lock, "wx", 0o600); }
   catch (e) {
+    for (const rel of [...createdState].reverse()) {
+      try { fs.rmdirSync(path.join(target, rel)); } catch { /* another operation may own it */ }
+    }
     if (e.code === "EEXIST") throw new Error("another hotpack operation holds " + lock);
     throw e;
   }
+
   let backup = null;
-  const entries = [];
+  let backupRel = null;
   let restored = true;
-  try {
-    backup = fs.mkdtempSync(path.join(target, ".xray", "state", ".hotpack-transaction-"));
-    const rels = ["package.json", "package-lock.json", "npm-shrinkwrap.json", STATE, GRADUATED, ARTIFACTS, PACKAGES["0xray"], PACKAGES["@0xray/grok-bot"]];
-    for (let i = 0; i < rels.length; i++) {
-      const rel = rels[i];
-      const src = path.join(target, rel);
-      const dest = path.join(backup, String(i));
-      const exists = Boolean(lstat(src));
-      if (exists) fs.cpSync(src, dest, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
-      entries.push({ src, dest, exists });
+  let failed = false;
+  let snapshotComplete = false;
+  const snapshot = new Map();
+  const external = [];
+  let counter = 0;
+  const previousDefer = process.env[DEFER_TRUST];
+
+  const skipped = (rel) => rel === lockRel ||
+    (backupRel !== null && (rel === backupRel || rel.startsWith(backupRel + path.sep)));
+
+  function capture(rel) {
+    if (skipped(rel)) return;
+    const src = rel ? path.join(target, rel) : target;
+    const st = entryStat(src);
+    if (!st) throw new Error("path disappeared while taking hotpack snapshot: " + src);
+    const type = entryType(st);
+    const entry = {
+      type,
+      mode: Number(st.mode & 0o7777n),
+      dev: st.dev,
+      ino: st.ino,
+      size: st.size,
+      mtimeNs: st.mtimeNs,
+      ctimeNs: st.ctimeNs,
+      atime: Number(st.atimeMs) / 1000,
+      mtime: Number(st.mtimeMs) / 1000,
+    };
+    if (type === "file") {
+      entry.dest = path.join(backup, String(counter++));
+      fs.copyFileSync(src, entry.dest, fs.constants.COPYFILE_FICLONE);
+    } else if (type === "symlink") {
+      entry.link = fs.readlinkSync(src);
     }
-    try {
-      return fn();
-    } catch (e) {
-      try {
-        for (const entry of entries) {
-          removePath(entry.src);
-          if (entry.exists) {
-            fs.mkdirSync(path.dirname(entry.src), { recursive: true });
-            fs.cpSync(entry.dest, entry.src, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
+    snapshot.set(rel, entry);
+    if (type === "dir") {
+      for (const name of fs.readdirSync(src)) capture(rel ? path.join(rel, name) : name);
+    }
+  }
+
+  function captureExternal(file, follow = true) {
+    const abs = path.resolve(file);
+    const realTarget = fs.realpathSync(target);
+    const canonical = path.join(canonicalPath(path.dirname(abs)), path.basename(abs));
+    const st = entryStat(abs);
+
+    // Save the content behind an existing trust-file symlink as well as the link.
+    if (follow && st && st.isSymbolicLink()) {
+      let resolved;
+      try { resolved = fs.realpathSync(abs); }
+      catch (e) {
+        if (e.code !== "ENOENT") throw e;
+        resolved = path.resolve(path.dirname(abs), fs.readlinkSync(abs));
+      }
+      captureExternal(resolved, false);
+    }
+
+    if (inside(realTarget, canonical)) return;
+    if (external.some((e) => e.canonical === canonical)) return;
+    const entry = { file: abs, canonical, exists: Boolean(st), missingDirs: [] };
+    if (st) {
+      entry.type = entryType(st);
+      entry.mode = Number(st.mode & 0o7777n);
+      if (entry.type === "file") {
+        entry.dest = path.join(backup, String(counter++));
+        fs.copyFileSync(abs, entry.dest, fs.constants.COPYFILE_FICLONE);
+      } else if (entry.type === "symlink") {
+        entry.link = fs.readlinkSync(abs);
+      } else {
+        throw new Error("expected a regular file: " + abs);
+      }
+    }
+    for (let dir = path.dirname(abs); !entryStat(dir); dir = path.dirname(dir)) {
+      entry.missingDirs.push(dir);
+      if (path.dirname(dir) === dir) break;
+    }
+    external.push(entry);
+  }
+
+  function restoreTree() {
+    const children = new Map();
+    for (const rel of snapshot.keys()) {
+      if (!rel) continue;
+      const parentName = path.dirname(rel);
+      const parent = parentName === "." ? "" : parentName;
+      if (!children.has(parent)) children.set(parent, []);
+      children.get(parent).push(rel);
+    }
+    const holdsTransaction = (rel) => rel === ".xray" || rel === path.join(".xray", "state");
+
+    function clearNew(rel) {
+      if (skipped(rel)) return;
+      const abs = path.join(target, rel);
+      const st = entryStat(abs);
+      if (!st) return;
+      if (holdsTransaction(rel) && st.isDirectory()) {
+        ensureWritableDir(abs);
+        for (const name of fs.readdirSync(abs)) clearNew(path.join(rel, name));
+        return;
+      }
+      removeTree(abs);
+    }
+
+    function restoreDir(rel) {
+      const abs = rel ? path.join(target, rel) : target;
+      const before = snapshot.get(rel);
+      let st = entryStat(abs);
+      if (st && !st.isDirectory()) {
+        removeTree(abs);
+        st = null;
+      }
+      if (!st) fs.mkdirSync(abs);
+      ensureWritableDir(abs);
+
+      for (const name of fs.readdirSync(abs)) {
+        const child = rel ? path.join(rel, name) : name;
+        if (!skipped(child) && !snapshot.has(child)) clearNew(child);
+      }
+
+      for (const child of children.get(rel) || []) {
+        const entry = snapshot.get(child);
+        const dest = path.join(target, child);
+        const now = entryStat(dest);
+        if (entry.type === "dir") {
+          restoreDir(child);
+          continue;
+        }
+        if (entry.type === "special") {
+          if (now && entryType(now) === "special" && now.dev === entry.dev && now.ino === entry.ino) continue;
+          throw new Error("cannot restore special file: " + dest);
+        }
+        if (entry.type === "symlink") {
+          if (now && now.isSymbolicLink() && fs.readlinkSync(dest) === entry.link) continue;
+          removeTree(dest);
+          fs.symlinkSync(entry.link, dest);
+          continue;
+        }
+
+        let unchanged = false;
+        if (now && now.isFile()) {
+          if (now.dev === entry.dev && now.ino === entry.ino && now.size === entry.size &&
+              now.mtimeNs === entry.mtimeNs && now.ctimeNs === entry.ctimeNs) {
+            unchanged = true;
+          } else {
+            try { unchanged = equalFiles(dest, entry.dest); }
+            catch { unchanged = false; }
           }
         }
+        if (unchanged) {
+          if (Number(now.mode & 0o7777n) !== entry.mode) fs.chmodSync(dest, entry.mode);
+          continue;
+        }
+        removeTree(dest);
+        fs.copyFileSync(entry.dest, dest, fs.constants.COPYFILE_FICLONE);
+        fs.chmodSync(dest, entry.mode);
+        fs.utimesSync(dest, entry.atime, entry.mtime);
+      }
+      if (before) {
+        const current = fs.lstatSync(abs);
+        if ((current.mode & 0o7777) !== before.mode) fs.chmodSync(abs, before.mode);
+      }
+    }
+    restoreDir("");
+  }
+
+  let result;
+  let failure;
+  try {
+    try {
+      backup = fs.mkdtempSync(path.join(target, ".xray", "state", ".hotpack-transaction-"));
+      backupRel = path.relative(target, backup);
+      capture("");
+      for (const rel of createdState) snapshot.delete(rel);
+      snapshotComplete = true;
+
+      let exclude = null;
+      try {
+        exclude = path.resolve(target, git(target, ["rev-parse", "--git-path", "info/exclude"]).trim());
+      } catch { /* not a git checkout */ }
+      if (exclude) captureExternal(exclude);
+      captureExternal(grokTrustFile());
+
+      const queue = path.join(backup, "deferred-trust.jsonl");
+      fs.writeFileSync(queue, "", { flag: "wx", mode: 0o600 });
+      process.env[DEFER_TRUST] = queue;
+
+      excludeLocal(target, [STATE, GRADUATED, ARTIFACTS + "/", ".xray/state/hotpack.lock", ".xray/state/.hotpack-transaction-*"]);
+      result = fn();
+
+      // Grant machine-wide trust only after installation, wear, and doctor all succeed.
+      const requests = fs.readFileSync(queue, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
+      for (const request of requests) {
+        const trustFile = path.join(request.home, ".grok", "trusted_folders.toml");
+        captureExternal(trustFile);
+        commitDeferredTrust(request);
+      }
+    } catch (e) {
+      failed = true;
+      failure = e;
+      try {
+        const errors = [];
+        if (snapshotComplete) {
+          try { restoreTree(); } catch (err) { errors.push(err); }
+        }
+        for (const entry of [...external].reverse()) {
+          try { restoreExternal(entry); } catch (err) { errors.push(err); }
+        }
+        if (errors.length) throw new Error(errors.map((err) => err.message || String(err)).join("; "));
       } catch (restoreError) {
         restored = false;
-        throw new Error(e.message + "; rollback failed, backup kept at " + backup + ": " + restoreError.message);
+        failure = new Error((e && e.message ? e.message : String(e)) + "; rollback failed, backup kept at " + backup + ": " + restoreError.message);
+        failure.rollbackFailed = true;
       }
-      throw e;
     }
   } finally {
-    if (backup && restored) removePath(backup);
+    if (previousDefer === undefined) delete process.env[DEFER_TRUST];
+    else process.env[DEFER_TRUST] = previousDefer;
+
+    if (backup && restored) removeTree(backup);
     fs.closeSync(fd);
     fs.rmSync(lock, { force: true });
+
+    if (failed && restored) {
+      for (const rel of [...createdState].reverse()) {
+        const dir = path.join(target, rel);
+        try { fs.rmdirSync(dir); }
+        catch (e) { if (e.code !== "ENOENT") throw e; }
+      }
+      for (const dir of createdRoots) {
+        try { fs.rmdirSync(dir); }
+        catch (e) { if (e.code !== "ENOENT") throw e; }
+      }
+      const root = snapshot.get("");
+      if (root && lstat(target)) {
+        const current = fs.lstatSync(target);
+        if ((current.mode & 0o7777) !== root.mode) fs.chmodSync(target, root.mode);
+      }
+    }
+  }
+  if (failed) throw failure;
+  return result;
+}
+
+function commitDeferredTrust(request) {
+  const modulePath = checked(path.resolve(request.packageRoot), "bridge-mcp-wiring.cjs");
+  const code = [
+    'const [mod, target, home] = process.argv.slice(1);',
+    'require(mod).trustGrokFolder(target, { ...process.env, HOME: home, USERPROFILE: home });',
+  ].join("\n");
+  const env = cleanEnv();
+  delete env[DEFER_TRUST];
+  try {
+    execFileSync(process.execPath, ["-e", code, modulePath, request.targetDir, request.home], {
+      env,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  } catch (e) {
+    const detail = [e.stdout, e.stderr].filter(Boolean).map(String).join("\n").trim();
+    throw new Error("could not write Grok folder trust: " + (detail || e.message));
   }
 }
 
@@ -764,8 +1131,16 @@ function wear(input, opts = {}) {
       }
     }
   }
+  preflightHotpackCursor(target, verified.packages);
+
+  const createdRoots = [];
+  for (let dir = target; !lstat(dir); dir = path.dirname(dir)) {
+    createdRoots.push(dir);
+    if (path.dirname(dir) === dir) break;
+  }
   checkRoot(target, true);
 
+  try {
   return transaction(target, () => {
     removePath(checked(target, ARTIFACTS, "dir"));
     fs.mkdirSync(checked(target, ARTIFACTS, "dir"), { recursive: true });
@@ -797,7 +1172,46 @@ function wear(input, opts = {}) {
     writeJson(checked(target, STATE), state);
     fs.rmSync(checked(target, GRADUATED), { force: true });
     return runDoctor(target);
-  });
+  }, createdRoots);
+  } catch (e) {
+    // The transaction may fail before acquiring its lock.
+    if (!e || !e.rollbackFailed) {
+      for (const dir of createdRoots) {
+        try { fs.rmdirSync(dir); } catch { /* keep non-empty or already removed directories */ }
+      }
+    }
+    throw e;
+  }
+}
+
+function preflightHotpackCursor(target, packages) {
+  const hooksPath = path.join(target, ".cursor", "hooks.json");
+  const dir = entryStat(path.join(target, ".cursor"));
+  const hooks = entryStat(hooksPath);
+  if (!dir || !dir.isDirectory() || !hooks || !hooks.isFile()) return;
+  const core = packages.find((p) => p.name === "0xray");
+  const source = core && core.files.get("scripts/node/cursor-legacy-hooks.cjs");
+  if (!source) return;
+
+  // Use the verified incoming package's shared parser. The standalone grok-bot
+  // package ships only hotpack.cjs, so it cannot rely on an adjacent helper.
+  const Module = require("module");
+  const filename = path.join(__dirname, "cursor-legacy-hooks.cjs");
+  const mod = new Module(filename, module);
+  mod.filename = filename;
+  mod.paths = Module._nodeModulePaths(__dirname);
+  mod._compile(source.toString("utf8"), filename);
+  const legacy = mod.exports;
+
+  let parsed;
+  try {
+    parsed = JSON.parse(legacy.stripJsonComments(fs.readFileSync(hooksPath, "utf8")));
+  } catch {
+    return; // The installed wear engine reports malformed files.
+  }
+  // Refuse here only what every wear path refuses. The full transaction restores
+  // the target if a path-specific check fails later.
+  legacy.assertNoModifiedLegacyCursorHooks(parsed, hooksPath, true);
 }
 
 function normalizeRegistry(value) {

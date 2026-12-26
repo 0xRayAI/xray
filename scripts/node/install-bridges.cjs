@@ -638,6 +638,11 @@ function registerGrokMcpServers(targetDir, log, env) {
   const tomlPath = writeProjectSuitMcp(targetDir);
   log("grok-bridge", "project mcp config written", "info", { path: tomlPath });
   const trustPath = trustGrokFolder(targetDir, env || process.env);
+  if (process.env.XRAY_HOTPACK_DEFER_TRUST) {
+    log("grok-bridge", "folder trust deferred until hotpack succeeds", "info", { path: trustPath });
+    process.stdout.write(`grok-trust: deferred ${trustPath} until hotpack succeeds\n`);
+    return;
+  }
   log("grok-bridge", "folder trusted", "info", { path: trustPath });
   process.stdout.write(`grok-trust: wrote ${trustPath}\n`);
 }
@@ -1611,6 +1616,24 @@ function preflightLegacyCursorHooks(targetDir, allowSource = false) {
   return true;
 }
 
+// Refuse user-modified legacy hooks before any project files or machine trust are written.
+function preflightLegacyCursorRefusal(targetDir, allowSource) {
+  const hooksPath = path.join(targetDir, ".cursor", "hooks.json");
+  if (!fs.existsSync(hooksPath)) return;
+  let parsed;
+  try {
+    parsed = JSON.parse(stripJsonComments(fs.readFileSync(hooksPath, "utf8")));
+  } catch {
+    return; // Preserve the existing handling of malformed or unreadable files.
+  }
+  try {
+    legacyCursor.assertNoModifiedLegacyCursorHooks(parsed, hooksPath, allowSource);
+  } catch (err) {
+    err.legacyCursorRefusal = true;
+    throw err;
+  }
+}
+
 function saveLegacyCursorBackup(targetDir, originalText) {
   const backup = path.join(wearStateDir(targetDir), "hooks.json.legacy-before");
   legacyCursor.atomicWriteCursorFile(backup, originalText);
@@ -2547,6 +2570,7 @@ function installConsumerProjectFiles(packageRoot, targetDir, log) {
  */
 function wearSuitSkippingCursorHooks(packageRoot, targetDir, log) {
   const write = typeof log === "function" ? log : () => {};
+  preflightLegacyCursorRefusal(targetDir, true);
   if (!installConsumerProjectFiles(packageRoot, targetDir, write)) {
     if (!isConsumerInstall(packageRoot, targetDir)) {
       wearVendoredRepertoire(packageRoot, targetDir, write);
@@ -2761,6 +2785,8 @@ function wearCursorHooks(targetDir, packageRoot, log, opts) {
     write("cursor-bridge", "factory dogfood hooks left on src", "info", { target: resolvedTarget });
     return null;
   }
+  const directCursorWear = isConsumerInstall(resolvedPackage, resolvedTarget) && consumerDistHooksReady(resolvedPackage);
+  preflightLegacyCursorRefusal(resolvedTarget, !directCursorWear);
   if (options.suit !== false) {
     if (!installConsumerProjectFiles(resolvedPackage, resolvedTarget, write)) {
       syncSetupSkillsAndRootLinks(resolvedPackage, resolvedTarget);
