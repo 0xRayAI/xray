@@ -48,6 +48,8 @@ jobs:
         run: npx vitest run src/__tests__/unit/overlays23-guardrails.test.ts
       - name: Overlay 4 & 5 guardrail regression tests
         run: npx vitest run src/__tests__/unit/overlays45-guardrails.test.ts
+      - name: Publish workflow regression tests
+        run: npx vitest run src/__tests__/unit/publish-workflow.test.ts
       - name: Merkle check regression tests
         run: npx vitest run src/__tests__/unit/merkle-tree-check.test.ts src/__tests__/unit/tree-tool-check.test.ts
       - name: eXo board & reflection enforcement gate
