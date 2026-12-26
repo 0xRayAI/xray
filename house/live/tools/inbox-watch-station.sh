@@ -1,6 +1,24 @@
 #!/usr/bin/env bash
 # Write one Watcher line on the station page from inbox-watch.state. No other line changes.
 set -u
+# Handle help before reading configuration or touching files.
+for help_arg in "$@"; do
+  case "$help_arg" in
+    --help|-h)
+      printf '%s\n' \
+        'usage: bash house/live/tools/inbox-watch-station.sh [-h|--help]' \
+        'Write one Watcher line on the station page from inbox-watch.state. Configured by environment:' \
+        '  INBOX_WATCH_STATE    watcher state file (default: HOME/.burst/inbox-watch.state)' \
+        '  INBOX_WATCH_STATION  station file (default: XRAY_MAIN/.xray/state/STATION.md,' \
+        '                       otherwise ./.xray/state/STATION.md)' \
+        '  XRAY_MAIN            checkout containing the station file' \
+        '  -h, --help           show this help'
+      exit 0
+      ;;
+  esac
+done
+unset help_arg
+
 state="${INBOX_WATCH_STATE:-$HOME/.burst/inbox-watch.state}"
 station="${INBOX_WATCH_STATION:-}"
 if [[ -z "$station" ]]; then

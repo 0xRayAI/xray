@@ -39,7 +39,29 @@ function payload(seed, now = Date.now()) {
   return { updated_ct: new Date(now).toISOString(), cards: cardsFromSeed(seed, { now }) };
 }
 
+function printHelp(helpArgs) {
+  const valueFlags = new Set(['--seed', '--out']);
+  for (let i = 0; i < helpArgs.length; i += 1) {
+    const value = helpArgs[i];
+    if (value === '--help' || value === '-h') {
+      process.stdout.write(
+        'usage: node house/live/tools/load-wave-seed.mjs [--seed <file>] [--out <file>] [--apply]\n' +
+        'Print the Bifrost wave seed cards. Nothing is posted unless --apply is given.\n' +
+        '  --seed <file>  seed JSON (default: house/live/app/bifrost-waves.json)\n' +
+        '  --out <file>   write the cards to a file instead of stdout\n' +
+        '  --apply        post the seed to LIVE_URL using INGEST_SECRET\n' +
+        '                 (production also requires BIFROST_SEED_APPLY=1)\n' +
+        '  -h, --help     show this help\n'
+      );
+      return true;
+    }
+    if (valueFlags.has(value) && i + 1 < helpArgs.length && !helpArgs[i + 1].startsWith('--')) i += 1;
+  }
+  return false;
+}
+
 async function main(argv) {
+  if (printHelp(argv)) return;
   const seedPath = arg('--seed', argv) || DEFAULT_SEED;
   const outPath = arg('--out', argv);
   const apply = argv.includes('--apply');

@@ -13,6 +13,30 @@
 #   BATCH_LINES  lines per POST (default 200)   ONCE=1 drain then exit   DRY_RUN=1 print the next batch, send nothing, cursor untouched
 # Needs bash + curl (flock optional, keeps one instance per cursor).
 set -u
+# Handle help before reading configuration or touching files.
+for help_arg in "$@"; do
+  case "$help_arg" in
+    --help|-h)
+      printf '%s\n' \
+        'usage: bash house/live/tools/push_activity.sh [-h|--help]' \
+        'Upload new lines of a local activity JSONL file to the board. Configured by environment:' \
+        '  ACTIVITY_FILE       JSONL to upload (required)' \
+        '  LIVE_URL            board base URL (required unless DRY_RUN=1)' \
+        '  LIVE_INGEST_SECRET  ingest secret (required unless DRY_RUN=1)' \
+        '  ACTIVITY_CURSOR     cursor file (default: ACTIVITY_FILE.cursor)' \
+        '  PUSH_LOG            log file (default: stderr)' \
+        '  INTERVAL            seconds between passes (default: 5)' \
+        '  RETRY               backoff after a failure in seconds (default: 30)' \
+        '  BATCH_LINES         lines per POST (default: 200)' \
+        '  ONCE=1              drain then exit' \
+        '  DRY_RUN=1           print the next batch; send nothing and leave the cursor untouched' \
+        '  -h, --help          show this help'
+      exit 0
+      ;;
+  esac
+done
+unset help_arg
+
 umask 077
 F=${ACTIVITY_FILE:-}; [ -n "$F" ] || { echo "ACTIVITY_FILE not set" >&2; exit 2; }
 CUR=${ACTIVITY_CURSOR:-$F.cursor}

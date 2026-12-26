@@ -6,8 +6,33 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
 import { parseWhen, replaySpeed } from './replay-plan.mjs';
+
+function printHelp(helpArgs) {
+  const valueFlags = new Set(['--from', '--to', '--secs', '--theme', '--out', '--url']);
+  for (let i = 0; i < helpArgs.length; i += 1) {
+    const value = helpArgs[i];
+    if (value === '--help' || value === '-h') {
+      process.stdout.write(
+        'usage: node house/live/tools/record-board-replay.mjs --from <CT ISO> [--to <time>] [--secs 15-30] [--theme dark|light] [--out <dir>] [--url <url>]\n' +
+        'Record the current board, then replay one window.\n' +
+        '  --from <time>   start of the window (required; ISO time without offset is America/Chicago)\n' +
+        '  --to <time>     end of the window (default: now)\n' +
+        '  --secs <n>      recording length in seconds, 15 to 30 (default: 20)\n' +
+        '  --theme <name>  dark or light (default: dark)\n' +
+        '  --out <dir>     output directory (default: /opt/cursor/artifacts)\n' +
+        '  --url <url>     board URL (default: https://bifrost.0xray.dev/)\n' +
+        '  -h, --help      show this help\n' +
+        'Environment: CHROME_PATH selects the Chrome executable.\n'
+      );
+      return true;
+    }
+    if (valueFlags.has(value) && i + 1 < helpArgs.length && !helpArgs[i + 1].startsWith('--')) i += 1;
+  }
+  return false;
+}
+
+if (printHelp(process.argv.slice(2))) process.exit(0);
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const live = path.resolve(here, '..');
@@ -43,6 +68,8 @@ function typeOf(file) {
   if (file.endsWith('.woff2')) return 'font/woff2';
   return 'application/octet-stream';
 }
+
+const { chromium } = await import('playwright');
 
 const fromText = arg('from');
 const toText = arg('to', 'now');

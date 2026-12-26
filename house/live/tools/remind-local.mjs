@@ -18,7 +18,29 @@ export function writeStation(file, text) {
   fs.writeFileSync(file, text);
 }
 
+function printHelp(helpArgs) {
+  const valueFlags = new Set(['--out', '--seat', '--due']);
+  for (let i = 0; i < helpArgs.length; i += 1) {
+    const value = helpArgs[i];
+    if (value === '--help' || value === '-h') {
+      process.stdout.write(
+        'usage: node house/live/tools/remind-local.mjs --out <file> [--seat <seat>] [--due <text>]... [--board down]\n' +
+        'Write a local reminder. Does nothing without --out.\n' +
+        '  --out <file>   file to write\n' +
+        '  --seat <seat>  seat name (default: arch1)\n' +
+        '  --due <text>   add a due item; may be repeated\n' +
+        '  --board down   note that the board server is unreachable\n' +
+        '  -h, --help     show this help\n'
+      );
+      return true;
+    }
+    if (valueFlags.has(value) && i + 1 < helpArgs.length && !helpArgs[i + 1].startsWith('--')) i += 1;
+  }
+  return false;
+}
+
 function main() {
+  if (printHelp(process.argv.slice(2))) return;
   const args = process.argv.slice(2);
   let out = '';
   let seat = 'arch1';
