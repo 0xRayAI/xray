@@ -1575,11 +1575,61 @@ function resolveCursorWorkspaceRoot(targetDir) {
   return null;
 }
 
+// Validate existing Cursor hooks before wear writes project files or grants trust.
+// Use the same JSONC and shape rules as the git consumer writer.
+function preflightCursorHooksDocument(targetDir) {
+  const hooksPath = path.join(targetDir, ".cursor", "hooks.json");
+  if (!fs.existsSync(hooksPath)) return;
+  try {
+    let text;
+    try {
+      text = fs.readFileSync(hooksPath, "utf8");
+    } catch (err) {
+      refuseHooksEdit(hooksPath, err.message || String(err));
+    }
+    const { parsed } = parseHooksText(text, hooksPath);
+    if (Object.prototype.hasOwnProperty.call(parsed, "hooks")) {
+      const hooks = parsed.hooks;
+      if (!hooks || typeof hooks !== "object" || Array.isArray(hooks)) {
+        refuseHooksEdit(hooksPath, "hooks is not an object");
+      }
+      for (const [event] of CURSOR_HOOK_EVENTS) {
+        if (Object.prototype.hasOwnProperty.call(hooks, event) && !Array.isArray(hooks[event])) {
+          refuseHooksEdit(hooksPath, event + " is not an array");
+        }
+      }
+    }
+  } catch (err) {
+    err.cursorHooksRefusal = true;
+    throw err;
+  }
+}
+
+function isCursorHooksRefusal(err) {
+  return Boolean(err && (err.legacyCursorRefusal || err.cursorHooksRefusal));
+}
+
+function preflightWearCursorHooks(targetDir, packageRoot) {
+  const kind = classifyCursorWearGit(targetDir);
+  if (kind !== "ok" && kind !== "not-work-tree") return;
+  if (kind === "ok" && isFactoryNamedCheckout(targetDir) && path.resolve(packageRoot) !== path.resolve(targetDir)) return;
+  try {
+    preflightCursorHooksDocument(targetDir);
+  } catch (err) {
+    // Preserve the existing git error for a previously worn file changed by the user.
+    if (kind === "ok" && isConsumerInstall(packageRoot, targetDir) && consumerDistHooksReady(packageRoot)) {
+      assertWearSnapshotReusable(path.resolve(targetDir), path.join(targetDir, ".cursor", "hooks.json"));
+    }
+    throw err;
+  }
+}
+
 function fastenCursorHooksAt(targetDir, packageRoot, log) {
   try {
+    preflightCursorHooksDocument(targetDir);
     return fastenCursorHooksAtUnsafe(targetDir, packageRoot, log);
   } catch (err) {
-    if (err && err.legacyCursorRefusal) throw err;
+    if (isCursorHooksRefusal(err)) throw err;
     log("cursor-bridge", "workspace fasten skipped", "warn", {
       target: targetDir,
       error: err && err.message ? err.message : String(err),
@@ -2703,6 +2753,7 @@ function installConsumerProjectFiles(packageRoot, targetDir, log) {
 function wearSuitSkippingCursorHooks(packageRoot, targetDir, log) {
   const write = typeof log === "function" ? log : () => {};
   preflightLegacyCursorRefusal(targetDir, true);
+  preflightCursorHooksDocument(targetDir);
   if (!installConsumerProjectFiles(packageRoot, targetDir, write)) {
     if (!isConsumerInstall(packageRoot, targetDir)) {
       wearVendoredRepertoire(packageRoot, targetDir, write);
@@ -2904,6 +2955,13 @@ function wearCursorHooks(targetDir, packageRoot, log, opts) {
   const write = typeof log === "function" ? log : () => {};
   const options = opts || {};
   const resolvedTarget = path.resolve(targetDir);
+  // Refuse malformed hooks before settling an ephemeral package or writing the suit.
+  preflightWearCursorHooks(resolvedTarget, launcherPinRoot(path.resolve(packageRoot), resolvedTarget));
+  if (options.outerRoots === true) {
+    for (const extra of linkedWearRoots(resolvedTarget)) {
+      if (!isFactoryNamedCheckout(extra)) preflightWearCursorHooks(extra, packageRoot);
+    }
+  }
   const settledPackage = settlePackageRoot(path.resolve(packageRoot), resolvedTarget);
   const resolvedPackage = launcherPinRoot(settledPackage, resolvedTarget);
   pinLauncherPackageRoot(resolvedPackage);
@@ -2919,6 +2977,7 @@ function wearCursorHooks(targetDir, packageRoot, log, opts) {
   }
   const directCursorWear = isConsumerInstall(resolvedPackage, resolvedTarget) && consumerDistHooksReady(resolvedPackage);
   preflightLegacyCursorRefusal(resolvedTarget, !directCursorWear);
+  preflightWearCursorHooks(resolvedTarget, resolvedPackage);
   if (options.suit !== false) {
     if (!installConsumerProjectFiles(resolvedPackage, resolvedTarget, write)) {
       syncSetupSkillsAndRootLinks(resolvedPackage, resolvedTarget);
@@ -3067,7 +3126,7 @@ function installCursorBridge(targetDir, packageRoot, log) {
       try {
         fastenCursorHooksAt(workspace, packageRoot, log);
       } catch (err) {
-        if (!err || !err.legacyCursorRefusal) throw err;
+        if (!isCursorHooksRefusal(err)) throw err;
         process.stderr.write(err.message + "\n");
       }
     }
@@ -3177,6 +3236,7 @@ function materializeDogfoodFeatures(packageRoot, log) {
 }
 
 function installFrameworkDogfoodWear(packageRoot, log) {
+  preflightCursorHooksDocument(packageRoot);
   materializeDogfoodFeatures(packageRoot, log);
 
   installCursorBridge(packageRoot, packageRoot, log);
@@ -3200,6 +3260,7 @@ function installFrameworkDogfoodWear(packageRoot, log) {
  */
 function installAllBridges(opts) {
   const targetDir = path.resolve(opts.targetDir);
+  preflightWearCursorHooks(targetDir, launcherPinRoot(path.resolve(opts.packageRoot), targetDir));
   const settled = settlePackageRoot(path.resolve(opts.packageRoot), targetDir);
   const packageRoot = launcherPinRoot(settled, targetDir);
   pinLauncherPackageRoot(packageRoot);
