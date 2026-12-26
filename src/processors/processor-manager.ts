@@ -1,5 +1,6 @@
 import { XrayStateManager } from "../state/state-manager.js";
 import { frameworkLogger } from "../core/framework-logger.js";
+import { featuresConfigLoader, type ProcessorsConfig } from "../core/features-config.js";
 import { ProcessorRegistration, ProcessorHook, PreValidateContext, PostValidateContext, ProcessorExecutionResult, ProcessorContext } from "./processor-types.js";
 import { IProcessor, BaseProcessor } from "./processor-interfaces.js";
 import { readdir } from "fs/promises";
@@ -71,6 +72,69 @@ type ProcessorFactory = {
   execute: (context: Record<string, unknown>) => Promise<unknown>;
   init?: () => Promise<void>;
 };
+
+/** Single source of processor definitions, loaded from the canonical features.json. */
+function loadProcessorsConfig(): ProcessorsConfig | null {
+  try {
+    return featuresConfigLoader.getProcessors() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function getConfiguredProcessorDefinitions(): ProcessorConfig[] {
+  const processorsConfig = loadProcessorsConfig();
+  const prePriorityOrder = processorsConfig?.pre_processors?.priority_order || ["preValidate", "codexCompliance"];
+  const postPriorityOrder = processorsConfig?.post_processors?.priority_order || ["storytellingTrigger", "testExecution", "regressionTesting"];
+
+  const prePriorityMap: Record<string, number> = {};
+  prePriorityOrder.forEach((name: string, idx: number) => { prePriorityMap[name] = 10 + (idx * 10); });
+
+  const postPriorityMap: Record<string, number> = {};
+  postPriorityOrder.forEach((name: string, idx: number) => { postPriorityMap[name] = 5 + (idx * 10); });
+
+  const PROCESSOR_DEFS: ProcessorConfig[] = [
+    { name: "preValidate", type: "pre", priority: prePriorityMap["preValidate"] || 10, enabled: true },
+    { name: "typescriptCompilation", type: "pre", priority: prePriorityMap["typescriptCompilation"] || 15, enabled: true },
+    { name: "codexCompliance", type: "pre", priority: prePriorityMap["codexCompliance"] || 20, enabled: true },
+    { name: "testAutoCreation", type: "pre", priority: prePriorityMap["testAutoCreation"] || 22, enabled: true },
+    { name: "versionCompliance", type: "pre", priority: prePriorityMap["versionCompliance"] || 25, enabled: true },
+    { name: "errorBoundary", type: "pre", priority: prePriorityMap["errorBoundary"] || 30, enabled: true },
+    { name: "agentsMdValidation", type: "pre", priority: prePriorityMap["agentsMdValidation"] || 35, enabled: true },
+    { name: "logProtection", type: "pre", priority: prePriorityMap["logProtection"] || 37, enabled: true },
+    { name: "stateValidation", type: "post", priority: postPriorityMap["stateValidation"] || 130, enabled: true },
+    { name: "spawnGovernance", type: "pre", priority: prePriorityMap["spawnGovernance"] || 40, enabled: true },
+    { name: "performanceBudget", type: "pre", priority: prePriorityMap["performanceBudget"] || 45, enabled: true },
+    { name: "asyncPattern", type: "pre", priority: prePriorityMap["asyncPattern"] || 50, enabled: true },
+    { name: "consoleLogGuard", type: "pre", priority: prePriorityMap["consoleLogGuard"] || 55, enabled: true },
+    { name: "testExecution", type: "post", priority: postPriorityMap["testExecution"] || 60, enabled: true },
+    { name: "regressionTesting", type: "post", priority: postPriorityMap["regressionTesting"] || 65, enabled: true },
+    { name: "coverageAnalysis", type: "post", priority: postPriorityMap["coverageAnalysis"] || 70, enabled: true },
+    { name: "inferenceImprovement", type: "post", priority: postPriorityMap["inferenceImprovement"] || 75, enabled: true },
+    { name: "nudge", type: "post", priority: postPriorityMap["nudge"] || 78, enabled: true },
+    { name: "refactoringLogging", type: "post", priority: postPriorityMap["refactoringLogging"] || 80, enabled: true },
+    { name: "postProcessorChain", type: "post", priority: postPriorityMap["postProcessorChain"] || 140, enabled: true },
+    { name: "publishPreflight", type: "post", priority: postPriorityMap["publishPreflight"] || 125, enabled: true },
+    { name: "storytellingTrigger", type: "post", priority: postPriorityMap["storytellingTrigger"] || 5, enabled: true },
+    { name: "sessionSummary", type: "post", priority: postPriorityMap["sessionSummary"] || 10, enabled: true },
+    { name: "commitBatcher", type: "post", priority: postPriorityMap["commitBatcher"] || 85, enabled: true },
+  ];
+
+  return PROCESSOR_DEFS;
+}
+
+/** Apply an explicit features.json priority order to a processor registration. */
+function applyConfiguredPriority(config: ProcessorConfig): ProcessorConfig {
+  const processors = loadProcessorsConfig();
+  const order = config.type === "pre"
+    ? processors?.pre_processors?.priority_order
+    : processors?.post_processors?.priority_order;
+  if (!Array.isArray(order)) return config;
+  const index = order.indexOf(config.name);
+  if (index < 0) return config;
+  const priority = (config.type === "pre" ? 10 : 5) + index * 10;
+  return priority === config.priority ? config : { ...config, priority };
+}
 
 export class ProcessorManager {
   private processors = new Map<string, ProcessorConfig>();
@@ -556,7 +620,7 @@ export class ProcessorManager {
       enabled: registration.hook.enabled,
     };
     this.registerProcessor(config);
-    this.processors.set(registration.name, { ...config, hook: registration.hook });
+    this.processors.set(registration.name, { ...applyConfiguredPriority(config), hook: registration.hook });
   }
 
   registerProcessor(config: ProcessorConfig): void {
@@ -576,7 +640,7 @@ export class ProcessorManager {
       throw new Error(`Processor ${config.name} is already registered`);
     }
 
-    this.processors.set(config.name, config);
+    this.processors.set(config.name, applyConfiguredPriority(config));
     this.metrics.set(config.name, {
       totalExecutions: 0,
       successfulExecutions: 0,
@@ -601,6 +665,14 @@ export class ProcessorManager {
     this.activeProcessors.delete(name);
 
     frameworkLogger.log("processor-manager", "processor unregistered", "success", { name });
+  }
+
+  registerConfiguredProcessors(): ProcessorConfig[] {
+    const definitions = getConfiguredProcessorDefinitions();
+    for (const def of definitions) {
+      this.registerProcessor(def);
+    }
+    return definitions;
   }
 
   getProcessors(): Map<string, ProcessorConfig> {

@@ -13,7 +13,7 @@ import {
   createAgentDelegator,
   AgentDelegator,
 } from "../delegation/agent-delegator.js";
-import { xrayConfigLoader } from "../core/config-loader.js";
+import { featuresConfigLoader } from "../core/features-config.js";
 import { agentSpawnGovernor } from "./agent-spawn-governor.js";
 import { spawnGate } from "../core/agent-spawn-gate.js";
 
@@ -103,7 +103,7 @@ export class EnhancedMultiAgentOrchestrator {
     this.complexityAnalyzer = new ComplexityAnalyzer();
     this.agentDelegator = createAgentDelegator(
       this.stateManager,
-      xrayConfigLoader,
+      featuresConfigLoader,
     );
 
     this.state = {

@@ -66,7 +66,6 @@ const SUIT_WITHOUT_CURSOR_HOOKS = [
   '.opencode/skills/inspect/SKILL.md',
   '.opencode/skills/mill/SKILL.md',
   '.xray/codex.json',
-  '.xray/config.json',
   '.xray/config/openclaw.json',
   '.xray/features.json',
   '.xray/features.schema.json',
@@ -363,7 +362,7 @@ describe('wear and setup outside a git checkout', () => {
       expect(existsSync(path.join(project, '.gitignore'))).toBe(true);
       expect(existsSync(path.join(project, '.xray', 'codex.json'))).toBe(true);
       expect(existsSync(path.join(project, '.xray', 'features.json'))).toBe(true);
-      expect(existsSync(path.join(project, '.xray', 'config.json'))).toBe(true);
+      expect(existsSync(path.join(project, '.xray', 'config.json'))).toBe(false);
       expect(lstatSync(path.join(project, 'node_modules', '@0xray', 'repertoire')).isSymbolicLink()).toBe(true);
       const mcp = JSON.parse(readFileSync(path.join(project, '.mcp.json'), 'utf8')) as {
         mcpServers: { repertoire: { args: string[] } };

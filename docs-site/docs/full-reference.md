@@ -70,7 +70,7 @@ Routes tasks to the right agents based on complexity (simple tasks go to a singl
 
 1. `AGENTS-consumer.md` → `AGENTS.md`
 2. `.gitignore.default` → `.gitignore` (if absent)
-3. `.xray/` config deploy (`codex.json`, `features.json`, `config.json`)
+3. `.xray/` config deploy (`codex.json`, `features.json`)
 4. Project `.mcp.json` with **7 MCP servers** (`npx -y 0xray mcp …`)
 5. Four bridges below + skill sync + optional git hooks
 

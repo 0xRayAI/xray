@@ -639,7 +639,7 @@ describe("repeat fasten", () => {
       wear();
       expect(readWearIo().writes).toBeGreaterThan(0);
 
-      const configPath = path.join(consumer, ".xray", "config.json");
+      const configPath = path.join(consumer, ".xray", "features.json");
       const parsedConfig = JSON.parse(fs.readFileSync(configPath, "utf8")) as Record<string, unknown>;
       const canonical = `${JSON.stringify(parsedConfig, null, 2)}\n`;
       fs.writeFileSync(configPath, JSON.stringify(parsedConfig, null, 4));

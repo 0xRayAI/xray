@@ -5,7 +5,7 @@
 import { readFileSync } from "fs";
 import { XrayContextLoader } from "./context-loader.js";
 import { XrayStateManager } from "../state/state-manager.js";
-import { ProcessorManager } from "../processors/processor-manager.js";
+import { ProcessorManager, getConfiguredProcessorDefinitions } from "../processors/processor-manager.js";
 import { pathResolver } from "../utils/path-resolver.js";
 import * as path from "path";
 // Path configuration - can be overridden by environment or use path resolver
@@ -23,7 +23,6 @@ import { frameworkLogger } from "../core/framework-logger.js";
 import { featuresConfigLoader } from "../core/features-config.js";
 import { memoryMonitor, type MemoryLeakAlert, type MemoryStats } from "../monitoring/memory-monitor.js";
 import { advancedProfiler } from "../monitoring/advanced-profiler.js";
-import { xrayConfigLoader } from "./config-loader.js";
 import { PluginRegistry } from "../integrations/plugins/index.js";
 import { PluginServerConfigRegistry } from "../mcps/config/index.js";
 import { initializeGovernanceIntegration, shutdownGovernanceIntegration } from "../integrations/governance/index.js";
@@ -163,7 +162,7 @@ export class BootOrchestrator {
     try {
       const agentDelegator = createAgentDelegator(
         this.stateManager,
-        xrayConfigLoader,
+        featuresConfigLoader,
       );
       this.stateManager.set("delegation:agent_delegator", agentDelegator);
 
@@ -181,15 +180,6 @@ export class BootOrchestrator {
       frameworkLogger.log("boot-orchestrator", "delegation-init-failed", "error", { error, message: "Failed to initialize delegation system" });
       return false;
     }
-  }
-
-  private loadProcessorsConfig(): { pre_processors?: { priority_order?: string[] }; post_processors?: { priority_order?: string[] } } | null {
-    try {
-      return featuresConfigLoader.loadConfig().processors ?? null;
-    } catch {
-      // use defaults
-    }
-    return null;
   }
 
   /**
@@ -347,44 +337,8 @@ export class BootOrchestrator {
         { jobId },
       );
 
-      // Processor definitions — single source of truth for all registrations
-      // Load from features.json if available, otherwise use defaults
-      const processorsConfig = this.loadProcessorsConfig();
-      const prePriorityOrder = processorsConfig?.pre_processors?.priority_order || ["preValidate", "codexCompliance"];
-      const postPriorityOrder = processorsConfig?.post_processors?.priority_order || ["storytellingTrigger", "testExecution", "regressionTesting"];
-      
-      const prePriorityMap: Record<string, number> = {};
-      prePriorityOrder.forEach((name: string, idx: number) => { prePriorityMap[name] = 10 + (idx * 10); });
-      
-      const postPriorityMap: Record<string, number> = {};
-      postPriorityOrder.forEach((name: string, idx: number) => { postPriorityMap[name] = 5 + (idx * 10); });
-
-      const PROCESSOR_DEFS: Array<{ name: string; type: "pre" | "post"; priority: number; enabled: boolean }> = [
-        { name: "preValidate", type: "pre", priority: prePriorityMap["preValidate"] || 10, enabled: true },
-        { name: "typescriptCompilation", type: "pre", priority: prePriorityMap["typescriptCompilation"] || 15, enabled: true },
-        { name: "codexCompliance", type: "pre", priority: prePriorityMap["codexCompliance"] || 20, enabled: true },
-        { name: "testAutoCreation", type: "pre", priority: prePriorityMap["testAutoCreation"] || 22, enabled: true },
-        { name: "versionCompliance", type: "pre", priority: prePriorityMap["versionCompliance"] || 25, enabled: true },
-        { name: "errorBoundary", type: "pre", priority: prePriorityMap["errorBoundary"] || 30, enabled: true },
-        { name: "agentsMdValidation", type: "pre", priority: prePriorityMap["agentsMdValidation"] || 35, enabled: true },
-        { name: "logProtection", type: "pre", priority: prePriorityMap["logProtection"] || 37, enabled: true },
-        { name: "stateValidation", type: "post", priority: postPriorityMap["stateValidation"] || 130, enabled: true },
-        { name: "spawnGovernance", type: "pre", priority: prePriorityMap["spawnGovernance"] || 40, enabled: true },
-        { name: "performanceBudget", type: "pre", priority: prePriorityMap["performanceBudget"] || 45, enabled: true },
-        { name: "asyncPattern", type: "pre", priority: prePriorityMap["asyncPattern"] || 50, enabled: true },
-        { name: "consoleLogGuard", type: "pre", priority: prePriorityMap["consoleLogGuard"] || 55, enabled: true },
-        { name: "testExecution", type: "post", priority: postPriorityMap["testExecution"] || 60, enabled: true },
-        { name: "regressionTesting", type: "post", priority: postPriorityMap["regressionTesting"] || 65, enabled: true },
-        { name: "coverageAnalysis", type: "post", priority: postPriorityMap["coverageAnalysis"] || 70, enabled: true },
-        { name: "inferenceImprovement", type: "post", priority: postPriorityMap["inferenceImprovement"] || 75, enabled: true },
-        { name: "nudge", type: "post", priority: postPriorityMap["nudge"] || 78, enabled: true },
-        { name: "refactoringLogging", type: "post", priority: postPriorityMap["refactoringLogging"] || 80, enabled: true },
-        { name: "postProcessorChain", type: "post", priority: postPriorityMap["postProcessorChain"] || 140, enabled: true },
-        { name: "publishPreflight", type: "post", priority: postPriorityMap["publishPreflight"] || 125, enabled: true },
-        { name: "storytellingTrigger", type: "post", priority: postPriorityMap["storytellingTrigger"] || 5, enabled: true },
-        { name: "sessionSummary", type: "post", priority: postPriorityMap["sessionSummary"] || 10, enabled: true },
-        { name: "commitBatcher", type: "post", priority: postPriorityMap["commitBatcher"] || 85, enabled: true },
-      ];
+      // Single source of truth for all registrations, loaded from features.json.
+      const PROCESSOR_DEFS = getConfiguredProcessorDefinitions();
 
       for (const def of PROCESSOR_DEFS) {
         this.processorManager.registerProcessor({

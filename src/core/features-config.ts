@@ -21,7 +21,7 @@ export type { MemoryRoutingConfig };
 
 /**
  * Backward-compatible XrayConfig slice returned by getXrayConfig().
- * Moved here from config-loader.ts to drain the config-loader <-> features-config cycle (#1477).
+ * Defined here so FeaturesConfigLoader remains the single source of configuration (#1477).
  */
 export interface XrayConfig {
   multi_agent_orchestration: MultiAgentOrchestrationConfig;
@@ -43,6 +43,46 @@ export interface TokenOptimizationConfig {
     threshold_tokens: number;
     compression_ratio: number;
   };
+}
+
+export interface TokenManagementConfig {
+  maxPromptTokens: number;
+  warningThreshold: number;
+  modelLimits: Record<string, number>;
+  contextPruning: {
+    enabled: boolean;
+    aggressivePruning: boolean;
+    preserveCriticalContext: boolean;
+  };
+}
+
+export interface CacheSettingsConfig {
+  enabled: boolean;
+  max_size_mb: number;
+  ttl_seconds: number;
+  auto_cleanup_interval_seconds: number;
+}
+
+export interface MemoryManagementConfig {
+  max_heap_mb: number;
+  gc_interval_ms: number;
+  force_gc_on_threshold: boolean;
+}
+
+const LEGACY_CONFIG_KEYS = ["token_management", "cache_settings", "memory_management"] as const;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function mergeLegacyBlock(legacy: Record<string, unknown>, current: Record<string, unknown>): Record<string, unknown> {
+  const result: Record<string, unknown> = { ...legacy };
+  for (const [key, value] of Object.entries(current)) {
+    if (key === "__proto__") continue;
+    const previous = result[key];
+    result[key] = isRecord(previous) && isRecord(value) ? mergeLegacyBlock(previous, value) : value;
+  }
+  return result;
 }
 
 export interface TaskRouting {
@@ -421,6 +461,10 @@ export interface FeaturesConfig {
   version?: string;
   description: string;
   token_optimization: TokenOptimizationConfig;
+  /** Token caps previously shipped in config.json. */
+  token_management?: TokenManagementConfig;
+  cache_settings?: CacheSettingsConfig;
+  memory_management?: MemoryManagementConfig;
   model_routing: ModelRoutingConfig;
   batch_operations: BatchOperationsConfig;
   multi_agent_orchestration: MultiAgentOrchestrationConfig;
@@ -601,11 +645,21 @@ this.featuresPath = featuresPath || resolveConfigPath("features.json") || path.j
     try {
       const configPath = path.resolve(process.cwd(), this.featuresPath);
 
+      const legacy = this.readLegacyConfig(configPath);
       if (!fs.existsSync(configPath)) {
-        return this.getDefaultConfig();
+        return legacy ? this.mergeWithDefaults(legacy) : this.getDefaultConfig();
       }
 
-      const configData = JSON.parse(fs.readFileSync(configPath, "utf-8"));
+      let configData = JSON.parse(fs.readFileSync(configPath, "utf-8"));
+      if (legacy && isRecord(configData)) {
+        configData = { ...configData };
+        for (const key of LEGACY_CONFIG_KEYS) {
+          const oldValue = legacy[key];
+          if (!isRecord(oldValue)) continue;
+          const current = configData[key];
+          configData[key] = isRecord(current) ? mergeLegacyBlock(oldValue, current) : (current ?? oldValue);
+        }
+      }
       const config = this.mergeWithDefaults(configData);
 
       this.cachedConfig = config;
@@ -615,6 +669,27 @@ this.featuresPath = featuresPath || resolveConfigPath("features.json") || path.j
     } catch (error) {
       // Silent fallback to defaults on error - frameworkLogger not available here
       return this.getDefaultConfig();
+    }
+  }
+
+  /**
+   * Read-only compatibility for consumer config.json files left by earlier releases.
+   * Explicit features.json values always take precedence.
+   */
+  private readLegacyConfig(configPath: string): Partial<FeaturesConfig> | null {
+    if (path.basename(configPath) !== "features.json") return null;
+    try {
+      const legacyPath = path.join(path.dirname(configPath), "config.json");
+      if (!fs.existsSync(legacyPath)) return null;
+      const data: unknown = JSON.parse(fs.readFileSync(legacyPath, "utf-8"));
+      if (!isRecord(data)) return null;
+      const result: Record<string, unknown> = {};
+      for (const key of LEGACY_CONFIG_KEYS) {
+        if (isRecord(data[key])) result[key] = data[key];
+      }
+      return Object.keys(result).length > 0 ? result as Partial<FeaturesConfig> : null;
+    } catch {
+      return null;
     }
   }
 

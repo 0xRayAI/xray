@@ -125,6 +125,10 @@ export async function loadXrayComponents(): Promise<void> {
     const procModule = await import(`${root}/dist/processors/processor-manager.js`);
     const stateModule = await import(`${root}/dist/state/state-manager.js`);
     const featuresModule = await import(`${root}/dist/core/features-config.js`);
+    if (!featuresModule.featuresConfigLoader) {
+      throw new Error("featuresConfigLoader not available");
+    }
+    featuresModule.featuresConfigLoader.loadConfig();
     _ProcessorManager = procModule.ProcessorManager;
     _XrayStateManager = stateModule.XrayStateManager;
     _featuresConfigLoader = featuresModule.featuresConfigLoader;
@@ -147,6 +151,10 @@ export async function loadXrayComponents(): Promise<void> {
       const pm = await import(`${process.cwd()}/node_modules/${pluginPath}/dist/processors/processor-manager.js`);
       const sm = await import(`${process.cwd()}/node_modules/${pluginPath}/dist/state/state-manager.js`);
       const fm = await import(`${process.cwd()}/node_modules/${pluginPath}/dist/core/features-config.js`);
+      if (!fm.featuresConfigLoader) {
+        throw new Error("featuresConfigLoader not available");
+      }
+      fm.featuresConfigLoader.loadConfig();
       _ProcessorManager = pm.ProcessorManager;
       _XrayStateManager = sm.XrayStateManager;
       _featuresConfigLoader = fm.featuresConfigLoader;

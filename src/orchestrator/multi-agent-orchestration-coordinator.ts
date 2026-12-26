@@ -14,7 +14,7 @@ import { createAgentDelegator, AgentDelegator, AgentCapability } from "../delega
 import { XrayStateManager } from "../state/state-manager.js";
 import { frameworkLogger } from "../core/framework-logger.js";
 import { ComplexityAnalyzer } from "../delegation/complexity-analyzer.js";
-import { xrayConfigLoader } from "../core/config-loader.js";
+import { featuresConfigLoader } from "../core/features-config.js";
 
 export interface OrchestrationWorkflow {
   id: string;
@@ -94,7 +94,7 @@ export class MultiAgentOrchestrationCoordinator {
     this.enhancedOrchestrator = enhancedMultiAgentOrchestrator;
     this.agentDelegator = createAgentDelegator(
       this.stateManager,
-      xrayConfigLoader,
+      featuresConfigLoader,
     );
     this.complexityAnalyzer = new ComplexityAnalyzer();
 

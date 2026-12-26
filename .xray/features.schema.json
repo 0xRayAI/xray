@@ -140,6 +140,68 @@
       },
       "required": ["enabled"]
     },
+    "token_management": {
+      "type": "object",
+      "properties": {
+        "maxPromptTokens": {
+          "type": "number"
+        },
+        "warningThreshold": {
+          "type": "number"
+        },
+        "modelLimits": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "contextPruning": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "aggressivePruning": {
+              "type": "boolean"
+            },
+            "preserveCriticalContext": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "cache_settings": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "max_size_mb": {
+          "type": "number"
+        },
+        "ttl_seconds": {
+          "type": "number"
+        },
+        "auto_cleanup_interval_seconds": {
+          "type": "number"
+        }
+      }
+    },
+    "memory_management": {
+      "type": "object",
+      "properties": {
+        "max_heap_mb": {
+          "type": "number"
+        },
+        "gc_interval_ms": {
+          "type": "number"
+        },
+        "force_gc_on_threshold": {
+          "type": "boolean"
+        }
+      }
+    },
     "synthesis": {
       "type": "object",
       "properties": {

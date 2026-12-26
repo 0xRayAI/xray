@@ -26,6 +26,16 @@
       "compression_ratio": 0.4
     }
   },
+  "token_management": {
+    "maxPromptTokens": 20000,
+    "warningThreshold": 15000,
+    "modelLimits": {},
+    "contextPruning": {
+      "enabled": true,
+      "aggressivePruning": true,
+      "preserveCriticalContext": true
+    }
+  },
   "model_routing": {
     "enabled": true
   },
@@ -130,6 +140,17 @@
     "search_result_cache": true,
     "cache_ttl_seconds": 60,
     "max_cache_size_mb": 25
+  },
+  "cache_settings": {
+    "enabled": true,
+    "max_size_mb": 25,
+    "ttl_seconds": 120,
+    "auto_cleanup_interval_seconds": 60
+  },
+  "memory_management": {
+    "max_heap_mb": 512,
+    "gc_interval_ms": 30000,
+    "force_gc_on_threshold": true
   },
   "agent_spawn": {
     "max_concurrent": 8,
