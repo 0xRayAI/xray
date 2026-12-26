@@ -40,13 +40,21 @@ import {
 import { runEnforcerQualityGate } from "./plugin-quality-gate.js";
 import {
   evaluatePostToolSpawn,
-  evaluatePreToolGate,
+  evaluatePreToolGate as evaluateCorePreToolGate,
   isSubagentTool,
   loadDelegationGateFeatures,
   writeSuitSessionBoot,
 } from "../nucleus/delegation-gate.js";
+import { createHostPreToolGate } from "../integrations/hooks/host-pre-tool-gate.mjs";
 import { readFileSync } from "fs";
 import { join } from "path";
+
+export const evaluatePreToolGate = createHostPreToolGate("opencode", {
+  gate: {
+    evaluatePreToolGate: evaluateCorePreToolGate,
+    loadDelegationGateFeatures,
+  },
+});
 
 // Re-export all public API for test compatibility
 export { classifyTaskType } from "./plugin-helpers.js";
@@ -154,7 +162,6 @@ export default async function xrayCodexPlugin(input: {
       }
       logger.log(`✅ Quality gate passed for ${tool}`);
 
-      const features = loadDelegationGateFeatures(directory, "opencode");
       let sessionId: string | null = process.env.GROK_SESSION_ID ?? null;
       try {
         const boot = JSON.parse(
@@ -164,51 +171,22 @@ export default async function xrayCodexPlugin(input: {
       } catch {
         /* no session boot */
       }
-      const delegationGate = evaluatePreToolGate(
+      const delegationGate = await evaluatePreToolGate(
         tool,
         (args ?? {}) as Record<string, unknown>,
-        {
-          projectRoot: directory,
-          sessionId,
-          features,
-          host: "opencode",
-        },
+        { projectRoot: directory, sessionId },
       );
-      if (!delegationGate.allow) {
-        logger.error(`🚫 Delegation gate: ${delegationGate.reason}`);
-        throw new Error(`DELEGATION GATE: ${delegationGate.reason}`);
-      }
-
-      type PreToolSpeak = {
-        lensDecision: (
-          root: string,
-          toolName: string,
-          spoken: string,
-        ) => { gate?: string; decision?: string; reason?: string } | null;
-        repertoireRoute: (operation: string) => {
-          hookSpecificOutput?: { additionalContext?: string };
-        } | null;
-      };
-      let speak: PreToolSpeak | null = null;
-      try {
-        speak = (await import(
-          new URL("../integrations/hooks/pre-tool-speak.mjs", import.meta.url).href
-        )) as PreToolSpeak;
-      } catch {
-        speak = null;
-      }
-      if (speak) {
-        const spoken = `${tool} ${JSON.stringify(args ?? {})}`.slice(0, 500);
-        const lens = speak.lensDecision(directory, tool, spoken);
-        if (lens?.decision === "deny") {
-          throw new Error(`DELEGATION GATE: ${lens.reason ?? "lens"}`);
+      if (delegationGate.allow !== true) {
+        if (delegationGate.stage !== "lens") {
+          logger.error(`🚫 Delegation gate: ${delegationGate.reason}`);
         }
-        if (lens?.reason) logger.log(lens.reason);
-        const additional = speak.repertoireRoute(spoken)?.hookSpecificOutput?.additionalContext;
-        if (additional) {
-          logger.log(additional);
-        }
+        throw new Error(`DELEGATION GATE: ${delegationGate.reason ?? "denied"}`);
       }
+      if (delegationGate.stage === "lens" && delegationGate.reason) {
+        logger.log(delegationGate.reason);
+      }
+      const additional = delegationGate.route?.hookSpecificOutput?.additionalContext;
+      if (additional) logger.log(additional);
 
       if (isWriteEditOperation(tool)) {
         const _ProcessorManager = getProcessorManager();

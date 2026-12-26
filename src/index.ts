@@ -11,6 +11,9 @@ export { AgentDelegator } from "./delegation/index.js";
 export { frameworkLogger } from "./core/framework-logger.js";
 export { BUILTIN_CODEX } from "./core/codex-formatter.js";
 
+export { loadDiscipline, loadDisciplines, validateDisciplineManifest, validateDisciplineReceipt } from "./disciplines/loader.js";
+export type { DisciplineManifest, DisciplineGate, LoadedDiscipline, DisciplineLoadOptions, DisciplineReceiptResult } from "./disciplines/loader.js";
+
 import { defaultXrayConfig } from "./core/index.js";
 export { defaultXrayConfig };
 

@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "0xRay eXo Merkle Discipline receipt",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "0xray-discipline-receipt-v1"
+    },
+    "discipline": {
+      "const": "0xray-exo-merkle-discipline"
+    },
+    "discipline_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "head_sha": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "suit_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "seat": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "ci": {
+      "const": "green"
+    },
+    "review": {
+      "type": "object",
+      "properties": {
+        "seat": {
+          "const": "critic"
+        },
+        "decision": {
+          "const": "PASS"
+        },
+        "head_sha": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
+        }
+      },
+      "required": [
+        "seat",
+        "decision",
+        "head_sha"
+      ],
+      "additionalProperties": false
+    },
+    "gates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "status": {
+            "const": "PASS"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "witness": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema",
+    "discipline",
+    "discipline_digest",
+    "head_sha",
+    "suit_version",
+    "seat",
+    "ci",
+    "review",
+    "gates"
+  ],
+  "additionalProperties": false
+}

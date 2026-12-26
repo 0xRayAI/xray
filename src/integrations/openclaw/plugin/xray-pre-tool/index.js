@@ -51,39 +51,37 @@ export default definePluginEntry({
             ctx?.workspaceDir ||
             ctx?.cwd ||
             process.cwd();
-          const features = gate.loadDelegationGateFeatures(projectRoot, 'openclaw');
-          const outcome = gate.evaluatePreToolGate(event.toolName, event.params || {}, {
+          const seamPath = [
+            join(xrayRoot, 'dist/integrations/hooks/host-pre-tool-gate.mjs'),
+            join(xrayRoot, 'src/integrations/hooks/host-pre-tool-gate.mjs'),
+          ].find((candidate) => existsSync(candidate));
+          if (!seamPath) return { block: true, blockReason: '0xRay pre-tool adapter seam missing' };
+          const { createHostPreToolGate, loadSpeakFromPath } = await import(pathToFileURL(seamPath).href);
+          const evaluatePreToolGate = createHostPreToolGate('openclaw', {
+            gate,
+            loadSpeak: () => loadSpeakFromPath([
+              join(xrayRoot, 'dist/integrations/hooks/pre-tool-speak.mjs'),
+              join(xrayRoot, 'src/integrations/hooks/pre-tool-speak.mjs'),
+            ].find((candidate) => existsSync(candidate)) || ''),
+          });
+          const decision = await evaluatePreToolGate(event.toolName, event.params || {}, {
             projectRoot,
             sessionId: ctx?.sessionId || ctx?.sessionKey || 'openclaw',
-            features,
-            host: 'openclaw',
           });
-          if (!outcome.allow) {
-            return { block: true, blockReason: outcome.reason || '0xRay constitution' };
+          if (decision.allow !== true) {
+            return { block: true, blockReason: decision.reason || '0xRay constitution' };
           }
-          const spoken = `${event.toolName} ${JSON.stringify(event.params || {})}`.slice(0, 500);
-          const speakPath = [
-            join(xrayRoot, 'dist/integrations/hooks/pre-tool-speak.mjs'),
-            join(xrayRoot, 'src/integrations/hooks/pre-tool-speak.mjs'),
-          ].find((candidate) => existsSync(candidate));
-          if (!speakPath) return undefined;
-          const speak = await import(pathToFileURL(speakPath).href);
-          const lens = speak.lensDecision(projectRoot, event.toolName, spoken);
-          if (lens?.decision === 'deny') {
-            return { block: true, blockReason: lens.reason };
-          }
-          if (lens?.reason) {
+          if (decision.stage === 'lens') {
             return {
               block: false,
               hookSpecificOutput: {
                 hookEventName: 'PreToolUse',
-                additionalContext: lens.reason,
+                additionalContext: decision.reason,
               },
             };
           }
-          const route = speak.repertoireRoute(spoken);
-          if (route?.hookSpecificOutput) {
-            return { block: false, hookSpecificOutput: route.hookSpecificOutput };
+          if (decision.route?.hookSpecificOutput) {
+            return { block: false, hookSpecificOutput: decision.route.hookSpecificOutput };
           }
           return undefined;
         } catch (err) {

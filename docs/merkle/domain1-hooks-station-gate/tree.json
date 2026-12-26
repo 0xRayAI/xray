@@ -7,8 +7,8 @@
   "useCasesFile": "USE-CASES.md",
   "leafCount": 52,
   "overlay": "merkle-overlay-3part+stale-receipts",
-  "invariantsHash": "3a7b5c90482ebb77",
-  "root": "b9b6030ccc2045dd"
+  "invariantsHash": "ab2d47adb0c995c1",
+  "root": "5c20aceb05919ed0"
  },
  "components": [
   {
@@ -102,7 +102,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "81bbd664cb7b7910",
-       "codeHash": "e26176e981ca"
+       "codeHash": "fb1fa9349908"
       },
       {
        "id": "C1.2-L2",
@@ -116,21 +116,21 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "9c7c9dca0751e3d5",
-       "codeHash": "e26176e981ca"
+       "codeHash": "fb1fa9349908"
       },
       {
        "id": "C1.2-L3",
        "path": "speak.lens.safe_wrap",
        "expected": "rule: R-D1-03 R-D1-08 — lensDecision catches lens errors and returns null rather than crashing host hooks.",
        "sites": [
-        "src/integrations/hooks/pre-tool-speak.mjs:68#lensDecision"
+        "src/integrations/hooks/pre-tool-speak.mjs:70#lensDecision"
        ],
        "scenario": "D1:C1.2-L3:speak.lens.safe_wrap",
        "covered": false,
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "ec3b059964ead471",
-       "codeHash": "e26176e981ca"
+       "codeHash": "fb1fa9349908"
       }
      ],
      "hash": "65c1bfa5842f3b4e"
@@ -402,7 +402,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "2e5d3e0a79c0d0e2",
-       "codeHash": "37d9c0305718"
+       "codeHash": "052f4884c6f9"
       },
       {
        "id": "C3.1-L2",
@@ -416,21 +416,21 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "4df2e3bb3bd03c85",
-       "codeHash": "46baa804f011"
+       "codeHash": "5d36addc4e15"
       },
       {
        "id": "C3.1-L3",
        "path": "grok.pretool.bad_stdin_deny",
        "expected": "rule: R-D1-09 — grok/hooks/pre-tool-use.js denies empty or malformed stdin instead of allowing toolName=unknown.",
        "sites": [
-        "src/integrations/grok/hooks/pre-tool-use.js:68#readStdinJson"
+        "src/integrations/grok/hooks/pre-tool-use.js:66#readStdinJson"
        ],
        "scenario": "D1:C3.1-L3:grok.pretool.bad_stdin_deny",
        "covered": false,
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "5adcc142b1d7c05b",
-       "codeHash": "46baa804f011"
+       "codeHash": "5d36addc4e15"
       },
       {
        "id": "C3.1-L4",
@@ -478,7 +478,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "74d548bfa818e510",
-       "codeHash": "a948643f723d"
+       "codeHash": "668e514827ed"
       },
       {
        "id": "C3.2-L2",
@@ -493,7 +493,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "24d91d054a3d7e92",
-       "codeHash": "4ae77650497e"
+       "codeHash": "262ef5758844"
       },
       {
        "id": "C3.2-L3",
@@ -507,7 +507,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "7e812774d646f1b9",
-       "codeHash": "aa759ee4a2d0"
+       "codeHash": "8cf5b2852149"
       },
       {
        "id": "C3.2-L4",
@@ -516,14 +516,14 @@
        "gap": "RULE-GAP",
        "gapStatus": "OPEN — RQ-D1-03: keep CLI hook runtime or consolidate onto plugin",
        "sites": [
-        "src/integrations/openclaw/pre-tool-gate.ts:26#evaluateOpenClawHostPreTool"
+        "src/integrations/openclaw/pre-tool-gate.ts:38#evaluateOpenClawHostPreTool"
        ],
        "scenario": "D1:C3.2-L4:openclaw.single_adapter",
        "covered": false,
        "walk": "blocked-rule",
        "walkWhy": "open rule question for the owner",
        "hash": "354ff251be81b5df",
-       "codeHash": "f30aeade7b30"
+       "codeHash": "80f2c54391e0"
       }
      ],
      "hash": "ee8b991b6343ae7d"
@@ -562,14 +562,14 @@
        "path": "grok.extract.single_owner",
        "expected": "rule: R-D1-02 R-D1-11 — grok/hooks/pre-tool-use.js uses shared extractToolContext instead of duplicate extractFromEvent.",
        "sites": [
-        "src/integrations/grok/hooks/pre-tool-use.js:150#extractFromEvent"
+        "src/integrations/grok/hooks/pre-tool-use.js:135#extractFromEvent"
        ],
        "scenario": "D1:C3.3-L2:grok.extract.single_owner",
        "covered": false,
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "9a6720d8422ece30",
-       "codeHash": "46baa804f011"
+       "codeHash": "5d36addc4e15"
       },
       {
        "id": "C3.3-L3",
@@ -590,14 +590,14 @@
        "path": "opencode.pretool.parity",
        "expected": "rule: R-D1-09 R-D1-10 — src/plugin/xray-codex-injection.ts runs evaluatePreToolGate + lensDecision + repertoireRoute and throws DELEGATION GATE on deny.",
        "sites": [
-        "src/plugin/xray-codex-injection.ts:167#evaluatePreToolGate"
+        "src/plugin/xray-codex-injection.ts:174#evaluatePreToolGate"
        ],
        "scenario": "D1:C3.3-L4:opencode.pretool.parity",
        "covered": false,
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "69db0baece34f428",
-       "codeHash": "401aa24e2f55"
+       "codeHash": "362914f3783a"
       },
       {
        "id": "C3.3-L5",
@@ -606,14 +606,14 @@
        "gap": "RULE-GAP",
        "gapStatus": "OPEN — RQ-D1-01: move Codex 2/7 into delegation-gate.ts or keep Grok-only",
        "sites": [
-        "src/integrations/grok/hooks/pre-tool-use.js:98#evaluatePreToolGate"
+        "src/integrations/grok/hooks/pre-tool-use.js:96#evaluatePreToolGate"
        ],
        "scenario": "D1:C3.3-L5:hosts.codex_2_7_parity",
        "covered": false,
        "walk": "blocked-rule",
        "walkWhy": "open rule question for the owner",
        "hash": "3253d9065062802c",
-       "codeHash": "46baa804f011"
+       "codeHash": "5d36addc4e15"
       },
       {
        "id": "C3.3-L6",
@@ -929,7 +929,7 @@
        "path": "pack.exit_gate.has_packet_body",
        "expected": "rule: R-D1-19 — root package.json files includes house/live/tools/packet-body.mjs alongside exit-gate.mjs (or doctor delegates to @0xray/grok-bot).",
        "sites": [
-        "package.json:229#exit-gate.mjs",
+        "package.json:240#exit-gate.mjs",
         "house/live/tools/exit-gate.mjs:6#packet-body"
        ],
        "scenario": "D1:C6.1-L1:pack.exit_gate.has_packet_body",
@@ -937,7 +937,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "e248a5b9f451d89a",
-       "codeHash": "538fd4f94397"
+       "codeHash": "6b683da8bd90"
       },
       {
        "id": "C6.1-L2",
@@ -1038,7 +1038,7 @@
        "path": "pack.live_inbox.cloud_line",
        "expected": "rule: R-D1-19 R-D1-22 — live-inbox packed in 0xray has access to cloud_line.py for --turn enrichment (or delegates to @0xray/grok-bot).",
        "sites": [
-        "package.json:230#live-inbox",
+        "package.json:241#live-inbox",
         "house/live/tools/live-inbox:990#load_cloud_line"
        ],
        "scenario": "D1:C6.3-L2:pack.live_inbox.cloud_line",
@@ -1046,7 +1046,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "058f9a2296606f7c",
-       "codeHash": "855c1b2a7df4"
+       "codeHash": "526c92a05689"
       },
       {
        "id": "C6.3-L3",
@@ -1126,16 +1126,16 @@
    ],
    "status": "ok",
    "hash": "ea66a6d0fc0a23b3",
-   "codeHash": "29ab249d06c7"
+   "codeHash": "5c371c14b85b"
   },
   {
    "id": "INV-D1-04",
    "rule": "R-D1-19",
    "carries": "every runtime dependency of a packed house tool ships in the same root 0xray tarball",
    "sites": [
-    "package.json:229#exit-gate.mjs",
-    "package.json:230#packet-body.mjs",
-    "package.json:231#cloud_line.py",
+    "package.json:240#exit-gate.mjs",
+    "package.json:241#packet-body.mjs",
+    "package.json:242#cloud_line.py",
     "house/live/tools/exit-gate.mjs:6#packet-body",
     "house/live/tools/live-inbox:1026#load_cloud_line"
    ],
@@ -1147,8 +1147,8 @@
     "packed-tarball smoke"
    ],
    "status": "ok",
-   "hash": "95b0c3167f438670",
-   "codeHash": "ecaa5ed88551"
+   "hash": "2578bb4ad44e67d0",
+   "codeHash": "bb0f710de093"
   }
  ]
 }

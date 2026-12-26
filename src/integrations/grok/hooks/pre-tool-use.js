@@ -4,10 +4,7 @@
  * Contract: stdin JSON → stdout {"decision":"allow"} | {"decision":"deny","reason":"..."}
  */
 
-import {
-  evaluatePreToolGate,
-  loadDelegationGateFeatures,
-} from '../../hooks/delegation-gate-runtime.mjs';
+import { createHostPreToolGate } from '../../hooks/host-pre-tool-gate.mjs';
 import { notifyBifrost, subagentMark } from '../../hooks/bifrost-send.mjs';
 import {
   checkCodexPatterns,
@@ -24,10 +21,11 @@ import {
   workspaceRoot,
 } from './grok-hook-utils.js';
 import { appendHookActivity } from './grok-hook-activity.js';
-import { lensBeforeResearch } from '../../hooks/goggles-pipeline.mjs';
-import { repertoireDecisionFields, repertoireRoute } from '../../hooks/pre-tool-speak.mjs';
+import { repertoireDecisionFields } from '../../hooks/pre-tool-speak.mjs';
 
 export { repertoireDecisionFields };
+
+export const evaluatePreToolGate = createHostPreToolGate('grok');
 
 async function reportSeat(root, toolName, toolInput) {
   try {
@@ -71,62 +69,49 @@ async function main() {
     const eventRoot = normalizeWorkspaceRoot(event.workspaceRoot || event.cwd || root);
     ensureSessionBoot(eventRoot, '0xray/grok-pre-tool-use-boot');
 
-    const features = loadFeatures(eventRoot);
-    const gateFeatures = loadDelegationGateFeatures(eventRoot, 'grok');
     const ctx = extractFromEvent(event);
     toolName = ctx.toolName;
-    const { content, cmd, toolInput } = ctx;
+    const { cmd, toolInput } = ctx;
     const sessionId = resolveSessionId(event);
 
-    const gateBlock = evaluatePreToolGate(toolName, toolInput, {
+    const decision = await evaluatePreToolGate(toolName, toolInput, {
       projectRoot: eventRoot,
       sessionId,
-      features: gateFeatures,
-      host: 'grok',
+    }, {
+      extraCheck: (tool, _args, content) =>
+        isWriteTool(tool) && content ? checkCodexPatterns(content, { terms: [2, 7] }) : null,
     });
     const seatWork = { root: eventRoot, input: toolInput };
-    if (!gateBlock.allow) {
+    if (decision.stage === 'error') throw decision.error;
+    if (decision.allow !== true) {
       await finish(
         eventRoot,
         'deny',
-        gateBlock.reason,
-        gateBlock.hint,
+        decision.reason,
+        decision.hint,
         toolName,
-        { gate: gateBlock.gate },
+        decision.stage === 'extra' ? {} : { gate: decision.gate },
       );
     }
 
-    // Constitution (11/29/69 + destructive shell) is in evaluatePreToolGate.
-    // Grok extra: Codex 2/7 (TODO/FIXME/STUB, console.log).
-    if (isWriteTool(toolName) && content) {
-      const extraBlock = checkCodexPatterns(content, { terms: [2, 7] });
-      if (extraBlock) await finish(eventRoot, 'deny', extraBlock, null, toolName);
+    if (decision.stage === 'lens') {
+      await finish(eventRoot, 'allow', decision.reason, decision.reason, toolName, { gate: decision.gate }, seatWork);
     }
 
-    const spoken = [cmd, content, toolInput.pattern, toolInput.query, toolInput.glob, ...(ctx.paths || [])].filter(Boolean).join('\n');
-    const lensStop = lensBeforeResearch(eventRoot, toolName, spoken);
-    if (lensStop?.decision === 'deny') {
-      await finish(eventRoot, 'deny', lensStop.reason, null, toolName, { gate: lensStop.gate });
-    }
-    if (lensStop?.decision === 'allow' && lensStop.reason) {
-      await finish(eventRoot, 'allow', lensStop.reason, lensStop.reason, toolName, { gate: lensStop.gate }, seatWork);
-    }
-
-    const route = repertoireRoute([toolName, cmd, content].filter(Boolean).join(' '));
-
+    const route = decision.route;
     if (isShellTool(toolName) && cmd) {
-      const testHint = checkFullTestSuite(cmd, features);
+      const testHint = checkFullTestSuite(cmd, loadFeatures(eventRoot));
       if (testHint) await finish(eventRoot, 'allow', null, testHint, toolName, route || {}, seatWork);
     }
 
-    if (gateBlock.reason) {
+    if (decision.reason) {
       await finish(
         eventRoot,
         'allow',
-        gateBlock.reason,
-        gateBlock.hint,
+        decision.reason,
+        decision.hint,
         toolName,
-        { gate: gateBlock.gate, warn: true, ...(route || {}) },
+        { gate: decision.gate, warn: true, ...(route || {}) },
         seatWork,
       );
     }

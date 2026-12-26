@@ -245,8 +245,10 @@ describe('packed tarball file list against 0xray@4.0.28', () => {
         // Wear seeds the station ticket and the notes page on every suit.
         const seededPages = ['.xray/state/NOTES.md', '.xray/state/STATION.md'];
         const wornBundle = '.grok/plugins/0xray/bundle.md';
+        // #1504 installs the Hermes adapter for the shared pre-tool gate.
+        const hermesGate = '.hermes/plugins/xray-hermes/pre-tool-gate.mjs';
         expect(plainExtra).toEqual(
-          ['.cursor/mcp.json', '.grok/config.toml', wornBundle, ...seededPages, ...GIT_HOOK_SNAPSHOT].sort(),
+          ['.cursor/mcp.json', '.grok/config.toml', wornBundle, hermesGate, ...seededPages, ...GIT_HOOK_SNAPSHOT].sort(),
         );
         expect(plainMissing).toEqual([]);
         for (const rel of retiredBy1491) {
@@ -265,6 +267,7 @@ describe('packed tarball file list against 0xray@4.0.28', () => {
             '.cursor/mcp.json',
             '.grok/config.toml',
             '.grok/plugins/0xray/bundle.md',
+            hermesGate,
             ...seededPages,
             ...gitAgents,
           ]),

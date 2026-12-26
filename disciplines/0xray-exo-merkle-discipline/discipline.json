@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "id": "0xray-exo-merkle-discipline",
+  "name": "0xRay eXo Merkle Discipline",
+  "version": "1.0.0",
+  "description": "Compiled verification and constitution discipline governing the 0xRay core subsystems, suits, and package splits.",
+  "skills": [
+    "grok-bot/skills/0xray-exo-merkle-discipline/SKILL.md"
+  ],
+  "constitution": "disciplines/0xray-exo-merkle-discipline/CONSTITUTION.md",
+  "gates": [
+    {
+      "id": "merkle",
+      "script": "check:merkle",
+      "file": "scripts/merkle-tree/merkle-tree-check.mjs",
+      "required": true
+    },
+    {
+      "id": "dag",
+      "script": "check:dag",
+      "file": "scripts/check-layer-dag.mjs",
+      "required": true
+    },
+    {
+      "id": "burndown",
+      "script": "check:burndown",
+      "file": "scripts/check-ratchet-burndown.mjs",
+      "required": true
+    },
+    {
+      "id": "writers",
+      "script": "check:writers",
+      "file": "grok-bot/templates/house/kits/tree-walker-kit/tools/single-writer-ratchet.mjs",
+      "required": true
+    },
+    {
+      "id": "ui-contracts",
+      "script": "check:ui-contracts",
+      "file": "scripts/check-ui-contracts.mjs",
+      "required": true
+    },
+    {
+      "id": "dist-boot",
+      "script": "check:dist-boot",
+      "file": "scripts/dist-boot-check.mjs",
+      "required": true
+    },
+    {
+      "id": "exo-e2e",
+      "script": "test:exo-e2e",
+      "file": "scripts/run-exo-e2e.mjs",
+      "required": true
+    },
+    {
+      "id": "board-reflection",
+      "script": "check:board-reflection",
+      "file": "scripts/check-board-and-reflection.mjs",
+      "required": true
+    }
+  ],
+  "receiptSchema": "disciplines/0xray-exo-merkle-discipline/receipt.schema.json",
+  "ownership": {
+    "owner": "critic",
+    "implementers": [
+      "forge"
+    ],
+    "reviewers": [
+      "critic",
+      "rivet"
+    ]
+  },
+  "witness": {
+    "provider": "dynamo",
+    "path": ".xray/state/witness-{pr}-{headSha}.json",
+    "required": false,
+    "mode": "record-only",
+    "after": [
+      "ci-green",
+      "critic-strict-pass"
+    ]
+  }
+}

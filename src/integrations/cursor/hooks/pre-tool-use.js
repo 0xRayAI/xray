@@ -69,11 +69,11 @@ async function main() {
 
   try {
     const u = await import('./cursor-hook-utils.js');
-    const { lensDecision, repertoireRoute } = await import('../../hooks/pre-tool-speak.mjs');
+    const { createHostPreToolGate } = await import('../../hooks/host-pre-tool-gate.mjs');
     const {
       checkFullTestSuite, cursorGateRoot, cursorHeatRoots, cursorSessionId, cursorToolContext,
-      cursorWorkspaceRoot, ensureCursorSessionBoot, evaluatePreToolGate, isShellTool,
-      loadDelegationGateFeatures, loadFeatures, readStdinJson,
+      cursorWorkspaceRoot, ensureCursorSessionBoot, isShellTool,
+      loadFeatures, readStdinJson, evaluatePreToolGate: cursorEvaluatePreToolGate, loadDelegationGateFeatures,
     } = u;
     appendHookActivity = u.appendHookActivity;
     fallbackRoot = cursorWorkspaceRoot();
@@ -90,40 +90,35 @@ async function main() {
     }
     const gateRoot = cursorGateRoot(heatRoots, eventRoot);
 
-    const features = loadFeatures(gateRoot);
-    const gateFeatures = loadDelegationGateFeatures(gateRoot, 'cursor');
     const ctx = cursorToolContext(event);
     toolName = ctx.toolName;
-    const { content, cmd, toolInput, paths } = ctx;
+    const { cmd, toolInput } = ctx;
 
-    const gateBlock = evaluatePreToolGate(toolName, toolInput, {
+    const evaluatePreToolGate = createHostPreToolGate('cursor', {
+      gate: { evaluatePreToolGate: cursorEvaluatePreToolGate, loadDelegationGateFeatures },
+    });
+    const decision = await evaluatePreToolGate(toolName, toolInput, {
       projectRoot: gateRoot,
       sessionId,
-      features: gateFeatures,
-      host: 'cursor',
+      command: cmd,
     });
-    if (!gateBlock.allow) {
-      finish(gateRoot, 'deny', gateBlock.reason, gateBlock.hint, toolName, { gate: gateBlock.gate });
+    if (decision.stage === 'error') throw decision.error;
+    if (decision.allow !== true) {
+      finish(gateRoot, 'deny', decision.reason, decision.hint, toolName, { gate: decision.gate });
     }
-
-    const spoken = [content, cmd, toolInput.pattern, toolInput.query, toolInput.glob, ...(paths || [])].filter(Boolean).join('\n');
-    const lensStop = lensDecision(gateRoot, toolName, spoken);
-    if (lensStop?.decision === 'deny') {
-      finish(gateRoot, 'deny', lensStop.reason, null, toolName, { gate: lensStop.gate });
+    if (decision.stage === 'lens') {
+      finish(gateRoot, 'allow', decision.reason, decision.reason, toolName, { gate: decision.gate });
     }
-    if (lensStop?.decision === 'allow' && lensStop.reason) {
-      finish(gateRoot, 'allow', lensStop.reason, lensStop.reason, toolName, { gate: lensStop.gate });
-    }
-    const route = repertoireRoute([toolName, cmd, content].filter(Boolean).join(' '));
+    const route = decision.route;
 
     if (isShellTool(toolName) && cmd) {
-      const testHint = checkFullTestSuite(cmd, features);
+      const testHint = checkFullTestSuite(cmd, loadFeatures(gateRoot));
       if (testHint) finish(gateRoot, 'allow', null, testHint, toolName, { ...(route || {}) });
     }
 
-    if (gateBlock.reason) {
-      finish(gateRoot, 'allow', gateBlock.reason, gateBlock.hint, toolName, {
-        gate: gateBlock.gate,
+    if (decision.reason) {
+      finish(gateRoot, 'allow', decision.reason, decision.hint, toolName, {
+        gate: decision.gate,
         warn: true,
         ...(route || {}),
       });

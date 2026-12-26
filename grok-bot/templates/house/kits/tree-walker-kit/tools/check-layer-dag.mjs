@@ -9,6 +9,8 @@
 // A file's layer is the first path segment under --src (default src). A repo whose folders differ
 // maps them with --layers <json>: { "src/utils": "lib", "src/ui": "components" } (path prefix -> layer).
 // Files outside every layer are still checked for cycles.
+// Core subsystem layers (inference, governance, autonomous-engine) share the components rank;
+// host adapters sit above them (adapters: 5). Unknown layer names fail closed.
 //
 // Static relative imports and re-exports count; "import type" / "export type" do not.
 // Fails (exit 1) on any upward layer import or static cycle not listed in the allowlist
@@ -28,8 +30,22 @@ const ALLOWLIST_PATH = path.resolve(root, opt('--allowlist', 'scripts/layer-dag-
 const layersFile = opt('--layers', 'scripts/layer-dag-layers.json');
 const LAYERS_PATH = path.resolve(root, layersFile);
 
-export const LAYER_RANK = { types: 0, lib: 1, stores: 2, hooks: 3, components: 4 };
+export const LAYER_RANK = {
+  types: 0, lib: 1, stores: 2, hooks: 3,
+  // The three core subsystems are peers: they share one rank and may call each other.
+  inference: 4, governance: 4, 'autonomous-engine': 4,
+  components: 4,
+  adapters: 5,
+};
 const layerMap = fs.existsSync(LAYERS_PATH) ? JSON.parse(fs.readFileSync(LAYERS_PATH, 'utf8')) : {};
+if (!layerMap || typeof layerMap !== 'object' || Array.isArray(layerMap)) {
+  throw new Error('Invalid layer map: ' + LAYERS_PATH);
+}
+for (const [prefix, layer] of Object.entries(layerMap)) {
+  if (typeof layer !== 'string' || !Object.prototype.hasOwnProperty.call(LAYER_RANK, layer)) {
+    throw new Error('Unknown layer for ' + prefix + ': ' + String(layer));
+  }
+}
 const EXTS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'];
 
 // Static import / re-export of a relative specifier. Group 1 is "type" for type-only statements.

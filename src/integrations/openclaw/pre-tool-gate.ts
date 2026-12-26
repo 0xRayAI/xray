@@ -3,11 +3,23 @@
  * Platform still lacks a native consumer tool-block API; this SSOT is what
  * install writes to ~/.openclaw/hooks and what the integration uses on tool.before.
  */
+import { createRequire } from 'node:module';
 import {
-  evaluatePreToolGate,
+  evaluatePreToolGate as evaluateCorePreToolGate,
   loadDelegationGateFeatures,
   type ToolGateInput,
 } from '../../nucleus/delegation-gate.js';
+import {
+  createSyncHostPreToolGate,
+  type HostSpeakModule,
+} from '../hooks/host-pre-tool-gate.mjs';
+
+const require = createRequire(import.meta.url);
+
+export const evaluatePreToolGate = createSyncHostPreToolGate('openclaw', {
+  gate: { evaluatePreToolGate: evaluateCorePreToolGate, loadDelegationGateFeatures },
+  loadSpeak: () => require('../hooks/pre-tool-speak.mjs') as HostSpeakModule,
+});
 
 export interface OpenClawPreToolContext {
   projectRoot: string;
@@ -28,22 +40,19 @@ export function evaluateOpenClawHostPreTool(
   args: ToolGateInput,
   ctx: OpenClawPreToolContext,
 ): OpenClawPreToolDecision {
-  const features = loadDelegationGateFeatures(ctx.projectRoot, 'openclaw');
   const outcome = evaluatePreToolGate(toolName, args, {
     projectRoot: ctx.projectRoot,
     sessionId: ctx.sessionId,
-    features,
-    host: 'openclaw',
   });
 
-  if (!outcome.allow) {
+  if (outcome.allow !== true) {
     const blocked: OpenClawPreToolDecision = {
       action: 'block',
       allow: false,
-      reason: outcome.reason,
-      gate: outcome.gate,
     };
-    if ('hint' in outcome && outcome.hint) blocked.hint = outcome.hint;
+    if (outcome.reason !== undefined) blocked.reason = outcome.reason;
+    if (outcome.gate !== undefined) blocked.gate = outcome.gate;
+    if (outcome.hint) blocked.hint = outcome.hint;
     return blocked;
   }
 
@@ -56,6 +65,6 @@ export function evaluateOpenClawHostPreTool(
     allowed.warn = true;
   }
   if (outcome.gate) allowed.gate = outcome.gate;
-  if ('hint' in outcome && outcome.hint) allowed.hint = outcome.hint;
+  if (outcome.hint) allowed.hint = outcome.hint;
   return allowed;
 }
