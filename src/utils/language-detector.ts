@@ -231,68 +231,83 @@ export const LANGUAGE_CONFIGS: LanguageConfig[] = [
 /**
  * Detect the project language from directory contents
  */
-export function detectProjectLanguage(cwd: string): ProjectLanguage | null {
+export interface LanguageDetectorFs {
+  existsSync(file: string): boolean;
+  readFileSync(file: string, encoding: "utf-8"): string;
+  readdirSync(dir: string): string[];
+}
+
+const defaultLanguageDetectorFs: LanguageDetectorFs = {
+  existsSync: (file) => fs.existsSync(file),
+  readFileSync: (file, encoding) => fs.readFileSync(file, encoding),
+  readdirSync: (dir) => fs.readdirSync(dir),
+};
+
+export function detectProjectLanguage(
+  cwd: string,
+  fileSystem: LanguageDetectorFs = defaultLanguageDetectorFs,
+): ProjectLanguage | null {
   // Check for package.json (TypeScript/JavaScript)
-  if (fs.existsSync(path.join(cwd, "package.json"))) {
+  if (fileSystem.existsSync(path.join(cwd, "package.json"))) {
     const pkg = JSON.parse(
-      fs.readFileSync(path.join(cwd, "package.json"), "utf-8"),
+      fileSystem.readFileSync(path.join(cwd, "package.json"), "utf-8"),
     );
 
     // Check for TypeScript
     if (
-      fs.existsSync(path.join(cwd, "tsconfig.json")) ||
+      fileSystem.existsSync(path.join(cwd, "tsconfig.json")) ||
       pkg.devDependencies?.typescript ||
       pkg.dependencies?.typescript
     ) {
-      return detectTestFramework(cwd, "TypeScript");
+      return detectTestFramework(cwd, "TypeScript", fileSystem);
     }
 
     // Check for JavaScript
-    return detectTestFramework(cwd, "JavaScript");
+    return detectTestFramework(cwd, "JavaScript", fileSystem);
   }
 
   // Check for go.mod (Go)
-  if (fs.existsSync(path.join(cwd, "go.mod"))) {
-    return detectTestFramework(cwd, "Go");
+  if (fileSystem.existsSync(path.join(cwd, "go.mod"))) {
+    return detectTestFramework(cwd, "Go", fileSystem);
   }
 
   // Check for Cargo.toml (Rust)
-  if (fs.existsSync(path.join(cwd, "Cargo.toml"))) {
-    return detectTestFramework(cwd, "Rust");
+  if (fileSystem.existsSync(path.join(cwd, "Cargo.toml"))) {
+    return detectTestFramework(cwd, "Rust", fileSystem);
   }
 
   // Check for pom.xml or build.gradle (Java)
   if (
-    fs.existsSync(path.join(cwd, "pom.xml")) ||
-    fs.existsSync(path.join(cwd, "build.gradle")) ||
-    fs.existsSync(path.join(cwd, "build.gradle.kts"))
+    fileSystem.existsSync(path.join(cwd, "pom.xml")) ||
+    fileSystem.existsSync(path.join(cwd, "build.gradle")) ||
+    fileSystem.existsSync(path.join(cwd, "build.gradle.kts"))
   ) {
-    return detectTestFramework(cwd, "Java");
+    return detectTestFramework(cwd, "Java", fileSystem);
   }
 
   // Check for *.csproj or *.sln (C#)
-  const csprojFiles = fs.readdirSync(cwd).filter((f) => f.endsWith(".csproj"));
-  if (csprojFiles.length > 0 || fs.existsSync(path.join(cwd, "*.sln"))) {
-    return detectTestFramework(cwd, "C#");
+  const csprojFiles = fileSystem.readdirSync(cwd).filter((f) => f.endsWith(".csproj"));
+  if (csprojFiles.length > 0 || fileSystem.existsSync(path.join(cwd, "*.sln"))) {
+    return detectTestFramework(cwd, "C#", fileSystem);
   }
 
   // Check for Gemfile (Ruby)
-  if (fs.existsSync(path.join(cwd, "Gemfile"))) {
-    return detectTestFramework(cwd, "Ruby");
+  if (fileSystem.existsSync(path.join(cwd, "Gemfile"))) {
+    return detectTestFramework(cwd, "Ruby", fileSystem);
   }
 
   // Check for composer.json (PHP)
-  if (fs.existsSync(path.join(cwd, "composer.json"))) {
-    return detectTestFramework(cwd, "PHP");
+  if (fileSystem.existsSync(path.join(cwd, "composer.json"))) {
+    return detectTestFramework(cwd, "PHP", fileSystem);
   }
 
   // Check for pytest.ini, setup.py, or pyproject.toml (Python)
   if (
-    fs.existsSync(path.join(cwd, "pytest.ini")) ||
-    fs.existsSync(path.join(cwd, "setup.py")) ||
-    fs.existsSync(path.join(cwd, "pyproject.toml"))
+    fileSystem.existsSync(path.join(cwd, "pytest.ini")) ||
+    fileSystem.existsSync(path.join(cwd, "setup.py")) ||
+    fileSystem.existsSync(path.join(cwd, "pyproject.toml"))
   ) {
-    return detectTestFramework(cwd, "Python");
+    return detectTestFramework(cwd, "Python", fileSystem);
   }
 
   return null;
@@ -301,7 +316,7 @@ export function detectProjectLanguage(cwd: string): ProjectLanguage | null {
 /**
  * Detect the test framework for a given language
  */
-function detectTestFramework(cwd: string, language: string): ProjectLanguage {
+function detectTestFramework(cwd: string, language: string, fileSystem: LanguageDetectorFs): ProjectLanguage {
   const config = LANGUAGE_CONFIGS.find((c) => c.language === language);
 
   if (!config) {
@@ -317,7 +332,7 @@ function detectTestFramework(cwd: string, language: string): ProjectLanguage {
   // Check each test framework's config files
   for (const framework of config.testFrameworks) {
     for (const configFile of framework.configFiles) {
-      if (fs.existsSync(path.join(cwd, configFile))) {
+      if (fileSystem.existsSync(path.join(cwd, configFile))) {
         return {
           language,
           testFramework: framework.name,

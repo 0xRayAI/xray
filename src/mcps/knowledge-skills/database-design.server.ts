@@ -7,7 +7,7 @@
 
 import { XrayKnowledgeSkillBase } from "../shared/knowledge-skill-base.js";
 import { isDirectRun } from "../direct-run.js";
-import * as fs from "fs";
+import { knowledgeFs as fs } from "../shared/knowledge-skill-fs.js";
 import * as path from "path";
 import { frameworkLogger } from "../../core/framework-logger.js";
 import { createGracefulShutdown } from "../../utils/shutdown-handler.js";

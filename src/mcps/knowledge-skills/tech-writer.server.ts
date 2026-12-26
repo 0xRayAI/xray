@@ -5,7 +5,7 @@
  * code documentation maintenance, and technical writing assistance
  */
 
-import * as fs from "fs";
+import { knowledgeFs as fs } from "../shared/knowledge-skill-fs.js";
 import { isDirectRun } from "../direct-run.js";
 import * as path from "path";
 import { XrayKnowledgeSkillBase } from "../shared/knowledge-skill-base.js";

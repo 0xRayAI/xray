@@ -5,7 +5,7 @@
  * modernization, and code improvement patterns
  */
 
-import * as fs from "fs";
+import { knowledgeFs as fs } from "../shared/knowledge-skill-fs.js";
 import { isDirectRun } from "../direct-run.js";
 import { frameworkLogger } from "../../core/framework-logger.js";
 import { XrayKnowledgeSkillBase } from "../shared/knowledge-skill-base.js";
@@ -599,8 +599,7 @@ class XrayRefactoringStrategiesServer extends XrayKnowledgeSkillBase {
     const opportunities: RefactoringOpportunity[] = [];
 
     try {
-      const fs = await import("fs");
-      const content = fs.readFileSync(filePath, "utf-8");
+            const content = fs.readFileSync(filePath, "utf-8");
       const lines = content.split("\n");
 
       lines.forEach((line, index) => {
@@ -764,8 +763,7 @@ class XrayRefactoringStrategiesServer extends XrayKnowledgeSkillBase {
 
     // Check package.json for dependencies
     try {
-      const fs = await import("fs");
-      const packagePath = `${codePath}/package.json`;
+            const packagePath = `${codePath}/package.json`;
 
       if (fs.existsSync(packagePath)) {
         const packageJson = JSON.parse(fs.readFileSync(packagePath, "utf-8"));

@@ -5,7 +5,12 @@
  * and testing methodology recommendations
  */
 
-import * as fs from "fs";
+import {
+  knowledgeFs as fs,
+  safeResolvePath,
+  validateTestFilePath,
+  writeNewTestFile,
+} from "../shared/knowledge-skill-fs.js";
 import { isDirectRun } from "../direct-run.js";
 import * as path from "path";
 import { frameworkLogger } from "../../core/framework-logger.js";
@@ -66,6 +71,7 @@ interface GenerateTestFileArgs {
   exports: Array<{ name: string; type: string }>;
   testFilePath: string;
   directory?: string;
+  write?: boolean;
 }
 
 interface TestGap {
@@ -134,7 +140,7 @@ class XrayTestingStrategyServer extends XrayKnowledgeSkillBase {
       { name: "design-test-strategy", description: "Design comprehensive testing strategy for the project", inputSchema: { type: "object", properties: { projectRoot: { type: "string" }, projectType: { type: "string", enum: ["web", "api", "mobile", "desktop"] }, complexity: { type: "string", enum: ["simple", "medium", "complex"] }, timeline: { type: "string", enum: ["agile", "waterfall", "continuous"] } }, required: ["projectRoot"] } },
       { name: "identify-test-gaps", description: "Identify untested code and recommend test cases", inputSchema: { type: "object", properties: { projectRoot: { type: "string" }, sourceFiles: { type: "array", items: { type: "string" } }, existingTests: { type: "array", items: { type: "string" } } }, required: ["projectRoot"] } },
       { name: "optimize-test-coverage", description: "Analyze and optimize test coverage patterns", inputSchema: { type: "object", properties: { projectRoot: { type: "string" }, currentCoverage: { type: "number" }, targetCoverage: { type: "number", default: 85 }, focusAreas: { type: "array", items: { type: "string" } } }, required: ["projectRoot"] } },
-      { name: "generate-test-file", description: "Generate test file for a source file with exports", inputSchema: { type: "object", properties: { sourceFile: { type: "string", description: "Path to source file" }, sourceContent: { type: "string", description: "Source file content" }, exports: { type: "array", items: { type: "object", properties: { name: { type: "string" }, type: { type: "string" } } }, description: "Exported functions/classes to test" }, testFilePath: { type: "string", description: "Path for generated test file" }, directory: { type: "string", description: "Project directory" } }, required: ["sourceFile", "sourceContent", "exports", "testFilePath"] } },
+      { name: "generate-test-file", description: "Generate test file for a source file with exports", inputSchema: { type: "object", properties: { sourceFile: { type: "string", description: "Path to source file" }, sourceContent: { type: "string", description: "Source file content" }, exports: { type: "array", items: { type: "object", properties: { name: { type: "string" }, type: { type: "string" } } }, description: "Exported functions/classes to test" }, testFilePath: { type: "string", description: "Path for generated test file" }, directory: { type: "string", description: "Project directory" }, write: { type: "boolean", default: false, description: "Create a new test file. Defaults to false, which returns the generated content without writing. Existing files are never overwritten." } }, required: ["sourceFile", "sourceContent", "exports", "testFilePath"] } },
     ];
 
     this.handlers = {
@@ -279,7 +285,7 @@ class XrayTestingStrategyServer extends XrayKnowledgeSkillBase {
   }
 
   private async generateTestFile(args: GenerateTestFileArgs) {
-    const { sourceFile, sourceContent, exports, testFilePath, directory } =
+    const { sourceFile, sourceContent, exports, testFilePath, directory, write = false } =
       args;
 
     await frameworkLogger.log('testing-strategy.server', 'generate-test-file-called', 'info', { message: `[testing-strategy] generateTestFile called:` });
@@ -289,23 +295,36 @@ class XrayTestingStrategyServer extends XrayKnowledgeSkillBase {
     await frameworkLogger.log('testing-strategy.server', 'exports', 'info', { exports: JSON.stringify(exports) });
 
     // Use dynamic import for ESM compatibility
-    const fs = await import("fs");
     const pathModule = await import("path");
 
-    // Resolve paths relative to the project directory
-    const projectDir = directory || process.cwd();
+    if (typeof write !== "boolean") {
+      throw new Error("write must be a boolean.");
+    }
+
+    // The workspace is the process working directory, never a caller-supplied root.
+    const workspace = safeResolvePath(process.cwd(), process.cwd());
+    const projectDir = safeResolvePath(workspace, directory || workspace);
+    if (typeof testFilePath !== "string" || !testFilePath) {
+      throw new Error("Invalid test file path.");
+    }
     const resolvedTestPath = pathModule.isAbsolute(testFilePath)
-      ? testFilePath
-      : pathModule.join(projectDir, testFilePath);
+      ? safeResolvePath(workspace, testFilePath, { mode: "write" })
+      : safeResolvePath(projectDir, testFilePath, { mode: "write" });
+    if (write) validateTestFilePath(resolvedTestPath);
+
+    if (typeof sourceFile !== "string" || !sourceFile) {
+      throw new Error("Invalid source file path.");
+    }
+    safeResolvePath(workspace, sourceFile);
+    if (!Array.isArray(exports) || exports.some(
+      (e) => !e || typeof e.name !== "string" || !/^[A-Za-z_$][\w$]*$/.test(e.name),
+    )) {
+      throw new Error("Export names must be valid identifiers.");
+    }
 
     await frameworkLogger.log('testing-strategy.server', 'resolved-test-path', 'info', { resolvedTestPath });
 
     const testDir = pathModule.dirname(resolvedTestPath);
-
-    // Ensure test directory exists
-    if (!fs.existsSync(testDir)) {
-      fs.mkdirSync(testDir, { recursive: true });
-    }
 
     const relativeSourcePath = pathModule.relative(
       testDir,
@@ -352,23 +371,24 @@ class XrayTestingStrategyServer extends XrayKnowledgeSkillBase {
       .join("\n");
 
     const testContent = `/**
- * Auto-generated test file for ${sourceFile}
+ * Auto-generated test file for ${sourceFile.replace(/\*\//g, "* /").replace(/[\r\n]/g, " ")}
  * Generated by xray Testing Strategy Server
  * @generated
  */
 
 import { describe, it, expect } from "vitest";
-import { ${imports} } from "${importPath}";
+import { ${imports} } from ${JSON.stringify(importPath)};
 
-describe("${pathModule.basename(sourceFile, ".ts")}", () => {${testCases}
+describe(${JSON.stringify(pathModule.basename(sourceFile, ".ts"))}, () => {${testCases}
 });
 `;
 
-    // Write the test file
-    fs.writeFileSync(resolvedTestPath, testContent, "utf8");
-
-    await frameworkLogger.log('testing-strategy.server', 'test-file-written', 'info', { resolvedTestPath });
-    await frameworkLogger.log('testing-strategy.server', 'file-exists', 'info', { resolvedTestPath, exists: fs.existsSync(resolvedTestPath) });
+    // Default to returning the generated content without writing.
+    if (write) {
+      writeNewTestFile(resolvedTestPath, testContent);
+      await frameworkLogger.log('testing-strategy.server', 'test-file-written', 'info', { resolvedTestPath });
+      await frameworkLogger.log('testing-strategy.server', 'file-exists', 'info', { resolvedTestPath, exists: fs.existsSync(resolvedTestPath) });
+    }
 
     return {
       content: [
@@ -379,7 +399,11 @@ describe("${pathModule.basename(sourceFile, ".ts")}", () => {${testCases}
               success: true,
               testFile: testFilePath,
               exportsGenerated: exports.length,
-              message: `Test file generated successfully at ${testFilePath}`,
+              written: write,
+              ...(write ? {} : { content: testContent }),
+              message: write
+                ? `Test file generated successfully at ${testFilePath}`
+                : "Test file content generated. Set write to true to create a new file.",
             },
             null,
             2,
@@ -491,7 +515,7 @@ describe("${pathModule.basename(sourceFile, ".ts")}", () => {${testCases}
 
   private findSourceFiles(projectRoot: string): string[] {
     // Use language detector to find supported extensions
-    const projectLanguage = detectProjectLanguage(projectRoot);
+    const projectLanguage = detectProjectLanguage(projectRoot, fs);
     const langConfig = projectLanguage
       ? LANGUAGE_CONFIGS.find(
           (c: LanguageConfig) => c.language === projectLanguage.language,

@@ -6,12 +6,25 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import { frameworkLogger } from "../../core/framework-logger.js";
 import { createGracefulShutdown } from "../../utils/shutdown-handler.js";
+import {
+  limitKnowledgeResponse,
+  validateKnowledgeFsArgs,
+  withKnowledgeFsBudget,
+} from "./knowledge-skill-fs.js";
+
+const FILESYSTEM_SKILL_SERVERS = new Set([
+  "code-analyzer", "code-review", "database-design", "performance-optimization",
+  "project-analysis", "refactoring-strategies", "security-audit",
+  "documentation-generation", "testing-strategy",
+]);
 
 export interface ToolDefinition {
   name: string;
   description: string;
   inputSchema: object;
 }
+
+const guardedHandlers = new WeakSet<(args: unknown) => Promise<any>>();
 
 export class XrayKnowledgeSkillBase {
   protected tools: ToolDefinition[] = [];
@@ -29,6 +42,18 @@ export class XrayKnowledgeSkillBase {
   }
 
   protected setupToolHandlers(): void {
+    if (FILESYSTEM_SKILL_SERVERS.has(this.serverName)) {
+      for (const [name, handler] of Object.entries(this.handlers)) {
+        if (guardedHandlers.has(handler)) continue;
+        const guarded = async (args: unknown): Promise<any> =>
+          withKnowledgeFsBudget(async () => {
+            const safeArgs = validateKnowledgeFsArgs(this.serverName, args);
+            return limitKnowledgeResponse(await handler(safeArgs));
+          });
+        guardedHandlers.add(guarded);
+        this.handlers[name] = guarded;
+      }
+    }
     this.setupListToolsHandler();
     this.setupCallToolHandler();
   }

@@ -11,7 +11,7 @@ import * as fs from "fs";
 import { randomUUID } from "crypto";
 import { mcpClientManager } from "../mcp-client.js";
 import { frameworkLogger } from "../../core/framework-logger.js";
-import { skillInstallCommand, skillRegistryCommand, validateSkillInstallInput } from "../../cli/commands/skill-install.js";
+import { skillRegistryCommand } from "../../cli/commands/skill-install.js";
 
 /** Bytes. Matches the SDK 1.32 default. Skipped when the caller passes parsedBody. */
 export const MCP_MAX_REQUEST_BODY_SIZE = 4194304;
@@ -105,10 +105,7 @@ class SkillInvocationServer extends XrayKnowledgeSkillBase {
       { name: "skill-ui-ux-design", description: "Invoke UI/UX design skill for component design", inputSchema: { type: "object", properties: { component: { type: "string", description: "Component to design" }, framework: { type: "string", enum: ["react", "vue", "angular", "svelte"], description: "Target framework" } }, required: ["component"] } },
       { name: "skill-documentation-generation", description: "Invoke documentation skill for API docs and README", inputSchema: { type: "object", properties: { type: { type: "string", enum: ["api", "readme", "guide"], description: "Documentation type" }, code: { type: "string", description: "Code to document" } }, required: ["type"] } },
       { name: "skill-storyteller", description: "Invoke storyteller skill for writing reflections, sagas, and journeys", inputSchema: { type: "object", properties: { storyType: { type: "string", enum: ["reflection", "saga", "journey", "narrative"], description: "Type of story to write" }, title: { type: "string", description: "Title for the story" }, context: { type: "object", description: "Context including commits, changes, metadata" }, framework: { type: "string", enum: ["three_act_structure", "hero_journey", "spiral"], description: "Storytelling framework to use" } }, required: ["storyType"] } },
-      { name: "install-skill", description: "Install skills from the registry or a GitHub repository", inputSchema: { type: "object", properties: { source: { type: "string", description: "Source name, GitHub owner/repo, or HTTPS GitHub URL to install skills from" }, path: { type: "string", description: "Subdirectory in repo containing skills" }, force: { type: "boolean", description: "Reinstall even if already installed" } }, required: ["source"] } },
       { name: "skill-registry-list", description: "List all available skill registry sources", inputSchema: { type: "object", properties: {} } },
-      { name: "skill-registry-add", description: "Add a new source to the skills registry", inputSchema: { type: "object", properties: { name: { type: "string", description: "Unique source name" }, url: { type: "string", description: "Repository URL" }, desc: { type: "string", description: "Short description" }, license: { type: "string", description: "License type" } }, required: ["name", "url"] } },
-      { name: "skill-registry-remove", description: "Remove a source from the skills registry", inputSchema: { type: "object", properties: { name: { type: "string", description: "Source name to remove" } }, required: ["name"] } },
     ];
 
     this.handlers = {
@@ -125,10 +122,7 @@ class SkillInvocationServer extends XrayKnowledgeSkillBase {
       "skill-ui-ux-design": async (args) => this.handleSkillUiUxDesign(args as UiUxDesignArgs),
       "skill-documentation-generation": async (args) => this.handleSkillDocumentationGeneration(args as DocumentationGenerationArgs),
       "skill-storyteller": async (args) => this.handleSkillStoryteller(args as StorytellerArgs),
-      "install-skill": async (args) => this.handleInstallSkill(args as { source: string; path?: string; force?: boolean }),
       "skill-registry-list": async () => this.handleSkillRegistryList(),
-      "skill-registry-add": async (args) => this.handleSkillRegistryAdd(args as { name: string; url: string; desc?: string; license?: string }),
-      "skill-registry-remove": async (args) => this.handleSkillRegistryRemove(args as { name: string }),
     };
 
     this.setupToolHandlers();
@@ -244,6 +238,16 @@ class SkillInvocationServer extends XrayKnowledgeSkillBase {
     };
 
     const resolvedSkill = skillAliases[skillName] || skillName;
+
+    if (["install-skill", "skill-registry-add", "skill-registry-remove"].includes(toolName)) {
+      return {
+        content: [{
+          type: "text",
+          text: "Skill installation and registry changes are only available through the owner-run CLI (skill:install and skill:registry).",
+        }],
+        isError: true,
+      };
+    }
 
     const availableServers = [
       "code-review", "security-audit", "performance-optimization",
@@ -559,39 +563,11 @@ class SkillInvocationServer extends XrayKnowledgeSkillBase {
     return chunks.join("\n");
   }
 
-  private async handleInstallSkill(args: { source: string; path?: string; force?: boolean }) {
-    validateSkillInstallInput(args?.source, args);
-    const opts: { path?: string; force?: boolean } = {};
-    if (args.path !== undefined) opts.path = args.path;
-    if (args.force !== undefined) opts.force = args.force;
-    const output = await this.captureConsole(() =>
-      skillInstallCommand(args.source, opts)
-    );
-    return { content: [{ type: "text", text: output || "Skill installation completed." }] };
-  }
-
   private async handleSkillRegistryList() {
     const output = await this.captureConsole(() =>
       skillRegistryCommand("list")
     );
     return { content: [{ type: "text", text: output || "No registry sources configured." }] };
-  }
-
-  private async handleSkillRegistryAdd(args: { name: string; url: string; desc?: string; license?: string }) {
-    const registryArgs: Record<string, string> = { name: args.name, url: args.url };
-    if (args.desc !== undefined) registryArgs.desc = args.desc;
-    if (args.license !== undefined) registryArgs.license = args.license;
-    const output = await this.captureConsole(() =>
-      skillRegistryCommand("add", registryArgs)
-    );
-    return { content: [{ type: "text", text: output || "Source added." }] };
-  }
-
-  private async handleSkillRegistryRemove(args: { name: string }) {
-    const output = await this.captureConsole(() =>
-      skillRegistryCommand("remove", { name: args.name })
-    );
-    return { content: [{ type: "text", text: output || "Source removed." }] };
   }
 
   // run() removed — handled by XrayKnowledgeSkillBase

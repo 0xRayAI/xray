@@ -5,7 +5,7 @@
  * and pattern recognition - provides deep project intelligence
  */
 
-import * as fs from "fs";
+import { knowledgeFs as fs, clampDepth } from "../shared/knowledge-skill-fs.js";
 import { isDirectRun } from "../direct-run.js";
 import * as path from "path";
 import { frameworkLogger } from "../../core/framework-logger.js";
@@ -419,7 +419,7 @@ class ProjectAnalysisServer extends XrayKnowledgeSkillBase {
     maxDepth: number,
     currentDepth = 0,
   ): DirectoryNode {
-    if (currentDepth >= maxDepth) return { type: "directory", truncated: true };
+    if (currentDepth >= clampDepth(maxDepth)) return { type: "directory", truncated: true };
 
     try {
       const entries = fs.readdirSync(dirPath, { withFileTypes: true });
