@@ -325,6 +325,17 @@ def main(argv=None) -> int:
     ap.add_argument("--logins", default="", help="seat=login,... real GitHub logins (App seats as name[bot]) for the routing map")
     ap.add_argument("--no-resolve", action="store_true", help="with --check: skip the GitHub users API lookup")
     ap.add_argument("--yes", action="store_true", help="no prompts")
+    args = list(sys.argv[1:] if argv is None else argv)
+    i = 0
+    while i < len(args):
+        arg = args[i]
+        if arg in ("--help", "-h"):
+            ap.print_help(sys.stdout)
+            return 0
+        if arg in ("--seats", "--no-wake", "--routing-dir", "--nodes", "--logins") and i + 1 < len(args) and not args[i + 1].startswith("--"):
+            i += 2
+            continue
+        i += 1
     a = ap.parse_args(argv)
     rdir = Path(a.routing_dir)
     roles_path = rdir / "inbox-roles.json"
