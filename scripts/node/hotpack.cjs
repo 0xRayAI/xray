@@ -137,11 +137,11 @@ function cleanEnv() {
   return env;
 }
 
-function run(cmd, args, cwd, forward = false) {
+function run(cmd, args, cwd, forward = false, extraEnv) {
   try {
     const out = execFileSync(cmd, args, {
       cwd,
-      env: cleanEnv(),
+      env: extraEnv ? { ...cleanEnv(), ...extraEnv } : cleanEnv(),
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
       maxBuffer: 64 * 1024 * 1024,
@@ -1083,11 +1083,11 @@ function installPackages(target, specs, registry) {
   run("npm", args, target, false);
 }
 
-function wearInstalled(target) {
+function wearInstalled(target, seat) {
   const installed = checked(target, PACKAGES["0xray"], "dir");
   const wearScript = checked(installed, "scripts/node/wear-cursor-hooks.cjs");
   if (!lstat(wearScript)) throw new Error("installed 0xray package has no wear engine");
-  run(process.execPath, [wearScript, target], target, true);
+  run(process.execPath, [wearScript, target], target, true, seat ? { XRAY_WEAR_SEAT: seat } : undefined);
 }
 
 function runDoctor(target) {
@@ -1155,7 +1155,7 @@ function wear(input, opts = {}) {
 
     const packages = verified.packages.map((p) => recorded(p, p.files, ARTIFACTS + "/" + p.filename));
     verifyInstalled(target, packages);
-    wearInstalled(target);
+    wearInstalled(target, seat);
     verifyInstalled(target, packages);
 
     const core = packages.find((p) => p.name === "0xray");
@@ -1447,7 +1447,7 @@ function graduate(opts = {}) {
         const dep = consumer.dependencies && consumer.dependencies[p.name];
         if (dep !== p.version) throw new Error("graduation did not pin " + p.name + " to the registry release");
       }
-      wearInstalled(target);
+      wearInstalled(target, previous.seat);
       verifyInstalled(target, packages);
       writeJson(checked(target, GRADUATED), {
         kind: "graduated",

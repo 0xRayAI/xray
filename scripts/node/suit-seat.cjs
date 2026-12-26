@@ -17,6 +17,50 @@ const PLANT_PLANE = {
 
 const CARD_PLANES = ["dev", "integration", "domain", "ecosystem"];
 
+/** Canonical fleet seat -> station plane. Board routing uses eng/dist for integration/distribution. */
+const SEAT_PLANE = Object.freeze({
+  forge: "integration",
+  critic: "integration",
+  rivet: "integration",
+  mill: "integration",
+  arch1: "integration",
+  dynamo: "integration",
+  herald: "distribution",
+  magnet: "distribution",
+  near: "distribution",
+  nibbler: "distribution",
+  sound: "distribution",
+  lookout: "distribution",
+  voice: "distribution",
+  "x-growth": "distribution",
+  blinky: "core",
+  sync: "core",
+});
+
+function planeForSeat(seat) {
+  if (typeof seat !== "string") return "";
+  const key = seat.trim().toLowerCase();
+  return Object.prototype.hasOwnProperty.call(SEAT_PLANE, key) ? SEAT_PLANE[key] : "";
+}
+
+function stationSeatPlane(root) {
+  const requested = process.env.XRAY_WEAR_SEAT;
+  if (planeForSeat(requested)) return planeForSeat(requested);
+  const recorded = requested ? [] : [
+    [".xray", "state", "hotpack.json"],
+    [".xray", "state", "hotpack-graduated.json"],
+    [".xray", "upskill-lock.json"],
+  ];
+  for (const rel of recorded) {
+    const state = readJson(path.join(root, ...rel));
+    if (state && typeof state.seat === "string" && state.seat.trim()) return planeForSeat(state.seat);
+  }
+  const plant = normalizePlant(declaredPlant(root));
+  // Sound and mill plants have their own lens planes when no fleet seat is named.
+  if (plant && !Object.prototype.hasOwnProperty.call(PLANT_PLANE, plant)) return planeForSeat(plant);
+  return "";
+}
+
 const NOTES_SEED = ["Point:", "Open:", "Learned:", "Next cut:", ""].join("\n");
 
 function readJson(file) {
@@ -274,8 +318,15 @@ function restampRepertoire(text, root) {
   return text;
 }
 
-function restampPlane(text, plane) {
-  if (/^Plane:/m.test(text)) return text;
+function restampPlane(text, plane, repairDev = false) {
+  const existing = /^[ \t]*Plane:([^\r\n]*)/m.exec(text);
+  if (existing) {
+    const value = existing[1].trim().toLowerCase();
+    if (repairDev && plane && ["", "dev", "(none)", "<plane>"].includes(value)) {
+      return text.replace(/^[ \t]*Plane:[^\r\n]*/m, () => "Plane: " + plane);
+    }
+    return text;
+  }
   if (!plane) return text;
   if (/^Library:.*$/m.test(text)) return text.replace(/^(Library:.*)$/m, `$1\nPlane: ${plane}`);
   return `${text.replace(/\s*$/, "")}\nPlane: ${plane}\n`;
@@ -285,7 +336,11 @@ function seedSuitPages(root, packageRoot) {
   replaceStaleDevHold(root);
   const version = packageVersion(packageRoot);
   const lens = seatLens(root);
-  const plane = lens && lens.plane ? lens.plane : "dev";
+  const fleetPlane = stationSeatPlane(root);
+  const role = declaredRole(root);
+  const rolePlane = CARD_PLANES.includes(role) ? role : "";
+  const canonical = process.env.XRAY_WEAR_SEAT || !rolePlane ? fleetPlane : "";
+  const plane = canonical || (lens && lens.plane ? lens.plane : "dev");
   seedNotes(root);
   const dest = path.join(root, ".xray", "state", "STATION.md");
   fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -293,8 +348,10 @@ function seedSuitPages(root, packageRoot) {
     fs.writeFileSync(dest, stationSeed(version, plane, root));
     return { version, plane, seeded: true };
   }
+  const held = readJson(path.join(root, ".xray", "state", "goggles-plane.json"));
+  const chosenDev = role === "dev" || Boolean(held && held.chosen === true && held.plane === "dev");
   const next = restampRepertoire(
-    restampPlane(restampFresh(fs.readFileSync(dest, "utf8"), version), plane),
+    restampPlane(restampFresh(fs.readFileSync(dest, "utf8"), version), plane, Boolean(canonical) && !chosenDev),
     root,
   );
   if (next !== fs.readFileSync(dest, "utf8")) fs.writeFileSync(dest, next);
@@ -303,6 +360,8 @@ function seedSuitPages(root, packageRoot) {
 
 module.exports = {
   PLANT_PLANE,
+  SEAT_PLANE,
+  planeForSeat,
   NOTES_SEED,
   normalizePlant,
   fastenedPlantSkills,
