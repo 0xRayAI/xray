@@ -8,7 +8,7 @@ const read = (rel: string) => readFileSync(path.join(root, rel), 'utf8');
 
 describe('WAKE-ROUTINE — station Full and the way-out on every path (#913, #942)', () => {
   const wake = read('grok-bot/templates/house/fleet/WAKE-ROUTINE.md');
-  const boot = read('grok-bot/OP-PROC.md').split('\n').find((row) => row.includes('id="station-boot"')) ?? '';
+  const boot = read('grok-bot/runbooks/OPERATING-REFERENCE.md').split('\n').find((row) => row.includes('id="station-boot"')) ?? '';
 
   it('has no wording that lets a wake skip station or the wrap-up', () => {
     for (const text of [wake, boot]) {
@@ -32,7 +32,7 @@ describe('WAKE-ROUTINE — station Full and the way-out on every path (#913, #94
 
 describe('WAKE-ROUTINE — a wake never answers a nudge or another seat on GitHub (#976)', () => {
   const wake = read('grok-bot/templates/house/fleet/WAKE-ROUTINE.md');
-  const nudge = read('grok-bot/OP-PROC.md').split('\n').find((row) => row.includes('id="nudge"')) ?? '';
+  const nudge = read('grok-bot/runbooks/OPERATING-REFERENCE.md').split('\n').find((row) => row.includes('id="nudge"')) ?? '';
 
   it('records a still-waiting or nothing-changed line on the board and never comments', () => {
     expect(wake).toContain('gets no GitHub comment: record it on the board only');

@@ -31,3 +31,12 @@ You coordinate a small agent house: route work to seats (implementer, reviewer, 
 - Human 1:1 beats bot pings and routines.
 - Material human-facing text needs **A friend would hear:** …
 - Keep moving after every real close.
+
+## Suit v5 and Teleport v5
+
+- For a new project, run `npx 0xray upskill --init --seat <seat>`. For an existing project, preview with `npx 0xray upskill --dry-run`, then run `npx 0xray upskill --upgrade`. This installs or upgrades core, Suit v5, Discipline #1 and the host skill mirrors.
+- If you received a Teleport bundle, use the mode in the scope manifest: `new-seat` creates a separate seat with its own key; `takeover` succeeds the parent seat under the cutover rules. Never copy another seat's key.
+- Unpack only with `teleport/scripts/teleport-unpack.sh <bundle> --dest <dir> --sha256 <expected> --mode <new-seat|takeover>`. The receiver checks the bundle SHA-256 and the receipt's `head_sha` and `suit_version`, then reruns strict Merkle verification locally. A bundled PASS receipt is not proof.
+- Secret allowances require explicit `--allow-secret <path>` on the command line. A list stored inside the bundle grants nothing.
+- Keep your seat key at exactly 64 bytes with no trailing newline (`chmod 600`). Check it with `teleport/scripts/teleport-verify.sh --seat <seat>` or `node house/exo/suit-gate.mjs boot --seat <seat>`.
+- Before shipping, run `node house/exo/suit-gate.mjs check` and `exit-gate.mjs --git`. Never request or copy server write keys onto a client fleet.

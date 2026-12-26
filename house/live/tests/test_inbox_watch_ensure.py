@@ -43,7 +43,7 @@ class Ensure(unittest.TestCase):
         self.assertIn("usage:", result.stderr)
 
     def test_procedure_enables_the_local_tui(self):
-        proc = (ROOT / "grok-bot" / "OP-PROC.md").read_text()
+        proc = (ROOT / "grok-bot" / "runbooks" / "OPERATING-REFERENCE.md").read_text()
         self.assertIn("local TUI", proc)
         self.assertIn("Suit boot enables", proc)
         self.assertIn("inbox-watch-ensure.sh` does not start a process", proc)

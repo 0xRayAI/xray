@@ -39,6 +39,18 @@ Secrets move **only** through the Grok Bot vault env_secret form. Only **sha256 
    Next owner: <@seat>
    ```
 
+## Teleport v5
+
+Choose one of two modes in the scope manifest or with `--mode`:
+
+- `--mode new-seat --seat <child> --parent-seat <parent>`: create a distinct child seat with its own key.
+- `--mode takeover --seat <parent> --parent-seat <parent>`: succeed the existing seat, following `CUTOVER.md`.
+
+Pack writes `.teleport-receipt.json` with `schema`, `head_sha`, `suit_version`, mode, Merkle trees and per-file digests. Send the bundle SHA-256 separately in the KT.
+Unpack requires `--sha256`, validates that receipt and every file digest, and reruns the receiver's local `check:merkle --strict` before writing to the destination. Bundled Discipline PASS receipts are never trusted. Legacy bundles without a v5 receipt must be repacked.
+Only `--allow-secret <path>` supplied on the current command line allows a reviewed secret-scan finding.
+The child's `<seat>.key` must contain exactly 64 bytes and no trailing newline. Verify it with `teleport-verify.sh --seat <seat> --key-sha256 <expected hash>` and at boot with `node house/exo/suit-gate.mjs boot --seat <seat>`.
+
 ## 4. Phases
 
 ### Phase 0 — Inventory (parent)
@@ -79,12 +91,13 @@ mkdir -p /tmp/ktcheck && cp /workspace/<child>-handover-kt.md /tmp/ktcheck/ && b
 cd /workspace/teleport/scripts
 ./teleport-unpack.sh /workspace/<child>-teleport-bundle.tar.gz --dest /workspace/<child>-teleport-unpack --sha256 <expected sha256 from KT>
 ```
-1. Follow the KT **unpack map** (bundle path -> destination). Run `npm install` where `package.json` exists.
+1. Follow the KT **unpack map** (bundle path -> destination). Run `npm install --ignore-scripts` where `package.json` exists.
 2. Write the child's `env.sh` with names only (`LIVE_URL`, `SEAT_KEYS_DIR`, `XRAY_MAIN`, plus `LIVE_INBOX`/`live-inbox` alias lines if missing).
 3. Generate the child's **own** seat key and report only its hash:
    ```bash
-   mkdir -p /home/box/seat-keys/<child> && openssl rand -hex 32 > /home/box/seat-keys/<child>/<child>.key && chmod 600 /home/box/seat-keys/<child>/<child>.key
-   sha256sum /home/box/seat-keys/<child>/<child>.key | awk '{print $1}'
+   (umask 077; mkdir -p /home/box/seat-keys/<child> && set -C && openssl rand -hex 32 | tr -d '\n' > /home/box/seat-keys/<child>/<child>.key)
+   chmod 600 /home/box/seat-keys/<child>/<child>.key
+   ./teleport-verify.sh --key-file /home/box/seat-keys/<child>/<child>.key
    ```
 4. Set the seat label (`seat-label`): `You are <child>, <role slice> on the <plane> plane. Run the station skill first (suit <suit path>).`, plus the `BOOT:` description hook.
 5. Save KT facts to durable memory (no secrets). Run `npx @0xray/foundry inspect --skip-live` in the folder that holds `foundry.json` and expect `ok: true`. A shared machine plugin that only fails `machinePlugin` is noted, not "fixed" by editing shared files.

@@ -29,3 +29,9 @@ From `@0xray/grok-bot` 0.1.10. `house init` will not overwrite a house file you 
 9. Set `LIVE_URL` to this fleet's own Bifrost origin. Never point it at another fleet's board.
 10. Read docs at https://docs.0xray.dev/.
 11. Run `npx @0xray/grok-bot doctor`.
+
+## Suit v5
+
+At boot, run `node house/exo/suit-gate.mjs boot --seat <seat>` from the suit root. The seat key must be exactly 64 bytes with no trailing newline; its sha256 must match the board's key hash for that seat.
+Before ending a turn, run `exit-gate.mjs --git` on the notes file. It automatically runs `node house/exo/suit-gate.mjs check`: strict Merkle verification, Overlays 1–5, and PR 6 board beats.
+Record fastening in `.xray/state/SUIT-RECEIPT.md` using [exo/SUIT-RECEIPT.md](exo/SUIT-RECEIPT.md). The default CI workflow is [exo/ci.yml](exo/ci.yml), installed at `.github/workflows/exo-suit.yml`.

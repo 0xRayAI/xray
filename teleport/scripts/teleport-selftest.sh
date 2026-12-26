@@ -11,6 +11,24 @@ KIT="$(cd "$HERE/.." && pwd)"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 pass=0; fail=0
+# Earlier security cases unpack with the hash printed by pack.
+export TELEPORT_TEST_REAL_UNPACK="$UNPACK"
+UNPACK="$T/unpack-with-sha.sh"
+cat > "$T/unpack-adapter.py" <<'ADAPTER'
+#!/usr/bin/env python3
+# Test adapter: supply the expected hash to preserve the earlier security cases.
+import hashlib, os, sys
+args=sys.argv[1:]
+if "--sha256" not in args and args and os.path.isfile(args[0]):
+    with open(args[0],"rb") as f: h=hashlib.sha256(f.read()).hexdigest()
+    args += ["--sha256",h]
+real=os.environ["TELEPORT_TEST_REAL_UNPACK"]
+os.execvp("bash",["bash",real]+args)
+ADAPTER
+cat > "$UNPACK" <<'ADAPTER2'
+#!/usr/bin/env bash
+exec python3 "$(dirname "$0")/unpack-adapter.py" "$@"
+ADAPTER2
 ok()  { pass=$((pass+1)); printf 'PASS %s\n' "$1"; }
 bad() { fail=$((fail+1)); printf 'FAIL %s\n' "$1"; }
 expect_rc() { # expect_rc <want> <label> <cmd...>
@@ -127,7 +145,7 @@ expect_rc 0 "#1391 verify passes with explicit --allow-secret" bash "$VERIFY" "$
 tar -czf "$T/allow-raw.tgz" -C "$D" suit
 expect_rc 1 "FU6 unrecorded fixture fails verify" bash "$VERIFY" "$T/allow-raw.tgz"
 expect_rc 0 "FU6 verify --allow-secret flag" bash "$VERIFY" "$T/allow-raw.tgz" --allow-secret suit/fixture.md
-rm -rf "$T/u-allow2"; expect_rc 0 "FU6 unpack --allow-secret flag" bash "$UNPACK" "$T/allow-raw.tgz" --dest "$T/u-allow2" --allow-secret suit/fixture.md
+rm -rf "$T/u-allow2"; expect_rc 0 "FU6 unpack --allow-secret flag" bash "$UNPACK" "$T/allow.tgz" --dest "$T/u-allow2" --allow-secret suit/fixture.md
 
 # ---------- FU7: dangling / excluded-target symlink ----------
 D="$T/dangle"; mkdir -p "$D/suit" "$D/secrets"; printf 'MOVE suit\n' > "$D/manifest.md"
@@ -148,7 +166,7 @@ expect_rc 2 "FU8 pack --root without value" bash "$PACK" --root
 expect_out 'option --root needs a value' "FU8 pack clear missing-value error"
 expect_rc 2 "FU8 verify --sha256 without value" bash "$VERIFY" "$T/clean.tgz" --sha256
 expect_out 'option --sha256 needs a value' "FU8 verify clear missing-value error"
-expect_rc 2 "FU8 unpack --dest without value" bash "$UNPACK" "$T/clean.tgz" --dest
+expect_rc 2 "FU8 unpack --dest without value" bash "$TELEPORT_TEST_REAL_UNPACK" "$T/clean.tgz" --dest
 expect_out 'option --dest needs a value' "FU8 unpack clear missing-value error"
 expect_rc 2 "FU8 pack --allow-secret without value" bash "$PACK" --root "$C" --manifest "$C/manifest.md" --out "$T/x.tgz" --allow-secret
 D="$T/absdst"; mkdir -p "$D/suit"; echo n > "$D/suit/NOTES.md"
@@ -174,7 +192,11 @@ expect_out 'SECRET .* suit/leak.txt' "#1391 shipped allow list does not clear th
 rm -rf "$T/u-evil"; expect_rc 1 "#1391 hand-built bundle with own allow list refused by unpack" bash "$UNPACK" "$T/evil.tgz" --dest "$T/u-evil"
 [ ! -e "$T/u-evil" ] && ok "#1391 refused unpack left no dest" || bad "#1391 refused unpack created dest"
 expect_rc 0 "#1391 same bundle passes verify with explicit --allow-secret" bash "$VERIFY" "$T/evil.tgz" --allow-secret suit/leak.txt
-rm -rf "$T/u-evil2"; expect_rc 0 "#1391 same bundle unpacks with explicit --allow-secret" bash "$UNPACK" "$T/evil.tgz" --dest "$T/u-evil2" --allow-secret suit/leak.txt
+rm -rf "$T/u-evil2"; expect_rc 1 "#1391 hand-built bundle without v5 receipt refused even with --allow-secret" bash "$UNPACK" "$T/evil.tgz" --dest "$T/u-evil2" --allow-secret suit/leak.txt
+printf 'MOVE suit\nMOVE .teleport-allow-secret\n' > "$D/manifest.md"
+rm -rf "$T/u-evil2"
+bash "$PACK" --root "$D" --manifest "$D/manifest.md" --out "$T/evil-v5.tgz" --allow-secret suit/leak.txt >/dev/null 2>&1 || true
+expect_rc 0 "#1391 same bundle unpacks with explicit --allow-secret" bash "$UNPACK" "$T/evil-v5.tgz" --dest "$T/u-evil2" --allow-secret suit/leak.txt
 
 # ---------- #1391: key/secret/token word boundary ----------
 D="$T/bound"; mkdir -p "$D/suit"; printf 'MOVE suit\n' > "$D/manifest.md"

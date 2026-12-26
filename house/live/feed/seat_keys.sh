@@ -50,7 +50,7 @@ case "${1:-}" in
       kf=$(key_path "$s")
       if [ -s "$kf" ]; then continue; fi
       kf="$DIR/$s.key"
-      head -c 32 /dev/urandom | base64 | tr -d '/+=\n' > "$kf"
+      python3 -c 'import secrets,sys; sys.stdout.write(secrets.token_hex(32))' > "$kf"
       chmod 600 "$kf"
     done
     echo "keys in $DIR: $(ls "$DIR" | tr '\n' ' ')" ;;

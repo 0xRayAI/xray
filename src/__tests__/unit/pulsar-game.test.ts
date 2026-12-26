@@ -208,7 +208,7 @@ describe('charge pin', () => {
 
 describe('pulsar law', () => {
   it('OP-PROC states what the pulsar does and what overrides it', () => {
-    const text = readFileSync(path.join(root, 'grok-bot', 'OP-PROC.md'), 'utf8');
+    const text = readFileSync(path.join(root, 'grok-bot', 'runbooks', 'OPERATING-REFERENCE.md'), 'utf8');
     const line = text.split('\n').find((row) => row.startsWith('- **Pulsar.**'));
     expect(line).toBeTruthy();
     expect(line).toContain('whole board');

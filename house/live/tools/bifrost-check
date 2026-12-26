@@ -52,6 +52,12 @@ def opproc_line(rule, pack=PACK):
             a = ANCHORS[rule]
             if (a[1:] in line) if a.startswith("~") else line.startswith(a):
                 return f"grok-bot/{pack.name}:{i}"
+        reference = pack.parent / "runbooks" / "OPERATING-REFERENCE.md"
+        if pack.name == "OP-PROC.md" and reference.is_file():
+            for i, line in enumerate(reference.read_text().splitlines(), 1):
+                a = ANCHORS[rule]
+                if (a[1:] in line) if a.startswith("~") else line.startswith(a):
+                    return f"grok-bot/runbooks/OPERATING-REFERENCE.md:{i}"
     except OSError:
         pass
     return f"grok-bot/{pack.name}:?"

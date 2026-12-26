@@ -27,7 +27,7 @@ The skeleton left Subsystem and Core as pending research, and it left the config
 - The plugin and config loader stays inside External Governance. It is not its own subsystem.
 - The config file is `features.json`. `config.json` overlaps token caps. COALESCE those caps into `features.json`, then drop `config.json`.
 - Keep the package name `@0xray/foundry`. Do not rename it to `@0xray/mill`.
-- `@0xray/repertoire` stays its own package. It is the memory organ Inference calls through `src/memory-routing`. Do not fold the organ into the core package. Root `package.json` does not declare it. Postinstall cite: `scripts/node/postinstall.cjs:89-92`. The rule is [Release order](../../grok-bot/OP-PROC.md#release-order).
+- `@0xray/repertoire` stays its own package. It is the memory organ Inference calls through `src/memory-routing`. Do not fold the organ into the core package. Root `package.json` does not declare it. Postinstall cite: `scripts/node/postinstall.cjs:89-92`. The rule is [Release order](../../grok-bot/runbooks/OPERATING-REFERENCE.md#release-order).
 - Sign-in and chat slots are new. They are not `src/nucleus/plugin-registry.ts`, not `.xray/plugins`, and not `/login`.
 - `@0xray/hooks` may hold host shims. The constitution stays in core. Cursor and Grok hooks call `evaluatePreToolGate`, then a Codex check, then the lens, then `repertoireRoute`. Pulling that gate out of core takes the Codex check off the turn.
 - `govern-and-apply` calls `governExternalProposals` and does not apply. Apply stays on the CLI cycle when a proposal was approved.
@@ -180,7 +180,7 @@ Token caps that still live in `config.json` move into `features.json` in the sam
 2. **auth-xai.** Optional plugin. Docs-check: only xAI fleets enable it. Test: default `plugins.sign_in` is null, and a null slot cannot drag a card.
 3. **fallback sign-in.** Owner token or GitHub. Docs-check: a non-xAI board can drag a card only after this slot is set. Test: `canWrite` is false when the slot is null.
 4. **chat.** Optional. Docs-check: keys are env, not files. Test: default `plugins.chat` is null and the board exposes no send.
-5. **the rest.** house, goggles, hooks (shims only), foundry stays put, repertoire org move. Docs-check: OP-PROC, onboarding, CHANGELOG, docs-site, the house template. Receipts: [Nothing ships unproven](../../house/OP-PROC.md#3-nothing-ships-unproven). Postinstall: [Release order](../../grok-bot/OP-PROC.md#release-order).
+5. **the rest.** house, goggles, hooks (shims only), foundry stays put, repertoire org move. Docs-check: OP-PROC, onboarding, CHANGELOG, docs-site, the house template. Receipts: [Nothing ships unproven](../../house/OP-PROC.md#3-nothing-ships-unproven). Postinstall: [Release order](../../grok-bot/runbooks/OPERATING-REFERENCE.md#release-order).
 
 ## Fleet migration
 
@@ -197,7 +197,7 @@ Each sweep says the same package name the step just moved. A page that still say
 ## What breaks for 4.x fleets
 
 - The board is read-only until a sign-in plugin is configured. Drag-and-drop stops for fleets that had an implicit write.
-- Wear and postinstall: [Release order](../../grok-bot/OP-PROC.md#release-order). Cite `scripts/node/postinstall.cjs:89-92`.
+- Wear and postinstall: [Release order](../../grok-bot/runbooks/OPERATING-REFERENCE.md#release-order). Cite `scripts/node/postinstall.cjs:89-92`.
 - Plant fasten, including a blip seat: [Roles](../../grok-bot/OP-PROC.md#roles).
 - `govern-and-apply` still does not apply. A caller that treated the tool name as apply was already wrong on 4.x.
 - `features.json` `enterprise: 100` does not change routing. It does not start changing routing in 5.0.0 either, until the cuts are one table.
@@ -239,7 +239,7 @@ Doctor receipts are not a green bar today. `runDoctor` returns exit code 1 only 
 This pull request adds no tests. The checks below are the ones each migration step must grow.
 
 - Default `plugins.sign_in` and `plugins.chat` are null.
-- Postinstall: [Release order](../../grok-bot/OP-PROC.md#release-order). Cite `scripts/node/postinstall.cjs:89-92`.
+- Postinstall: [Release order](../../grok-bot/runbooks/OPERATING-REFERENCE.md#release-order). Cite `scripts/node/postinstall.cjs:89-92`.
 - Doctor exit code matches the defect it claims. Until the fell-out card lands, a receipt must include the text, not only the exit code.
 - Plate ids in `src/integrations/hooks/plates.cjs` match the plates the manual draws.
 - Docs-check: no page sends a fleet to `@0xray/mill`, to a fourth subsystem, or to a sign-in slot named `/login`.
@@ -330,7 +330,7 @@ Claims the 1192-file close withdraws, grouped by the fix. Fail-open and exit 0 c
 - A claim that the server never posts is too wide. The handoff path does not post a packet. Wake delivery does. Arch1 launch posts when its flag is on. Source #510. Waits on nothing in code. Owner: owner.
 - A claim that `station-hook-runtime.cjs` appends `activity.log`. It does not. Source #510. Waits on a docs correction after sign-off of #510, this packet. Owner: owner.
 - A v2 deletion title says those dist modules are gone. The vitest file still loads them. Source #510. Waits on three-way sign-off of #510, this packet, then a docs correction. Owner: owner.
-- A claim that `postinstall` writes the consumer bridges. Cite `postinstall.cjs:89-92`. Rule: [Release order](../../grok-bot/OP-PROC.md#release-order). Source #510. Waits on nothing in code. Owner: owner.
+- A claim that `postinstall` writes the consumer bridges. Cite `postinstall.cjs:89-92`. Rule: [Release order](../../grok-bot/runbooks/OPERATING-REFERENCE.md#release-order). Source #510. Waits on nothing in code. Owner: owner.
 - A claim that status reads `.xray/logs/activity.log`. It reads `logs/framework/activity.log` only. Source #510. Waits on a docs correction after sign-off of #510, this packet. Owner: owner.
 - Archive Hermes and OpenClaw scripts are treated as the live contracts. Their root is `docs/archive`. Source #510. Waits on a docs correction after sign-off of #510, this packet. Owner: owner.
 - A claim that `tripwire_push.py` is the live governor. The live clock is the server tripwire (`server.mjs:1656`, VERIFIED). Source #510. Waits on a docs correction after sign-off of #510, this packet. Owner: owner.

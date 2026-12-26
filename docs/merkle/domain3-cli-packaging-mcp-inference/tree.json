@@ -48,7 +48,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "c991c65da74a6508",
-       "codeHash": "4c230d0bd99e"
+       "codeHash": "bfd97158dcb6"
       },
       {
        "id": "L-D3-02",
@@ -64,7 +64,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "44699462b708b438",
-       "codeHash": "4c230d0bd99e"
+       "codeHash": "bfd97158dcb6"
       }
      ],
      "hash": "15558fec60aad082"
@@ -99,7 +99,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "8849eb8cad66baa5",
-       "codeHash": "334b69ee8396"
+       "codeHash": "e7f59b35bb95"
       },
       {
        "id": "L-D3-04",
@@ -114,7 +114,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "96ea5f78a21a166d",
-       "codeHash": "4c230d0bd99e"
+       "codeHash": "bfd97158dcb6"
       },
       {
        "id": "L-D3-05",
@@ -130,7 +130,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "a1a985c95e2f1cc9",
-       "codeHash": "4c230d0bd99e",
+       "codeHash": "bfd97158dcb6",
        "observed": "PASS: install, init, and fix each run install-bridges.cjs setup.",
        "gapStatus": "RULED: RQ-D3-01 KEEP install/init/fix running install-bridges.cjs setup (#1458)"
       },
@@ -147,7 +147,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "b47b32ab023bdeb6",
-       "codeHash": "4c230d0bd99e"
+       "codeHash": "bfd97158dcb6"
       },
       {
        "id": "L-D3-09",
@@ -197,7 +197,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "c49128da5dc1d4cc",
-       "codeHash": "4c230d0bd99e"
+       "codeHash": "bfd97158dcb6"
       },
       {
        "id": "L-D3-07",
@@ -256,7 +256,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "5176b205d14bb670",
-       "codeHash": "48d3cfbf66c6",
+       "codeHash": "2718bf9a4de2",
        "observed": "PASS: package.json bin exposes only 0xray. integration.ts guards main() with the shared moduleInvokedDirectly from src/utils/runtime-helpers.mjs.",
        "gapStatus": "RULED: RQ-D3-02 KEEP 0xray-integration bin removed (#1458)"
       },
@@ -275,7 +275,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "341245b614db4e38",
-       "codeHash": "75d4c02f9e9f"
+       "codeHash": "7505dbbb25c0"
       }
      ],
      "hash": "5998aba783f08def"
@@ -309,7 +309,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "8d6fa6747c9cf4d6",
-       "codeHash": "569960d407fc"
+       "codeHash": "94a76c7bd9d5"
       },
       {
        "id": "L-D3-12",
@@ -324,7 +324,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "9ffd2297acc52e17",
-       "codeHash": "569960d407fc"
+       "codeHash": "94a76c7bd9d5"
       },
       {
        "id": "L-D3-13",
@@ -339,7 +339,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "9453e4bd9e68d458",
-       "codeHash": "569960d407fc"
+       "codeHash": "94a76c7bd9d5"
       },
       {
        "id": "L-D3-17",
@@ -354,7 +354,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "99da92bf0114c998",
-       "codeHash": "569960d407fc"
+       "codeHash": "94a76c7bd9d5"
       }
      ],
      "hash": "7d5bd526db0f1fce"
@@ -403,7 +403,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "4cc505bd5c5f03d9",
-       "codeHash": "569960d407fc"
+       "codeHash": "94a76c7bd9d5"
       },
       {
        "id": "L-D3-18",
@@ -825,7 +825,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "ff801bf4d669c5b6",
-       "codeHash": "1713c4a5eb38"
+       "codeHash": "232ebf44548f"
       },
       {
        "id": "L-D3-42",
@@ -841,7 +841,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "ad6da12801bc7419",
-       "codeHash": "0eee8f7751ab"
+       "codeHash": "be1717e167a8"
       }
      ],
      "hash": "de1ccd3109bcbd25"
@@ -923,7 +923,7 @@
    ],
    "status": "ok",
    "hash": "2bd6e7fa57d16663",
-   "codeHash": "334b69ee8396"
+   "codeHash": "e7f59b35bb95"
   },
   {
    "id": "INV-D3-03",

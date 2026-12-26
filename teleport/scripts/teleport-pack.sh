@@ -2,7 +2,7 @@
 # teleport-pack.sh — build a Teleport bundle from a scope manifest.
 #
 # Usage:
-#   teleport-pack.sh --root <source dir> --manifest <SCOPE-MANIFEST.md> --out <bundle.tar.gz> [--allow-secret <relpath>]...
+#   teleport-pack.sh --root <source dir> --manifest <SCOPE-MANIFEST.md> --out <bundle.tar.gz> [--allow-secret <relpath>]... [--mode new-seat|takeover] [--seat <name>] [--parent-seat <name>] [--head-sha <sha>]
 #
 # Manifest lines that select files (everything else in the manifest is prose):
 #   MOVE <path relative to --root>        a file or directory to pack
@@ -22,16 +22,17 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=teleport-lib.sh
 . "$HERE/teleport-lib.sh"
 
-ROOT=""; MANIFEST=""; OUT=""; ALLOW=()
+ROOT=""; MANIFEST=""; OUT=""; ALLOW=(); V5=()
 usage() { sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; }
 while [ $# -gt 0 ]; do
   case "$1" in
-    --root|--manifest|--out|--allow-secret) teleport_need_value "$1" "$#" ;;
+    --root|--manifest|--out|--allow-secret|--mode|--seat|--parent-seat|--head-sha) teleport_need_value "$1" "$#" ;;
   esac
   case "$1" in
     --root) ROOT="$2"; shift 2 ;;
     --manifest) MANIFEST="$2"; shift 2 ;;
     --out) OUT="$2"; shift 2 ;;
+    --mode|--seat|--parent-seat|--head-sha) V5+=("$1" "$2"); shift 2 ;;
     --allow-secret) ALLOW+=("${2#./}"); shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "unknown arg: $1" >&2; usage; exit 2 ;;
@@ -108,6 +109,11 @@ while [ "$changed" -eq 1 ]; do
     fi
   done < <(find "$TREE" -type l -print0)
 done
+
+# Teleport v5 receipt binds the transferred content to a commit and suit version.
+# Repacking replaces metadata from an earlier Teleport transfer.
+rm -rf -- "$TREE/.teleport-receipt.json" "$TREE/.teleport-merkle"
+python3 "$HERE/teleport-v5.py" create "$TREE" --root "$ROOT" --manifest "$MANIFEST" ${V5[@]+"${V5[@]}"} || { echo "PACK FAIL: Teleport v5 receipt" >&2; exit 8; }
 
 # Write allowed paths inside the bundle as an informational receipt only.
 # verify/unpack do NOT trust it; the auditor passes --allow-secret explicitly (#1391).

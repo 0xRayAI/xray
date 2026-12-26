@@ -25,6 +25,10 @@ Standard fleet onboarding packets a Teleport child seat may need. Packets that a
 | **New seat by role** (a new bot that takes a standard role) | The matching role skill: `teleport/onboarding/forge-getting-started/SKILL.md`, `teleport/onboarding/critic-getting-started/SKILL.md`, `teleport/onboarding/herald-getting-started/SKILL.md`, `teleport/onboarding/feed-scout-getting-started/SKILL.md`, or `teleport/onboarding/getting-started/SKILL.md` (house-starter CoS). |
 | **Partial self-port** (a child takes a slice of its parent) | `teleport/getting-started/SKILL.template.md` filled for the child, **plus** the parent's role skill from the table above (for example `teleport/onboarding/forge-getting-started/SKILL.md` when the parent is a Forge seat), scoped by the scope manifest MOVE list. |
 
+## Host skill mirrors
+
+The six `teleport/onboarding/<slug>/SKILL.md` files are the canonical Suit v5 onboarding skills. `0xray upskill` installs pinned copies into `.agents/skills/`, `.opencode/skills/`, `.grok/plugins/0xray/skills/`, `.hermes/plugins/xray-hermes/skills/`, `.openclaw/skills/` and `.claude/skills/`, and upgrades existing legacy `teleport/onboarding/` copies in the target project. Edit the canonical files, then run `node scripts/node/upskill.cjs --write-pins`.
+
 ## Rules
 - Do not copy repo packets into `teleport/`; link the repo path.
 - Onboarding packets carry no secrets. Secrets move only through the vault env_secret form.

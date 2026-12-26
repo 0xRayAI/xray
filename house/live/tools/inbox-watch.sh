@@ -32,7 +32,7 @@ fi
 interval="${INBOX_WATCH_INTERVAL:-60}"
 : "${LIVE_URL:=https://bifrost.0xray.dev}"
 : "${SEAT_KEYS_DIR:=$HOME/.burst/seat-keys}"
-# The cursor folder rule is grok-bot/OP-PROC.md#cursor-folder. This overwrites a pre-set folder.
+# The cursor folder rule is grok-bot/runbooks/OPERATING-REFERENCE.md#cursor-folder. This overwrites a pre-set folder.
 export LIVE_URL SEAT_KEYS_DIR
 export LIVE_CURSORS="$HOME/.burst/cursors"
 if [[ -n "${LIVE_INBOX:-}" ]]; then

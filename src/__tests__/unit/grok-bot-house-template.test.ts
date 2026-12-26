@@ -93,6 +93,12 @@ describe('grok-bot house template', () => {
         'WAVE-SCHEDULE.md',
         'WAVEBOARD.md',
         'bifrost-waves.json',
+        'exo/SUIT-RECEIPT.md',
+        'exo/ci.yml',
+        'exo/merkle/tree.json',
+        'exo/single-writer-boundaries.json',
+        'exo/suit-gate.mjs',
+        'exo/suit.json',
         'fleet/TRACKS.md',
         'fleet/WAKE-ROUTINE.md',
         'fleet/activity.jsonl',
@@ -203,7 +209,9 @@ describe('grok-bot house template', () => {
     expect(promptAt).toBeGreaterThan(-1);
     expect(startAt).toBeGreaterThan(promptAt);
     expect(endAt).toBeGreaterThan(startAt);
-    const boot = pack.split('\n').find((row) => row.includes('id="station-boot"')) ?? '';
+    expect(pack).toContain('id="station-boot"');
+    const reference = readFileSync(path.join(kit, 'runbooks/OPERATING-REFERENCE.md'), 'utf8');
+    const boot = reference.split('\n').find((row) => row.includes('id="station-boot"')) ?? '';
     expect(boot).toContain('A seat DM');
     expect(boot).toContain('--room <name>');
     expect(boot).toContain('1–240');

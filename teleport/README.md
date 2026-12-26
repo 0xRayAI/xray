@@ -5,9 +5,9 @@ Reusable kit for moving a Grok Bot seat, or part of one, to a new bot, on the sa
 ## Start here
 1. Read `TELEPORT.md` (runbook: roles, Phases 0–5, cutover checklist, rollback).
 2. Parent fills `SCOPE-MANIFEST.template.md` (MOVE / STAY for the partial self-port).
-3. Parent packs and verifies:
+3. Parent chooses `--mode new-seat` or `--mode takeover`, then packs and verifies:
    ```bash
-   scripts/teleport-pack.sh --root /workspace --manifest <manifest.md> --out /workspace/<child>-teleport-bundle.tar.gz
+   scripts/teleport-pack.sh --mode new-seat --root /workspace --manifest <manifest.md> --out /workspace/<child>-teleport-bundle.tar.gz
    scripts/teleport-verify.sh /workspace/<child>-teleport-bundle.tar.gz
    ```
 4. Parent writes the KT from `KT.template.md`; child starts from `getting-started/SKILL.template.md`.
@@ -30,6 +30,7 @@ Reusable kit for moving a Grok Bot seat, or part of one, to a new bot, on the sa
 | `scripts/teleport-pack.sh` | Build bundle from manifest, exclude forbidden paths, secret scan, print sha256 |
 | `scripts/teleport-verify.sh` | gzip test, forbidden paths, links, secret scan, sha256 |
 | `scripts/teleport-unpack.sh` | Verify, then unpack |
+| `scripts/teleport-v5.py` | v5 receipt, local strict Merkle verification, seat-key and destination checks |
 | `scripts/teleport-selftest.sh` | Regression test for every review finding (Linux + macOS) |
 | `scripts/teleport-check-onboarding.sh` | Checks every repo path named in `ONBOARDING.md` exists |
 | `onboarding/<slug>/SKILL.md` | Seat getting-started skills checked in from the box skill library |

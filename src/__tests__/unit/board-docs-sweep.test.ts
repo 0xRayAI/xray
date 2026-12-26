@@ -34,7 +34,7 @@ const SENTENCE_PATHS = [
   'grok-bot/templates/house/STATION-BOOT.md',
   'grok-bot/templates/house/BOARD-PROMPT.md',
   'grok-bot/skills/board-prompt/SKILL.md',
-  'grok-bot/OP-PROC.md',
+  'grok-bot/runbooks/OPERATING-REFERENCE.md',
   'house/OP-PROC.md',
   'grok-bot/templates/house/fleet/WAKE-ROUTINE.md',
   'grok-bot/skills/station/SKILL.md',
@@ -99,7 +99,7 @@ describe('board docs sweep', () => {
     expect(line).toContain('`fleet/cloud-agents.jsonl`');
     expect(line).toContain('--room <name>');
     expect(line).not.toContain(TRACK_FINISH);
-    expect(read('grok-bot/OP-PROC.md')).toContain(BOARD_RULE);
+    expect(read('grok-bot/runbooks/OPERATING-REFERENCE.md')).toContain(BOARD_RULE);
   });
 
   it('points board-prompt at station and keeps the board rule', () => {
@@ -110,7 +110,7 @@ describe('board docs sweep', () => {
     expect(skill).not.toContain('omitting `--note` is the usual post');
     expect(skill).not.toContain('## Note');
     expect(lineStarting(skill, '5. ')).toBe('');
-    expect(read('grok-bot/OP-PROC.md')).toContain('still run turn end on the way out');
+    expect(read('grok-bot/runbooks/OPERATING-REFERENCE.md')).toContain('still run turn end on the way out');
   });
 
   it('slices the owner-message row, the kanban fold, and the old drag line', () => {

@@ -12,6 +12,7 @@ import { join, resolve, sep } from "path";
 import { fileURLToPath } from "node:url";
 
 import { readFileSync, existsSync } from "fs";
+import { registerUpskill } from "./commands/upskill.js";
 async function loadFrameworkLogger() {
   const { frameworkLogger } = await import("../core/framework-logger.js");
   return frameworkLogger;
@@ -124,6 +125,8 @@ function runGoggles(args: string[]): void {
   if (result.stderr) process.stderr.write(result.stderr);
   process.exit(result.status ?? 1);
 }
+
+registerUpskill(program, packageRoot);
 
 program
   .command("inspect")

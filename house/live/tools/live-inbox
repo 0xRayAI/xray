@@ -21,7 +21,7 @@ A read never acks. The ack is the receipt (the pop) and a seat sends it after it
 --ack merged asks GitHub once per card and acks every open line whose issue or pull is CLOSED or MERGED, including a merge handoff. An open card stays. An open merge handoff stays until it has a review link.
 --upto <id> acks the stored prefix through that id. A plain read still shows a merged card until one of those receipts.
 --peek means the same as a plain read.
-The cursor folder rule is grok-bot/OP-PROC.md#cursor-folder.
+The cursor folder rule is grok-bot/runbooks/OPERATING-REFERENCE.md#cursor-folder.
 `--remember --pr <owner/repo#n> --sha <head> --kind <kind>` adds that key. `--repeat` with the same flags exits 0
 when the key is already there and exits 1 for a new head. The claim is not this record.
 --turn start|end posts {kind:turn, action, t_ct, tag?} to POST /activity.
@@ -41,7 +41,7 @@ Date: POST /cards/start-after. --start-after is an ISO time with a numeric offse
 stays parked until that time, then the server wakes the owning seat. A GitHub comment whose first line is
 `Start after: <ISO>` sets the same field; the command wins while it is stored.
 Env: LIVE_URL and SEAT_KEYS_DIR (key <seat>.key, never printed) are required. A missing or empty one exits 2 and names it.
-LIVE_CURSORS is not required. The cursor folder rule is grok-bot/OP-PROC.md#cursor-folder."""
+LIVE_CURSORS is not required. The cursor folder rule is grok-bot/runbooks/OPERATING-REFERENCE.md#cursor-folder."""
 import fcntl, json, os, re, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path

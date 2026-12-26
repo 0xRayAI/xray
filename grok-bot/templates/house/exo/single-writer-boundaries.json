@@ -1,0 +1,16 @@
+{
+  "boundaries": [
+    {
+      "name": "suit-upskill-lock",
+      "roots": [
+        "src"
+      ],
+      "write": "writeFileSync\\([^\\n]*upskill-lock\\.json",
+      "owners": [
+        "scripts/node/upskill.cjs"
+      ],
+      "allowlist": [],
+      "highWater": 0
+    }
+  ]
+}
