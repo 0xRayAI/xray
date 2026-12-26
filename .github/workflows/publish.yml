@@ -2,9 +2,20 @@ name: Publish to NPM
 
 on:
   workflow_dispatch:
+    inputs:
+      package:
+        description: "Package to publish"
+        required: false
+        type: choice
+        default: "0xray"
+        options:
+          - "0xray"
+          - "grok-bot"
+          - "both"
 
 jobs:
   preflight-checks:
+    if: ${{ !inputs.package || inputs.package == '0xray' || inputs.package == 'both' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -46,6 +57,7 @@ jobs:
 
   publish:
     needs: preflight-checks
+    if: ${{ !inputs.package || inputs.package == '0xray' || inputs.package == 'both' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -56,6 +68,7 @@ jobs:
         with:
           node-version: "24.22.1"
           cache: "npm"
+          registry-url: "https://registry.npmjs.org"
 
       - name: Install dependencies
         run: npm ci --ignore-scripts
@@ -66,7 +79,22 @@ jobs:
       - name: Validate package before publish
         run: npm pack --dry-run
 
+      - name: Read clearing pin
+        id: clearing-pin
+        run: node --input-type=module -e "import { CLEARING_SETTLE_SHA } from './grok-bot/templates/foundry/self-settle.mjs'; process.stdout.write('sha=' + CLEARING_SETTLE_SHA + '\n')" >> "$GITHUB_OUTPUT"
+      - name: Checkout pinned clearing
+        uses: actions/checkout@v4.4.0
+        with:
+          repository: 0xRayAI/clearing
+          ref: ${{ steps.clearing-pin.outputs.sha }}
+          path: clearing-pin
+          persist-credentials: false
+      - name: Build pinned clearing
+        working-directory: clearing-pin
+        run: npm ci && npx tsc --pretty false
       - name: Run comprehensive tests
+        env:
+          CLEARING_ROOT: ${{ github.workspace }}/clearing-pin
         run: npm run test:comprehensive
 
       - name: Publish to npm
@@ -85,3 +113,68 @@ jobs:
               environment: 'npm',
               description: 'Published 0xray to npm registry'
             });
+
+  publish-grok-bot:
+    if: ${{ inputs.package == 'grok-bot' || inputs.package == 'both' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4.4.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4.4.0
+        with:
+          node-version: "24.22.1"
+          cache: "npm"
+          cache-dependency-path: |
+            package-lock.json
+            grok-bot/package-lock.json
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Install root dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Install grok-bot dependencies
+        working-directory: grok-bot
+        run: npm ci --ignore-scripts
+
+      - name: Run grok-bot tests
+        run: npm run test:grok-bot
+
+      - name: Validate grok-bot package before publish
+        working-directory: grok-bot
+        run: npm pack --dry-run
+
+      - name: Publish grok-bot to npm
+        working-directory: grok-bot
+        shell: bash
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          if [ "$name" != "@0xray/grok-bot" ]; then
+            echo "::error::Expected @0xray/grok-bot in grok-bot/package.json, found $name"
+            exit 1
+          fi
+          lookup=$(mktemp)
+          trap 'rm -f "$lookup"' EXIT
+          if npm view "$name@$version" version --json --prefer-online --registry https://registry.npmjs.org > "$lookup"; then
+            published=$(node -p "JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8'))" "$lookup")
+            if [ "$published" != "$version" ]; then
+              echo "::error::Unexpected npm registry response for $name@$version"
+              exit 1
+            fi
+            echo "$name@$version already on npm; skipping publish"
+            exit 0
+          fi
+          error_code=$(node -p "(() => { try { return JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).error.code || ''; } catch { return ''; } })()" "$lookup")
+          if [ "$error_code" != "E404" ]; then
+            cat "$lookup" >&2
+            echo "::error::Could not check whether $name@$version is already published"
+            exit 1
+          fi
+          npm publish --access public
