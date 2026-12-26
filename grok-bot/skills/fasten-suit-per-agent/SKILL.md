@@ -34,3 +34,8 @@ description: >-
 Share one suit for “all bots.” Set `costume: true`. Skip inspect proof.
 
 Durable behavior memory: audit and seed a seat's standing rules with [SEAT-MEMORY-AUDIT](../../runbooks/SEAT-MEMORY-AUDIT.md).
+
+## Suit v5
+
+Use `npx 0xray upskill --init` to install core, Suit v5 and Discipline #1, or `npx 0xray upskill --dry-run` followed by `npx 0xray upskill --upgrade` for an existing suit. Upskill mirrors the canonical `teleport/onboarding/` skills to the project host skill directories.
+At boot, run `node house/exo/suit-gate.mjs boot --seat <seat>`; the seat key must be exactly 64 bytes without a trailing newline. Before ending a turn, run the exit gate, which runs strict Merkle verification, Overlays 1–5 and PR 6 board beats.

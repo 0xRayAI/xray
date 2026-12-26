@@ -746,6 +746,23 @@ function seedActivity(file, now) {
   fs.writeFileSync(file, `${JSON.stringify(line)}\n`);
 }
 
+// Suit v5: every initialized house gets the default CI workflow at the seat root.
+// Existing workflows are never overwritten.
+function installSuitWorkflow(seatRoot, destDir) {
+  const src = path.join(destDir, 'exo', 'ci.yml');
+  if (!isFile(src)) return null;
+  const dest = path.join(seatRoot, '.github', 'workflows', 'exo-suit.yml');
+  for (const p of [path.join(seatRoot, '.github'), path.dirname(dest), dest]) {
+    let st = null;
+    try { st = fs.lstatSync(p); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    if (st && st.isSymbolicLink()) throw new Error('refusing to install suit CI through a symlink: ' + p);
+    if (p === dest && st) return null;
+  }
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.copyFileSync(src, dest, fs.constants.COPYFILE_EXCL);
+  return dest;
+}
+
 function legacyBoardPath(seatRoot) {
   return path.join(seatRoot, 'ops', 'WAVEBOARD.md');
 }
@@ -779,6 +796,7 @@ function initHouse(opts = {}) {
     if (result.copied) files.push(result.dest);
   }
   seedActivity(path.join(destDir, 'fleet', 'activity.jsonl'), opts.now);
+  installSuitWorkflow(seatRoot, destDir);
   return {
     ok: true,
     code: 0,
@@ -842,6 +860,7 @@ function migrateHouse({ seatRoot, srcDir, destDir, names, now }) {
   const fleetPhrase = startedFolderPhrase(copied, destDir, 'fleet');
   if (fleetPhrase) parts.push(fleetPhrase);
   seedActivity(path.join(destDir, 'fleet', 'activity.jsonl'), now);
+  installSuitWorkflow(seatRoot, destDir);
   if (copied.length > 0) parts.push(`copied templates/house to ${destDir}`);
   else if (!moved && !addedCadence) parts.push(`left existing house files in ${destDir}`);
   return {

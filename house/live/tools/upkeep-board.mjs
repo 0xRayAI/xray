@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // A missing prompt, drift, or a dead cron is one finding. Owner-message times
 // come from the board archive in the input, not from the seat. The watcher
-// rule is grok-bot/OP-PROC.md#inbox-watcher. This file does not restate it.
+// rule is grok-bot/runbooks/OPERATING-REFERENCE.md#inbox-watcher. This file does not restate it.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const WATCHER = 'grok-bot/OP-PROC.md#inbox-watcher';
+const WATCHER = 'grok-bot/runbooks/OPERATING-REFERENCE.md#inbox-watcher';
 const MAX_AGE_MS = 6 * 60 * 60 * 1000;
 
 export function boardFindings({ report, now = Date.now(), maxAgeMs = MAX_AGE_MS, ownerMessages = [] } = {}) {

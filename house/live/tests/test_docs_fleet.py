@@ -20,7 +20,7 @@ class FleetSetupDoc(unittest.TestCase):
 class NonEmptyReadIsWork(unittest.TestCase):
     def test_phrase(self):
         root = os.path.join(os.path.dirname(__file__), "..", "..", "..")
-        for f in ("house/live/docs/inbox.md", "house/live/SETUP.md", "grok-bot/OP-PROC.md", "house/OP-PROC.md"):
+        for f in ("house/live/docs/inbox.md", "house/live/SETUP.md", "grok-bot/runbooks/OPERATING-REFERENCE.md", "house/OP-PROC.md"):
             self.assertIn("a non-empty read is the work", open(os.path.join(root, f)).read().lower(), f)
 class HandoffDocs(unittest.TestCase):
     def test_stale_board_source_is_gone_and_handoff_is_written_down(self):
@@ -29,7 +29,7 @@ class HandoffDocs(unittest.TestCase):
             return open(os.path.join(root, rel)).read()
         setup, faq, deploy = text("house/live/SETUP.md"), text("house/live/docs/faq.md"), text("house/burst/DEPLOY.md")
         inbox, board = text("house/live/docs/inbox.md"), text("house/live/docs/board.md")
-        op, lex = text("grok-bot/OP-PROC.md"), text("grok-bot/LEXICON.md")
+        op, lex = text("grok-bot/runbooks/OPERATING-REFERENCE.md"), text("grok-bot/LEXICON.md")
         mesh = text("house/live/feed/live_mesh.py")
         for name, body in (("setup", setup), ("faq", faq), ("deploy", deploy), ("mesh", mesh)):
             self.assertNotIn("BOARD_BOX_STALE", body, name)

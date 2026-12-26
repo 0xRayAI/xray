@@ -35,7 +35,7 @@ Written <YYYY-MM-DD HH:MM CT> by <parent> from `teleport/TELEPORT.md`.
 
 ## 6. Box layout and fresh child key
 - env.sh `/home/box/seat-config/<child>/env.sh`: `LIVE_URL=<board url>`, `SEAT_KEYS_DIR=/home/box/seat-keys/<child>`, `XRAY_MAIN=<repo with foundry.json>`
-- Fresh key: `openssl rand -hex 32 > /home/box/seat-keys/<child>/<child>.key && chmod 600 ...`; report **only** `sha256sum` hex.
+- Fresh key: `(umask 077; set -C; openssl rand -hex 32 | tr -d '\n' > /home/box/seat-keys/<child>/<child>.key) && chmod 600 ...; exactly 64 bytes, no trailing newline`; report **only** `sha256sum` hex.
 - Secrets by name and load path only: <NAME> via vault env secret.
 
 ## 7. Same compute and same compact cycle

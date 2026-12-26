@@ -1,0 +1,25 @@
+name: Suit v5 eXo gates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exo:
+    name: Suit v5 compiled gates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.4.0
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: "24"
+      - name: Install dependencies without lifecycle scripts
+        if: hashFiles('package-lock.json') != ''
+        run: npm ci --ignore-scripts
+      - name: Strict Merkle, Overlays 1-5 and PR 6 beats
+        run: node house/exo/suit-gate.mjs check --ci

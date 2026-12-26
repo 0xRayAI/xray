@@ -20,7 +20,7 @@ class Offline(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             r = run(*fleet(d), "--dry-run", "--only", "routing,deliver-sim,edit-sim,tripwire,deliver,ack")
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-            self.assertRegex(r.stdout, r"PASS routing +\[grok-bot/OP-PROC\.md:\d+\]")
+            self.assertRegex(r.stdout, r"PASS routing +\[grok-bot/runbooks/OPERATING-REFERENCE\.md:\d+\]")
             self.assertIn("PASS tripwire", r.stdout)
             self.assertIn("PASS edit-sim", r.stdout)
             self.assertIn("would: post issue + @arch10x comment on <repo>", r.stdout)

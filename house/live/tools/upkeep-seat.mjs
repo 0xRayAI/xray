@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Local seat check. The watcher rule is grok-bot/OP-PROC.md#inbox-watcher.
+// Local seat check. The watcher rule is grok-bot/runbooks/OPERATING-REFERENCE.md#inbox-watcher.
 // This file does not restate it. It does not ack and it does not print keys.
 import fs from 'node:fs';
 import path from 'node:path';

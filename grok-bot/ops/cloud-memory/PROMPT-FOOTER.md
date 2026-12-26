@@ -4,7 +4,7 @@
 
 This file is `grok-bot/ops/cloud-memory/PROMPT-FOOTER.md`. Append it to a cloud agent prompt.
 
-The prompt log is step 1 of [station](../../skills/station/SKILL.md). The card rule, including fallout, is [Card](../../OP-PROC.md#card).
+The prompt log is step 1 of [station](../../skills/station/SKILL.md). The card rule, including fallout, is [Card](../../runbooks/OPERATING-REFERENCE.md#card).
 
 ## Fell out
 

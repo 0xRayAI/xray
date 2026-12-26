@@ -17,7 +17,7 @@ const INTERIM =
   `On every owner message, first run \`${PROMPT}\`; after handling any inbox line (in chat or on a wake), ack it right away with \`${ACK}\` (or \`${ACK_ALL}\` once everything open is handled); when you launch or resume a cloud agent run \`${TURN_START}\` and \`${CLOUD_LAUNCH}\` (resume uses \`--cloud reply\`); when it finishes or is cancelled run \`${TURN_END}\` and \`${CLOUD_FINISH}\` (cancel uses \`--cloud cancel\`). The tag is owner/repo#n or xray#n. The cloud agent does not post that line. No exceptions for short turns.`;
 
 const FILES = [
-  'grok-bot/OP-PROC.md',
+  'grok-bot/runbooks/OPERATING-REFERENCE.md',
   'house/OP-PROC.md',
   'grok-bot/templates/house/fleet/WAKE-ROUTINE.md',
   'grok-bot/skills/station/SKILL.md',

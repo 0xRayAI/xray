@@ -1,0 +1,66 @@
+{
+  "meta": {
+    "name": "Suit v5",
+    "root": "ad1572a5964d2072"
+  },
+  "components": [
+    {
+      "id": "SUIT",
+      "name": "Suit v5",
+      "owner": "seat",
+      "choices": [
+        {
+          "id": "SUIT-GATES",
+          "name": "Run compiled suit gates",
+          "kind": "flow",
+          "rule": "R-SUIT-V5",
+          "ruleText": "Every seat suit runs the compiled eXo gates and fails closed.",
+          "usecases": {
+            "main": "A seat runs the suit gates before shipping.",
+            "alt": [],
+            "exc": [
+              "A gate fails and the seat stops."
+            ]
+          },
+          "leaves": [
+            {
+              "id": "SUIT-01",
+              "path": "suit > verify Merkle tree",
+              "expected": "rule: strict Merkle verification passes on the local suit.",
+              "code": "",
+              "gap": null,
+              "gate": "unit",
+              "walk": "unit-only",
+              "walkWhy": "users cannot see the change; the unit test going red then green is the gate",
+              "hash": "cb66285087677e7f"
+            },
+            {
+              "id": "SUIT-02",
+              "path": "suit > run overlays",
+              "expected": "rule: Overlays 1-5 and PR 6 board beats run as the default spine.",
+              "code": "",
+              "gap": null,
+              "gate": "unit",
+              "walk": "unit-only",
+              "walkWhy": "users cannot see the change; the unit test going red then green is the gate",
+              "hash": "6e7e157273045549"
+            },
+            {
+              "id": "SUIT-03",
+              "path": "suit > preserve seat state",
+              "expected": "rule: upgrades preserve seat keys, station state, notes and witness receipts.",
+              "code": "",
+              "gap": null,
+              "gate": "unit",
+              "walk": "unit-only",
+              "walkWhy": "users cannot see the change; the unit test going red then green is the gate",
+              "hash": "8c61dda4aae99f3a"
+            }
+          ],
+          "hash": "4daa86398a7e19d8"
+        }
+      ],
+      "hash": "0552ca2a562c1db7"
+    }
+  ]
+}

@@ -47,7 +47,7 @@ class Upkeep(unittest.TestCase):
 
     def test_a_copied_watcher_is_not_ok_and_the_rule_is_linked(self):
         text = SEAT.read_text()
-        self.assertIn("grok-bot/OP-PROC.md#inbox-watcher", text)
+        self.assertIn("grok-bot/runbooks/OPERATING-REFERENCE.md#inbox-watcher", text)
         self.assertNotIn("3 minutes", text)
         report = run(SEAT, {
             "seats": ["arch1"],

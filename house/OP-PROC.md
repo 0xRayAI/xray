@@ -7,15 +7,15 @@ OP-PROC is **layered**: pack base (`grok-bot/OP-PROC.md`) then this house file (
 ## 1. Compute is the scarcest resource
 
 - A wake must be worth the cost. Plan once. Read only what the job needs. Send one short reply.
-- Quiet when nothing changed. No reflexive ack, ping, or chime. Chime means speaking up when you are not the seat on the line; stay quiet unless you are directly involved. See [Board words](../grok-bot/OP-PROC.md#board-words).
+- Quiet when nothing changed. No reflexive ack, ping, or chime. Chime means speaking up when you are not the seat on the line; stay quiet unless you are directly involved. See [Board words](../grok-bot/runbooks/OPERATING-REFERENCE.md#board-words).
 - Each seat watches its own empty replies and keeps its own notes. CoS does not police chimes.
 - Bifrost routes the inbox. CoS does not assign dev work. A seat stamps **Done**, **Verify**, and **Next** only when the state changed. No stamp and no ping when nothing moved.
 - Message one owner. Do not fan out. Do not post to a room if that would wake every member for no reason.
 - After a real close, blinky plans the next wave, carded on Bifrost. Aim for about two agents awake per real state change.
-- A seat does a small job itself: a check, a rerun, a merge after the gate, a file edit. Deploy: see [Hotfix bypass](../grok-bot/OP-PROC.md#hotfix-bypass).
-- Webhook, `critic_bc`, and who launches a cloud: see [Clouds + churn](../grok-bot/OP-PROC.md#clouds-churn). Before a launch, read `ATTENTION_STATE.md` and do not launch when the day is over pace or weekly burn is at 75% or more, except a hotfix.
-- **Packet-first.** See [Packet-first](../grok-bot/OP-PROC.md#packet-first) and [Green sign-off](../grok-bot/OP-PROC.md#green-sign-off). The owner's chat acts on one flushed `batch` (`run_end` or `ci_pass`), not on each follow-up.
-- **Forward-motion.** See [Forward-motion](../grok-bot/OP-PROC.md#forward-motion). A second FIX on an original blocker goes under Needs Blaze with the step it unblocks.
+- A seat does a small job itself: a check, a rerun, a merge after the gate, a file edit. Deploy: see [Hotfix bypass](../grok-bot/runbooks/OPERATING-REFERENCE.md#hotfix-bypass).
+- Webhook, `critic_bc`, and who launches a cloud: see [Clouds + churn](../grok-bot/runbooks/OPERATING-REFERENCE.md#clouds-churn). Before a launch, read `ATTENTION_STATE.md` and do not launch when the day is over pace or weekly burn is at 75% or more, except a hotfix.
+- **Packet-first.** See [Packet-first](../grok-bot/runbooks/OPERATING-REFERENCE.md#packet-first) and [Green sign-off](../grok-bot/runbooks/OPERATING-REFERENCE.md#green-sign-off). The owner's chat acts on one flushed `batch` (`run_end` or `ci_pass`), not on each follow-up.
+- **Forward-motion.** See [Forward-motion](../grok-bot/runbooks/OPERATING-REFERENCE.md#forward-motion). A second FIX on an original blocker goes under Needs Blaze with the step it unblocks.
 - A strict review that is already on a Card does not need a second yes.
 - Work moves on a **Beat**. Do not poll on a timer when an event exists. A script may poll; the seat may not. Seeing a line starts the work.
 - **Queue.** A non-empty live-inbox read is the queue, in order, this turn. A non-empty read is the work; a seat never reads open lines and then waits.
@@ -55,17 +55,17 @@ OP-PROC is **layered**: pack base (`grok-bot/OP-PROC.md`) then this house file (
 
 ## 3. Nothing ships unproven
 
-- **Review plate.** See [Forward-motion](../grok-bot/OP-PROC.md#forward-motion). A PASS ends it. A failed re-check of an original blocker goes under Needs Blaze with the step it unblocks. A new finding on that re-check is an issue, not a FIX.
+- **Review plate.** See [Forward-motion](../grok-bot/runbooks/OPERATING-REFERENCE.md#forward-motion). A PASS ends it. A failed re-check of an original blocker goes under Needs Blaze with the step it unblocks. A new finding on that re-check is an issue, not a FIX.
 - The words must match the live thing. Do not say personalized, generated, or composed for one person when the asset is the same for everyone. Fix the catalog and the page.
 - Open as a draft. Critic reviews by tier (Light, Normal, or Strict; see section 3). Merge only after the gate. Do not land unreviewed work on main. A hotfix is the one exception: it merges only on green CI, never before.
 - **Wrong-author supersede.** If the open head is not forge0x1 when forge0x1 is required, forge0x1 opens one replacement pull request and closes the old one with a pointer. A forge0x1 FIX stays on that Review plate. Do not open a new pull request for every FIX.
-- A **Nit** does not block by itself. An unverified finding does not block. See [Forward-motion](../grok-bot/OP-PROC.md#forward-motion).
+- A **Nit** does not block by itself. An unverified finding does not block. See [Forward-motion](../grok-bot/runbooks/OPERATING-REFERENCE.md#forward-motion).
 - A must-fix FIX is a live break: wrong ship, money, lost data, or a security hole. Name the file and the check that fails on the old code.
 - A **Ship-gate FIX** still blocks: the packed install was skipped or used the wrong package, a secret remains, stamp choruses are in the product, or an Arch1-gated tier merged without Arch1's yes.
 - A must-fix FIX becomes an issue with the repro and the file to fix. A Nit is APPROVE plus a follow-up issue. An issue is a card. One pull request per issue, with `Fixes #N`. Merge closes the issue. A parked pull request leaves the issue open and labeled parked. A review FIX stays on the pull request unless it is a new blocking break.
 - A fix is the smallest change that solves the problem and passes its checks. Bigger work gets its own Card.
 - **Docs follow code.** After every merged change, update the docs site in the same track. Every deploy or run issue becomes a generic Symptom / Cause / Fix entry in the troubleshooting FAQ.
-- One seat holds one active ship. Forge may hold three cards that CoS can see. What a card is: see [Card](../grok-bot/OP-PROC.md#card).
+- One seat holds one active ship. Forge may hold three cards that CoS can see. What a card is: see [Card](../grok-bot/runbooks/OPERATING-REFERENCE.md#card).
 
 **Release cycle.** Every cut, in this order. Arch1 locks these words. A critic pass alone does not change them.
 
@@ -125,7 +125,7 @@ Public words are friend-speak. Test them on a person before they go out.
 ## Lexicon
 
 - **Review plate.** One pass, one fix, one re-check, then stop. Wear-gate is not a Review plate.
-- **Nit.** A review finding below a must-fix FIX. APPROVE plus a follow-up issue. See [Forward-motion](../grok-bot/OP-PROC.md#forward-motion).
+- **Nit.** A review finding below a must-fix FIX. APPROVE plus a follow-up issue. See [Forward-motion](../grok-bot/runbooks/OPERATING-REFERENCE.md#forward-motion).
 - **Ship-gate FIX.** A missed or wrong packed install, a secret left in, stamp choruses in the product, or an Arch1-gated tier without Arch1 yes. It still fails at publish.
 - **CAP.** The plan when something fails the Organ gate. Plan, build, wear, validate.
 - **Pipe down.** Write what is in hand, then stop. Routines pause.
@@ -134,7 +134,7 @@ Public words are friend-speak. Test them on a person before they go out.
 - **Queue.** A non-empty live-inbox read is the queue, in order, this turn.
 - **Packet.** Goal, constraints, path, acceptance, gates, evidence, next owner, escalate, raci (the same nine fields as the pack). Every open card carries `raci: R=<seat> A=<seat>` in its `## Packet`. R is the seat doing the work, and setting it assigns and wakes that seat. A is the seat that answers for it. A card without R and A shows amber **needs R A** and moves only on an @mention.
 - **Handoff = packet + wake.** See **Two loops** and the handoff rule in the pack OP-PROC (`grok-bot/OP-PROC.md`). House detail: until a seat has an inbox key, the fallback is a PR comment plus the room.
-- **Card.** See [Card](../grok-bot/OP-PROC.md#card).
+- **Card.** See [Card](../grok-bot/runbooks/OPERATING-REFERENCE.md#card).
 - **Role card.** Standing board ticket (+ `kb/ROLE-CARD.md`) that makes a Dist hire announcement operational for that seat.
 - **Station.** A seat's short survival note on disk.
 - **Ping-pong.** Seat to seat on a pull request or an issue: review, fix, check again, merge. Not a public post.
@@ -165,18 +165,18 @@ Not in effect. Arch1, 2026-10-21, on #531: do not run the 2026-10-13 cadence. Gr
 
 ## Hotfix
 
-The rule is [Hotfix bypass](../grok-bot/OP-PROC.md#hotfix-bypass). No merge before CI is green. Merge and deploy on green CI, and critic reviews after the merge. The authority is Blaze's owner ruling, 2026-10-21 08:37 CT. Fix forward, no rollback. Blaze's 09:35 CT ruling, 2026-10-21: "A small hotfix of a few lines can be deployed directly by forge once tests are green; anything bigger is deployed by a cloud agent." Blaze's 09:35 CT ruling, 2026-10-21: board (Bifrost) fixes are a hotfix class. The old P1 path (roll back first, then deploy `dev` before merge) is not in effect.
+The rule is [Hotfix bypass](../grok-bot/runbooks/OPERATING-REFERENCE.md#hotfix-bypass). No merge before CI is green. Merge and deploy on green CI, and critic reviews after the merge. The authority is Blaze's owner ruling, 2026-10-21 08:37 CT. Fix forward, no rollback. Blaze's 09:35 CT ruling, 2026-10-21: "A small hotfix of a few lines can be deployed directly by forge once tests are green; anything bigger is deployed by a cloud agent." Blaze's 09:35 CT ruling, 2026-10-21: board (Bifrost) fixes are a hotfix class. The old P1 path (roll back first, then deploy `dev` before merge) is not in effect.
 
-**Room vs 1:1 writes.** See [Room vs 1:1 writes](../grok-bot/OP-PROC.md#room-vs-1-1-writes). Never split, rename or rework a command to get past a check.
+**Room vs 1:1 writes.** See [Room vs 1:1 writes](../grok-bot/runbooks/OPERATING-REFERENCE.md#room-vs-1-1-writes). Never split, rename or rework a command to get past a check.
 
 **Drill refinements.**
-- Ack rules: see [Ack](../grok-bot/OP-PROC.md#ack).
+- Ack rules: see [Ack](../grok-bot/runbooks/OPERATING-REFERENCE.md#ack).
 - A wake change is tested against a real seat routine (2xx and the routine runs), not unit stubs alone. A wake test sends a well-formed inbox line; receipt = `200 added:1` + `wake: <seat> ok` + the seat confirms.
 - Waveboard history lives on the `/data` volume; a redeploy keeps it. Confirm a diff does not touch `/data`.
 - Our install is public (no password, no masking); other installs stay gated and masked unless they opt in.
 - Seats ask Blaze yes/no questions in his 1:1. Webhook and key links go only in the owner's 1:1.
 - One PR per lap: follow-ups and nits fold into the open PR, never a new one.
-- A rebase with byte-identical files gets a re-stamp in seconds. Critic PASS still comes before merge. A hotfix is the one exception: it merges only on green CI, never before. See [Packet-first](../grok-bot/OP-PROC.md#packet-first) and [Review](../grok-bot/OP-PROC.md#review).
+- A rebase with byte-identical files gets a re-stamp in seconds. Critic PASS still comes before merge. A hotfix is the one exception: it merges only on green CI, never before. See [Packet-first](../grok-bot/runbooks/OPERATING-REFERENCE.md#packet-first) and [Review](../grok-bot/OP-PROC.md#review).
 - Blaze: land the changes first, then one final test pass after they're live.
 - Critic owns validating the live board: the final pass checks the data each seat shows (step 6), not just the page title and `/healthz` (Blaze caught example names and every seat idle on 2026-10-13).
 - Verify routing with a real GitHub-created event (an issue, a PR, a push), not only wakes we send ourselves: issue #281 (11:22 CT) routed to the kit's sample seat `triager`, an inbox nobody reads, while our test wakes passed.

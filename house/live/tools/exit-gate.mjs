@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // A named bug, gap, follow-up, or ask without a GitHub issue, pull, or comment URL fails the turn.
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, lstatSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openCardsMissingRaci } from './packet-body.mjs';
 
@@ -65,6 +66,7 @@ export function unbackedDefects(text) {
 function parseArgs(argv) {
   const files = [];
   let gitDir = '';
+  let exoDir = '';
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--git') {
@@ -77,9 +79,19 @@ function parseArgs(argv) {
       }
       continue;
     }
+    if (arg === '--exo') {
+      const next = argv[i + 1];
+      if (next && !next.startsWith('-')) {
+        exoDir = next;
+        i += 1;
+      } else {
+        exoDir = process.cwd();
+      }
+      continue;
+    }
     files.push(arg);
   }
-  return { files, gitDir };
+  return { files, gitDir, exoDir };
 }
 
 async function cleanTreeReason(dir) {
@@ -101,10 +113,25 @@ async function cleanTreeReason(dir) {
   return null;
 }
 
+function present(p) {
+  try { lstatSync(p); return true; } catch { return false; }
+}
+
+// Detect the manifest too, so deleting the runner fails closed.
+export function findSuitRoot(start) {
+  let dir = resolve(start);
+  for (;;) {
+    if (present(join(dir, 'house', 'exo', 'suit.json')) || present(join(dir, 'house', 'exo', 'suit-gate.mjs'))) return dir;
+    const parent = dirname(dir);
+    if (parent === dir) return '';
+    dir = parent;
+  }
+}
+
 async function main() {
-  const { files, gitDir } = parseArgs(process.argv.slice(2));
+  const { files, gitDir, exoDir } = parseArgs(process.argv.slice(2));
   if (!files.length) {
-    process.stderr.write('usage: exit-gate.mjs [--git [dir]] <file>...\n');
+    process.stderr.write('usage: exit-gate.mjs [--git [dir]] [--exo [dir]] <file>...\n');
     process.exit(2);
   }
   const bad = [];
@@ -139,6 +166,23 @@ async function main() {
     const reason = await cleanTreeReason(gitDir);
     if (reason === null) bad.push('clean-tree gate missing');
     else if (reason) bad.push(reason);
+  }
+  const suits = new Set();
+  if (exoDir) suits.add(resolve(exoDir));
+  for (const start of [process.cwd(), ...(gitDir ? [gitDir] : []), ...files.map((f) => dirname(resolve(f)))]) {
+    const found = findSuitRoot(start);
+    if (found) suits.add(found);
+  }
+  for (const suit of suits) {
+    const runner = join(suit, 'house', 'exo', 'suit-gate.mjs');
+    if (!existsSync(runner)) {
+      bad.push('Suit v5 exit gate missing: ' + runner);
+      continue;
+    }
+    const r = spawnSync(process.execPath, [runner, 'check', '--root', suit], { cwd: suit, env: process.env, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+    if (r.status !== 0) {
+      bad.push('Suit v5 compiled gates failed in ' + suit + '\n' + (r.stdout || '') + (r.stderr || ''));
+    }
   }
   if (!bad.length) process.exit(0);
   process.stderr.write(bad.join('\n') + '\n');

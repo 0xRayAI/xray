@@ -38,7 +38,7 @@ Ops nouns — clocks, tickets, roles, decks. Not products.
 | **eng wave** | The engineering wave and its beat cut. Forge owns it. Blinky does not cut an eng beat. Distinct from a generic wave |
 | **board** | `house/WAVEBOARD.md` when `LIVE_URL` is unset. Bifrost (https://bifrost.0xray.dev) when `LIVE_URL` is set. GitHub cards grouped by stage, plus one cloud-agent row per `bcId` (owning seat, linked card, state `running` / `finished` / `failed`, last update). burst-live is the Bifrost board, never a node on it |
 | **card** | One GitHub issue or pull request (`repo#number`): title, url, owner seat, stage (`open` > `review` > `fix` > `merge` > `retest` > `done`), state (`live`, `held`, `parked`, or `closed`). A packet post creates it, a cloud agent does not run without its id, the cloud agent pushes, the seat App opens the pull request, and the server attaches both |
-| **OP cycle** | digest · card · do · loop · ship, in that order. The stanza is [OP cycle](OP-PROC.md#op-cycle) |
+| **OP cycle** | digest · card · do · loop · ship, in that order. The stanza is [OP cycle](runbooks/OPERATING-REFERENCE.md#op-cycle) |
 | **seat** | Named bot role (CoS, forge, critic, herald, magnet…) |
 | **station boot** | Light on every turn: `live-inbox <seat> --turn start` and `live-inbox <seat> --prompt --from <owner\|peer\|routine\|self>`, then `.xray/state/STATION.md`. A peer message, a routine or webhook wake, a background-task completion, and the seat's own follow-up use that same path. Full after a summary, a wake, or a gate also reads the `OP-PROC:` file, the newest two NOTES entries, TRACKS, open cards, and `Skills:` |
 | **station** | "The station card is the one-line ticket at .xray/state/STATION.md." "The station module writes this card." Intent (≤240 chars) and the next cut; heat stamps `Cascade:` and `Sleeve:`. Never hand-edited; read after a compact, and on every wake. "The long body belongs in notes." No secrets, only env var names. (plates: `docs-site/docs/plates/station-card.md`, guide `docs-site/docs/guides/station-vs-repertoire.md`) |
@@ -113,7 +113,7 @@ Locked 2026-09-14 with Blaze — categorized.
 ## Lexicon add (2026-10-05 — chime)
 | Term | Bucket | Plain |
 |------|--------|-------|
-| **chime** | Practices | A seat speaking up when it is not the one on the line. Stay quiet unless directly involved. The old soft-override / needed-interrupt sense is retired. House refuses a reflexive ack, ping, or chime when nothing changed. Rule: [Board words](OP-PROC.md#board-words). |
+| **chime** | Practices | A seat speaking up when it is not the one on the line. Stay quiet unless directly involved. The old soft-override / needed-interrupt sense is retired. House refuses a reflexive ack, ping, or chime when nothing changed. Rule: [Board words](runbooks/OPERATING-REFERENCE.md#board-words). |
 
 ## Lexicon add (2026-10-05 — inter-bot)
 | Term | Bucket | Plain |
@@ -152,7 +152,7 @@ Don't confuse: watcher ≠ Dist; workstream ≠ product; workstream ≠ planes.
 |------|--------|-------|
 | **Bifrost** | Workstream | The fleet's live board and router (burst-live). burst-live is the board, never a node on it. Turns every issue, PR and comment into a card and an inbox line, then wakes the seat. |
 | **tripwire** | Workstream | Fires when nothing has moved for a window: a stalled board wakes each seat that has open work, with a deadline. An empty board wakes blinky (`seats.coord`) to pull the next issue, unless weekly burn is at or above 75% (`BIFROST_WEEKLY_BURN` of `0.75` or `75`), which keeps that empty-board wake quiet and wakes no seat. Below 75% the empty board still wakes blinky. `POST /clock` stays on that seat. At most once per window. A due plan card does not replace that stall wake. A closed real wave raises one plan next wave card for the coordinator; the tripwire flags that card when nothing is carded in the Chicago cron window. Weekly burn at 75% keeps that plan card quiet. |
-| **nudge** | Workstream | A live card with no beat: L1 goes to the next owner, or else the card owner. L3 repeats to that seat. CoS is not woken to reassign. An unacked inbox line steps L1, L2, and L3 on that same seat. A line the seat already acked, or whose handled key is already in the cursor folder (`OP-PROC.md#cursor-folder`), gets no L1, L2, or L3. A missing handoff stays on the owing seat through L3. A stranger's `Start after:` comment is ignored. A time more than 30 days out is ignored. `merged_by` is the merger, never the author. |
+| **nudge** | Workstream | A live card with no beat: L1 goes to the next owner, or else the card owner. L3 repeats to that seat. CoS is not woken to reassign. An unacked inbox line steps L1, L2, and L3 on that same seat. A line the seat already acked, or whose handled key is already in the cursor folder (`runbooks/OPERATING-REFERENCE.md#cursor-folder`), gets no L1, L2, or L3. A missing handoff stays on the owing seat through L3. A stranger's `Start after:` comment is ignored. A time more than 30 days out is ignored. `merged_by` is the merger, never the author. |
 | **station nudge** | Workstream | One weekday inbox line per seat. The id is `nudge:station:<seat>:<hour>` and the sentence is run station and re-read OP-PROC. The board tick posts it on the half hour, weekdays 7:30 through 17:30 America/Chicago. The plist template is not loaded. Boot on every turn stays the rule. The poll is only the reminder after a summary. A memory note is not that re-read. |
 | **routing** | Workstream | Which seat gets which line. The routing map lists each seat once with its real GitHub login and nicknames; served read-only at `/routing`. Look a login up there before any @-mention. |
 | **two loops** | Workstream | Outer loop: GitHub issues, PRs and @-comments (the record). Inner loop: seat DMs, each pointing at one of them (the wake). |
@@ -164,7 +164,7 @@ Every bolded term in the pack OP-PROC and runbooks is defined here (`bifrost che
 | Term | Bucket | Plain |
 |------|--------|-------|
 | **ack** | Workstream | The receipt a seat sends after it handles an inbox line (`live-inbox <seat> --ack <id>`). `--ack stale` lists lines with a close or merge event, or a closed or done card, and does not ack until `--apply`. A missing card stays, and so does an old handoff on a live card. `--upto <id>` acks the stored prefix through that id, including live lines. `--ack all --handled` acks every open line. Plain seat-key call, never an approval card. |
-| **cursor folder** | Workstream | The handled-key file for a seat. A read does not write it. Only `--remember` does. The rule is [Cursor folder](OP-PROC.md#cursor-folder). |
+| **cursor folder** | Workstream | The handled-key file for a seat. A read does not write it. Only `--remember` does. The rule is [Cursor folder](runbooks/OPERATING-REFERENCE.md#cursor-folder). |
 | **coordinator** | Workstream | The CoS role (blinky): plans the next wave at each close, paces burn, friend-tests Lane H and writes Dist packets, and onboards seats. Bifrost keeps the board. |
 | **coordinator never** | Workstream | What the coordinator never does: deploy, publish, change production, launch cloud agents, post in public, spend, merge. |
 | **done** | Workstream | A live receipt (URL, registry view, Release URL, or reviewer PASS). Green CI alone is not done. |
@@ -227,16 +227,16 @@ Every bolded term in the pack OP-PROC and runbooks is defined here (`bifrost che
 |------|--------|-------|
 | **soft follow-up** | Workstream | An approve that opens a later issue. It is in the cut, names Waiting on or start_after, or is closed with a reopen note. It is not a silent second pile. |
 | **backup queue** | Workstream | Hold a ready card only when it says Waiting on, start_after, or Held. An open review on another pull is not that hold. Resume when the field clears. |
-| **bundle** | Workstream | Lots of small cards stay. A same-path cluster is one pull with a Closes list, and critic Strict is once. R opens the bundled pull. A does not open it. A blocker hotfix, a different deploy surface, an unrelated acceptance, or a soft FU stays a solo card. An open solo card stays solo unless the same path is widened on purpose. There is no retro pass. Tip is retired; a git sha is a head. See [Board words](OP-PROC.md#board-words). |
+| **bundle** | Workstream | Lots of small cards stay. A same-path cluster is one pull with a Closes list, and critic Strict is once. R opens the bundled pull. A does not open it. A blocker hotfix, a different deploy surface, an unrelated acceptance, or a soft FU stays a solo card. An open solo card stays solo unless the same path is widened on purpose. There is no retro pass. Tip is retired; a git sha is a head. See [Board words](runbooks/OPERATING-REFERENCE.md#board-words). |
 
 ## Lexicon add (2026-10-30 — hotpack)
 
 | Term | Bucket | Plain |
 |------|--------|-------|
-| **tip** | Workstream | Retired. Do not use. Doing another seat's work is a role miss. A git sha is a head. "Don't tip critic" means do not do critic's work, and do not wake or hand off to critic. Rule: [Board words](OP-PROC.md#board-words). |
-| **board words** | Workstream | The comms ops: wake, nudge, handoff, ack, and chime. Tip is retired. A git sha is a head. Rule: [Board words](OP-PROC.md#board-words). |
-| **wake** | Workstream | Starts a seat's turn: the Bifrost webhook, or the 1:1 a handoff also sends. Rule: [Board words](OP-PROC.md#board-words). |
-| **head** | Workstream | The commit sha at the end of a PR, and the live inbox item for that card (queue head). Not tip. Rule: [Board words](OP-PROC.md#board-words). |
+| **tip** | Workstream | Retired. Do not use. Doing another seat's work is a role miss. A git sha is a head. "Don't tip critic" means do not do critic's work, and do not wake or hand off to critic. Rule: [Board words](runbooks/OPERATING-REFERENCE.md#board-words). |
+| **board words** | Workstream | The comms ops: wake, nudge, handoff, ack, and chime. Tip is retired. A git sha is a head. Rule: [Board words](runbooks/OPERATING-REFERENCE.md#board-words). |
+| **wake** | Workstream | Starts a seat's turn: the Bifrost webhook, or the 1:1 a handoff also sends. Rule: [Board words](runbooks/OPERATING-REFERENCE.md#board-words). |
+| **head** | Workstream | The commit sha at the end of a PR, and the live inbox item for that card (queue head). Not tip. Rule: [Board words](runbooks/OPERATING-REFERENCE.md#board-words). |
 | **soft FU** | Workstream | APPROVE now and open a linked issue for later. Wording, docs, and nits. Never a FIX that blocks the pull. |
 | **hotpack** | Workstream | A short-lived pack cut from a main tip that just merged. The fleet wears it, then graduates to npm. Not a kit, a suit, a bundle, or a packet. Steps: [HOTPACK](runbooks/HOTPACK.md). |
 | **strip** | Workstream | An ordered wear and doctor pass across seats. One seat at a time. Example order: blinky, forge, critic, herald. |
@@ -249,29 +249,29 @@ Every bolded term in the pack OP-PROC and runbooks is defined here (`bifrost che
 
 | Term | Bucket | Plain |
 |------|--------|-------|
-| **goggles** | Workstream | Nibbler's scout lenses: how Nibbler sees. Only Nibbler wears them every turn. Forge and critic stay eng (mill, inspect, Strict) and do not wear goggles each wake or turn. Suit-tree hygiene (`npm install`, `npx 0xray wear`) is not wearing goggles. Not `plant:scout`. Rule: [OP-PROC](OP-PROC.md#goggles). |
+| **goggles** | Workstream | Nibbler's scout lenses: how Nibbler sees. Only Nibbler wears them every turn. Forge and critic stay eng (mill, inspect, Strict) and do not wear goggles each wake or turn. Suit-tree hygiene (`npm install`, `npx 0xray wear`) is not wearing goggles. Not `plant:scout`. Rule: [OP-PROC](runbooks/OPERATING-REFERENCE.md#goggles). |
 
 ## Lexicon add (2026-11-08 — sweep)
 
 | Term | Bucket | Plain |
 |------|--------|-------|
-| **sweep** | Workstream | Critic owns the backlog sweep. Every open issue and pull has a status and a next owner. Done means closed, with a reason. Fourteen days with no beat is a proposed close to Blaze. A squash keeps `Closes #`. Overnight triage files findings and does not merge. Rule: [OP-PROC](OP-PROC.md#sweep). |
+| **sweep** | Workstream | Critic owns the backlog sweep. Every open issue and pull has a status and a next owner. Done means closed, with a reason. Fourteen days with no beat is a proposed close to Blaze. A squash keeps `Closes #`. Overnight triage files findings and does not merge. Rule: [OP-PROC](runbooks/OPERATING-REFERENCE.md#sweep). |
 
 ## Lexicon add (2026-11-09 — fleet rules)
 
 | Term | Bucket | Plain |
 |------|--------|-------|
-| **no-context tests** | Workstream | A fit receipt counts only from a newly created bot that has never seen a pack (one per pack), or a fresh cloud with no seat checkout. Rule: [OP-PROC](OP-PROC.md#no-context-tests). |
-| **pack test** | Workstream | Pack the head, install the tarballs on a dummy, keep the logs, open an issue for every miss. No hand fixes. Rule: [OP-PROC](OP-PROC.md#pack-test). |
-| **check everything in** | Workstream | Every file the fleet depends on lives in git. Secrets, PEMs, `.env`, `node_modules`, and live logs stay out. A box-only file fails a receipt. Rule: [OP-PROC](OP-PROC.md#check-everything-in). |
-| **golden rule** | Workstream | Open an issue the same turn a bug or gap is found. Do not leave it for the next guy. Rule: [OP-PROC](OP-PROC.md#golden-rule). |
-| **turn and summary memory** | Workstream | Write NOTES.md and LENS.md at turn end; read them on wake and after a summary. Wire a pre-compaction hook when one ships. Rule: [OP-PROC](OP-PROC.md#turn-summary-memory). |
-| **one fresh bot per pack** | Workstream | A bot that has already worn or seen an earlier pack is not a newb; only one cold bot runs per pack on a computer. Rule: [OP-PROC](OP-PROC.md#one-fresh-bot-per-pack). |
-| **Grok CLI fit is Arch1's call** | Workstream | A Grok CLI fit row counts only from an Arch1 empty-folder pack session; forge and critic can't mark it WORKS. Rule: [OP-PROC](OP-PROC.md#grok-cli-fit-arch1). |
-| **every beat lives on the board** | Workstream | Forge owns the wave and beat lifecycle; every beat gets a board card; mill or doctor flags a beat with no card. Rule: [OP-PROC](OP-PROC.md#every-beat-on-board). |
-| **HOLD needs an owner** | Workstream | A HOLD counts only with an open issue link, an @-mention of the one next owner, and the next step in one line; App tokens can't set assignees. Rule: [OP-PROC](OP-PROC.md#hold-needs-owner). |
-| **no duplicate issue** | Workstream | Never open a second issue for a problem that already has an open one; comment on that one. Work the open PR (see house One PR per lap and Card). Rule: [OP-PROC](OP-PROC.md#no-duplicate-issue). |
-| **Two at a time** | Workstream | A seat has at most two tasks in progress; other work goes to a subordinate or onto the board as a parked card, and all work has a card. Rule: [OP-PROC](OP-PROC.md#two-at-a-time). |
+| **no-context tests** | Workstream | A fit receipt counts only from a newly created bot that has never seen a pack (one per pack), or a fresh cloud with no seat checkout. Rule: [OP-PROC](runbooks/OPERATING-REFERENCE.md#no-context-tests). |
+| **pack test** | Workstream | Pack the head, install the tarballs on a dummy, keep the logs, open an issue for every miss. No hand fixes. Rule: [OP-PROC](runbooks/OPERATING-REFERENCE.md#pack-test). |
+| **check everything in** | Workstream | Every file the fleet depends on lives in git. Secrets, PEMs, `.env`, `node_modules`, and live logs stay out. A box-only file fails a receipt. Rule: [OP-PROC](runbooks/OPERATING-REFERENCE.md#check-everything-in). |
+| **golden rule** | Workstream | Open an issue the same turn a bug or gap is found. Do not leave it for the next guy. Rule: [OP-PROC](runbooks/OPERATING-REFERENCE.md#golden-rule). |
+| **turn and summary memory** | Workstream | Write NOTES.md and LENS.md at turn end; read them on wake and after a summary. Wire a pre-compaction hook when one ships. Rule: [OP-PROC](runbooks/OPERATING-REFERENCE.md#turn-summary-memory). |
+| **one fresh bot per pack** | Workstream | A bot that has already worn or seen an earlier pack is not a newb; only one cold bot runs per pack on a computer. Rule: [OP-PROC](runbooks/OPERATING-REFERENCE.md#one-fresh-bot-per-pack). |
+| **Grok CLI fit is Arch1's call** | Workstream | A Grok CLI fit row counts only from an Arch1 empty-folder pack session; forge and critic can't mark it WORKS. Rule: [OP-PROC](runbooks/OPERATING-REFERENCE.md#grok-cli-fit-arch1). |
+| **every beat lives on the board** | Workstream | Forge owns the wave and beat lifecycle; every beat gets a board card; mill or doctor flags a beat with no card. Rule: [OP-PROC](runbooks/OPERATING-REFERENCE.md#every-beat-on-board). |
+| **HOLD needs an owner** | Workstream | A HOLD counts only with an open issue link, an @-mention of the one next owner, and the next step in one line; App tokens can't set assignees. Rule: [OP-PROC](runbooks/OPERATING-REFERENCE.md#hold-needs-owner). |
+| **no duplicate issue** | Workstream | Never open a second issue for a problem that already has an open one; comment on that one. Work the open PR (see house One PR per lap and Card). Rule: [OP-PROC](runbooks/OPERATING-REFERENCE.md#no-duplicate-issue). |
+| **Two at a time** | Workstream | A seat has at most two tasks in progress; other work goes to a subordinate or onto the board as a parked card, and all work has a card. Rule: [OP-PROC](runbooks/OPERATING-REFERENCE.md#two-at-a-time). |
 | **Compute** | Workstream | A seat may make a few-line edit or a quick check on its own computer; anything bigger is a follow-up to a cloud agent already in context, and a new cloud agent needs Blaze's GO. Rule: [OP-PROC](OP-PROC.md#compute). |
 | **gate** | Workstream | Stops or checks an agent must pass to continue (Blaze, 2026-11-20). The release script is the shape. The checks run in order. A failed check stops the run. Gate C cannot be skipped. Gate D is its own stop after publish: the registry lists the version, the annotated tag points at HEAD, and the GitHub Release exists. A Grok pre-tool hook is a gate. A deny stops the tool. The merge gate is CI green plus the reviewer's PASS at the PR's tier (Strict for ship, live, security, or identity). When both are green the publisher merges (Blaze, 2026-11-15). Rule: [OP-PROC](OP-PROC.md#review). |
 
@@ -326,6 +326,16 @@ Every bolded term in the pack OP-PROC and runbooks is defined here (`bifrost che
 | **duplicate logic** | Practices | On a Strict review, a second piece of code that makes the same decision. Patching only one copy is a FIX. If merging the copies is too big, that merge is its own card. Rule: [Review](OP-PROC.md#review). |
 | **bundle check** | Practices | When fixes ship together, check each against the others and name which pull owns each combined test. Rule: [Review](OP-PROC.md#review). |
 | **impact list** | Practices | After a bundled deploy, the direct and adjacent tests to rerun, never the whole battery. Rule: [Review](OP-PROC.md#review). |
-| **usage burn** | Practices | Stop when the same error happens twice and say why. A clear transient gets one retry. No screenshot unless asked. Plan an image, video, or voice job and get an OK. A long chat writes a handover. Rule: [Usage burn](OP-PROC.md#usage-burn). |
-| **shared box browsers** | Practices | A seat desktop owns its display. Walks and headed tests use a reserved high-numbered Xvfb, not a seat display. Parallel chains get their own login, directory, and env file. Rule: [Shared box browsers](OP-PROC.md#shared-box-browsers). |
+| **usage burn** | Practices | Stop when the same error happens twice and say why. A clear transient gets one retry. No screenshot unless asked. Plan an image, video, or voice job and get an OK. A long chat writes a handover. Rule: [Usage burn](runbooks/OPERATING-REFERENCE.md#usage-burn). |
+| **shared box browsers** | Practices | A seat desktop owns its display. Walks and headed tests use a reserved high-numbered Xvfb, not a seat display. Parallel chains get their own login, directory, and env file. Rule: [Shared box browsers](runbooks/OPERATING-REFERENCE.md#shared-box-browsers). |
 | **strict cross-section** | Practices | The Strict review step that runs cross-section, duplicate logic, bundle check, and impact list, and looks for the head's cross-section map. Rule: [CRITIC](runbooks/CRITIC.md). |
+
+## Lexicon add (2026-12-26 — Suit v5 Constitution)
+
+| Term | Bucket | Plain |
+|------|--------|-------|
+| **work and ownership** | Practices | Answer the human first. Read the station, disk and board before acting. Keep each task on one card and one issue or PR, work in an isolated branch and worktree, and fold follow-ups into the open PR. Rule: [Work and ownership](OP-PROC.md#two-loops). |
+| **seat separation** | Practices | Stay within your role and use your own seat identity and credentials. Coordinators assign work; they do not deploy, publish, spend or merge. Never approve or merge your own code. Rule: [Seat separation](OP-PROC.md#roles). |
+| **owner authority** | Practices | Ask the owner before publishing packages, creating releases, spending, rotating or sharing credentials, deleting data, or sending public or external communications. Rule: [Owner authority](OP-PROC.md#money-and-ship). |
+| **privacy** | Practices | Never print, copy or commit secrets or private client data. Move secrets only through the vault. Rule: [Privacy](OP-PROC.md#seat-identity). |
+| **evidence first** | Practices | Map shared changes before editing. Write a failing test before the fix, and fix the root cause once. Verify claims from source. Rule: [Evidence first](OP-PROC.md#proof). |

@@ -24,7 +24,7 @@ class WakeTemplate(unittest.TestCase):
     def test_boot_links_the_packet_rule(self):
         boot = [s for s in self.steps if s.startswith("Boot read")]
         self.assertEqual(len(boot), 1)
-        self.assertIn("OP-PROC.md#packet", boot[0])
+        self.assertIn("../../grok-bot/runbooks/OPERATING-REFERENCE.md#packet", boot[0])
         self.assertIn("Do not hand-post a card", boot[0])
         root = Path(__file__).resolve().parents[3]
         watcher = "$XRAY_MAIN/house/live/tools/inbox-watch.sh"

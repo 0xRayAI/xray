@@ -1,0 +1,610 @@
+{
+  "schema": "0xray-upskill-pins-v1",
+  "components": {
+    "config-defaults": {
+      "kind": "config",
+      "version": "5",
+      "sha256": "a74def02fa3803abc2099647f7141f3b901863fa1cfb3191f43e0539f796ad32",
+      "files": {
+        ".xray/features.json": {
+          "sha256": "f87dfc1529a1f954e693a9a1a95373a53f38e3361cc0d912790f25ac9d9dae0b",
+          "mode": 420
+        }
+      }
+    },
+    "discipline:0xray-exo-merkle-discipline": {
+      "kind": "discipline",
+      "version": "1.0.0",
+      "sha256": "aef88f979a1e3d3b8234c3c85babc4bd11858d710c315124eeb5ca24ebffdd3d",
+      "files": {
+        ".agents/skills/0xray-exo-merkle-discipline/SKILL.md": {
+          "sha256": "37dcfe7c1365455b3bf9d714e8e635c98737ea2bf2b3577e1e7030fa424698e5",
+          "mode": 420
+        },
+        ".claude/skills/0xray-exo-merkle-discipline/SKILL.md": {
+          "sha256": "37dcfe7c1365455b3bf9d714e8e635c98737ea2bf2b3577e1e7030fa424698e5",
+          "mode": 420
+        },
+        ".grok/plugins/0xray/skills/0xray-exo-merkle-discipline/SKILL.md": {
+          "sha256": "37dcfe7c1365455b3bf9d714e8e635c98737ea2bf2b3577e1e7030fa424698e5",
+          "mode": 420
+        },
+        ".hermes/plugins/xray-hermes/skills/0xray-exo-merkle-discipline/SKILL.md": {
+          "sha256": "37dcfe7c1365455b3bf9d714e8e635c98737ea2bf2b3577e1e7030fa424698e5",
+          "mode": 420
+        },
+        ".openclaw/skills/0xray-exo-merkle-discipline/SKILL.md": {
+          "sha256": "37dcfe7c1365455b3bf9d714e8e635c98737ea2bf2b3577e1e7030fa424698e5",
+          "mode": 420
+        },
+        ".opencode/skills/0xray-exo-merkle-discipline/SKILL.md": {
+          "sha256": "37dcfe7c1365455b3bf9d714e8e635c98737ea2bf2b3577e1e7030fa424698e5",
+          "mode": 420
+        },
+        "disciplines/0xray-exo-merkle-discipline/CONSTITUTION.md": {
+          "sha256": "c0e5aaad2d032e5b85ecb7f94f20432bf337a7d2085fda9ed55595f8b4b255b4",
+          "mode": 420
+        },
+        "disciplines/0xray-exo-merkle-discipline/discipline.json": {
+          "sha256": "6e631e0b1f1b5617d802173b7d4ac774a8677a824730636b4bd951309c71a592",
+          "mode": 420
+        },
+        "disciplines/0xray-exo-merkle-discipline/receipt.schema.json": {
+          "sha256": "53b5920d60a77904631a1e436b4a7cc286ddf0cc3819b855e351a1beba8d1cd5",
+          "mode": 420
+        },
+        "house/exo/disciplines/0xray-exo-merkle-discipline/SKILL.md": {
+          "sha256": "37dcfe7c1365455b3bf9d714e8e635c98737ea2bf2b3577e1e7030fa424698e5",
+          "mode": 420
+        }
+      }
+    },
+    "skill:critic-getting-started": {
+      "kind": "skill",
+      "version": "5",
+      "sha256": "11bcbd95c71e7667f28ac4b74c03226bf197b5d22c31d7af7559690ee998115e",
+      "files": {
+        ".agents/skills/critic-getting-started/SKILL.md": {
+          "sha256": "29040edbce3e5a58ada615770299399c1b0c7c9d85165c1211cefa712cae52d7",
+          "mode": 420
+        },
+        ".claude/skills/critic-getting-started/SKILL.md": {
+          "sha256": "29040edbce3e5a58ada615770299399c1b0c7c9d85165c1211cefa712cae52d7",
+          "mode": 420
+        },
+        ".grok/plugins/0xray/skills/critic-getting-started/SKILL.md": {
+          "sha256": "29040edbce3e5a58ada615770299399c1b0c7c9d85165c1211cefa712cae52d7",
+          "mode": 420
+        },
+        ".hermes/plugins/xray-hermes/skills/critic-getting-started/SKILL.md": {
+          "sha256": "29040edbce3e5a58ada615770299399c1b0c7c9d85165c1211cefa712cae52d7",
+          "mode": 420
+        },
+        ".openclaw/skills/critic-getting-started/SKILL.md": {
+          "sha256": "29040edbce3e5a58ada615770299399c1b0c7c9d85165c1211cefa712cae52d7",
+          "mode": 420
+        },
+        ".opencode/skills/critic-getting-started/SKILL.md": {
+          "sha256": "29040edbce3e5a58ada615770299399c1b0c7c9d85165c1211cefa712cae52d7",
+          "mode": 420
+        }
+      }
+    },
+    "skill:feed-scout-getting-started": {
+      "kind": "skill",
+      "version": "5",
+      "sha256": "81f0e3582332d6bf49905d7268dd11f7dd46d2a5e0b1540f2dac62073ab5e647",
+      "files": {
+        ".agents/skills/feed-scout-getting-started/SKILL.md": {
+          "sha256": "4841526145b21b17b1f022365263a14867425845865d7a540bc125a31f7c87f0",
+          "mode": 420
+        },
+        ".claude/skills/feed-scout-getting-started/SKILL.md": {
+          "sha256": "4841526145b21b17b1f022365263a14867425845865d7a540bc125a31f7c87f0",
+          "mode": 420
+        },
+        ".grok/plugins/0xray/skills/feed-scout-getting-started/SKILL.md": {
+          "sha256": "4841526145b21b17b1f022365263a14867425845865d7a540bc125a31f7c87f0",
+          "mode": 420
+        },
+        ".hermes/plugins/xray-hermes/skills/feed-scout-getting-started/SKILL.md": {
+          "sha256": "4841526145b21b17b1f022365263a14867425845865d7a540bc125a31f7c87f0",
+          "mode": 420
+        },
+        ".openclaw/skills/feed-scout-getting-started/SKILL.md": {
+          "sha256": "4841526145b21b17b1f022365263a14867425845865d7a540bc125a31f7c87f0",
+          "mode": 420
+        },
+        ".opencode/skills/feed-scout-getting-started/SKILL.md": {
+          "sha256": "4841526145b21b17b1f022365263a14867425845865d7a540bc125a31f7c87f0",
+          "mode": 420
+        }
+      }
+    },
+    "skill:fleet-setup-getting-started": {
+      "kind": "skill",
+      "version": "5",
+      "sha256": "24737b15950d12be4a8cb1d60249eeb6c19d05a8ea0cc2b40d2a9992b467e3e5",
+      "files": {
+        ".agents/skills/fleet-setup-getting-started/SKILL.md": {
+          "sha256": "adb7bb25e12979ec4e79ecdd57ff8dea544d269078700b371471d1dca66e5654",
+          "mode": 420
+        },
+        ".claude/skills/fleet-setup-getting-started/SKILL.md": {
+          "sha256": "adb7bb25e12979ec4e79ecdd57ff8dea544d269078700b371471d1dca66e5654",
+          "mode": 420
+        },
+        ".grok/plugins/0xray/skills/fleet-setup-getting-started/SKILL.md": {
+          "sha256": "adb7bb25e12979ec4e79ecdd57ff8dea544d269078700b371471d1dca66e5654",
+          "mode": 420
+        },
+        ".hermes/plugins/xray-hermes/skills/fleet-setup-getting-started/SKILL.md": {
+          "sha256": "adb7bb25e12979ec4e79ecdd57ff8dea544d269078700b371471d1dca66e5654",
+          "mode": 420
+        },
+        ".openclaw/skills/fleet-setup-getting-started/SKILL.md": {
+          "sha256": "adb7bb25e12979ec4e79ecdd57ff8dea544d269078700b371471d1dca66e5654",
+          "mode": 420
+        },
+        ".opencode/skills/fleet-setup-getting-started/SKILL.md": {
+          "sha256": "adb7bb25e12979ec4e79ecdd57ff8dea544d269078700b371471d1dca66e5654",
+          "mode": 420
+        }
+      }
+    },
+    "skill:forge-getting-started": {
+      "kind": "skill",
+      "version": "5",
+      "sha256": "2133aecb97816e4914e55a046347c8ad57128d0dd18416483793cb4da85ee349",
+      "files": {
+        ".agents/skills/forge-getting-started/SKILL.md": {
+          "sha256": "a59a0038e422c5cedc4943d73edf9587f30c331656ad57ced55183c8c7caf3e3",
+          "mode": 420
+        },
+        ".claude/skills/forge-getting-started/SKILL.md": {
+          "sha256": "a59a0038e422c5cedc4943d73edf9587f30c331656ad57ced55183c8c7caf3e3",
+          "mode": 420
+        },
+        ".grok/plugins/0xray/skills/forge-getting-started/SKILL.md": {
+          "sha256": "a59a0038e422c5cedc4943d73edf9587f30c331656ad57ced55183c8c7caf3e3",
+          "mode": 420
+        },
+        ".hermes/plugins/xray-hermes/skills/forge-getting-started/SKILL.md": {
+          "sha256": "a59a0038e422c5cedc4943d73edf9587f30c331656ad57ced55183c8c7caf3e3",
+          "mode": 420
+        },
+        ".openclaw/skills/forge-getting-started/SKILL.md": {
+          "sha256": "a59a0038e422c5cedc4943d73edf9587f30c331656ad57ced55183c8c7caf3e3",
+          "mode": 420
+        },
+        ".opencode/skills/forge-getting-started/SKILL.md": {
+          "sha256": "a59a0038e422c5cedc4943d73edf9587f30c331656ad57ced55183c8c7caf3e3",
+          "mode": 420
+        }
+      }
+    },
+    "skill:getting-started": {
+      "kind": "skill",
+      "version": "5",
+      "sha256": "6393ee8eab60983e7efe861fef36cadbeeb5501d1428458f6f46b5b84f0ade4c",
+      "files": {
+        ".agents/skills/getting-started/SKILL.md": {
+          "sha256": "b9758a1e891cda1be331017f7e66cc867c4945e468d872f9aac255e1e7371b86",
+          "mode": 420
+        },
+        ".claude/skills/getting-started/SKILL.md": {
+          "sha256": "b9758a1e891cda1be331017f7e66cc867c4945e468d872f9aac255e1e7371b86",
+          "mode": 420
+        },
+        ".grok/plugins/0xray/skills/getting-started/SKILL.md": {
+          "sha256": "b9758a1e891cda1be331017f7e66cc867c4945e468d872f9aac255e1e7371b86",
+          "mode": 420
+        },
+        ".hermes/plugins/xray-hermes/skills/getting-started/SKILL.md": {
+          "sha256": "b9758a1e891cda1be331017f7e66cc867c4945e468d872f9aac255e1e7371b86",
+          "mode": 420
+        },
+        ".openclaw/skills/getting-started/SKILL.md": {
+          "sha256": "b9758a1e891cda1be331017f7e66cc867c4945e468d872f9aac255e1e7371b86",
+          "mode": 420
+        },
+        ".opencode/skills/getting-started/SKILL.md": {
+          "sha256": "b9758a1e891cda1be331017f7e66cc867c4945e468d872f9aac255e1e7371b86",
+          "mode": 420
+        }
+      }
+    },
+    "skill:herald-getting-started": {
+      "kind": "skill",
+      "version": "5",
+      "sha256": "a462b613bd1af45eba3e12eace3cd9229a12d1796405d3d6b59d5b9e0ff36928",
+      "files": {
+        ".agents/skills/herald-getting-started/SKILL.md": {
+          "sha256": "099f56854fe26a7e32c3937b74c43f49e52034a6c7d6d6a184a257491a5f8675",
+          "mode": 420
+        },
+        ".claude/skills/herald-getting-started/SKILL.md": {
+          "sha256": "099f56854fe26a7e32c3937b74c43f49e52034a6c7d6d6a184a257491a5f8675",
+          "mode": 420
+        },
+        ".grok/plugins/0xray/skills/herald-getting-started/SKILL.md": {
+          "sha256": "099f56854fe26a7e32c3937b74c43f49e52034a6c7d6d6a184a257491a5f8675",
+          "mode": 420
+        },
+        ".hermes/plugins/xray-hermes/skills/herald-getting-started/SKILL.md": {
+          "sha256": "099f56854fe26a7e32c3937b74c43f49e52034a6c7d6d6a184a257491a5f8675",
+          "mode": 420
+        },
+        ".openclaw/skills/herald-getting-started/SKILL.md": {
+          "sha256": "099f56854fe26a7e32c3937b74c43f49e52034a6c7d6d6a184a257491a5f8675",
+          "mode": 420
+        },
+        ".opencode/skills/herald-getting-started/SKILL.md": {
+          "sha256": "099f56854fe26a7e32c3937b74c43f49e52034a6c7d6d6a184a257491a5f8675",
+          "mode": 420
+        }
+      }
+    },
+    "skill:seat-label": {
+      "kind": "skill",
+      "version": "5",
+      "sha256": "128696d4025b47ff27e7fafbfd182cec98d525388280fc4663350a3a9c237344",
+      "files": {
+        ".agents/skills/seat-label/SKILL.md": {
+          "sha256": "c5a8d92d092892df50fa99ceec4dfcfa3677c20a1659707c0d29e5642d11925a",
+          "mode": 420
+        },
+        ".claude/skills/seat-label/SKILL.md": {
+          "sha256": "c5a8d92d092892df50fa99ceec4dfcfa3677c20a1659707c0d29e5642d11925a",
+          "mode": 420
+        },
+        ".grok/plugins/0xray/skills/seat-label/SKILL.md": {
+          "sha256": "c5a8d92d092892df50fa99ceec4dfcfa3677c20a1659707c0d29e5642d11925a",
+          "mode": 420
+        },
+        ".hermes/plugins/xray-hermes/skills/seat-label/SKILL.md": {
+          "sha256": "c5a8d92d092892df50fa99ceec4dfcfa3677c20a1659707c0d29e5642d11925a",
+          "mode": 420
+        },
+        ".openclaw/skills/seat-label/SKILL.md": {
+          "sha256": "c5a8d92d092892df50fa99ceec4dfcfa3677c20a1659707c0d29e5642d11925a",
+          "mode": 420
+        },
+        ".opencode/skills/seat-label/SKILL.md": {
+          "sha256": "c5a8d92d092892df50fa99ceec4dfcfa3677c20a1659707c0d29e5642d11925a",
+          "mode": 420
+        }
+      }
+    },
+    "skill:station": {
+      "kind": "skill",
+      "version": "5",
+      "sha256": "b1516dabf0c627fcd9733128b20db978b40b7b444b95d1070debc9982a355110",
+      "files": {
+        ".agents/skills/station/SKILL.md": {
+          "sha256": "51b544d0ee6e39e2706a5c18d58261ad83e18bb5404f287368cbbb40ce747c27",
+          "mode": 420
+        },
+        ".claude/skills/station/SKILL.md": {
+          "sha256": "51b544d0ee6e39e2706a5c18d58261ad83e18bb5404f287368cbbb40ce747c27",
+          "mode": 420
+        },
+        ".grok/plugins/0xray/skills/station/SKILL.md": {
+          "sha256": "51b544d0ee6e39e2706a5c18d58261ad83e18bb5404f287368cbbb40ce747c27",
+          "mode": 420
+        },
+        ".hermes/plugins/xray-hermes/skills/station/SKILL.md": {
+          "sha256": "51b544d0ee6e39e2706a5c18d58261ad83e18bb5404f287368cbbb40ce747c27",
+          "mode": 420
+        },
+        ".openclaw/skills/station/SKILL.md": {
+          "sha256": "51b544d0ee6e39e2706a5c18d58261ad83e18bb5404f287368cbbb40ce747c27",
+          "mode": 420
+        },
+        ".opencode/skills/station/SKILL.md": {
+          "sha256": "51b544d0ee6e39e2706a5c18d58261ad83e18bb5404f287368cbbb40ce747c27",
+          "mode": 420
+        }
+      }
+    },
+    "skill:survive-compact": {
+      "kind": "skill",
+      "version": "5",
+      "sha256": "eb35e00b9e6e6caade8b11a55329a758087bd40f9b3cda60163ebbdb7d37d23c",
+      "files": {
+        ".agents/skills/survive-compact/SKILL.md": {
+          "sha256": "40f5a385887afbb8f4af64a9675995f076e29b0822fbd8ee8a4fb7a5f1a28af5",
+          "mode": 420
+        },
+        ".claude/skills/survive-compact/SKILL.md": {
+          "sha256": "40f5a385887afbb8f4af64a9675995f076e29b0822fbd8ee8a4fb7a5f1a28af5",
+          "mode": 420
+        },
+        ".grok/plugins/0xray/skills/survive-compact/SKILL.md": {
+          "sha256": "40f5a385887afbb8f4af64a9675995f076e29b0822fbd8ee8a4fb7a5f1a28af5",
+          "mode": 420
+        },
+        ".hermes/plugins/xray-hermes/skills/survive-compact/SKILL.md": {
+          "sha256": "40f5a385887afbb8f4af64a9675995f076e29b0822fbd8ee8a4fb7a5f1a28af5",
+          "mode": 420
+        },
+        ".openclaw/skills/survive-compact/SKILL.md": {
+          "sha256": "40f5a385887afbb8f4af64a9675995f076e29b0822fbd8ee8a4fb7a5f1a28af5",
+          "mode": 420
+        },
+        ".opencode/skills/survive-compact/SKILL.md": {
+          "sha256": "40f5a385887afbb8f4af64a9675995f076e29b0822fbd8ee8a4fb7a5f1a28af5",
+          "mode": 420
+        }
+      }
+    },
+    "suit": {
+      "kind": "suit",
+      "version": "5",
+      "sha256": "e06c68dc5570919135f73fb7b751dde29b5314b6e47355c059f1d92a9447a0ba",
+      "files": {
+        ".github/workflows/exo-suit.yml": {
+          "sha256": "9b58618f90d484c13f80bdcea43cb4c0563bf883fe7514c34012186828e9c361",
+          "mode": 420
+        },
+        "house/ATTENTION_STATE.md": {
+          "sha256": "08b6d1634eb4c15c6222e20c1909fb5306e6c10016f94ab9936baa307b5073c8",
+          "mode": 420
+        },
+        "house/AUTO-REVIEW.md": {
+          "sha256": "c8c9cd003397f8b7dc374370355c9256db725d3a3bf6a48fa9a062161260c2ce",
+          "mode": 420
+        },
+        "house/bifrost-waves.json": {
+          "sha256": "2e5bf38e301c63943a2cc84b75ec30f98e21920e40a2c6a036e56afcab972510",
+          "mode": 420
+        },
+        "house/BOARD-PROMPT.md": {
+          "sha256": "9faa2965e73cf6356444383d8129e02507a15c75a4e81177ce522013d9a36165",
+          "mode": 420
+        },
+        "house/CADENCE.md": {
+          "sha256": "b4a7c169b54139291b2109fe122bafc714ecbb548af596189e52be5d242194f1",
+          "mode": 420
+        },
+        "house/EXAMPLE.md": {
+          "sha256": "306365fc8eda9358a1d62149db795dffe903d6834353cafc691f4edf4e15afca",
+          "mode": 420
+        },
+        "house/exo/ci.yml": {
+          "sha256": "9b58618f90d484c13f80bdcea43cb4c0563bf883fe7514c34012186828e9c361",
+          "mode": 420
+        },
+        "house/exo/merkle/tree.json": {
+          "sha256": "b4142ce093567ae24d11857089fdd00e167a0df9b650da294b64f865f9e5704c",
+          "mode": 420
+        },
+        "house/exo/single-writer-boundaries.json": {
+          "sha256": "0c39406959e01991bd4c3b3ea695ec557e19072ab49bb54130f5cfab0fe9735b",
+          "mode": 420
+        },
+        "house/exo/suit-gate.mjs": {
+          "sha256": "eaa2b712ec2cc304fc27a243619c53ea48747c28a9f2f82dfca7fac59048b62b",
+          "mode": 420
+        },
+        "house/exo/SUIT-RECEIPT.md": {
+          "sha256": "5d81b9d4e61519c8f9b0d05bc91f2283fbede4c4e00846f2e9fdf7ff2745559b",
+          "mode": 420
+        },
+        "house/exo/suit.json": {
+          "sha256": "f6b1335543396ed71a6c3396cf08a3c5f99d6f773c9d9a914167d167b5ce2d6b",
+          "mode": 420
+        },
+        "house/fleet/activity.jsonl": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "mode": 420
+        },
+        "house/fleet/prompts.jsonl": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "mode": 420
+        },
+        "house/fleet/TRACKS.md": {
+          "sha256": "c7a6674ffe1107b2818343a03625c7e85c972d9fb95844b3607950029d86e432",
+          "mode": 420
+        },
+        "house/fleet/WAKE-ROUTINE.md": {
+          "sha256": "2c09999102461dd056ba6e0971ef60a43baaeb9039b25a062037ab39daea2043",
+          "mode": 420
+        },
+        "house/HOUSE.md": {
+          "sha256": "d73d502b248af0cee9f92ec6b5a10a0563315e12469b03da2a5c65e72ceceeca",
+          "mode": 420
+        },
+        "house/kits/battery-kit/KIT.md": {
+          "sha256": "a41732e1303d232e9f22d7ebd41eff1d373e02f2a391ce3c403f283f7d7f0240",
+          "mode": 420
+        },
+        "house/kits/battery-kit/templates/GATE-CHECKLIST.md": {
+          "sha256": "e0c92346215d6cc476f8fdf5853551c94e194edd6787ca8101cc443283e291da",
+          "mode": 420
+        },
+        "house/kits/battery-kit/templates/OPTIONS-INVENTORY.md": {
+          "sha256": "61e97b28758c9ec0865c63ec720d670525227cbc72261684876986e6d25f9040",
+          "mode": 420
+        },
+        "house/kits/battery-kit/templates/PAIRINGS.md": {
+          "sha256": "a68bbfade2751e3b12dff83cad130f1bdc3318b9dc45e2bfcd4ea291b826fd84",
+          "mode": 420
+        },
+        "house/kits/battery-kit/templates/PLATES.md": {
+          "sha256": "473cd4df3e649daaf2a501dfe9b5e731e631e3ab60d8636062fc6d2489a23e3e",
+          "mode": 420
+        },
+        "house/kits/battery-kit/templates/ROW-TABLE.md": {
+          "sha256": "a5e94dacb1d5a2f2a587a7c0dd5833590fdbcdf473874ca670f26cb35d034498",
+          "mode": 420
+        },
+        "house/kits/battery-kit/templates/STEPS-TEMPLATE.md": {
+          "sha256": "e02c762b9031d4c3d37d521480ad6942dd7ed158903b78bb474527e464dcf61f",
+          "mode": 420
+        },
+        "house/kits/battery-kit/templates/WALK-LOG.md": {
+          "sha256": "147dbf26161c828674f7ebce6640b86b31c7709bbbbb523e8b343470fc319a18",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/example/fold-E-4.json": {
+          "sha256": "f6530beb4991394f73c8b5a6d371cf5f5ef666c6067855f5b68c20638cd692e9",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/example/STEPS-example.md": {
+          "sha256": "a89750ea494f18e821fef657ce551e0190895ba08a6d547d2a99e54ab67dad1b",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/example/tree.json": {
+          "sha256": "8565c9fe0f2d12aa8a40e1f2fc00e70f6d3cf686d77badffc28326aace6e3b52",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/KIT.md": {
+          "sha256": "b7c01b746a31e00dd2a26a808831e96ccacaeb6b6d602304162adad1bad1c97d",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/templates/exo-hand-walk.template.spec.ts": {
+          "sha256": "89d9a92eff23834f1d4f490d8e34cf12252ba40fb2106d57f98b45db7489b066",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/templates/external-api-contracts.template.ts": {
+          "sha256": "dbf5abb40326179cee6dc10fc88b92441b05c3f469195c3c8c2f5bfbd5cbf24f",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/templates/HANDOFF-AND-CARDS.md": {
+          "sha256": "83940ab167a8704a4392eaa1700f5d7174b3c9a92a59db1912fd494230190b2d",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/templates/LEAF-SCHEMA.md": {
+          "sha256": "e5174b12b1c8eb38d34ebb4d4af6f8f26d853c2e050067194b76a8d460b9feb6",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/templates/legacy-state-migration.template.test.ts": {
+          "sha256": "14a05b7d4d03ddceb148cdcb509bed189b754e57a2217f1041b3265f3ff0cfe8",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/templates/PRE-CODE-PREVIEW.md": {
+          "sha256": "809cb46495ab87182dc559cb5b54a9a5c56764020a4d36e0513358803dbee63e",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/templates/PROFILE-TEMPLATE.md": {
+          "sha256": "e118abdc2aae0306a981860b78cd13b94271420b3fbee4d7e9ea3b00934aa682",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/templates/RELEASE-SYNC.md": {
+          "sha256": "ddef92e6d8806c430ab7a7b06a1e83f44acb1e2ef68c6d49e6a3ce15dc555a67",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/templates/review-row-actions.template.ts": {
+          "sha256": "1fbb4403d410c43690ac5bb7053b289eef1183ad3706391ed0a597a5d461c56b",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/templates/RowActionBar.template.tsx": {
+          "sha256": "55c6d46ac774d3cfcd0427c294c559ce794a5b734befa1aa19e110352f3081bf",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/templates/RULE-QUESTIONS.md": {
+          "sha256": "156927ba77a2d6a8ed09c9826f8fce7a70ba27a7d07e69c70bfd066bc3c0d14f",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/templates/RULINGS-LOG.md": {
+          "sha256": "0d1938d65bbc5b7f27a17b4aa584ee200696c013b660b3c96ca9bbff6ba84a63",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/templates/STEPS-TEMPLATE.md": {
+          "sha256": "8c45f2b87520a7482cde53edc7655ba77628ea44922864cc6d795c2ffa8da7e8",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/templates/WALK-REPORT.md": {
+          "sha256": "63810b26c7e855e2b149041f7d8f110ee68839af328303a2d640fa30abbedd70",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/tools/check-board-and-reflection.mjs": {
+          "sha256": "f9e020785e82d38bf5c144485f652a4814d579910fbf9ba38e30641328668360",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/tools/check-layer-dag.mjs": {
+          "sha256": "9ae04a8902e8f6d5b7c61daf1dc31417333f527744bc079ad6692a397d930be5",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/tools/check-ratchet-burndown.mjs": {
+          "sha256": "22f495af835ae723914e3b450150761f503490805f43b9aa1d0c1fe8b13e9f0d",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/tools/check-ui-contracts.mjs": {
+          "sha256": "70b7a00c9ceaceb7727d0c80d35c2f9d707f41b5e2ad72c6533dc4c57c3db216",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/tools/dist-boot-check.mjs": {
+          "sha256": "8a3f223fca80d1fb3ea691f0450972501637caff73a12d48ffd4d2a73761dc19",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/tools/emit-board-beat.mjs": {
+          "sha256": "c4e5078dd5e96f0828055e7dd97b92a60bed3d7d51144f5abc0f93f0236dcdc8",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/tools/merkle-tree-check.mjs": {
+          "sha256": "f34802a633506803ecb8446f5be260ae14802fd851be58ea116f8d4a512d1973",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/tools/run-exo-e2e.mjs": {
+          "sha256": "cdbff2d1bd51358e199233f358e01bda5837866723fcb23e6fb11155ba2b6b17",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/tools/single-writer-ratchet.mjs": {
+          "sha256": "18c80f5c0e42f3fe8457423dc1a93480f88d3987097e1f2145fc0c3fa3af79b7",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/tools/tree-tool.mjs": {
+          "sha256": "cb52c2977fb3047c2487f0a1757a23a66b0eba7152bd677684795a0b59a92900",
+          "mode": 420
+        },
+        "house/kits/tree-walker-kit/tools/tree-tool.test.mjs": {
+          "sha256": "462661a0e4e28a3e5835aab38f53a84be8a1d4db9e54461308b755c60a3f343e",
+          "mode": 420
+        },
+        "house/live/tools/exit-gate.mjs": {
+          "sha256": "c727d38757ddd2329db4fac080b8b9ec831501b875e4f4a1df2e6cbf9c6b7779",
+          "mode": 420
+        },
+        "house/live/tools/packet-body.mjs": {
+          "sha256": "c07a34363843bddec8175ec352030556904ee4d243982037131f3e88a80c3e73",
+          "mode": 420
+        },
+        "house/OP-PROC.md": {
+          "sha256": "a5ceeb3a6f4487f52990b1f649d38c0e096cc5b813ad1d8928c48f144ace8ada",
+          "mode": 420
+        },
+        "house/ROLE-MAP.md": {
+          "sha256": "8c01812da75e3633e6b7738ed4dfcb3f95cecff5ec993555ed941aa4f3e6103b",
+          "mode": 420
+        },
+        "house/STATION-BOOT.md": {
+          "sha256": "b02ebd0ad0d05d52246fd41eef1127596977e3a1063781895f7717ff4619ed79",
+          "mode": 420
+        },
+        "house/watchers/issue-sweep-last.txt": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "mode": 420
+        },
+        "house/watchers/merge-queue.md": {
+          "sha256": "6cff64fbcb5f06d4b5d38ce7c1d8262b6c20d8147876964ff67363c1fe026eab",
+          "mode": 420
+        },
+        "house/watchers/waveboard-static.md": {
+          "sha256": "5a75652463e3eb79a88514f59ce3ea2e88d1d9fbaf6637813f7a66f16c39c071",
+          "mode": 420
+        },
+        "house/WAVE-SCHEDULE.md": {
+          "sha256": "5c5eebce39f1a954840771da795a90e553e148474b4093b586f03f7bebddf5fe",
+          "mode": 420
+        },
+        "house/WAVEBOARD.md": {
+          "sha256": "ae0b17dab22ad463df80c73b76644fbb50fc6a7534f9f22a15eeb2b679f0ba25",
+          "mode": 420
+        }
+      }
+    }
+  },
+  "sha256": "512fa044f772677d98a999d8a8a42edd32715d5db98e455b5a67880757693c54"
+}

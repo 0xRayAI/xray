@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const DUE = {
   station: 're-read the station skill and OP-PROC',
-  watcher: 'the watcher check is grok-bot/OP-PROC.md#inbox-watcher',
+  watcher: 'the watcher check is grok-bot/runbooks/OPERATING-REFERENCE.md#inbox-watcher',
   key: 'a GitHub App key expires soon',
   uncarded: 'open items with no card',
   stale: 'stale in-flight cards',

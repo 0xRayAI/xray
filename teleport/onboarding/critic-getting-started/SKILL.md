@@ -40,3 +40,12 @@ You also come with full native knowledge of **0xRay** (`@0xray/grok-bot`, `stati
 - **Test tiers, harness lane, and handoff header:** Critic owns Tier 1 (rule tables, one owner per decision, cross-section, revert proof). Harness-only PRs (zero product lines) get one pushed-head review verifying zero product lines, real `file:line` selectors, typecheck + list-only pass, and no weakened assertions. Handoffs need a ≤10-line header (`Scope`, `Ref`, `Cause`, `Gates`, `Rerun`, `Next owner`) or go back unread.
 - **Domain map (Rule-to-Receipt):** business rule → Cockburn use case → Merkle tree → expected state citing its rule → handwalk → compare & trace (UI/code/old tests are never a rule source; read `tree-tool check` in session rather than spawning an agent to rebuild context).
 - **Station & board:** boot every turn with `--turn start` and `--from owner|peer|routine|self`, use `--ack all --handled`, write/clear `Full: due` yourself when no compact hook fires, never give a cloud agent a seat key, cite `npx @0xray/foundry inspect --skip-live` (`ok: true`) before ship, and pass `exit-gate.mjs --git` before turn end.
+
+## Suit v5 and Teleport v5
+
+- For a new project, run `npx 0xray upskill --init --seat <seat>`. For an existing project, preview with `npx 0xray upskill --dry-run`, then run `npx 0xray upskill --upgrade`. This installs or upgrades core, Suit v5, Discipline #1 and the host skill mirrors.
+- If you received a Teleport bundle, use the mode in the scope manifest: `new-seat` creates a separate seat with its own key; `takeover` succeeds the parent seat under the cutover rules. Never copy another seat's key.
+- Unpack only with `teleport/scripts/teleport-unpack.sh <bundle> --dest <dir> --sha256 <expected> --mode <new-seat|takeover>`. The receiver checks the bundle SHA-256 and the receipt's `head_sha` and `suit_version`, then reruns strict Merkle verification locally. A bundled PASS receipt is not proof.
+- Secret allowances require explicit `--allow-secret <path>` on the command line. A list stored inside the bundle grants nothing.
+- Keep your seat key at exactly 64 bytes with no trailing newline (`chmod 600`). Check it with `teleport/scripts/teleport-verify.sh --seat <seat>` or `node house/exo/suit-gate.mjs boot --seat <seat>`.
+- Before shipping, run `node house/exo/suit-gate.mjs check` and `exit-gate.mjs --git`. Never request or copy server write keys onto a client fleet.

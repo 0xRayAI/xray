@@ -1018,6 +1018,6 @@ class BeatSentence(unittest.TestCase):
         board = Path(os.environ.get("MESH_FEED_DIR", HERE.parent / "feed")) / "live_board.py"
         beat = next(ln for ln in board.read_text().splitlines() if ln.startswith("BEAT"))
         self.assertIn("reopen", beat)
-        proc = HERE.parents[2] / "grok-bot" / "OP-PROC.md"
+        proc = HERE.parents[2] / "grok-bot" / "runbooks" / "OPERATING-REFERENCE.md"
         line = next(ln for ln in proc.read_text().splitlines() if ln.startswith("- **Beat:**"))
         self.assertIn("a reopen", line.split("CI stays", 1)[0])
