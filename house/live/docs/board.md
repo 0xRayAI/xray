@@ -81,7 +81,9 @@ The page groups cards that a seat is working on, then pinned cards, then the res
 
 ## Ghost cards
 
-Each feed pass asks GitHub which issue and pull request numbers are still open. A card that is not closed and not pinned, whose repo answered, and whose number is absent, is closed. A repo whose query fails is left alone.
+Each feed pass asks GitHub which issue and pull request numbers are still open. A card that is not closed and not pinned, whose repo answered, and whose number is absent, is closed. A repo whose query fails is left alone. The collector includes repositories named only by packet cards held on the server, and writes the feed when reconciliation changes a card between open and closed even if no event changed.
+
+The server also reconciles its own board, including cards reloaded from disk. At startup and every five minutes it checks every active GitHub issue, pull request, and packet card; each collector interval it checks packet cards, wave cards, and cards from repositories the collector does not poll. A new packet card is checked immediately. Only GitHub explicitly reporting an item closed closes that card. A failed or unreadable query leaves it unchanged. Public repositories can be read without the token when the token cannot see them. Closed packet cards are archived and removed; other closed cards follow the normal 24-hour display window. The server remembers closures across restarts so a stale feed or a later packet cannot recreate a closed card as live. A reopen restores the card.
 
 ## Seat activity (#275)
 
