@@ -84,8 +84,15 @@ export function runDoctor(cwd: string, nodeVersion: string = process.version): D
   }
 
   if (existsSync(join(cwd, ".mcp.json"))) {
-    lines.push("ℹ️ Found .mcp.json - may conflict with framework");
-    fixes.push("Consider removing .mcp.json or excluding framework servers");
+    const mcpWiring = requireCjs("../../../scripts/node/bridge-mcp-wiring.cjs") as {
+      isFrameworkProjectMcpJson: (cwd: string) => boolean;
+    };
+    if (mcpWiring.isFrameworkProjectMcpJson(cwd)) {
+      lines.push("✅ Found .mcp.json - framework MCP servers installed by wear");
+    } else {
+      lines.push("ℹ️ Found .mcp.json - may conflict with framework");
+      fixes.push("Consider removing .mcp.json or excluding framework servers");
+    }
   }
 
   const notes = join(cwd, ".xray", "state", "NOTES.md");

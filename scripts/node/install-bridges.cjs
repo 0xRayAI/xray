@@ -1641,18 +1641,33 @@ function saveLegacyCursorBackup(targetDir, originalText) {
 
 function fastenCursorHooksAtUnsafe(targetDir, packageRoot, log) {
   let migratingLegacy = false;
+  let preservedJsonc = null;
   try {
     migratingLegacy = preflightLegacyCursorHooks(targetDir, true);
     if (migratingLegacy) {
       const hooksPath = path.join(targetDir, ".cursor", "hooks.json");
-      if (scanJsonc(fs.readFileSync(hooksPath, "utf8")).hasComments) {
-        throw new Error("cursor-wear: refusing to edit " + hooksPath + ": fallback migration cannot preserve JSONC comments. Wrote nothing.");
+      assertWearSnapshotReusable(path.resolve(targetDir), hooksPath, true);
+      const text = fs.readFileSync(hooksPath, "utf8");
+      if (scanJsonc(text).hasComments) {
+        preservedJsonc = { original: text, body: editCloudSafeJsoncHooks(text, hooksPath) };
       }
-      assertWearSnapshotReusable(path.resolve(targetDir), path.join(targetDir, ".cursor", "hooks.json"), true);
     }
   } catch (err) {
     err.legacyCursorRefusal = true;
     throw err;
+  }
+  // Keep comments when wearing an already migrated JSONC file again.
+  if (!migratingLegacy) {
+    const hooksPath = path.join(targetDir, ".cursor", "hooks.json");
+    if (fs.existsSync(hooksPath)) {
+      const text = fs.readFileSync(hooksPath, "utf8");
+      if (scanJsonc(text).hasComments) {
+        if (fs.existsSync(wearStatePaths(targetDir).meta)) {
+          assertWearSnapshotReusable(path.resolve(targetDir), hooksPath, true);
+        }
+        preservedJsonc = { original: text, body: editCloudSafeJsoncHooks(text, hooksPath) };
+      }
+    }
   }
   writeCursorProjectMcp(targetDir, log);
   const dest = path.join(targetDir, ".cursor", "hooks.json");
@@ -1661,7 +1676,7 @@ function fastenCursorHooksAtUnsafe(targetDir, packageRoot, log) {
   if (fs.existsSync(dest)) {
     try {
       const text = fs.readFileSync(dest, "utf8");
-      existing = migratingLegacy ? parseHooksText(text, dest).parsed : JSON.parse(text);
+      existing = migratingLegacy || preservedJsonc ? parseHooksText(text, dest).parsed : JSON.parse(text);
     } catch (err) {
       throw new Error(`cursor-wear: refusing to edit ${dest}: ${err.message}. Wrote nothing.`);
     }
@@ -1671,8 +1686,9 @@ function fastenCursorHooksAtUnsafe(targetDir, packageRoot, log) {
     log("cursor-bridge", "skipped", "warn", { reason: "cursor hooks template missing", target: targetDir });
     return null;
   }
-  const next = mergeCloudSafeCursorHooks(existing);
-  const body = `${JSON.stringify(next, null, 2)}\n`;
+  const body = preservedJsonc
+    ? preservedJsonc.body
+    : JSON.stringify(mergeCloudSafeCursorHooks(existing), null, 2) + "\n";
   const previousText = fs.existsSync(dest) ? fs.readFileSync(dest, "utf8") : null;
   if (previousText !== body) {
     saveCursorWearSnapshot(targetDir, previousText, body);
@@ -2259,6 +2275,122 @@ function renderWornHooks(originalText, hooksPath, xrayByEvent, targetDir) {
     refuseHooksEdit(hooksPath, err.message || String(err));
   }
   return "";
+}
+
+// Remove a token range while retaining every comment written inside it.
+function removeJsoncTokenRange(text, start, end) {
+  const comments = legacyCursor.jsonComments(text.slice(start, end));
+  if (comments.length === 0) return { start, end, insert: "" };
+  const kept = comments.map((comment) => (comment.startsWith("//") ? comment + "\n" : comment)).join(" ");
+  return { start, end, insert: " " + kept + " " };
+}
+
+/**
+ * Fallback (non-git) wear: edit JSONC in place. Only known managed entries
+ * change; custom hooks, metadata, and comments stay as written.
+ */
+function editCloudSafeJsoncHooks(text, hooksPath) {
+  const { parsed } = parseHooksText(text, hooksPath);
+  try {
+    const tokens = tokenizeJsonc(text);
+    const root = objectPairs(tokens, 0);
+    const edits = [];
+    const hooksPair = root.pairs.find((pair) => pair.key === "hooks");
+    const renderEvent = ([event, entries]) =>
+      JSON.stringify(event) + ": [" + renderEventEntry(entries[0].command, entries[0].failClosed) + "]";
+    if (!hooksPair) {
+      edits.push({
+        start: tokens[root.closeIdx].start,
+        end: tokens[root.closeIdx].start,
+        insert: (root.pairs.length ? ", " : "") + '"hooks": { ' + Object.entries(CLOUD_SAFE_CURSOR_HOOKS.hooks).map(renderEvent).join(", ") + " }",
+      });
+      return applyTextEdits(text, edits);
+    }
+    if (tokens[hooksPair.valIdx].type !== "{") throw new Error("hooks is not an object");
+    const hooksObj = objectPairs(tokens, hooksPair.valIdx);
+    const missing = [];
+
+    for (const [event, entries] of Object.entries(CLOUD_SAFE_CURSOR_HOOKS.hooks)) {
+      const desired = entries[0];
+      const pair = hooksObj.pairs.find((item) => item.key === event);
+      if (!pair) {
+        missing.push([event, entries]);
+        continue;
+      }
+      if (tokens[pair.valIdx].type !== "[") throw new Error(event + " is not an array");
+      const elements = arrayElements(tokens, pair.valIdx, pair.valEnd);
+      const current = parsed.hooks[event];
+      const legacy = [];
+      let covered = -1;
+      current.forEach((entry, index) => {
+        if (legacyCursor.isKnownLegacyCursorEntry(event, entry, true)) {
+          legacy.push(index);
+          return;
+        }
+        const standardRelative =
+          entry && typeof entry === "object" && !Array.isArray(entry) &&
+          entry.command === desired.command &&
+          Object.keys(entry).every((key) => key === "command" || (key === "failClosed" && entry.failClosed === true));
+        if (covered < 0 && (standardRelative || legacyCursor.isCurrentManagedCursorEntry(event, entry))) {
+          covered = index;
+        }
+      });
+
+      const ensureFailClosed = (index) => {
+        if (!desired.failClosed || current[index].failClosed === true) return;
+        const cmd = commandOfObject(tokens, elements[index].startIdx);
+        if (!cmd) throw new Error(event + " hook has no command");
+        edits.push({ start: cmd.token.end, end: cmd.token.end, insert: ', "failClosed": true' });
+      };
+
+      if (covered >= 0) {
+        ensureFailClosed(covered);
+      } else if (legacy.length > 0) {
+        const index = legacy.shift();
+        const cmd = commandOfObject(tokens, elements[index].startIdx);
+        if (!cmd) throw new Error(event + " hook has no command");
+        edits.push({ start: cmd.token.start, end: cmd.token.end, insert: JSON.stringify(desired.command) });
+        ensureFailClosed(index);
+      } else {
+        edits.push({
+          start: tokens[pair.valEnd].start,
+          end: tokens[pair.valEnd].start,
+          insert: (elements.length ? ", " : "") + renderEventEntry(desired.command, desired.failClosed),
+        });
+      }
+
+      // Remove redundant legacy entries and their commas separately, keeping comments.
+      const drop = new Set(legacy);
+      for (let i = 0; i < elements.length; i += 1) {
+        if (!drop.has(i)) continue;
+        let last = i;
+        while (last + 1 < elements.length && drop.has(last + 1)) last += 1;
+        for (let j = i; j <= last; j += 1) {
+          const el = elements[j];
+          edits.push(removeJsoncTokenRange(text, tokens[el.startIdx].start, tokens[el.endIdx].end));
+          const comma = last + 1 < elements.length ? tokens[el.endIdx + 1] : tokens[el.startIdx - 1];
+          if (!comma || comma.type !== ",") throw new Error(event + " has an unexpected hook separator");
+          edits.push({ start: comma.start, end: comma.end, insert: "" });
+        }
+        i = last;
+      }
+    }
+    if (missing.length > 0) {
+      edits.push({
+        start: tokens[hooksObj.closeIdx].start,
+        end: tokens[hooksObj.closeIdx].start,
+        insert: (hooksObj.pairs.length ? ", " : "") + missing.map(renderEvent).join(", "),
+      });
+    }
+    const body = applyTextEdits(text, edits);
+    parseHooksText(body, hooksPath);
+    if (!require("util").isDeepStrictEqual(legacyCursor.jsonComments(text), legacyCursor.jsonComments(body))) {
+      throw new Error("migration would change JSONC comments");
+    }
+    return body;
+  } catch (err) {
+    return refuseHooksEdit(hooksPath, err.message || String(err));
+  }
 }
 
 function stripOwnedHookEntries(text) {

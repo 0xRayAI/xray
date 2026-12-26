@@ -338,7 +338,9 @@ function checkLegacyCursorHooks(cwd) {
 
 module.exports = {
   stripJsonComments,
+  jsonComments,
   isKnownLegacyCursorEntry,
+  isCurrentManagedCursorEntry,
   inspectLegacyCursorHooks,
   assertNoModifiedLegacyCursorHooks,
   assertLegacyCursorPathsSafe,

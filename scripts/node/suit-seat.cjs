@@ -189,9 +189,31 @@ function suitIsWorn(root) {
   );
 }
 
+function nonGitHooksDetail(root) {
+  const file = path.join(root, ".cursor", "hooks.json");
+  const git = "git hooks skipped (non-git directory)";
+  if (!fs.existsSync(file)) return "Cursor hooks not installed; " + git;
+  try {
+    const legacy = require("./cursor-legacy-hooks.cjs");
+    const text = fs.readFileSync(file, "utf8");
+    const doc = JSON.parse(legacy.stripJsonComments(text));
+    if (!doc || typeof doc !== "object" || Array.isArray(doc) ||
+        !doc.hooks || typeof doc.hooks !== "object" || Array.isArray(doc.hooks)) {
+      throw new Error("invalid Cursor hooks");
+    }
+    const installed = Object.values(doc.hooks).some((entries) => Array.isArray(entries) && entries.length > 0);
+    if (!installed) return "Cursor hooks not installed (.cursor/hooks.json has no hooks); " + git;
+    const check = legacy.checkLegacyCursorHooks(root);
+    if (!check.ok) return "Cursor hooks present in .cursor/hooks.json (legacy hooks need attention); " + git;
+    return "Cursor hooks installed (.cursor/hooks.json); " + git;
+  } catch {
+    return "Cursor hooks could not be read from .cursor/hooks.json; " + git;
+  }
+}
+
 function wearLine(root) {
   if (!suitIsWorn(root)) return "not worn";
-  if (!isGitWorkTree(root)) return "worn (no git: hooks skipped)";
+  if (!isGitWorkTree(root)) return "worn (" + nonGitHooksDetail(root) + ")";
   return "worn";
 }
 
@@ -313,6 +335,7 @@ module.exports = {
   gogglesDisabled,
   suitIsWorn,
   wearLine,
+  nonGitHooksDetail,
   seedSuitPages,
   freshLine,
 };
