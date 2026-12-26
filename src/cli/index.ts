@@ -6,7 +6,7 @@
  * Provides commands for installing and managing xray framework
  */
 
-import { Command } from "commander";
+import { Command, CommanderError } from "commander";
 import { execFileSync, execSync, spawn, spawnSync } from "child_process";
 import { join, resolve, sep } from "path";
 import { fileURLToPath } from "node:url";
@@ -1237,7 +1237,22 @@ if (process.argv[2] === "hotpack") {
 }
 
 // Parse command line arguments
-program.exitOverride();
+let commanderErrorOutput: string | undefined;
+const reportedCommanderErrors = new WeakSet<CommanderError>();
+program.configureOutput({
+  outputError(str, write) {
+    write(str);
+    commanderErrorOutput = str;
+  },
+});
+program.exitOverride((err) => {
+  if (err.code === 'commander.executeSubCommandAsync') return;
+  if (commanderErrorOutput === err.message + '\n') {
+    reportedCommanderErrors.add(err);
+  }
+  commanderErrorOutput = undefined;
+  throw err;
+});
 try {
   program.parse();
 } catch (err) {
@@ -1246,6 +1261,8 @@ try {
     process.exit(0);
   }
   const message = err instanceof Error ? err.message : String(err);
-  process.stderr.write(message + '\n');
+  if (!(err instanceof CommanderError && reportedCommanderErrors.has(err))) {
+    process.stderr.write(message + '\n');
+  }
   process.exit(1);
 }
