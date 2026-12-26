@@ -229,8 +229,13 @@ describe('packed tarball file list against 0xray@4.0.28', () => {
           '.hermes/plugins/xray-hermes/__pycache__/tools.cpython-313.pyc',
           '.hermes/plugins/xray-hermes/logs/framework/routing-outcomes.json',
         ];
+        // #1491 intentionally retired the shipped legacy config in favor of features.json.
+        const retiredBy1491 = ['.xray/config.json'];
         const keep = (rel: string) =>
-          !isRootSuitLink(rel) && !isDroppedRoleSkill(rel) && !retiredArtifacts.includes(rel);
+          !isRootSuitLink(rel) &&
+          !isDroppedRoleSkill(rel) &&
+          !retiredArtifacts.includes(rel) &&
+          !retiredBy1491.includes(rel);
         const plainMissing = oldPlain.filter((rel) => !packedPlain.includes(rel) && keep(rel));
         const plainExtra = packedPlain.filter((rel) => !oldPlain.includes(rel) && keep(rel));
         const plainAgents = roleAgentFiles(packedPlain).filter((rel) => !oldPlain.includes(rel));
@@ -244,6 +249,12 @@ describe('packed tarball file list against 0xray@4.0.28', () => {
           ['.cursor/mcp.json', '.grok/config.toml', wornBundle, ...seededPages, ...GIT_HOOK_SNAPSHOT].sort(),
         );
         expect(plainMissing).toEqual([]);
+        for (const rel of retiredBy1491) {
+          expect(oldPlain).toContain(rel);
+          expect(oldGit).toContain(rel);
+          expect(packedPlain).not.toContain(rel);
+          expect(packedGit).not.toContain(rel);
+        }
 
         const gitAgents = roleAgentFiles(packedGit).filter((rel) => !oldGit.includes(rel));
         const expectedGit = [
