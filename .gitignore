@@ -53,6 +53,12 @@ rerun_*/
 .xray/state/cursor-usage-receipt.json
 .xray/state/cursor-hook-invoke.log
 .xray/state/cursor-hook-wear/
+.xray/state/hotpacks/
+.xray/state/hotpack.json
+.xray/state/hotpack-graduated.json
+.xray/state/hotpack-artifacts/
+.xray/state/hotpack.lock
+.xray/state/.hotpack-transaction-*/
 .xray/state/cursor-hook.log
 .xray/state/cursor-receipts/
 .xray/state/cloud-activity/
@@ -160,6 +166,7 @@ grok-bot/lib/bifrost-init.py
 # packed copies of house/live/tools/live-inbox and exit-gate.mjs (grok-bot prepack, xray#1071)
 grok-bot/lib/live-inbox.py
 grok-bot/lib/exit-gate.mjs
+grok-bot/lib/hotpack.cjs
 
 # hermes-agent runtime logs
 src/integrations/hermes-agent/logs/

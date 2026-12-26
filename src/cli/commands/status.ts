@@ -12,6 +12,7 @@
  */
 
 import { readdirSync, existsSync, readFileSync } from "fs";
+import { createRequire } from "node:module";
 import { join } from "path";
 import { getConfigDir } from "../../core/config-paths.js";
 import { featuresConfigLoader } from "../../core/features-config.js";
@@ -267,6 +268,15 @@ export async function statusCommand(packageRoot: string = process.cwd()): Promis
   const cwd = process.cwd();
   const report = getStatusReport(cwd, packageRoot);
   printStatus(report);
+  const hotpack = createRequire(import.meta.url)("../../../scripts/node/hotpack.cjs") as {
+    status: (opts: { dir: string }) => { ok: boolean; kind: string };
+    formatStatus: (report: { ok: boolean; kind: string }) => string;
+  };
+  const current = hotpack.status({ dir: cwd });
+  if (current.kind !== "none") {
+    console.log(hotpack.formatStatus(current));
+    if (!current.ok) process.exitCode = 1;
+  }
 }
 
 export default statusCommand;

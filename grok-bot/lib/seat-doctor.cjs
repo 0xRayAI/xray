@@ -1275,6 +1275,8 @@ Commands:
   seat-wake <seat> Print the inbox wake for a canonical seat (forge, critic, blinky, nibbler, herald, arch1). Board URL is --board, else BOARD, else LIVE_URL. Does not print a key
   exit-gate <NOTES.md>
                    The wake's step 7 gate: a named bug or ask with no repo#n fails the turn
+  hotpack <cut|wear|status|doctor|graduate>
+                   Cut, wear, inspect, or graduate a verified hotpack
   bifrost init     Write the board's seat routes (collector/routing/inbox-roles.json in a bifrost clone; BIFROST_FEED overrides). --check validates and writes nothing. Needs python3
   near-status          Print the NEAR account, foundry id, listing, Pay, Cap, and Escrow. Then the owner summary (transactions, amounts, keys, verified, pending). Absent is pending. Never prints a private key or a seed phrase
   near-pay             Testnet USDC ft_transfer. Payee and amount come from the quote. A replay returns the stored result
@@ -1334,10 +1336,31 @@ function runDoctorCli(argv, io = {}) {
     return result.code;
   }
   const report = diagnoseSeat({ cwd: parsed.cwd, home: parsed.home });
+  const seatRoot = path.resolve(parsed.cwd || process.cwd());
+  const hasHotpackState = ['.xray/state/hotpack.json', '.xray/state/hotpack-graduated.json'].some((rel) => {
+    try { fs.lstatSync(path.join(seatRoot, rel)); return true; }
+    catch (err) { return err.code !== 'ENOENT'; }
+  });
+  let hotpackLine = '';
+  if (hasHotpackState) {
+    const { resolveHotpack } = require('./hotpack-cli.cjs');
+    const engine = resolveHotpack(kitRoot);
+    if (!engine) {
+      report.ok = false;
+      hotpackLine = 'hotpack FAIL: shared hotpack engine is missing';
+      report.hotpack = { ok: false, kind: 'invalid', error: hotpackLine };
+    } else {
+      const hotpack = require(engine);
+      report.hotpack = hotpack.status({ dir: seatRoot });
+      hotpackLine = hotpack.formatStatus(report.hotpack);
+      if (!report.hotpack.ok) report.ok = false;
+    }
+  }
   if (parsed.json) {
     stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   } else {
     stdout.write(formatDoctor(report));
+    if (hotpackLine) stdout.write(hotpackLine + '\n');
   }
   return report.ok ? 0 : 1;
 }
