@@ -11,7 +11,7 @@ import * as fs from "fs";
 import { randomUUID } from "crypto";
 import { mcpClientManager } from "../mcp-client.js";
 import { frameworkLogger } from "../../core/framework-logger.js";
-import { skillInstallCommand, skillRegistryCommand } from "../../cli/commands/skill-install.js";
+import { skillInstallCommand, skillRegistryCommand, validateSkillInstallInput } from "../../cli/commands/skill-install.js";
 
 /** Bytes. Matches the SDK 1.32 default. Skipped when the caller passes parsedBody. */
 export const MCP_MAX_REQUEST_BODY_SIZE = 4194304;
@@ -105,7 +105,7 @@ class SkillInvocationServer extends XrayKnowledgeSkillBase {
       { name: "skill-ui-ux-design", description: "Invoke UI/UX design skill for component design", inputSchema: { type: "object", properties: { component: { type: "string", description: "Component to design" }, framework: { type: "string", enum: ["react", "vue", "angular", "svelte"], description: "Target framework" } }, required: ["component"] } },
       { name: "skill-documentation-generation", description: "Invoke documentation skill for API docs and README", inputSchema: { type: "object", properties: { type: { type: "string", enum: ["api", "readme", "guide"], description: "Documentation type" }, code: { type: "string", description: "Code to document" } }, required: ["type"] } },
       { name: "skill-storyteller", description: "Invoke storyteller skill for writing reflections, sagas, and journeys", inputSchema: { type: "object", properties: { storyType: { type: "string", enum: ["reflection", "saga", "journey", "narrative"], description: "Type of story to write" }, title: { type: "string", description: "Title for the story" }, context: { type: "object", description: "Context including commits, changes, metadata" }, framework: { type: "string", enum: ["three_act_structure", "hero_journey", "spiral"], description: "Storytelling framework to use" } }, required: ["storyType"] } },
-      { name: "install-skill", description: "Install skills from the registry or any git repo", inputSchema: { type: "object", properties: { source: { type: "string", description: "Source name or git URL to install skills from" }, path: { type: "string", description: "Subdirectory in repo containing skills" }, force: { type: "boolean", description: "Reinstall even if already installed" } }, required: ["source"] } },
+      { name: "install-skill", description: "Install skills from the registry or a GitHub repository", inputSchema: { type: "object", properties: { source: { type: "string", description: "Source name, GitHub owner/repo, or HTTPS GitHub URL to install skills from" }, path: { type: "string", description: "Subdirectory in repo containing skills" }, force: { type: "boolean", description: "Reinstall even if already installed" } }, required: ["source"] } },
       { name: "skill-registry-list", description: "List all available skill registry sources", inputSchema: { type: "object", properties: {} } },
       { name: "skill-registry-add", description: "Add a new source to the skills registry", inputSchema: { type: "object", properties: { name: { type: "string", description: "Unique source name" }, url: { type: "string", description: "Repository URL" }, desc: { type: "string", description: "Short description" }, license: { type: "string", description: "License type" } }, required: ["name", "url"] } },
       { name: "skill-registry-remove", description: "Remove a source from the skills registry", inputSchema: { type: "object", properties: { name: { type: "string", description: "Source name to remove" } }, required: ["name"] } },
@@ -560,6 +560,7 @@ class SkillInvocationServer extends XrayKnowledgeSkillBase {
   }
 
   private async handleInstallSkill(args: { source: string; path?: string; force?: boolean }) {
+    validateSkillInstallInput(args?.source, args);
     const opts: { path?: string; force?: boolean } = {};
     if (args.path !== undefined) opts.path = args.path;
     if (args.force !== undefined) opts.force = args.force;

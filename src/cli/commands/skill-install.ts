@@ -1,7 +1,8 @@
-import { existsSync, readdirSync, readFileSync, mkdirSync, writeFileSync, cpSync, rmSync, statSync, unlinkSync, copyFileSync } from "fs";
-import { join, basename, dirname } from "path";
+import { existsSync, readdirSync, readFileSync, mkdirSync, writeFileSync, cpSync, rmSync, statSync, unlinkSync, copyFileSync, lstatSync, realpathSync, type Stats } from "fs";
+import { join, basename, dirname, resolve, relative, isAbsolute, sep, posix, win32 } from "path";
 import { fileURLToPath } from "url";
-import { execSync } from "child_process";
+import { execFileSync } from "child_process";
+import { buildMcpServerEnv } from "../../mcps/connection/process-spawner.js";
 import { getConfigDir } from "../../core/config-paths.js";
 
 interface RegistrySource {
@@ -58,16 +59,18 @@ function findSource(name: string): RegistrySource | undefined {
 
 function resolveSourcePrefix(sourceArg: string, source?: RegistrySource): string {
   if (source?.name) return source.name;
-  const match = sourceArg.match(/\/([^/]+?)(?:\.git)?$/);
-  return match?.[1] ?? sourceArg.replace(/[^a-zA-Z0-9-]/g, "-");
+  const slug = extractRepoSlug(sourceArg);
+  if (slug) return slug.repo;
+  return sourceArg.replace(/[^a-zA-Z0-9-]/g, "-");
 }
 
 function cleanSourceSkills(skillsDir: string, sourcePrefix: string): number {
   let removed = 0;
-  const prefix = `${sourcePrefix}--`;
+  const prefix = sourcePrefix + "--";
   if (!existsSync(skillsDir)) return 0;
   for (const entry of readdirSync(skillsDir, { withFileTypes: true })) {
     if (entry.isDirectory() && entry.name.startsWith(prefix)) {
+      containedPath(skillsDir, entry.name, "Skill destination");
       rmSync(join(skillsDir, entry.name), { recursive: true });
       removed++;
     }
@@ -75,19 +78,194 @@ function cleanSourceSkills(skillsDir: string, sourcePrefix: string): number {
   return removed;
 }
 
-function extractRepoSlug(input: string): { owner: string; repo: string } | null {
-  // Handle URLs
-  const https = input.match(/github\.com\/([^/]+)\/([^/.]+)/);
-  if (https) return { owner: https[1]!, repo: https[2]! };
-  // Handle bare repo names: "owner/repo" or just "repo" (assumes htafolla)
-  const bare = input.match(/^([a-zA-Z0-9_-]+)\/([a-zA-Z0-9_-]+)$/);
-  if (bare) return { owner: bare[1]!, repo: bare[2]! };
-  // Single word — assume it's a repo under the htafolla org
-  if (/^[a-zA-Z0-9_-]+$/.test(input)) return { owner: "htafolla", repo: input };
-  return null;
+function isWithin(root: string, candidate: string): boolean {
+  const rel = relative(root, candidate);
+  return rel === "" || (rel !== ".." && !rel.startsWith(".." + sep) && !isAbsolute(rel));
+}
+
+function lstatIfExists(file: string): Stats | undefined {
+  try {
+    return lstatSync(file);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "ENOENT") return undefined;
+    throw error;
+  }
+}
+
+/** Resolve existing symlinks, including dangling ones (which fail closed), and missing children. */
+function realPathAllowMissing(file: string): string {
+  let current = resolve(file);
+  const missing: string[] = [];
+  while (!lstatIfExists(current)) {
+    const parent = dirname(current);
+    if (parent === current) throw new Error("Unable to resolve skill installation path.");
+    missing.unshift(basename(current));
+    current = parent;
+  }
+  try {
+    return join(realpathSync(current), ...missing);
+  } catch {
+    throw new Error("Skill installation path contains an unresolved symbolic link.");
+  }
+}
+
+function containedPath(root: string, input: string, label = "Skill path"): string {
+  const base = resolve(root);
+  const candidate = resolve(base, input);
+  if (!isWithin(base, candidate)) {
+    throw new Error(label + " must stay inside its allowed directory.");
+  }
+  const realBase = realPathAllowMissing(base);
+  const realCandidate = realPathAllowMissing(candidate);
+  if (!isWithin(realBase, realCandidate)) {
+    throw new Error(label + " must stay inside its allowed directory.");
+  }
+  return realCandidate;
+}
+
+function validateSubpath(subpath: unknown): asserts subpath is string | undefined {
+  if (subpath === undefined || subpath === "") return;
+  if (
+    typeof subpath !== "string" ||
+    subpath.includes("\0") ||
+    posix.isAbsolute(subpath) ||
+    win32.isAbsolute(subpath) ||
+    /^[A-Za-z]:/.test(subpath) ||
+    subpath.split(/[\\/]/).includes("..")
+  ) {
+    throw new Error("Skill path must be a relative subdirectory inside the downloaded repository.");
+  }
+}
+
+function validateDirectoryName(name: unknown, label: string): asserts name is string {
+  if (
+    typeof name !== "string" ||
+    name.length === 0 ||
+    name === "." ||
+    name === ".." ||
+    name.startsWith("-") ||
+    /[\\/]/.test(name) ||
+    /^[A-Za-z]:/.test(name) ||
+    Array.from(name).some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127)
+  ) {
+    throw new Error("Invalid " + label + ": expected a single safe directory name.");
+  }
+}
+
+/** Check every entry before format detection or copying can read through a symlink. */
+function assertTreeContained(root: string, start: string, label = "Skill path"): void {
+  const visited = new Set<string>();
+  const initial = containedPath(root, relative(resolve(root), resolve(start)), label);
+  if (!existsSync(initial)) return;
+  const realRoot = realpathSync(root);
+  const pending = [initial];
+  while (pending.length > 0) {
+    const current = pending.pop()!;
+    const real = containedPath(realRoot, relative(realRoot, resolve(current)), label);
+    const st = lstatIfExists(real);
+    if (!st || !st.isDirectory() || visited.has(real)) continue;
+    visited.add(real);
+    for (const entry of readdirSync(real)) pending.push(join(real, entry));
+  }
+}
+
+function skillDestination(skillsDir: string, sourcePrefix: string, name: string): string {
+  validateDirectoryName(sourcePrefix, "skill source name");
+  validateDirectoryName(name, "skill name");
+  const dirName = sourcePrefix + "--" + name;
+  const dest = join(skillsDir, dirName);
+  containedPath(skillsDir, dirName, "Skill destination");
+  assertTreeContained(skillsDir, dest, "Skill destination");
+  return dest;
+}
+
+function isSafeRepoComponent(value: string): boolean {
+  return /^[a-zA-Z0-9_.-]+$/.test(value) &&
+    !value.startsWith("-") &&
+    value !== "." &&
+    !value.includes("..");
+}
+
+export function extractRepoSlug(input: string): { owner: string; repo: string } | null {
+  if (typeof input !== "string") return null;
+  let owner: string;
+  let repo: string;
+
+  const https = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/?$/.exec(input);
+  if (https) {
+    owner = https[1]!;
+    repo = https[2]!;
+  } else {
+    const bare = /^([^/]+)\/([^/]+)$/.exec(input);
+    if (bare) {
+      owner = bare[1]!;
+      repo = bare[2]!;
+    } else if (isSafeRepoComponent(input)) {
+      // Single word — assume it's a repo under the htafolla org
+      owner = "htafolla";
+      repo = input;
+    } else {
+      return null;
+    }
+  }
+
+  if (!isSafeRepoComponent(owner) || !isSafeRepoComponent(repo)) return null;
+  if (repo.endsWith(".git")) repo = repo.slice(0, -4);
+  if (!isSafeRepoComponent(repo)) return null;
+  return { owner, repo };
+}
+
+function requireRepoSlug(input: string): { owner: string; repo: string } {
+  const slug = extractRepoSlug(input);
+  if (!slug) {
+    throw new Error("Invalid skill source. Use owner/repo or https://github.com/owner/repo.");
+  }
+  return slug;
+}
+
+/** Validate MCP input types before delegating to the shared installer checks. */
+export function validateSkillInstallInput(source: unknown, options?: { path?: unknown }): void {
+  if (typeof source !== "string" || source.length === 0) {
+    throw new Error("Skill source must be a non-empty string.");
+  }
+  validateSubpath(options?.path);
+  const registered = findSource(source);
+  requireRepoSlug(registered?.url || source);
+  validateDirectoryName(resolveSourcePrefix(source, registered), "skill source name");
+}
+
+const INSTALLER_HOST_ENV_KEYS = new Set([
+  "PATH", "HOME", "TMPDIR", "TEMP", "TMP", "LANG", "LC_ALL",
+]);
+
+function buildInstallerEnv(): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const [key, value] of Object.entries(buildMcpServerEnv(process.env))) {
+    if (INSTALLER_HOST_ENV_KEYS.has(key.toUpperCase())) env[key] = value;
+  }
+  for (const [key, value] of Object.entries(process.env)) {
+    if (!value) continue;
+    const upper = key.toUpperCase();
+    if (upper === "USER" || /^LC_[A-Z]+$/.test(upper)) env[key] = value;
+  }
+  env.GIT_TERMINAL_PROMPT = "0";
+  env.GIT_ALLOW_PROTOCOL = "https";
+  env.GH_PROMPT_DISABLED = "1";
+  return env;
+}
+
+function runInstallerProcess(file: "gh" | "git" | "curl" | "tar", args: string[], timeout?: number): void {
+  execFileSync(file, args, {
+    stdio: "pipe",
+    shell: false,
+    env: buildInstallerEnv(),
+    ...(timeout !== undefined ? { timeout } : {}),
+  });
 }
 
 function cloneRepo(url: string, targetDir: string): string {
+  const slug = requireRepoSlug(url);
   if (existsSync(targetDir)) {
     rmSync(targetDir, { recursive: true });
   }
@@ -97,30 +275,24 @@ function cloneRepo(url: string, targetDir: string): string {
   const extracted = join(targetDir, "_repo");
 
   // Always try gh first when authenticated (faster, handles auth seamlessly)
-  const slug = extractRepoSlug(url);
-  const ghTarget = slug ? `${slug.owner}/${slug.repo}` : url;
+  const httpsUrl = "https://github.com/" + slug.owner + "/" + slug.repo + ".git";
 
   let hasGh = false;
   try {
-    execSync("gh auth status --hostname github.com", { stdio: "pipe", timeout: 5000 });
+    runInstallerProcess("gh", ["auth", "status", "--hostname", "github.com"], 5000);
     hasGh = true;
   } catch { /* gh not installed or not authenticated */ }
 
   if (hasGh) {
     try {
       console.log(`  Cloning via gh...`);
-      execSync(`gh repo clone ${ghTarget} "${extracted}" -- --depth 1`, { stdio: "pipe", timeout: 60000 });
+      // gh reserves "--" for flags forwarded to git; the preceding values are validated.
+      runInstallerProcess("gh", ["repo", "clone", httpsUrl, extracted, "--", "--depth", "1"], 60000);
       return extracted;
     } catch (ghErr: unknown) {
       const stderr = (ghErr as { stderr?: Buffer })?.stderr?.toString("utf-8") || "";
       console.log(`  gh failed: ${stderr.split("\n")[0]}`);
     }
-  }
-
-  // Fallback: try as URL if no slug
-  if (!slug) {
-    execSync(`git clone --depth 1 ${url} "${extracted}"`, { stdio: "pipe" });
-    return extracted;
   }
 
   const errors: string[] = [];
@@ -129,13 +301,13 @@ function cloneRepo(url: string, targetDir: string): string {
   for (const branch of ["main", "master"]) {
     const archiveUrl = `https://codeload.github.com/${slug.owner}/${slug.repo}/tar.gz/${branch}`;
     try {
-      execSync(`curl -fsSL "${archiveUrl}" -o "${tarPath}"`, { stdio: "pipe", timeout: 30000 });
+      runInstallerProcess("curl", ["-fsSL", "--proto", "=https", "--proto-redir", "=https", "-o", tarPath, "--", archiveUrl], 30000);
       if (!existsSync(tarPath) || statSync(tarPath).size < 100) {
         if (existsSync(tarPath)) unlinkSync(tarPath);
         errors.push(`  ${branch}: downloaded empty file (repo may not exist)`);
         continue;
       }
-      execSync(`tar -xzf "${tarPath}" -C "${targetDir}"`, { stdio: "pipe" });
+      runInstallerProcess("tar", ["-xzf", tarPath, "-C", targetDir]);
       unlinkSync(tarPath);
       const dirName = `${slug.repo}-${branch}`;
       const repoDir = join(targetDir, dirName);
@@ -157,13 +329,10 @@ function cloneRepo(url: string, targetDir: string): string {
     }
   }
 
-  // Last resort: git clone (HTTPS then SSH)
-  const httpsUrl = `https://github.com/${slug.owner}/${slug.repo}.git`;
-  const sshUrl = `git@github.com:${slug.owner}/${slug.repo}.git`;
-
-  for (const [proto, gitUrl] of [["HTTPS", httpsUrl], ["SSH", sshUrl]] as const) {
+  // Last resort: git clone over HTTPS
+  for (const [proto, gitUrl] of [["HTTPS", httpsUrl]] as const) {
     try {
-      execSync(`git clone --depth 1 ${gitUrl} "${extracted}"`, { stdio: "pipe", timeout: 30000 });
+      runInstallerProcess("git", ["clone", "--depth", "1", "--", gitUrl, extracted], 30000);
       return extracted;
     } catch (gitErr: unknown) {
       const stderr = (gitErr as { stderr?: Buffer })?.stderr?.toString("utf-8") || "";
@@ -186,7 +355,7 @@ function cloneRepo(url: string, targetDir: string): string {
   console.log("  To fix git authentication:");
   console.log("    1. Run: gh auth login");
   console.log("    2. Or update your GitHub token: git credential-osxkeychain erase");
-  console.log("    3. Or use SSH: ssh-keygen -t ed25519 && gh ssh-key add");
+  console.log("    3. Or check that the GitHub repository is accessible over HTTPS");
   console.log("");
 
   throw new Error(`Failed to download ${url}. See errors above.`);
@@ -281,7 +450,7 @@ function installSkillFolders(sourceRoot: string, skillsDir: string, sourcePrefix
     const finalName = name || d.name;
     const finalDesc = description;
 
-    const destDir = join(skillsDir, `${sourcePrefix}--${d.name}`);
+    const destDir = skillDestination(skillsDir, sourcePrefix, d.name);
     mkdirSync(destDir, { recursive: true });
 
     if (finalName && finalDesc) {
@@ -296,8 +465,14 @@ function installSkillFolders(sourceRoot: string, skillsDir: string, sourcePrefix
     for (const f of readdirSync(join(sourceRoot, d.name))) {
       if (f !== "SKILL.md") {
         const src = join(sourceRoot, d.name, f);
-        const dest = join(destDir, f);
+        const dest = containedPath(destDir, f, "Skill destination");
         try { cpSync(src, dest, { recursive: true }); } catch { /* skip */ }
+        try {
+          assertTreeContained(skillsDir, destDir, "Skill destination");
+        } catch (error) {
+          rmSync(destDir, { recursive: true, force: true });
+          throw error;
+        }
       }
     }
     count++;
@@ -326,7 +501,7 @@ function installFlatMd(repoDir: string, skillsDir: string, sourcePrefix: string,
       if (prefixMatch) slug = slug.slice(prefixMatch[0]!.length);
       if (!slug) continue;
 
-      const destDir = join(skillsDir, `${sourcePrefix}--${slug}`);
+      const destDir = skillDestination(skillsDir, sourcePrefix, slug);
       mkdirSync(destDir, { recursive: true });
       writeFileSync(
         join(destDir, "SKILL.md"),
@@ -394,43 +569,65 @@ export async function skillInstallCommand(
     return;
   }
 
+  validateSkillInstallInput(sourceArg, options);
   const source = findSource(sourceArg);
   const url = source?.url || sourceArg;
   const license = source?.license || "unknown";
   const sourcePrefix = resolveSourcePrefix(sourceArg, source);
 
-  mkdirSync(skillsDir, { recursive: true });
-
-  const removed = cleanSourceSkills(skillsDir, sourcePrefix);
-  if (removed > 0) {
-    console.log(`  Removed ${removed} existing skills from ${sourcePrefix} (re-install)`);
-  }
-
   const tmpDir = join(process.cwd(), ".opencode", "_tmp", "install");
-  console.log(`  Downloading ${url}...`);
-  const repoDir = cloneRepo(url, tmpDir);
-
-  const searchDir = options?.path ? join(repoDir, options.path) : repoDir;
-  const { format, root } = detectFormat(searchDir);
-
   let count = 0;
-  if (format === "skill-folders") {
-    count = installSkillFolders(root, skillsDir, sourcePrefix, url, license);
-  } else if (format === "flat-md") {
-    count = installFlatMd(root, skillsDir, sourcePrefix, url, license);
-  } else if (format === "single-md") {
-    console.log("  Note: This repo uses CLAUDE.md format (tool/package), not SKILL.md format.");
-    console.log("  Skipping installation - consider installing via the project's native CLI.");
-    count = 0;
-  } else {
-    console.log("  Could not detect skill format. Looking for SKILL.md folders at root...");
-    count = installSkillFolders(searchDir, skillsDir, sourcePrefix, url, license);
-    if (count === 0) {
-      count = installFlatMd(searchDir, skillsDir, sourcePrefix, url, license);
+  let removed = 0;
+  let format: RepoFormat = "unknown";
+  try {
+    console.log("  Downloading " + url + "...");
+    const downloaded = cloneRepo(url, tmpDir);
+    const repoDir = containedPath(tmpDir, relative(tmpDir, downloaded), "Downloaded repository");
+    if (lstatSync(downloaded).isSymbolicLink() || repoDir === realpathSync(tmpDir)) {
+      throw new Error("Downloaded repository must be a directory inside the temporary download directory.");
     }
+
+    const searchDir = containedPath(repoDir, options?.path || ".", "Skill path");
+    assertTreeContained(repoDir, searchDir);
+    const detected = detectFormat(searchDir);
+    format = detected.format;
+    const root = containedPath(repoDir, relative(repoDir, detected.root), "Skill path");
+
+    // Validate existing destinations before removing or replacing any installed skills.
+    if (existsSync(skillsDir)) {
+      for (const entry of readdirSync(skillsDir)) {
+        if (entry.startsWith(sourcePrefix + "--")) {
+          containedPath(skillsDir, entry, "Skill destination");
+          assertTreeContained(skillsDir, join(skillsDir, entry), "Skill destination");
+        }
+      }
+    }
+
+    mkdirSync(skillsDir, { recursive: true });
+    removed = cleanSourceSkills(skillsDir, sourcePrefix);
+    if (removed > 0) {
+      console.log("  Removed " + removed + " existing skills from " + sourcePrefix + " (re-install)");
+    }
+
+    if (format === "skill-folders") {
+      count = installSkillFolders(root, skillsDir, sourcePrefix, url, license);
+    } else if (format === "flat-md") {
+      count = installFlatMd(root, skillsDir, sourcePrefix, url, license);
+    } else if (format === "single-md") {
+      console.log("  Note: This repo uses CLAUDE.md format (tool/package), not SKILL.md format.");
+      console.log("  Skipping installation - consider installing via the project's native CLI.");
+      count = 0;
+    } else {
+      console.log("  Could not detect skill format. Looking for SKILL.md folders at root...");
+      count = installSkillFolders(searchDir, skillsDir, sourcePrefix, url, license);
+      if (count === 0) {
+        count = installFlatMd(searchDir, skillsDir, sourcePrefix, url, license);
+      }
+    }
+  } finally {
+    rmSync(tmpDir, { recursive: true, force: true });
   }
 
-  execSync(`rm -rf "${tmpDir}"`, { stdio: "pipe" });
   console.log(`  Installed ${count} skills (${format}) → .opencode/skills/${sourcePrefix}--*/`);
   if (removed > 0) {
     console.log(`  (refreshed: ${removed} removed, ${count} installed)`);
@@ -480,6 +677,9 @@ export async function skillRegistryCommand(
       console.log("    --license <license>    License (e.g. MIT, Apache-2.0)");
       return;
     }
+
+    validateDirectoryName(name, "skill source name");
+    requireRepoSlug(url);
 
     const localPath = getLocalRegistryPath();
     let existing = { sources: [] } as LocalRegistry;

@@ -993,29 +993,60 @@ async function handleDelegationGate(command, projectRoot, logDir) {
 
 // ── Skill management ──────────────────────────────────────────
 
+function skillBridgeEnv() {
+  const env = {};
+  for (const [key, value] of Object.entries(process.env)) {
+    if (!value) continue;
+    const upper = key.toUpperCase();
+    if (
+      ["PATH", "HOME", "USER", "TMPDIR", "TEMP", "TMP", "LANG", "XRAY_ROOT", "XRAY_CONFIG_DIR", "XRAY_DEV_PATH"].includes(upper) ||
+      /^LC_[A-Z]+$/.test(upper)
+    ) {
+      env[key] = value;
+    }
+  }
+  return env;
+}
+
 async function handleSkillInstall(command, projectRoot, logDir) {
   try {
     const source = command.source;
     if (!source) {
       return { error: "Missing 'source' — specify a source name or git URL" };
     }
-    const { execSync } = await import("child_process");
-    const output = execSync(`npx 0xray skill:install "${source}"`, { cwd: projectRoot, timeout: 120000 }).toString();
+    if (typeof source !== "string" || source.startsWith("-") || /[\s;|&$<>]/.test(source) || Array.from(source).some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127) || source.includes(String.fromCharCode(96))) {
+      return { error: "Skill install failed: invalid skill source." };
+    }
+    const { execFileSync } = await import("child_process");
+    const output = execFileSync("npx", ["0xray", "skill:install", "--", source], {
+      cwd: projectRoot, timeout: 120000, shell: false, env: skillBridgeEnv(),
+    }).toString();
     return { status: "ok", output: output.trim() };
   } catch (error) {
-    return { error: `Skill install failed: ${error.message || error}` };
+    return { error: "Skill install failed: " + (error.message || error) };
   }
 }
 
 async function handleSkillRegistry(command, projectRoot, logDir) {
   try {
     const action = command.action || "list";
-    const { execSync } = await import("child_process");
-    const args = command.source ? `"${command.source}"` : "";
-    const output = execSync(`npx 0xray skill:registry ${action} ${args}`, { cwd: projectRoot, timeout: 30000 }).toString();
+    if (!["list", "add", "remove"].includes(action)) {
+      return { error: "Skill registry command failed: invalid action." };
+    }
+    const { execFileSync } = await import("child_process");
+    const args = ["0xray", "skill:registry", action];
+    if (command.source) {
+      if (typeof command.source !== "string") {
+        return { error: "Skill registry command failed: invalid source." };
+      }
+      args.push("--", command.source);
+    }
+    const output = execFileSync("npx", args, {
+      cwd: projectRoot, timeout: 30000, shell: false, env: skillBridgeEnv(),
+    }).toString();
     return { status: "ok", output: output.trim() };
   } catch (error) {
-    return { error: `Skill registry command failed: ${error.message || error}` };
+    return { error: "Skill registry command failed: " + (error.message || error) };
   }
 }
 
