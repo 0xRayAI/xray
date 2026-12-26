@@ -329,3 +329,13 @@ Every bolded term in the pack OP-PROC and runbooks is defined here (`bifrost che
 | **usage burn** | Practices | Stop when the same error happens twice and say why. A clear transient gets one retry. No screenshot unless asked. Plan an image, video, or voice job and get an OK. A long chat writes a handover. Rule: [Usage burn](runbooks/OPERATING-REFERENCE.md#usage-burn). |
 | **shared box browsers** | Practices | A seat desktop owns its display. Walks and headed tests use a reserved high-numbered Xvfb, not a seat display. Parallel chains get their own login, directory, and env file. Rule: [Shared box browsers](runbooks/OPERATING-REFERENCE.md#shared-box-browsers). |
 | **strict cross-section** | Practices | The Strict review step that runs cross-section, duplicate logic, bundle check, and impact list, and looks for the head's cross-section map. Rule: [CRITIC](runbooks/CRITIC.md). |
+
+## Lexicon add (2026-12-26 — Suit v5 Constitution)
+
+| Term | Bucket | Plain |
+|------|--------|-------|
+| **work and ownership** | Practices | Answer the human first. Read the station, disk and board before acting. Keep each task on one card and one issue or PR, work in an isolated branch and worktree, and fold follow-ups into the open PR. Rule: [Work and ownership](OP-PROC.md#two-loops). |
+| **seat separation** | Practices | Stay within your role and use your own seat identity and credentials. Coordinators assign work; they do not deploy, publish, spend or merge. Never approve or merge your own code. Rule: [Seat separation](OP-PROC.md#roles). |
+| **owner authority** | Practices | Ask the owner before publishing packages, creating releases, spending, rotating or sharing credentials, deleting data, or sending public or external communications. Rule: [Owner authority](OP-PROC.md#money-and-ship). |
+| **privacy** | Practices | Never print, copy or commit secrets or private client data. Move secrets only through the vault. Rule: [Privacy](OP-PROC.md#seat-identity). |
+| **evidence first** | Practices | Map shared changes before editing. Write a failing test before the fix, and fix the root cause once. Verify claims from source. Rule: [Evidence first](OP-PROC.md#proof). |
