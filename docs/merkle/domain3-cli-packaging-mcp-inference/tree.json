@@ -10,7 +10,7 @@
   "leafCount": 35,
   "overlay": "merkle-overlay-3part+stale-receipts",
   "invariantsHash": "732acf1031f6a053",
-  "root": "c56c5c1bf3480ee6"
+  "root": "e4365df1c65404de"
  },
  "components": [
   {
@@ -815,18 +815,18 @@
      "leaves": [
       {
        "id": "L-D3-41",
-       "path": "house/live/tools/live-inbox:41-55 -> env validation & key hygiene",
+       "path": "house/live/tools/live-inbox:83-88 -> env validation & key hygiene",
        "expected": "rule: R-D3-20 (UC-D3-15): Missing or empty LIVE_URL / SEAT_KEYS_DIR exits 2 naming the var and never prints key material.",
-       "observed": "PASS: MISSING check at :47 validates LIVE_URL and SEAT_KEYS_DIR before use.",
+       "observed": "PASS: MISSING check at :83 validates LIVE_URL and SEAT_KEYS_DIR before use.",
        "sites": [
-        "house/live/tools/live-inbox:41-55"
+        "house/live/tools/live-inbox:83-88"
        ],
-       "scenario": "D3:L-D3-41:house/live/tools/live-inbox:41-55",
+       "scenario": "D3:L-D3-41:house/live/tools/live-inbox:83-88",
        "covered": false,
        "walk": "ready",
        "walkWhy": "rule present",
-       "hash": "ff801bf4d669c5b6",
-       "codeHash": "232ebf44548f"
+       "hash": "4157a2cd2cc89d3b",
+       "codeHash": "8c2e8673340e"
       },
       {
        "id": "L-D3-42",
@@ -845,7 +845,7 @@
        "codeHash": "be1717e167a8"
       }
      ],
-     "hash": "de1ccd3109bcbd25"
+     "hash": "d5e87aa35b080bf2"
     },
     {
      "id": "C5.2",
@@ -883,7 +883,7 @@
      "hash": "903b063edbb79e02"
     }
    ],
-   "hash": "8e2e151c036e4d01"
+   "hash": "ba5fe687744859a0"
   }
  ],
  "invariants": [

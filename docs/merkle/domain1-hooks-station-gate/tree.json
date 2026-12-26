@@ -7,8 +7,8 @@
   "useCasesFile": "USE-CASES.md",
   "leafCount": 52,
   "overlay": "merkle-overlay-3part+stale-receipts",
-  "invariantsHash": "ab2d47adb0c995c1",
-  "root": "5c20aceb05919ed0"
+  "invariantsHash": "5f4e66404134943e",
+  "root": "7ac2d1f84aa5bf22"
  },
  "components": [
   {
@@ -1024,14 +1024,14 @@
        "path": "live_inbox.ack_all_fail_closed",
        "expected": "rule: R-D1-22 — live-inbox --ack all refuses open work or unreadable inbox unless --handled is passed, and refuses split cursors.",
        "sites": [
-        "house/live/tools/live-inbox:365#handled"
+        "house/live/tools/live-inbox:386#handled"
        ],
        "scenario": "D1:C6.3-L1:live_inbox.ack_all_fail_closed",
        "covered": false,
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "428b0674d4674cf0",
-       "codeHash": "232ebf44548f"
+       "codeHash": "8c2e8673340e"
       },
       {
        "id": "C6.3-L2",
@@ -1039,14 +1039,14 @@
        "expected": "rule: R-D1-19 R-D1-22 — live-inbox packed in 0xray has access to cloud_line.py for --turn enrichment (or delegates to @0xray/grok-bot).",
        "sites": [
         "package.json:241#live-inbox",
-        "house/live/tools/live-inbox:990#load_cloud_line"
+        "house/live/tools/live-inbox:1011#load_cloud_line"
        ],
        "scenario": "D1:C6.3-L2:pack.live_inbox.cloud_line",
        "covered": false,
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "058f9a2296606f7c",
-       "codeHash": "f76eab0d98b8"
+       "codeHash": "f1b4b99db1af"
       },
       {
        "id": "C6.3-L3",
@@ -1137,7 +1137,7 @@
     "package.json:241#packet-body.mjs",
     "package.json:242#cloud_line.py",
     "house/live/tools/exit-gate.mjs:6#packet-body",
-    "house/live/tools/live-inbox:1026#load_cloud_line"
+    "house/live/tools/live-inbox:1047#load_cloud_line"
    ],
    "edges": [
     "run from node_modules/0xray",
@@ -1147,8 +1147,8 @@
     "packed-tarball smoke"
    ],
    "status": "ok",
-   "hash": "2578bb4ad44e67d0",
-   "codeHash": "8efd0890adc0"
+   "hash": "dffd19288075f089",
+   "codeHash": "1619a900ee7d"
   }
  ]
 }
