@@ -8,8 +8,9 @@ import * as path from 'path';
 import { featuresConfigLoader } from '../core/features-config.js';
 import type { LeadDevPlan, LeadDevTodo, SubagentRoute } from './autonomy-kernel.js';
 import { updatePlanTodoStatus } from './lead-dev-plan-persistence.js';
+import { DEFAULT_PENDING_TTL_MS } from './lead-dev-plan-shared.js';
 
-export const DEFAULT_PENDING_TTL_MS = 4 * 60 * 60 * 1000;
+export { DEFAULT_PENDING_TTL_MS };
 
 export type DelegationMatchMethod = 'taskId' | 'description' | 'agent-only' | 'none';
 

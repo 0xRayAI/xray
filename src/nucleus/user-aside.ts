@@ -19,7 +19,7 @@ import {
   getNextRequiredTodo,
   getOutstandingTodos,
   type PersistedLeadDevPlan,
-} from './lead-dev-plan-persistence.js';
+} from './lead-dev-plan-shared.js';
 
 export const USER_ASIDE_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
 /** Namespaced aside todo: `suit-nft.a.1.1` */

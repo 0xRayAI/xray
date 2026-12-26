@@ -3,8 +3,8 @@
  */
 
 import { getMemoryRoutingProvider } from '../memory-routing/index.js';
-import type { PersistedLeadDevPlan } from './lead-dev-plan-persistence.js';
-import { getSynthesisConsultTodos, isSynthesisRealignmentPlan } from './lead-dev-plan-persistence.js';
+import type { PersistedLeadDevPlan } from './lead-dev-plan-shared.js';
+import { getSynthesisConsultTodos, isSynthesisRealignmentPlan } from './lead-dev-plan-shared.js';
 import type { SynthesisCheckpointState } from './synthesis.js';
 
 export async function runSynthesisCheckpointSideEffects(
