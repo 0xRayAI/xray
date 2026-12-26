@@ -5,6 +5,35 @@
 # Usage: tools/arch1-tui-harness.sh [--list] [--log PATH]
 set -uo pipefail
 
+# Handle help before reading configuration or touching files.
+# Only a leading --log consumes the following argument.
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+  help_index=0
+  for help_arg in "$@"; do
+    help_index=$((help_index + 1))
+    if [ "$help_index" -eq 2 ] && [ "${1:-}" = "--log" ]; then
+      case "$help_arg" in
+        --*) ;;
+        *) continue ;;
+      esac
+    fi
+    case "$help_arg" in
+      --help|-h)
+        printf '%s\n' \
+          'usage: bash house/live/tools/arch1-tui-harness.sh [--list] [--log PATH]' \
+          'Install the local TUI runtimes and run the 0xRay .cjs/.mjs harnesses.' \
+          '  --list       list the harnesses without installing or running them' \
+          '  --log PATH   write the run log to PATH (must be the first argument)' \
+          '  -h, --help   show this help' \
+          'Environment: XRAY_REPO, XRAY_REF, XRAY_SHA, ARCH1_HARNESS_WORK,' \
+          '             ARCH1_HARNESS_LOG, ARCH1_HARNESS_TIMEOUT'
+        exit 0
+        ;;
+    esac
+  done
+  unset help_index help_arg
+fi
+
 XRAY_REPO="${XRAY_REPO:-https://github.com/0xRayAI/xray.git}"
 XRAY_REF="${XRAY_REF:-main}"
 WORK="${ARCH1_HARNESS_WORK:-/tmp/arch1-tui-harness}"
@@ -45,10 +74,10 @@ redact_file() {
     -e 's#sk-[A-Za-z0-9_-]+#[redacted]#g' \
     -e 's#(api[_-]?key|token|secret|authorization|bearer)[=:][^[:space:]]+#\1=[redacted]#Ig' \
     -e 's#(auth token found \()[^)]+#\1[redacted]#g' \
-    "$file" || true
+    -- "$file" || true
 }
 
-say() { printf '%s\n' "$*" | tee -a "$LOG"; }
+say() { printf '%s\n' "$*" | tee -a -- "$LOG"; }
 
 mark_fail() { RED=$((RED + 1)); }
 
