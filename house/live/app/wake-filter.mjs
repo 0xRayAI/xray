@@ -119,5 +119,7 @@ export function allowWake(config, seat, line, ctx) {
   if (who === 'critic' && GREEN.has(kind) && greenOpen(state, line)) return { allow: true };
   if (who === 'critic' && GREEN.has(kind)) return { allow: false, reason: 'filter' };
   if (assignedR(line, who)) return { allow: true };
+  if ((kind === 'issue_open' || kind === 'issue_comment') && String(line.reason || '') === 'packet R' &&
+      String(line.seat || who).trim().toLowerCase() === who) return { allow: true };
   return { allow: false, reason: 'filter' };
 }
