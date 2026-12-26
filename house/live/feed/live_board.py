@@ -1128,9 +1128,48 @@ def model(extra_events=None, now=None, prompts=None, held=None):
     cards = pinned() + visible
     if held:
         cards = _merge_attached(cards, attach_held(held, evs), now)
+        _close_held_from_events(cards, evs)
     return {"updated_ct": datetime.fromtimestamp(now, CT).isoformat(timespec="seconds"),
             "stages": list(STAGES), "stats": stats(evs, now, prompt_rows), "cards": cards, "settled": settled,
             "transitions": transitions}
+
+
+def _close_held_from_events(cards, evs):
+    # Held server cards take the latest close or reopen recorded in the feed or its cache.
+    held = {str(c.get("key") or "").lower(): c for c in cards
+            if isinstance(c, dict) and not c.get("pinned") and c.get("state") != "closed"
+            and (c.get("born") == "packet" or str(c.get("key") or "").lower().startswith("packet:"))}
+    if not held:
+        return
+    latest = {}
+    for e in evs:
+        kind = str(e.get("kind") or "")
+        closed = kind in ("merged", "pr_close", "issue_close", "pr_closed", "issue_closed", "closed")
+        reopened = kind in ("reopen", "pr_reopen", "issue_reopen", "reopened")
+        t = _t(e)
+        if kind in ("pr_open", "issue_open") and e.get("pr_state") == "closed" and e.get("closed_at"):
+            closed = True
+            t = _t({"t_ct": e.get("closed_at")})
+        if not closed and not reopened:
+            continue
+        if e.get("repo") is None or e.get("number") is None:
+            continue
+        try:
+            key = f"{str(e['repo']).lower()}#{int(e['number'])}"
+        except (TypeError, ValueError):
+            continue
+        if key not in held:
+            continue
+        prev = latest.get(key)
+        if prev is None or t > prev[0] or (t == prev[0] and closed):
+            latest[key] = (t, closed, kind == "merged" or bool(prev and prev[1] and prev[2] and closed))
+    for key, (t, closed, merged) in latest.items():
+        if closed:
+            c = held[key]
+            c.update(state="closed", stage="done", closed_t=int(t * 1000), stall=False,
+                     verb="merged" if merged else "closed")
+            c.pop("nudge_to", None)
+            c.pop("nudge_via", None)
 
 
 def reconcile(wave, open_now, now=None):

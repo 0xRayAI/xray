@@ -225,7 +225,17 @@ def build(args, gh):
     fleet_state = fleet.fleet_state(uniq)
     wave = board_wave(uniq, MODE != "github", live_fleet.activity_prompts(fleet.path))   # host mode: model only, never local board files; cards / packets / beats from the same (fleet-only) events; host mode too
     if wave is not None and MODE != "box" and token:
-        repos = sorted({str(e.get("repo")).lower() for e in uniq if e.get("repo")})
+        # Server-held packet cards may be the only reference to their repository.
+        repo_set = {str(e.get("repo")).lower() for e in uniq if e.get("repo")}
+        for card in wave.get("cards") or []:
+            if not isinstance(card, dict) or card.get("pinned") or card.get("state") == "closed":
+                continue
+            key = str(card.get("key") or "")
+            if "#" in key and (card.get("kind") in ("issue", "pr") or card.get("born") == "packet"):
+                repo, _, num = key.rpartition("#")
+                if "/" in repo and num.isdigit():
+                    repo_set.add(repo.lower())
+        repos = sorted(repo_set)
         try:
             n = live_board.reconcile(wave, uc.open_numbers(c, repos))
             if n:
@@ -328,6 +338,30 @@ def _write_beat(feed, out):
     os.replace(tmp, path)
 
 
+def _card_states_changed(feed, out):
+    # A reconciliation can close or reopen a card without adding a feed event. Persist that board.
+    board = feed.get("board")
+    if not isinstance(board, dict) or not isinstance(board.get("cards"), list):
+        return False
+    try:
+        old = json.loads(out.read_text()).get("board")
+    except (OSError, ValueError, AttributeError):
+        return False
+    if not isinstance(old, dict) or not isinstance(old.get("cards"), list):
+        return False
+
+    def states(b):
+        return {str(c.get("key") or "").lower(): (c.get("state"), c.get("stage"))
+                for c in b["cards"] if isinstance(c, dict)}
+    before, after = states(old), states(board)
+    # Only closure/reopening matters here; ordinary quiet passes still write just the beat.
+    if any((before[k][0] == "closed") != (after[k][0] == "closed") for k in before.keys() & after.keys()):
+        return True
+    settled = {str(c.get("key") or "").lower() for c in (board.get("settled") or [])
+               if isinstance(c, dict) and c.get("state") == "closed"}
+    return any(k not in after and before[k][0] != "closed" for k in settled & before.keys())
+
+
 def _write(feed, out):
     stream = out.with_suffix(".jsonl")
     seen_path = out.parent / "jsonl-seen.json"
@@ -346,7 +380,7 @@ def _write(feed, out):
     if MODE == "github":
         payload["notes"] = window_note(payload.get("notes"), events)
     # Railway collector: same events leave the document bytes in place. The beat still moves the clock.
-    if MODE == "github" and out.exists() and keyset == seen:
+    if MODE == "github" and out.exists() and keyset == seen and not _card_states_changed(feed, out):
         _write_beat(payload, out)
         return 0
     tmp = out.with_suffix(f".json.tmp.{os.getpid()}")
