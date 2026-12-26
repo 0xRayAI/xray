@@ -8,7 +8,7 @@ import {
   hasValidLeadDevPlanForSpawn,
   loadPersistedLeadDevPlan,
   type PersistedLeadDevPlan,
-} from './lead-dev-plan-persistence.js';
+} from './lead-dev-plan-shared.js';
 import {
   asideToSpawnPlan,
   findAsideContainingTodo,

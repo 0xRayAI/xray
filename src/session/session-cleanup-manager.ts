@@ -9,7 +9,7 @@
 
 import { XrayStateManager } from "../state/state-manager.js";
 import { SessionCoordinator } from "../delegation/session-coordinator.js";
-import { SessionMonitor } from "./session-monitor.js";
+import type { SessionMonitorCleanupListener } from "./session-monitor-contract.js";
 import { frameworkLogger } from "../core/framework-logger.js";
 
 export interface SessionMetadata {
@@ -46,12 +46,12 @@ export class SessionCleanupManager {
   private _metadataLoaded = false;
   /** Same object the store holds, so a one-field write does not clone every session. */
   private metadataRecord: Record<string, SessionMetadata> = {};
-  private sessionMonitor: SessionMonitor | undefined;
+  private sessionMonitor: SessionMonitorCleanupListener | undefined;
 
   constructor(
     stateManager: XrayStateManager,
     config: Partial<CleanupConfig> = {},
-    sessionMonitor?: SessionMonitor,
+    sessionMonitor?: SessionMonitorCleanupListener,
   ) {
     this.stateManager = stateManager;
     this.sessionMonitor = sessionMonitor;
@@ -472,7 +472,7 @@ export class SessionCleanupManager {
 export const createSessionCleanupManager = (
   stateManager: XrayStateManager,
   config?: Partial<CleanupConfig>,
-  sessionMonitor?: SessionMonitor,
+  sessionMonitor?: SessionMonitorCleanupListener,
 ): SessionCleanupManager => {
   return new SessionCleanupManager(stateManager, config, sessionMonitor);
 };

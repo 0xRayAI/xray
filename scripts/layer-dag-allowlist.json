@@ -1,11 +1,8 @@
 {
   "upwardViolations": [],
-  "cycles": [
-    "src/nucleus/lead-dev-plan-persistence.ts -> src/nucleus/pending-delegations.ts -> src/nucleus/spawn-plan-resolution.ts -> src/nucleus/synthesis-completion.ts -> src/nucleus/user-aside.ts -> src/nucleus/lead-dev-plan-persistence.ts",
-    "src/session/session-cleanup-manager.ts -> src/session/session-monitor.ts -> src/session/session-cleanup-manager.ts"
-  ],
+  "cycles": [],
   "highWater": {
     "upwardViolations": 0,
-    "cycles": 2
+    "cycles": 0
   }
 }

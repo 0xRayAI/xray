@@ -9,7 +9,7 @@
 
 import { XrayStateManager } from "../state/state-manager.js";
 import { SessionCoordinator } from "../delegation/session-coordinator.js";
-import { SessionCleanupManager } from "./session-cleanup-manager.js";
+import type { SessionCleanupManager } from "./session-cleanup-manager.js";
 import { frameworkLogger } from "../core/framework-logger.js";
 
 export interface SessionHealth {
