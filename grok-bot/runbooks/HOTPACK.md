@@ -34,7 +34,7 @@ A hotpack is a short-lived pack cut from a main tip that just merged. Seats wear
 
 The default output is `.xray/state/hotpacks/<commit>/`; `--out <dir>` chooses another directory. Cut always refuses a dirty tree and rebuilds `0xray` before packing. The manifest records SHA-256 hashes. To also sign it, pass `--sign-key <ed25519-private-key>` to `cut` and `--public-key <ed25519-public-key>` to `wear`.
 
-Wear keeps the verified artifacts in the target and records `.xray/state/hotpack.json`. Graduation installs the published registry release, wears it, runs doctor, and removes the hotpack state only after success. It never runs automatically. If graduation fails, the previous hotpack remains recorded.
+Wear keeps the verified artifacts in the target and records `.xray/state/hotpack.json`. Graduation installs the published registry release, wears it, runs doctor, and removes the hotpack state only after success. It never runs automatically. If graduation fails, the previous hotpack remains recorded. If wear or graduation fails, hotpack restores the target directory, including generated files, dependencies, and symlinks, and restores any Git exclude file it changed. Grok folder trust is written to `~/.grok/trusted_folders.toml` only after the operation succeeds.
 
 Before changing anything, graduation compares every package with the version recorded in the worn hotpack. A hotpack contains changes made after its base version, so the published release must be strictly higher in semantic version order (for example, `4.2.6` to `5.0.0`). An older release, or the same release even when its hash differs, is refused. The release must also retain the hotpack engine and the wear and doctor files used by the worn package.
 
