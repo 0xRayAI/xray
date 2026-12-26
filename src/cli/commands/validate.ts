@@ -257,6 +257,14 @@ export function collectValidateReport(cwd: string): ValidateReport {
     });
   }
 
+  const legacyCursor = requireCjs("../../../scripts/node/cursor-legacy-hooks.cjs") as {
+    checkLegacyCursorHooks: (cwd: string) => { ok: boolean; detail: string };
+  };
+  const cursorCheck = legacyCursor.checkLegacyCursorHooks(cwd);
+  if (!cursorCheck.ok) {
+    checks.push({ id: "cursor-hooks", ok: false, detail: cursorCheck.detail });
+  }
+
   const stationPath = join(cwd, ".xray", "state", "STATION.md");
   const stationExists = existsSync(stationPath);
   const staleHold = stationExists && stationDurableHoldsNpm(cwd);
