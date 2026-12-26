@@ -278,6 +278,19 @@ export function collectValidateReport(cwd: string): ValidateReport {
         : "Durable has no Hold npm",
   });
 
+  const hotpack = requireCjs("../../../scripts/node/hotpack.cjs") as {
+    status: (opts: { dir: string }) => { ok: boolean; kind: string };
+    formatStatus: (report: { ok: boolean; kind: string }) => string;
+  };
+  const hotpackStatus = hotpack.status({ dir: cwd });
+  if (hotpackStatus.kind !== "none") {
+    checks.push({
+      id: "hotpack",
+      ok: hotpackStatus.ok,
+      detail: hotpack.formatStatus(hotpackStatus).replace(/^hotpack: /, ""),
+    });
+  }
+
   return {
     ok: checks.every((c) => c.ok),
     consumer,

@@ -18,6 +18,11 @@ const suitSeat = requireCjs("../../../scripts/node/suit-seat.cjs") as {
   wearLine: (cwd: string) => string;
 };
 
+const hotpack = requireCjs("../../../scripts/node/hotpack.cjs") as {
+  status: (opts: { dir: string }) => { ok: boolean; kind: string };
+  formatStatus: (report: { ok: boolean; kind: string }) => string;
+};
+
 export type DoctorResult = {
   text: string;
   exitCode: number;
@@ -56,6 +61,16 @@ export function runDoctor(cwd: string, nodeVersion: string = process.version): D
   }
 
   lines.push(suitSeat.wearLine(cwd));
+
+  const hotpackStatus = hotpack.status({ dir: cwd });
+  if (hotpackStatus.kind !== "none") {
+    const line = hotpack.formatStatus(hotpackStatus);
+    if (hotpackStatus.ok) lines.push(line);
+    else {
+      issues.push(line);
+      fixes.push("Run: 0xray hotpack status");
+    }
+  }
 
   const opencodeExists = existsSync(join(cwd, "opencode.json"));
   const configDir = getConfigDir(cwd);

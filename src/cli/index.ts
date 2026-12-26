@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 
 import { readFileSync, existsSync } from "fs";
 import { registerUpskill } from "./commands/upskill.js";
+import { registerHotpack } from "./commands/hotpack.js";
 async function loadFrameworkLogger() {
   const { frameworkLogger } = await import("../core/framework-logger.js");
   return frameworkLogger;
@@ -127,6 +128,7 @@ function runGoggles(args: string[]): void {
 }
 
 registerUpskill(program, packageRoot);
+registerHotpack(program, packageRoot);
 
 program
   .command("inspect")
@@ -1225,6 +1227,14 @@ Quick Start:
 For more information, visit: https://github.com/0xRayAI/xray
 `,
 );
+
+// Forward hotpack arguments unchanged; --version belongs to hotpack graduate.
+if (process.argv[2] === "hotpack") {
+  const script = join(packageRoot, "scripts", "node", "hotpack.cjs");
+  const result = spawnSync(process.execPath, [script, ...process.argv.slice(3)], { stdio: "inherit", cwd: process.cwd() });
+  if (result.error) console.error("0xray hotpack: FAIL: " + result.error.message);
+  process.exit(result.status ?? 1);
+}
 
 // Parse command line arguments
 program.exitOverride();

@@ -1,0 +1,998 @@
+#!/usr/bin/env node
+"use strict";
+// Shared hotpack engine for 0xray hotpack and grok-bot hotpack.
+// cut -> wear (install + wear + doctor) -> status/doctor -> explicit graduate.
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const crypto = require("crypto");
+const zlib = require("zlib");
+const { execFileSync } = require("child_process");
+
+const MANIFEST = "hotpack-manifest.json";
+const STATE = ".xray/state/hotpack.json";
+const GRADUATED = ".xray/state/hotpack-graduated.json";
+const ARTIFACTS = ".xray/state/hotpack-artifacts";
+const DEFAULT_REGISTRY = "https://registry.npmjs.org/";
+const PACKAGES = {
+  "0xray": "node_modules/0xray",
+  "@0xray/grok-bot": "node_modules/@0xray/grok-bot",
+};
+const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+
+let quiet = false;
+
+function sha(data, alg = "sha256") {
+  return crypto.createHash(alg).update(data).digest("hex");
+}
+
+function lstat(p) {
+  try { return fs.lstatSync(p); }
+  catch (e) { if (e.code === "ENOENT") return null; throw e; }
+}
+
+function inside(root, p) {
+  const rel = path.relative(root, p);
+  return rel === "" || (rel !== ".." && !rel.startsWith(".." + path.sep) && !path.isAbsolute(rel));
+}
+
+function safeRel(rel) {
+  if (typeof rel !== "string" || !rel || rel.includes("\0") || rel.includes("\\") ||
+      path.posix.isAbsolute(rel) || path.win32.isAbsolute(rel) || /^[A-Za-z]:/.test(rel) ||
+      rel.split("/").some((p) => p === "" || p === "." || p === "..")) {
+    throw new Error("unsafe path: " + String(rel));
+  }
+  return rel;
+}
+
+function checkRoot(root, create = false) {
+  const abs = path.resolve(root);
+  let st = lstat(abs);
+  if (!st && create) {
+    fs.mkdirSync(abs, { recursive: true });
+    st = lstat(abs);
+  }
+  if (!st) throw new Error("directory not found: " + abs);
+  if (st.isSymbolicLink()) throw new Error("refusing symlink directory: " + abs);
+  if (!st.isDirectory()) throw new Error("expected a directory: " + abs);
+  return abs;
+}
+
+function checked(root, rel, kind = "file") {
+  safeRel(rel);
+  const base = path.resolve(root);
+  const rootSt = lstat(base);
+  if (rootSt && (rootSt.isSymbolicLink() || !rootSt.isDirectory())) {
+    throw new Error("refusing symlink or non-directory: " + base);
+  }
+  const parts = rel.split("/");
+  let cur = base;
+  for (let i = 0; i < parts.length; i++) {
+    cur = path.join(cur, parts[i]);
+    if (!inside(base, cur)) throw new Error("path escapes directory: " + rel);
+    const st = lstat(cur);
+    if (!st) continue;
+    if (st.isSymbolicLink()) throw new Error("refusing symlink: " + cur);
+    const wantDir = i < parts.length - 1 || kind === "dir";
+    if (wantDir && !st.isDirectory()) throw new Error("expected a directory: " + cur);
+    if (!wantDir && kind === "file" && !st.isFile()) throw new Error("expected a regular file: " + cur);
+  }
+  return cur;
+}
+
+function readRegular(file, label = file) {
+  const st = lstat(file);
+  if (!st) throw new Error("missing " + label);
+  if (st.isSymbolicLink()) throw new Error("refusing symlink: " + file);
+  if (!st.isFile()) throw new Error("expected a regular file: " + file);
+  const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
+  try {
+    if (!fs.fstatSync(fd).isFile()) throw new Error("expected a regular file: " + file);
+    return fs.readFileSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function parseJson(data, label) {
+  let value;
+  try { value = JSON.parse(data.toString("utf8")); }
+  catch (e) { throw new Error("invalid JSON in " + label + ": " + e.message); }
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("expected a JSON object in " + label);
+  }
+  return value;
+}
+
+function atomicWrite(file, data) {
+  const st = lstat(file);
+  if (st && (st.isSymbolicLink() || !st.isFile())) throw new Error("refusing to write symlink or non-file: " + file);
+  const dir = path.dirname(file);
+  fs.mkdirSync(dir, { recursive: true });
+  const tmp = path.join(dir, "." + path.basename(file) + "." + crypto.randomBytes(8).toString("hex") + ".tmp");
+  let fd;
+  try {
+    fd = fs.openSync(tmp, "wx", 0o644);
+    fs.writeFileSync(fd, data);
+    fs.fsyncSync(fd);
+    fs.closeSync(fd);
+    fd = undefined;
+    fs.renameSync(tmp, file);
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
+    fs.rmSync(tmp, { force: true });
+  }
+}
+
+function writeJson(file, value) {
+  atomicWrite(file, JSON.stringify(value, null, 2) + "\n");
+}
+
+function cleanEnv() {
+  const env = { ...process.env };
+  for (const key of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES"]) {
+    delete env[key];
+  }
+  return env;
+}
+
+function run(cmd, args, cwd, forward = false) {
+  try {
+    const out = execFileSync(cmd, args, {
+      cwd,
+      env: cleanEnv(),
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    if (forward && out) {
+      if (quiet) process.stderr.write(out);
+      else process.stdout.write(out);
+    }
+    return out;
+  } catch (e) {
+    const detail = [e.stdout, e.stderr].filter(Boolean).map(String).join("\n").trim();
+    throw new Error(cmd + " " + (args[0] || "") + " failed" + (detail ? ": " + detail.slice(-4000) : ": " + e.message));
+  }
+}
+
+function git(cwd, args) {
+  return run("git", args, cwd);
+}
+
+function assertClean(root) {
+  const status = git(root, ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignore-submodules=none"]);
+  if (status.length > 0) {
+    throw new Error("refusing to cut a hotpack from a dirty tree; commit or remove changes first");
+  }
+  const flags = git(root, ["ls-files", "-v", "-z"]).split("\0").filter(Boolean);
+  for (const entry of flags) {
+    const flag = entry[0];
+    if (flag === "S" || (flag >= "a" && flag <= "z")) {
+      throw new Error("refusing to cut a hotpack: index flags hide changes in " + entry.slice(2));
+    }
+  }
+}
+
+function artifactPath(dir, filename) {
+  if (typeof filename !== "string" || !filename ||
+      filename !== path.basename(filename) ||
+      filename !== path.posix.basename(filename) ||
+      filename !== path.win32.basename(filename) ||
+      !/^[A-Za-z0-9][A-Za-z0-9._-]*\.tgz$/.test(filename)) {
+    throw new Error("unsafe hotpack filename: " + String(filename));
+  }
+  const resolved = path.resolve(dir, filename);
+  if (!inside(path.resolve(dir), resolved) || path.dirname(resolved) !== path.resolve(dir)) {
+    throw new Error("hotpack filename escapes its directory: " + filename);
+  }
+  return checked(dir, filename);
+}
+
+function unsignedManifest(manifest) {
+  const copy = { ...manifest };
+  delete copy.manifestSha256;
+  delete copy.signature;
+  return copy;
+}
+
+function manifestDigest(manifest) {
+  return sha(JSON.stringify(unsignedManifest(manifest)));
+}
+
+function tarString(buf) {
+  const end = buf.indexOf(0);
+  return buf.subarray(0, end === -1 ? buf.length : end).toString("utf8");
+}
+
+function tarNumber(buf) {
+  if (buf.length && (buf[0] & 0x80)) throw new Error("unsupported tar numeric field");
+  const s = tarString(buf).trim();
+  if (!s) return 0;
+  if (!/^[0-7]+$/.test(s)) throw new Error("invalid tar numeric field");
+  const n = parseInt(s, 8);
+  if (!Number.isSafeInteger(n)) throw new Error("invalid tar size");
+  return n;
+}
+
+function parsePax(data) {
+  const result = Object.create(null);
+  let off = 0;
+  while (off < data.length) {
+    const space = data.indexOf(0x20, off);
+    if (space < 0) throw new Error("invalid tar pax header");
+    const lenText = data.subarray(off, space).toString("ascii");
+    if (!/^\d+$/.test(lenText)) throw new Error("invalid tar pax length");
+    const len = Number(lenText);
+    if (len <= space - off + 1 || off + len > data.length) throw new Error("invalid tar pax length");
+    const record = data.subarray(space + 1, off + len - 1).toString("utf8");
+    const eq = record.indexOf("=");
+    if (eq < 1) throw new Error("invalid tar pax record");
+    result[record.slice(0, eq)] = record.slice(eq + 1);
+    off += len;
+  }
+  return result;
+}
+
+// Read npm tarballs without extracting links or trusting archive paths.
+function readArchive(data) {
+  let tar;
+  try {
+    tar = zlib.gunzipSync(data, { maxOutputLength: 256 * 1024 * 1024 });
+  } catch (e) {
+    throw new Error("invalid hotpack tarball: " + e.message);
+  }
+  const files = new Map();
+  let off = 0;
+  let pax = null;
+  let longName = null;
+  let ended = false;
+  while (off + 512 <= tar.length) {
+    const h = tar.subarray(off, off + 512);
+    if (h.every((b) => b === 0)) { ended = true; break; }
+    let sum = 0;
+    for (let i = 0; i < 512; i++) sum += i >= 148 && i < 156 ? 32 : h[i];
+    if (sum !== tarNumber(h.subarray(148, 156))) throw new Error("invalid tar header checksum");
+    const type = h[156] === 0 ? "0" : String.fromCharCode(h[156]);
+    let size = tarNumber(h.subarray(124, 136));
+    if (pax && pax.size !== undefined && type !== "x" && type !== "g" && type !== "L") {
+      if (!/^\d+$/.test(pax.size)) throw new Error("invalid tar pax size");
+      size = Number(pax.size);
+    }
+    const start = off + 512;
+    if (!Number.isSafeInteger(size) || start + size > tar.length) throw new Error("truncated tar archive");
+    const body = tar.subarray(start, start + size);
+    off = start + Math.ceil(size / 512) * 512;
+
+    if (type === "x") { pax = { ...(pax || {}), ...parsePax(body) }; continue; }
+    if (type === "g") {
+      const global = parsePax(body);
+      for (const key of Object.keys(global)) {
+        if (key === "path" || key === "linkpath" || key === "size") throw new Error("unsupported global tar pax header");
+      }
+      continue;
+    }
+    if (type === "L") { longName = tarString(body); continue; }
+    if (type !== "0" && type !== "5") throw new Error("refusing link or special file in hotpack tarball (tar type " + type + ")");
+
+    const prefix = tarString(h.subarray(257, 262)) === "ustar" ? tarString(h.subarray(345, 500)) : "";
+    let name = tarString(h.subarray(0, 100));
+    if (prefix) name = prefix + "/" + name;
+    if (longName !== null) name = longName;
+    if (pax) {
+      if (pax.linkpath) throw new Error("refusing link in hotpack tarball");
+      if (pax.path !== undefined) name = pax.path;
+    }
+    pax = null;
+    longName = null;
+
+    if (type === "5") name = name.replace(/\/$/, "");
+    safeRel(name);
+    if (type === "5" && name === "package") continue;
+    if (!name.startsWith("package/")) throw new Error("unexpected path in hotpack tarball: " + name);
+    const rel = safeRel(name.slice("package/".length));
+    if (type === "5") continue;
+    if (files.has(rel)) throw new Error("duplicate file in hotpack tarball: " + rel);
+    files.set(rel, body);
+  }
+  if (!ended) throw new Error("truncated tar archive");
+  for (const rel of files.keys()) {
+    const parts = rel.split("/");
+    for (let i = 1; i < parts.length; i++) {
+      if (files.has(parts.slice(0, i).join("/"))) throw new Error("conflicting paths in hotpack tarball: " + rel);
+    }
+  }
+  return files;
+}
+
+function archivePackage(data, expected) {
+  const files = readArchive(data);
+  if (!files.has("package.json")) throw new Error("hotpack tarball has no package.json");
+  const pkg = parseJson(files.get("package.json"), "tarball package.json");
+  if (pkg.name !== expected.name || pkg.version !== expected.version) {
+    throw new Error("tarball package identity does not match manifest: expected " + expected.name + "@" + expected.version);
+  }
+  return files;
+}
+
+function fileHashes(files) {
+  const out = {};
+  for (const [rel, body] of [...files.entries()].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))) {
+    out[rel] = sha(body);
+  }
+  return out;
+}
+
+function excludeLocal(root, paths) {
+  let exclude;
+  try {
+    exclude = path.resolve(root, git(root, ["rev-parse", "--git-path", "info/exclude"]).trim());
+  } catch {
+    return;
+  }
+  let top;
+  try { top = fs.realpathSync(git(root, ["rev-parse", "--show-toplevel"]).trim()); }
+  catch { return; }
+  const real = fs.realpathSync(root);
+  const additions = [];
+  for (const p of paths) {
+    const abs = path.join(real, p);
+    const rel = path.relative(top, abs).split(path.sep).join("/");
+    if (!rel || rel.startsWith("../") || path.isAbsolute(rel)) continue;
+    try {
+      execFileSync("git", ["check-ignore", "-q", "--", abs], { cwd: root, env: cleanEnv(), stdio: "ignore" });
+      continue;
+    } catch (e) {
+      if (e.status !== 1) continue;
+    }
+    additions.push("/" + rel);
+  }
+  if (!additions.length) return;
+  const st = lstat(exclude);
+  if (st && (st.isSymbolicLink() || !st.isFile())) throw new Error("refusing unsafe git exclude file");
+  fs.mkdirSync(path.dirname(exclude), { recursive: true });
+  const existing = st ? fs.readFileSync(exclude, "utf8") : "";
+  const missing = additions.filter((a) => !existing.split("\n").includes(a));
+  if (missing.length) {
+    fs.appendFileSync(exclude, (existing && !existing.endsWith("\n") ? "\n" : "") + missing.join("\n") + "\n");
+  }
+}
+
+function cut(opts = {}) {
+  const start = checkRoot(opts.dir || process.cwd());
+  const root = fs.realpathSync(git(start, ["rev-parse", "--show-toplevel"]).trim());
+  assertClean(root);
+  const commit = git(root, ["rev-parse", "--verify", "HEAD^{commit}"]).trim();
+  let ref;
+  try { ref = git(root, ["symbolic-ref", "--quiet", "--short", "HEAD"]).trim(); }
+  catch { ref = "HEAD"; }
+  if (opts.ref) {
+    const requested = git(root, ["rev-parse", "--verify", "--end-of-options", opts.ref + "^{commit}"]).trim();
+    if (requested !== commit) throw new Error("--ref must resolve to the checked-out HEAD commit");
+    ref = opts.ref;
+  }
+
+  const rootPkg = parseJson(readRegular(checked(root, "package.json")), "package.json");
+  if (rootPkg.name !== "0xray") throw new Error("cut a hotpack from the 0xray source repository");
+
+  const defaultOut = path.join(root, ".xray", "state", "hotpacks", commit);
+  const out = path.resolve(opts.out || defaultOut);
+  if (out === root) throw new Error("hotpack output must not be the source repository root");
+
+  // Resolve existing ancestors to detect an output path that enters the source through a symlink.
+  let ancestor = out;
+  const missing = [];
+  while (!lstat(ancestor)) {
+    missing.unshift(path.basename(ancestor));
+    const parent = path.dirname(ancestor);
+    if (parent === ancestor) break;
+    ancestor = parent;
+  }
+  const realOut = path.join(fs.realpathSync(ancestor), ...missing);
+  if (realOut === root) throw new Error("hotpack output must not be the source repository root");
+  if (inside(root, realOut)) {
+    const rel = path.relative(root, realOut).split(path.sep).join("/");
+    checked(root, rel, "dir");
+    if (!opts.out) excludeLocal(root, [path.relative(root, defaultOut).split(path.sep).join("/") + "/"]);
+    try {
+      execFileSync("git", ["check-ignore", "-q", "--", path.join(realOut, MANIFEST)], { cwd: root, env: cleanEnv(), stdio: "ignore" });
+    } catch {
+      throw new Error("hotpack output inside the source repository must be gitignored; use --out outside the repository");
+    }
+  }
+  checkRoot(out, true);
+  const manifestFile = checked(out, MANIFEST);
+
+  let signingKey = null;
+  if (opts.signKey) {
+    signingKey = crypto.createPrivateKey(readRegular(path.resolve(opts.signKey), "signing key"));
+    if (signingKey.asymmetricKeyType !== "ed25519") throw new Error("--sign-key must be an Ed25519 private key");
+  }
+
+  const sources = [{ dir: root, name: "0xray" }];
+  if (opts.withGrokBot) sources.push({ dir: checked(root, "grok-bot", "dir"), name: "@0xray/grok-bot" });
+
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "xray-hotpack-cut-"));
+  try {
+    if (rootPkg.scripts && typeof rootPkg.scripts.build === "string") {
+      run("npm", ["run", "build"], root, true);
+    }
+    const packages = [];
+    for (const source of sources) {
+      const pkg = parseJson(readRegular(checked(source.dir, "package.json")), source.name + " package.json");
+      if (pkg.name !== source.name || !VERSION.test(pkg.version || "")) {
+        throw new Error("unexpected package identity in " + source.dir);
+      }
+      const dest = fs.mkdtempSync(path.join(temp, "pack-"));
+      run("npm", ["pack", "--pack-destination", dest], source.dir, false);
+      const packed = fs.readdirSync(dest);
+      if (packed.length !== 1) throw new Error("npm pack did not produce exactly one tarball for " + source.name);
+      const filename = packed[0];
+      const data = readRegular(artifactPath(dest, filename));
+      archivePackage(data, pkg);
+      packages.push({ name: pkg.name, version: pkg.version, filename, sha256: sha(data), bytes: data.length });
+      fs.renameSync(path.join(dest, filename), path.join(temp, filename));
+    }
+
+    assertClean(root);
+    if (git(root, ["rev-parse", "--verify", "HEAD^{commit}"]).trim() !== commit) {
+      throw new Error("source commit changed while cutting the hotpack");
+    }
+
+    const manifest = {
+      kind: "hotpack",
+      schema: 1,
+      commit,
+      ref,
+      cutAt: new Date().toISOString(),
+      packages,
+    };
+    manifest.manifestSha256 = manifestDigest(manifest);
+    if (signingKey) {
+      manifest.signature = {
+        algorithm: "ed25519",
+        value: crypto.sign(null, Buffer.from(manifest.manifestSha256), signingKey).toString("base64"),
+      };
+    }
+
+    for (const p of packages) artifactPath(out, p.filename);
+    // Remove the previous manifest first so an interrupted recut cannot pair old metadata with new artifacts.
+    if (lstat(manifestFile)) fs.unlinkSync(checked(out, MANIFEST));
+    for (const p of packages) {
+      atomicWrite(artifactPath(out, p.filename), readRegular(path.join(temp, p.filename)));
+    }
+    writeJson(checked(out, MANIFEST), manifest);
+    return { ok: true, out, manifestPath: manifestFile, manifest };
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+}
+
+function verifyHotpack(input, opts = {}) {
+  if (!input) throw new Error("wear needs a hotpack tarball, directory, or hotpack-manifest.json");
+  const abs = path.resolve(input);
+  const st = lstat(abs);
+  if (!st) throw new Error("hotpack input not found: " + abs);
+  if (st.isSymbolicLink()) throw new Error("refusing symlink hotpack input: " + abs);
+
+  let dir;
+  let manifestFile;
+  let selected = null;
+  if (st.isDirectory()) {
+    dir = abs;
+    manifestFile = path.join(dir, MANIFEST);
+  } else if (path.basename(abs) === MANIFEST) {
+    dir = path.dirname(abs);
+    manifestFile = abs;
+  } else {
+    dir = path.dirname(abs);
+    selected = path.basename(abs);
+    manifestFile = path.join(dir, MANIFEST);
+  }
+  if (opts.manifest) {
+    manifestFile = path.resolve(opts.manifest);
+    dir = path.dirname(manifestFile);
+  }
+  checkRoot(dir);
+  if (!lstat(manifestFile)) throw new Error("missing hotpack manifest: " + manifestFile);
+  const manifest = parseJson(readRegular(manifestFile, "hotpack manifest"), manifestFile);
+  if (manifest.kind !== "hotpack" || manifest.schema !== 1) throw new Error("invalid hotpack manifest kind or schema");
+  if (typeof manifest.commit !== "string" || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(manifest.commit)) {
+    throw new Error("invalid hotpack manifest commit");
+  }
+  if (typeof manifest.ref !== "string" || !manifest.ref || typeof manifest.cutAt !== "string" || Number.isNaN(Date.parse(manifest.cutAt))) {
+    throw new Error("invalid hotpack manifest metadata");
+  }
+  if (!Array.isArray(manifest.packages) || manifest.packages.length === 0) throw new Error("hotpack manifest has no packages");
+
+  const names = new Set();
+  const filenames = new Set();
+  for (const p of manifest.packages) {
+    if (!p || typeof p !== "object" || !Object.prototype.hasOwnProperty.call(PACKAGES, p.name)) {
+      throw new Error("unsupported package in hotpack manifest");
+    }
+    if (typeof p.version !== "string" || !VERSION.test(p.version)) throw new Error("invalid package version in hotpack manifest");
+    artifactPath(dir, p.filename);
+    if (typeof p.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(p.sha256) || !Number.isSafeInteger(p.bytes) || p.bytes < 0) {
+      throw new Error("invalid package hash or size in hotpack manifest");
+    }
+    if (names.has(p.name) || filenames.has(p.filename)) throw new Error("duplicate package in hotpack manifest");
+    names.add(p.name);
+    filenames.add(p.filename);
+  }
+  if (!names.has("0xray")) throw new Error("hotpack manifest must contain 0xray");
+  if (manifest.manifestSha256 !== manifestDigest(manifest)) throw new Error("hotpack manifest SHA-256 mismatch");
+
+  if (opts.publicKey) {
+    if (!manifest.signature || manifest.signature.algorithm !== "ed25519" || typeof manifest.signature.value !== "string") {
+      throw new Error("hotpack manifest is not signed");
+    }
+    const key = crypto.createPublicKey(readRegular(path.resolve(opts.publicKey), "public key"));
+    if (key.asymmetricKeyType !== "ed25519" ||
+        !crypto.verify(null, Buffer.from(manifest.manifestSha256), key, Buffer.from(manifest.signature.value, "base64"))) {
+      throw new Error("hotpack manifest signature verification failed");
+    }
+  } else if (manifest.signature) {
+    throw new Error("signed hotpack manifest requires --public-key");
+  }
+
+  if (selected !== null) {
+    if (!filenames.has(selected)) throw new Error("tarball is not listed in hotpack manifest: " + selected);
+    const expected = artifactPath(dir, selected);
+    if (fs.realpathSync(abs) !== fs.realpathSync(expected)) {
+      throw new Error("selected tarball is outside the manifest directory");
+    }
+  }
+
+  const packages = manifest.packages.map((p) => {
+    const file = artifactPath(dir, p.filename);
+    const data = readRegular(file, "hotpack tarball " + p.filename);
+    if (sha(data) !== p.sha256 || data.length !== p.bytes) {
+      throw new Error("SHA-256 mismatch for hotpack tarball: " + p.filename);
+    }
+    const files = archivePackage(data, p);
+    return { ...p, data, files };
+  });
+  return { manifest, packages, dir };
+}
+
+function preflightTarget(target) {
+  checkRoot(target);
+  for (const rel of ["package.json", "package-lock.json", "npm-shrinkwrap.json", STATE, GRADUATED]) checked(target, rel);
+  for (const rel of [".xray", ".xray/state", "node_modules", "node_modules/@0xray", ARTIFACTS, PACKAGES["0xray"], PACKAGES["@0xray/grok-bot"]]) {
+    checked(target, rel, "dir");
+  }
+  const pkgFile = checked(target, "package.json");
+  if (lstat(pkgFile)) {
+    const pkg = parseJson(readRegular(pkgFile), pkgFile);
+    if (pkg.name === "0xray") throw new Error("refusing to install a hotpack into the 0xray factory checkout; choose a consumer repo or seat");
+  }
+}
+
+function verifyInstalled(target, packages) {
+  for (const p of packages) {
+    if (!p || !Object.prototype.hasOwnProperty.call(PACKAGES, p.name)) throw new Error("invalid package in hotpack state");
+    const base = checked(target, PACKAGES[p.name], "dir");
+    if (!lstat(base)) throw new Error("installed package missing: " + p.name);
+    const pkg = parseJson(readRegular(checked(target, PACKAGES[p.name] + "/package.json")), p.name);
+    if (pkg.name !== p.name || pkg.version !== p.version) throw new Error("installed package version mismatch: " + p.name);
+    if (!p.files || typeof p.files !== "object" || Array.isArray(p.files) || !Object.keys(p.files).length) {
+      throw new Error("missing installed file hashes for " + p.name);
+    }
+    for (const [rel, hash] of Object.entries(p.files)) {
+      const file = checked(target, PACKAGES[p.name] + "/" + safeRel(rel));
+      if (sha(readRegular(file, "installed file " + p.name + "/" + rel)) !== hash) {
+        throw new Error("installed file integrity mismatch: " + p.name + "/" + rel);
+      }
+    }
+  }
+}
+
+function status(opts = {}) {
+  const target = path.resolve(opts.dir || process.cwd());
+  try {
+    checkRoot(target);
+    const stateFile = checked(target, STATE);
+    const gradFile = checked(target, GRADUATED);
+    if (lstat(stateFile)) {
+      const state = parseJson(readRegular(stateFile), STATE);
+      if (state.kind !== "hotpack" || !Array.isArray(state.packages) || !state.packages.length) {
+        throw new Error("invalid " + STATE);
+      }
+      try {
+        for (const p of state.packages) {
+          const tarball = checked(target, p.tarball);
+          const data = readRegular(tarball, "worn hotpack tarball");
+          if (sha(data) !== p.sha256 || data.length !== p.bytes) throw new Error("SHA-256 mismatch for worn tarball: " + p.tarball);
+        }
+        const core = state.packages.find((p) => p.name === "0xray");
+        if (!core || core.sha256 !== state.sha256 || core.tarball !== state.tarball) throw new Error("inconsistent " + STATE);
+        verifyInstalled(target, state.packages);
+      } catch (e) {
+        return { ok: false, kind: "hotpack", target, commit: state.commit, sha256: state.sha256, seat: state.seat, integrity: "failed", error: e.message };
+      }
+      return {
+        ok: true, kind: "hotpack", target, commit: state.commit, ref: state.ref,
+        sha256: state.sha256, wornAt: state.wornAt, seat: state.seat, tarball: state.tarball,
+        integrity: "verified",
+        packages: state.packages.map(({ name, version, sha256 }) => ({ name, version, sha256 })),
+      };
+    }
+    if (lstat(gradFile)) {
+      const state = parseJson(readRegular(gradFile), GRADUATED);
+      if (state.kind !== "graduated" || !Array.isArray(state.packages) || !state.packages.length) throw new Error("invalid " + GRADUATED);
+      try {
+        verifyInstalled(target, state.packages);
+      } catch (e) {
+        return { ok: false, kind: "graduated", target, integrity: "failed", error: e.message };
+      }
+      return {
+        ok: true, kind: "graduated", target, registry: state.registry, graduatedAt: state.graduatedAt,
+        integrity: "verified",
+        packages: state.packages.map(({ name, version, sha256 }) => ({ name, version, sha256 })),
+      };
+    }
+    return { ok: true, kind: "none", target, integrity: "not-applicable" };
+  } catch (e) {
+    return { ok: false, kind: "invalid", target, integrity: "failed", error: e.message };
+  }
+}
+
+function formatStatus(s) {
+  const mark = s.ok ? "hotpack" : "hotpack FAIL";
+  if (s.kind === "hotpack") {
+    return mark + ": wearing hotpack commit " + s.commit + " sha256 " + s.sha256 +
+      (s.seat ? " (seat " + s.seat + ")" : "") + "; integrity " + s.integrity + (s.error ? ": " + s.error : "");
+  }
+  if (s.kind === "graduated") {
+    const versions = (s.packages || []).map((p) => p.name + "@" + p.version).join(", ");
+    return mark + ": graduated to npm registry release" + (versions ? " " + versions : "") +
+      "; integrity " + s.integrity + (s.error ? ": " + s.error : "");
+  }
+  if (s.kind === "none") return "hotpack: none (no hotpack or graduation recorded)";
+  return mark + ": " + (s.error || "invalid state");
+}
+
+function removePath(p) {
+  fs.rmSync(p, { recursive: true, force: true });
+}
+
+function transaction(target, fn) {
+  preflightTarget(target);
+  fs.mkdirSync(checked(target, ".xray/state", "dir"), { recursive: true });
+  excludeLocal(target, [STATE, GRADUATED, ARTIFACTS + "/", ".xray/state/hotpack.lock", ".xray/state/.hotpack-transaction-*"]);
+  const lock = checked(target, ".xray/state/hotpack.lock");
+  let fd;
+  try { fd = fs.openSync(lock, "wx", 0o600); }
+  catch (e) {
+    if (e.code === "EEXIST") throw new Error("another hotpack operation holds " + lock);
+    throw e;
+  }
+  let backup = null;
+  const entries = [];
+  let restored = true;
+  try {
+    backup = fs.mkdtempSync(path.join(target, ".xray", "state", ".hotpack-transaction-"));
+    const rels = ["package.json", "package-lock.json", "npm-shrinkwrap.json", STATE, GRADUATED, ARTIFACTS, PACKAGES["0xray"], PACKAGES["@0xray/grok-bot"]];
+    for (let i = 0; i < rels.length; i++) {
+      const rel = rels[i];
+      const src = path.join(target, rel);
+      const dest = path.join(backup, String(i));
+      const exists = Boolean(lstat(src));
+      if (exists) fs.cpSync(src, dest, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
+      entries.push({ src, dest, exists });
+    }
+    try {
+      return fn();
+    } catch (e) {
+      try {
+        for (const entry of entries) {
+          removePath(entry.src);
+          if (entry.exists) {
+            fs.mkdirSync(path.dirname(entry.src), { recursive: true });
+            fs.cpSync(entry.dest, entry.src, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
+          }
+        }
+      } catch (restoreError) {
+        restored = false;
+        throw new Error(e.message + "; rollback failed, backup kept at " + backup + ": " + restoreError.message);
+      }
+      throw e;
+    }
+  } finally {
+    if (backup && restored) removePath(backup);
+    fs.closeSync(fd);
+    fs.rmSync(lock, { force: true });
+  }
+}
+
+function installPackages(target, specs, registry) {
+  // Force npm to replace packages even when the incoming version is identical.
+  for (const spec of specs) removePath(checked(target, PACKAGES[spec.name], "dir"));
+  const pkgFile = checked(target, "package.json");
+  if (!lstat(pkgFile)) writeJson(pkgFile, { name: "hotpack-seat", version: "0.0.0", private: true });
+  const args = ["install", ...specs.map((s) => s.spec), "--save-exact", "--ignore-scripts", "--no-audit", "--no-fund"];
+  if (registry) args.push("--registry", registry);
+  run("npm", args, target, false);
+}
+
+function wearInstalled(target) {
+  const installed = checked(target, PACKAGES["0xray"], "dir");
+  const wearScript = checked(installed, "scripts/node/wear-cursor-hooks.cjs");
+  if (!lstat(wearScript)) throw new Error("installed 0xray package has no wear engine");
+  run(process.execPath, [wearScript, target], target, true);
+}
+
+function runDoctor(target) {
+  const installed = checked(target, PACKAGES["0xray"], "dir");
+  const cli = checked(installed, "dist/cli/index.js");
+  if (!lstat(cli)) throw new Error("installed 0xray package has no doctor CLI");
+  run(process.execPath, [cli, "doctor"], target, true);
+  const s = status({ dir: target });
+  if (!s.ok) throw new Error(formatStatus(s));
+  return s;
+}
+
+function recorded(p, files, tarball) {
+  const out = {
+    name: p.name,
+    version: p.version,
+    sha256: p.sha256,
+    bytes: p.bytes,
+    files: fileHashes(files),
+  };
+  if (tarball) out.tarball = tarball;
+  return out;
+}
+
+function wear(input, opts = {}) {
+  // Verify every artifact before creating or changing the target.
+  const verified = verifyHotpack(input, opts);
+  const target = path.resolve(opts.dir || process.cwd());
+  if (lstat(target)) preflightTarget(target);
+  const seat = opts.seat || process.env.XRAY_SEAT || path.basename(target);
+  if (typeof seat !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(seat)) {
+    throw new Error("invalid seat name; pass --seat <name>");
+  }
+  if (lstat(path.join(target, STATE))) {
+    const previous = parseJson(readRegular(checked(target, STATE)), STATE);
+    if (Array.isArray(previous.packages)) {
+      for (const p of previous.packages) {
+        if (!verified.packages.some((next) => next.name === p.name)) {
+          throw new Error("current hotpack includes " + p.name + "; cut the next hotpack with --with-grok-bot or graduate first");
+        }
+      }
+    }
+  }
+  checkRoot(target, true);
+
+  return transaction(target, () => {
+    removePath(checked(target, ARTIFACTS, "dir"));
+    fs.mkdirSync(checked(target, ARTIFACTS, "dir"), { recursive: true });
+    for (const p of verified.packages) {
+      atomicWrite(artifactPath(path.join(target, ARTIFACTS), p.filename), p.data);
+    }
+    writeJson(checked(target, ARTIFACTS + "/" + MANIFEST), verified.manifest);
+    installPackages(target, verified.packages.map((p) => ({
+      name: p.name,
+      spec: path.join(target, ARTIFACTS, p.filename),
+    })));
+
+    const packages = verified.packages.map((p) => recorded(p, p.files, ARTIFACTS + "/" + p.filename));
+    verifyInstalled(target, packages);
+    wearInstalled(target);
+    verifyInstalled(target, packages);
+
+    const core = packages.find((p) => p.name === "0xray");
+    const state = {
+      kind: "hotpack",
+      commit: verified.manifest.commit,
+      ref: verified.manifest.ref,
+      sha256: core.sha256,
+      wornAt: new Date().toISOString(),
+      seat,
+      tarball: core.tarball,
+      packages,
+    };
+    writeJson(checked(target, STATE), state);
+    fs.rmSync(checked(target, GRADUATED), { force: true });
+    return runDoctor(target);
+  });
+}
+
+function normalizeRegistry(value) {
+  let u;
+  try { u = new URL(value || DEFAULT_REGISTRY); }
+  catch { throw new Error("invalid npm registry URL"); }
+  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname);
+  if ((u.protocol !== "https:" && !(u.protocol === "http:" && loopback)) || u.username || u.password || u.search || u.hash) {
+    throw new Error("npm registry must be an HTTPS URL (HTTP is allowed only on loopback)");
+  }
+  return u.href.endsWith("/") ? u.href : u.href + "/";
+}
+
+function requestedVersion(value) {
+  const v = value || "latest";
+  if (!VERSION.test(v) && !/^[A-Za-z][A-Za-z0-9._-]*$/.test(v)) {
+    throw new Error("graduate requires a published version or dist-tag: " + v);
+  }
+  return v;
+}
+
+function verifyRegistryIntegrity(data, integrity) {
+  if (typeof integrity !== "string" || !integrity) throw new Error("registry package has no integrity metadata");
+  const entries = integrity.split(/\s+/).filter(Boolean);
+  for (const alg of ["sha512", "sha256"]) {
+    const matching = entries.filter((e) => e.startsWith(alg + "-"));
+    if (!matching.length) continue;
+    const actual = crypto.createHash(alg).update(data).digest("base64");
+    if (!matching.some((e) => e === alg + "-" + actual)) throw new Error("registry tarball integrity mismatch");
+    return;
+  }
+  throw new Error("registry package has no supported integrity metadata");
+}
+
+function graduate(opts = {}) {
+  const target = checkRoot(opts.dir || process.cwd());
+  preflightTarget(target);
+  const stateFile = checked(target, STATE);
+  if (!lstat(stateFile)) throw new Error("this repo or seat is not wearing a hotpack");
+  const previous = parseJson(readRegular(stateFile), STATE);
+  if (previous.kind !== "hotpack" || !Array.isArray(previous.packages) || !previous.packages.some((p) => p.name === "0xray")) {
+    throw new Error("invalid " + STATE);
+  }
+  const registry = normalizeRegistry(opts.registry);
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "xray-hotpack-graduate-"));
+  try {
+    const releases = [];
+    for (const p of previous.packages) {
+      if (!Object.prototype.hasOwnProperty.call(PACKAGES, p.name)) throw new Error("unsupported package in hotpack state");
+      const wanted = requestedVersion(p.name === "0xray" ? opts.version : opts.grokBotVersion);
+      const raw = run("npm", ["view", p.name + "@" + wanted, "--json", "--registry", registry], temp);
+      let meta;
+      try { meta = JSON.parse(raw); }
+      catch { throw new Error("invalid registry metadata for " + p.name); }
+      if (Array.isArray(meta)) {
+        if (meta.length !== 1) throw new Error("ambiguous registry release for " + p.name);
+        meta = meta[0];
+      }
+      if (!meta || meta.name !== p.name || typeof meta.version !== "string" || !VERSION.test(meta.version)) {
+        throw new Error("published registry release not found for " + p.name + "@" + wanted);
+      }
+      if (VERSION.test(wanted) && meta.version !== wanted) throw new Error("registry returned a different version for " + p.name);
+      const dest = fs.mkdtempSync(path.join(temp, "release-"));
+      run("npm", ["pack", p.name + "@" + meta.version, "--ignore-scripts", "--pack-destination", dest, "--registry", registry], temp);
+      const packed = fs.readdirSync(dest);
+      if (packed.length !== 1) throw new Error("could not download registry release for " + p.name);
+      const data = readRegular(artifactPath(dest, packed[0]));
+      verifyRegistryIntegrity(data, meta.dist && meta.dist.integrity);
+      const files = archivePackage(data, meta);
+      releases.push({
+        name: p.name, version: meta.version, sha256: sha(data), bytes: data.length,
+        integrity: meta.dist.integrity, files,
+      });
+    }
+
+    return transaction(target, () => {
+      installPackages(target, releases.map((p) => ({ name: p.name, spec: p.name + "@" + p.version })), registry);
+      const packages = releases.map((p) => ({ ...recorded(p, p.files), integrity: p.integrity }));
+      verifyInstalled(target, packages);
+      const consumer = parseJson(readRegular(checked(target, "package.json")), "package.json");
+      for (const p of releases) {
+        const dep = consumer.dependencies && consumer.dependencies[p.name];
+        if (dep !== p.version) throw new Error("graduation did not pin " + p.name + " to the registry release");
+      }
+      wearInstalled(target);
+      verifyInstalled(target, packages);
+      writeJson(checked(target, GRADUATED), {
+        kind: "graduated",
+        registry,
+        graduatedAt: new Date().toISOString(),
+        seat: previous.seat,
+        previousCommit: previous.commit,
+        packages,
+      });
+      fs.unlinkSync(checked(target, STATE));
+      removePath(checked(target, ARTIFACTS, "dir"));
+      return runDoctor(target);
+    });
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+}
+
+function doctor(opts = {}) {
+  const target = checkRoot(opts.dir || process.cwd());
+  const s = status({ dir: target });
+  if (!s.ok) throw new Error(formatStatus(s));
+  return runDoctor(target);
+}
+
+function usage(program = "0xray") {
+  return [
+    "usage: " + program + " hotpack <cut|wear|status|doctor|graduate> [options]",
+    "",
+    "  cut [--dir <repo>] [--out <dir>] [--ref <ref>] [--with-grok-bot] [--sign-key <file>]",
+    "  wear <tarball|dir|hotpack-manifest.json> [--dir <target>] [--seat <seat>] [--manifest <file>] [--public-key <file>]",
+    "  status [--dir <target>]",
+    "  doctor [--dir <target>]",
+    "  graduate [--dir <target>] [--version <version>] [--grok-bot-version <version>] [--registry <url>]",
+    "",
+    "All commands accept --json. Graduate only after Dist GO and the npm release.",
+    "",
+  ].join("\n");
+}
+
+function main(argv, program = "0xray") {
+  const previousQuiet = quiet;
+  try {
+    let command = argv[0];
+    if (!command || command === "help" || command === "--help" || command === "-h") {
+      process.stdout.write(usage(program));
+      return 0;
+    }
+    if (command === "install") command = "wear";
+    if (command === "prove") command = "doctor";
+    const allowed = {
+      cut: ["dir", "out", "ref", "with-grok-bot", "sign-key", "json"],
+      wear: ["dir", "seat", "manifest", "public-key", "json"],
+      status: ["dir", "json"],
+      doctor: ["dir", "json"],
+      graduate: ["dir", "version", "grok-bot-version", "registry", "json"],
+    };
+    if (!Object.prototype.hasOwnProperty.call(allowed, command)) throw new Error("unknown hotpack command: " + command);
+    const opts = {};
+    const positional = [];
+    for (let i = 1; i < argv.length; i++) {
+      const arg = argv[i];
+      if (arg === "--help" || arg === "-h") {
+        process.stdout.write(usage(program));
+        return 0;
+      }
+      if (arg.startsWith("--")) {
+        const eq = arg.indexOf("=");
+        const key = eq === -1 ? arg.slice(2) : arg.slice(2, eq);
+        if (!allowed[command].includes(key)) throw new Error("unknown option for hotpack " + command + ": --" + key);
+        const prop = key.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+        if (Object.prototype.hasOwnProperty.call(opts, prop)) throw new Error("duplicate option: --" + key);
+        if (key === "json" || key === "with-grok-bot") {
+          if (eq !== -1) throw new Error("--" + key + " does not take a value");
+          opts[prop] = true;
+        } else {
+          const value = eq === -1 ? argv[++i] : arg.slice(eq + 1);
+          if (value === undefined || value === "" || (eq === -1 && value.startsWith("--"))) throw new Error("--" + key + " needs a value");
+          opts[prop] = value;
+        }
+      } else if (arg.startsWith("-")) {
+        throw new Error("unknown option: " + arg);
+      } else {
+        positional.push(arg);
+      }
+    }
+    quiet = Boolean(opts.json);
+    if (command === "wear" ? positional.length !== 1 : positional.length !== 0) {
+      throw new Error("unexpected or missing argument for hotpack " + command + "\n" + usage(program).trim());
+    }
+    let result;
+    if (command === "cut") result = cut(opts);
+    else if (command === "wear") result = wear(positional[0], opts);
+    else if (command === "status") result = status(opts);
+    else if (command === "doctor") result = doctor(opts);
+    else result = graduate(opts);
+
+    if (opts.json) process.stdout.write(JSON.stringify(result, null, 2) + "\n");
+    else if (command === "cut") {
+      process.stdout.write("hotpack: cut " + result.manifest.commit + " -> " + result.manifestPath + "\n");
+      for (const p of result.manifest.packages) process.stdout.write("  " + p.name + "@" + p.version + " " + p.filename + " sha256 " + p.sha256 + "\n");
+    } else process.stdout.write(formatStatus(result) + "\n");
+    return result.ok ? 0 : 1;
+  } catch (e) {
+    process.stderr.write(program + " hotpack: FAIL: " + (e && e.message ? e.message : String(e)) + "\n");
+    return 1;
+  } finally {
+    quiet = previousQuiet;
+  }
+}
+
+module.exports = { cut, wear, status, doctor, graduate, verifyHotpack, formatStatus, main };
+if (require.main === module) process.exitCode = main(process.argv.slice(2));

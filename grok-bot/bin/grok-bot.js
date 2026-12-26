@@ -2,7 +2,10 @@
 'use strict';
 
 const args = process.argv.slice(2);
-if (args[0] === 'range') {
+if (args[0] === 'hotpack') {
+  const { runHotpackCli } = require('../lib/hotpack-cli.cjs');
+  process.exitCode = runHotpackCli(args.slice(1));
+} else if (args[0] === 'range') {
   import('../lib/pulsar-game.mjs')
     .then((mod) => {
       process.exitCode = mod.runRangeCli(args.slice(1));
