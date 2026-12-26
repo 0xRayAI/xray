@@ -90,7 +90,7 @@ describe('wear fixtures for mill, sound, and git', () => {
       expect(ids[1]).toEqual(ids[2]);
       expect(ids[0]).toContain('plant');
       expect(reports[0].checks.find((check) => check.id === 'consumer-wear')?.detail).toContain(
-        'hooks skipped because this folder is not a git work tree',
+        'Cursor hooks installed (.cursor/hooks.json); git hooks skipped (non-git directory)',
       );
       expect(reports[2].checks.find((check) => check.id === 'consumer-wear')?.detail).not.toContain(
         'hooks skipped',

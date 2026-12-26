@@ -14,6 +14,7 @@ const requireCjs = createRequire(import.meta.url);
 const suitSeat = requireCjs("../../../scripts/node/suit-seat.cjs") as {
   fastenedPlantSkills: (cwd: string) => string[];
   isGitWorkTree: (cwd: string) => boolean;
+  nonGitHooksDetail: (cwd: string) => string;
 };
 const mintSuit = requireCjs("../../../scripts/foundry/mint-suit.cjs") as {
   staleShippedSkillBodies: (cwd: string, packageRoot: string) => string[];
@@ -66,7 +67,7 @@ export const CONSUMER_HOOK_PATHS = [
   ".cursor/hooks/xray-cloud-hook.sh",
 ] as const;
 
-export const HOOKS_SKIPPED_DETAIL = "hooks skipped because this folder is not a git work tree";
+export const HOOKS_SKIPPED_DETAIL = "git hooks skipped (non-git directory)";
 
 export const MILL_PLANT_SKILLS = ["mill", "inspect"] as const;
 
@@ -196,13 +197,14 @@ export function collectValidateReport(cwd: string): ValidateReport {
       ? CONSUMER_WEAR_PATHS
       : CONSUMER_WEAR_PATHS.filter((rel) => !hookPaths.has(rel));
     const missingWear = requiredWear.filter((p) => !checkPath(cwd, p));
+    const nonGitDetail = gitTree ? "" : suitSeat.nonGitHooksDetail(cwd);
     const wearDetail = gitTree
       ? missingWear.length === 0
         ? "AGENTS.md · .mcp.json · .xray · .cursor/hooks.json · .cursor/hooks/*.sh"
         : `missing ${missingWear.join(", ")}`
       : missingWear.length === 0
-        ? `AGENTS.md · .mcp.json · .xray · ${HOOKS_SKIPPED_DETAIL}`
-        : `missing ${missingWear.join(", ")}; ${HOOKS_SKIPPED_DETAIL}`;
+        ? `AGENTS.md · .mcp.json · .xray · ${nonGitDetail}`
+        : `missing ${missingWear.join(", ")}; ${nonGitDetail}`;
     checks.push({
       id: "consumer-wear",
       ok: missingWear.length === 0,

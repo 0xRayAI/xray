@@ -164,7 +164,31 @@ function git(cwd, args) {
 function assertClean(root) {
   const status = git(root, ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignore-submodules=none"]);
   if (status.length > 0) {
-    throw new Error("refusing to cut a hotpack from a dirty tree; commit or remove changes first");
+    const records = status.split("\0");
+    const files = [];
+    for (let i = 0; i < records.length; i += 1) {
+      const record = records[i];
+      if (!record) continue;
+      const code = record.slice(0, 2);
+      let file = record.slice(3);
+      // With -z, a rename or copy is followed by a separate original-path record.
+      if (code.includes("R") || code.includes("C")) {
+        const original = records[++i];
+        if (original) file = original + " -> " + file;
+      }
+      files.push(file);
+    }
+    const limit = 10;
+    const shown = files.slice(0, limit).map((file) => {
+      const bounded = file.length > 300 ? file.slice(0, 300) + "..." : file;
+      return /[\x00-\x1f\x7f]/.test(bounded) ? JSON.stringify(bounded) : bounded;
+    });
+    const remaining = files.length - shown.length;
+    throw new Error(
+      "refusing to cut a hotpack from a dirty tree; commit or remove changes first:\n" +
+      shown.map((file) => "  " + file).join("\n") +
+      (remaining > 0 ? "\n  ... and " + remaining + " more" : ""),
+    );
   }
   const flags = git(root, ["ls-files", "-v", "-z"]).split("\0").filter(Boolean);
   for (const entry of flags) {

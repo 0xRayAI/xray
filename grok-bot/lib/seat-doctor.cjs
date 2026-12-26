@@ -181,6 +181,14 @@ function repertoirePackage(cwd) {
   return candidates.find((file) => fs.existsSync(file)) || null;
 }
 
+function countRepertoireSignals(file) {
+  const data = readJson(file);
+  if (Array.isArray(data?.signals)) return data.signals.length;
+  if (Array.isArray(data)) return data.length;
+  return null;
+}
+
+// Match STATION.md: the worn project copy wins over configured and packaged signals.
 function probeRepertoire(cwd) {
   const pkgPath = repertoirePackage(cwd);
   if (!pkgPath) {
@@ -190,14 +198,29 @@ function probeRepertoire(cwd) {
     };
   }
   const pkg = readJson(pkgPath) || {};
-  const signalsFile = path.join(path.dirname(pkgPath), 'data', 'curated_signals.json');
-  const signalsJson = readJson(signalsFile);
-  const signals = Array.isArray(signalsJson?.signals) ? signalsJson.signals.length : null;
+  const packageFile = path.join(path.dirname(pkgPath), 'data', 'curated_signals.json');
+  const packaged = readJson(packageFile);
+  const packagedSignals = Array.isArray(packaged?.signals) ? packaged.signals.length : null;
+  const projectFile = path.join(cwd, '.xray', 'state', 'repertoire', 'curated_signals.json');
+  const features = readJson(path.join(cwd, '.xray', 'features.json'));
+  const configured = features?.memory_routing?.config?.signalsPath;
+  let signals = packagedSignals;
+  let signalsSource = 'package';
+  if (fs.existsSync(projectFile)) {
+    signals = countRepertoireSignals(projectFile);
+    signalsSource = 'project';
+  } else if (typeof configured === 'string' && configured) {
+    const configuredFile = path.resolve(cwd, configured);
+    signals = countRepertoireSignals(configuredFile);
+    signalsSource = configuredFile === path.resolve(packageFile) ? 'package' : 'configured';
+  }
   return {
     status: 'on',
     name: typeof pkg.name === 'string' ? pkg.name : '@0xray/repertoire',
     version: typeof pkg.version === 'string' ? pkg.version : null,
     signals,
+    signalsSource,
+    packagedSignals,
   };
 }
 
@@ -968,11 +991,16 @@ function pinnedRoots(data) {
 function probeBridges(cwd, home) {
   const here = path.resolve(cwd);
   const hits = [];
+  const seen = new Set();
   for (const file of bridgeFiles(cwd, home)) {
     const data = readJson(file);
     if (!data) continue;
     for (const root of pinnedRoots(data)) {
-      if (root !== here) hits.push({ file, root });
+      if (root === here) continue;
+      const key = JSON.stringify([file, root]);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      hits.push({ file, root });
     }
   }
   if (hits.length === 0) return { status: 'ok', hits: [] };
@@ -1132,7 +1160,18 @@ function formatDoctor(report) {
   else if (report.goggles && report.goggles.status === 'off') lines.push(`Goggles: FAIL — ${report.goggles.detail}`);
   lines.push('');
   if (report.repertoire.status === 'on') {
-    const sig = report.repertoire.signals == null ? '' : ` — ${report.repertoire.signals} signals`;
+    let sig = report.repertoire.signals == null ? '' : ` — ${report.repertoire.signals} signals`;
+    const source = report.repertoire.signalsSource;
+    if (source === 'project' || source === 'configured') {
+      const where = source === 'project' ? '.xray/state/repertoire/curated_signals.json' : 'configured signals file';
+      const packaged = report.repertoire.packagedSignals;
+      if (!sig) sig = ' — signals unavailable';
+      sig += ' (' + where;
+      if (packaged != null) sig += '; ' + packaged + ' packaged signals';
+      sig += ')';
+    } else if (sig && source === 'package') {
+      sig += ' (packaged)';
+    }
     lines.push(
       `Repertoire: on — ${report.repertoire.name}@${report.repertoire.version || '?'}${sig}`,
     );
@@ -1140,7 +1179,10 @@ function formatDoctor(report) {
     lines.push(`Repertoire: miss — ${report.repertoire.detail}`);
   }
   if (report.bridges && report.bridges.status === 'warn') {
-    lines.push(`Bridges: WARN — points outside this folder: ${report.bridges.detail}`);
+    const detail = Array.isArray(report.bridges.hits) && report.bridges.hits.length > 0
+      ? [...new Set(report.bridges.hits.map((hit) => hit.file + ' -> ' + hit.root))].join('; ')
+      : report.bridges.detail;
+    lines.push('Bridges: WARN — points outside this folder: ' + detail);
   } else if (report.bridges) {
     lines.push('Bridges: ok');
   }

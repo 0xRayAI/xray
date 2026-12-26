@@ -18,7 +18,7 @@ describe('doctor wear proof and goggles', () => {
     writeFileSync(path.join(dir, '.xray', 'state', 'cursor-hook-wear', 'meta.json'), '{}\n');
     const metaOnly = runDoctor(dir);
     expect(metaOnly.text).toContain('not worn');
-    expect(metaOnly.text).not.toContain('worn (no git: hooks skipped)');
+    expect(metaOnly.text).not.toContain('worn (Cursor hooks not installed; git hooks skipped (non-git directory))');
     // No package or repertoire installed: hard errors exit 1 (#1482).
     expect(metaOnly.exitCode).toBe(1);
 
@@ -34,7 +34,7 @@ describe('doctor wear proof and goggles', () => {
     writeFileSync(path.join(dir, 'foundry.json'), `${JSON.stringify({ plant: 'sound' })}\n`);
     for (const name of ['sound', 'sound-inspect', 'sound-mixer']) skill(dir, name);
     const result = runDoctor(dir);
-    expect(result.text).toContain('worn (no git: hooks skipped)');
+    expect(result.text).toContain('worn (Cursor hooks not installed; git hooks skipped (non-git directory))');
     expect(result.text).not.toContain('not worn');
     // No package or repertoire installed: hard errors exit 1 (#1482).
     expect(result.exitCode).toBe(1);
