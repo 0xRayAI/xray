@@ -2,8 +2,23 @@
 
 ## [Unreleased]
 
-- Tree-walker kit v2 & OP-PROC change gate: added binary Track 1 (Fast Direct) vs Track 2 (Mandatory Pre-Code Tree-Preview Gate) routing, `templates/PRE-CODE-PREVIEW.md`, parallel-UI SSOT guardrails, single authoritative deep review, clean-baseline rollback with reverted-leaf diff (`RELEASE-SYNC.md`), and additive `tree-tool.mjs` checks (`--repo`, `--strict`, `--json`, top-level `rules` + `R-A+R-B` composites, `coverage`/`coverageFiles`, `verify` `click` alias and branching `prev`).
+## [0.1.42] - 2026-12-26
 
+### Added
+
+- The verification kit now connects each project rule to its implementation and test evidence, and checks that the evidence still matches the current code. Larger changes can be planned with a new template before writing code, and rollback guidance explains how to keep previously merged rule fixes.
+- Added reusable checks for circular imports, dependencies between code layers, multiple modules writing to the same data, user interface consistency, and API contracts.
+- Added a browser check that verifies a built web app loads without errors, and an end-to-end test runner that fails when tests are skipped, flaky, or missing. New templates help write tests for migrating existing data and testing complete user flows.
+- Added tools that report check results to the team board and verify that recent passing results and agent activity were recorded before work is handed off or a session ends.
+- Added a guide for helping agents keep their standing working rules in long-term memory across conversations.
+
+### Fixed
+
+- A verification record that was never issued is no longer treated as proof that the current code was tested.
+- User interface checks no longer mistake generic TypeScript arrow functions in TSX files for rendered elements.
+- The browser check now rejects an invalid minimum content length instead of skipping the check for an empty page.
+
+---
 
 ## [0.1.41] - 2026-12-21
 
