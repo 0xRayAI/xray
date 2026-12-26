@@ -1,41 +1,53 @@
 ## [Unreleased]
 
-- `0xray mcp <server>` forwards only the shared non-secret MCP env allowlist to the spawned server instead of the whole parent env. Ambient secrets such as `XRAY_API_KEY`, `GITHUB_TOKEN`, and `DYNAMO_RECEIPT_KEY` no longer reach the child. `governance` keeps `GOVERNANCE_API_KEY` and the HTTP transport settings (`MCP_PORT`, `MCP_HOST`, `MCP_ALLOWED_HOSTS`), and `skills` keeps `MCP_PORT` and `MCP_HOST`. The allowlist lives in one shared `buildMcpServerEnv` helper used by both the CLI launcher and `ProcessSpawner`. (#1460)
-- Added the Overlay 4 & 5 gates (`#1466`): `check:dist-boot` (`scripts/dist-boot-check.mjs`, kit `tools/dist-boot-check.mjs`) boots a compiled `dist/` in headless Chromium and fails on a missing `dist/index.html`, any uncaught pageerror, or an empty root; `test:exo-e2e` (`scripts/run-exo-e2e.mjs`, kit `tools/run-exo-e2e.mjs`) is a zero-skip Playwright gate that exits 1 with `EXO_E2E_GATE_BLOCK` on skipped, empty, failed, flaky, or unparsable runs. Ships the kit templates `legacy-state-migration.template.test.ts` and `exo-hand-walk.template.spec.ts` (3-layer boundary proof, no soft-pass timeout fallbacks, Entry Point x Variant x Lifecycle matrix). The Overlay 4 & 5 guardrail tests run in the Quality Checks CI job.
-- Added the Overlay 2 & 3 gates as check:ui-contracts (scripts/check-ui-contracts.mjs, implemented in the tree-walker kit as tools/check-ui-contracts.mjs, configured by scripts/ui-contracts.json): a <= 1 useState owner scan per shared flag, a static JSX-gate ban, a leaf check for zero-runtime-import external API contract modules, a contradiction / dead-branch scan, a single warning-banner slot check, and an internal brand-leak scan. Ships kit templates for the pure truth-table predicate, the shared single-line action bar, and the leaf contract module with a runtime drift validator. The kit's source-file walk is now the shared walkSourceFiles export of check-layer-dag.mjs. (#1465)
-- Added the Overlay 1 gates: `check:dag` (one-way layer DAG and circular-import ratchet with `scripts/layer-dag-allowlist.json`, run before `npm test`), `check:burndown` (fails when an allowlist grows past its high-water count or current debt regresses; `--prune-baseline` drops drained entries), and `check:writers` (single-writer ratchet over `scripts/single-writer-boundaries.json`). The implementations ship in the tree-walker kit. (#1464)
-- Added `merkle-tree-check --strict`, a checked-in Merkle domain-map and walk-record checker built on the tree-walker kit `tree-tool.mjs`. It fails on stored leaf, choice, component, invariant, or root hash drift, a stale stored `codeHash`, a missing, historical, or mismatched walk receipt or root, a stale walk `codeHash`, and a receipt tier below the leaf's required tier. `npm run check:merkle` runs it in CI over `docs/merkle/`. (#1395)
-- Reconciled the Merkle domain maps with `main` at `b4dc220b`: D2 `L-D2-09`, `L-D2-11`, `L-D2-18`, and `L-D2-26` and D3 `L-D3-05`, `L-D3-10`, and `L-D3-23` now record the shipped behavior, `INV-D3-03` is ok, and D1 `C4.1-L4` points at `isDestructiveShellCommand`. The stale abstain-ballot walk receipt is retired and re-issued as `STEPS-b4dc220b-mergeVotes.md`, so `verify --strict` passes against the D2 root. (#1456, #1458)
-- Hardened the constitution destructive-shell gate against long flags (`--recursive --force`), quoted root targets, `--no-preserve-root`, `~`, and `$HOME`; deduplicated `xrayPackageRoot` into `scripts/helpers/find-project-root.mjs` and `moduleInvokedDirectly` into `src/utils/runtime-helpers.mjs`; replaced the always-true `0xray health` Configuration Files check with JSON validation of present optional consumer configs; hardened `ProcessSpawner` (`shell: false`, dropped `NODE_PATH`, loader-var denylist on `config.env`, NUL-byte and empty-command guards); aligned `grok-bot/OP-PROC.md` line 102 with the Tier 1/bundle-head rule (#1410); updated `lookout`/`rivet` routing needles to `@lookout0x`/`@rivet0x` (#1299); and removed the shipped `TODO` stub from `src/integrations/grok/hooks/pre-tool-use.js` (#1317). (#1457)
-- Spawned MCP children receive an explicit allowlist of non-secret `XRAY_*` and `GOVERNANCE_*` runtime vars (paths, modes, flags, log settings, model names, endpoints) instead of every var with those prefixes. API keys, secrets, and tokens such as `XRAY_API_KEY`, `GOVERNANCE_API_KEY`, `XRAY_LLM_API_KEY`, `XRAY_GOVERNANCE_LLM_API_KEY`, `XRAY_JWT_SECRET`, `XRAY_ENCRYPTION_KEY`, and `XRAY_RELOAD_TOKEN` no longer reach the child from the parent env. (#1455)
-- The worn-turn plate names `evaluatePreToolGate` as the single Cursor Codex 11 and 29 check, and the line refs match the current hooks. (#1428)
-- The apex hero test matches the alt the page already ships, `0xRay v4 suit, hand raised`. `pid_alive` treats a pid above the signed 32-bit maximum as not alive. Skill text and the direct model share one vote parser, so a header `needs_revision` stays and a decision inside the reasoning body does not count. The memory-optimization fix calls `analyze-memory`.
-- Spawned children keep `PATH` when the host spells it `Path`, and the runtime prefixes. The security-by-design rule flags a long hardcoded password, secret, or api key.
-- Nine MCP servers start through the shared direct-run check. Codex terms that a static rule already owns are not registered a second time. Term 2 flags a temporary patch, boilerplate, bridge, or unfinished implementation. Routing and the violation fixer name live skills. `install`, `init`, and `fix` run the project setup. Spawned MCP children keep `XRAY_`, `DYNAMO_`, and `GOVERNANCE_` env. The Grok pre-tool hook uses the shared write extractor, including `content` and `filePath`.
-- The constitution shell gate blocks the fork bomb, `rm -fr /`, `rm -rf /*`, `rm -r -f /`, a root written with extra slashes or a trailing dot, and `--` before that path. A wipe of a directory under `/tmp` stays allowed.
-- A direct OpenClaw hook or integration run follows the real path, so a `/tmp` or `/var` alias still enters main.
-- Doctor reports an exit-gate crash when the packed gate cannot load a module.
-- A plate path on a consumer repo does not resolve to an internal card.
-- The `0xray-integration` bin is retired. Importing the integration script does not run it.
-- Installed OpenClaw and Hermes hooks load `pre-tool-speak.mjs` from the resolved package root.
-- Importing the enforcer no longer builds it. The nucleus barrel loads plugin servers only when asked. Memory routing starts inside scoreAndRoute. Health exits 1 when a required check fails. Capabilities names each agent once. Dead test paths and jsonwebtoken are gone. The packed grok-bot command includes the libs it requires. MCP servers no longer crash when argv has no script path.
-- A failed plugin registration is named in `failed`. `0xray mcp` exits 1 on spawn error or a signal, and forwards SIGINT and SIGTERM. An unknown command exits 1 instead of throwing. The package no longer lists `scripts/integrations/`.
-- A line comment with no newline no longer restarts the nesting scan, and quotes keep their own delimiter.
-- A rule whose dependencies are not met is not marked executed. `error-resolution` and `loop-safety` use their real rule ids.
-- A confer todo id must be one path segment, so the ask file stays under `.xray/state`.
-- `GovernHTTPAdapter` keeps the listening server and closes it on shutdown.
-- `invokeAgent` clears its orchestrator timeout when the call settles.
-- The enforcer term-count fallback is 70, the same fallback as the codex policy.
-- `package.json` exports `0xray/nucleus` as well as `0xray/nucleus/*`.
-- Rule loading shares one in-flight promise. Security by Design, Import Consistency, and Module System Consistency are blocking, matching the codex.
-- A lens card lookup passes the project root, so a consumer repo is not served an internal card name.
-- Host tool extractors read `content`, `target_file`, and `filePath`.
-- The pack check requires `governance.server.js`, `enforcer-tools.server.js`, and `registry.json`.
-- `handleGovernRequest` keeps `timeoutMs`, `maxAbstentionThreshold`, and `metamorphosisThreshold` from the caller. A direct option still overrides the request (INV-D2-01).
-- The published package includes `house/live/tools/packet-body.mjs` and `house/live/feed/cloud_line.py` next to `exit-gate.mjs` and `live-inbox` (INV-D1-04).
-- A Critical moral reject and a unanimous reject stay reject when the metamorphosis score is low. The score only moves an approve down to needs_revision (INV-D2-02).
-- `archive-logs --dry-run` passes dry-run into `archiveLogFiles` and does not copy, compress, or delete logs (INV-D3-02).
-- A read-only `/govern` no longer leaves `skipApply` on the shared inference cycle. The next `getInstance` call with no options clears it, so a later `/apply` can apply. An explicit later option such as `force` still keeps `skipApply` (INV-D3-01).
+## [4.2.6] - 2026-12-26
+
+### Security
+
+- Fixed a command injection vulnerability in skill installation through the CLI and MCP, and in the Hermes bridge's skill installation and registry commands. These commands now run programs directly without a shell and pass only the environment variables they need. The installer also keeps files inside the intended directories, including when symbolic links are involved.
+- MCP servers started with `0xray mcp <server>`, and other MCP child processes, now receive only an approved list of environment variables instead of inheriting your API keys and tokens. The governance server still receives its own `GOVERNANCE_API_KEY`, and the governance and skills servers still receive their HTTP settings.
+- If a Grok hook that checks tool use is missing or fails to load, the action is now denied. Session start and end hooks continue with a warning so a broken hook does not prevent a session from starting or ending.
+- `0xray doctor` now exits with a non-zero status when it finds an error, so scripts and CI can detect setup problems. Informational warnings do not change the exit status.
+- On a Bifrost board with public viewing enabled (`PUBLIC=1`), anonymous visitors can still read public pages and history, but changing data requires an authenticated session.
+- `inference_governance.enabled` is now the single switch for sending proposals to the external Dynamo governance service. It is off by default, and when it is off no requests are sent. When it is on and the external service is required but unavailable, the proposal is not approved. Proposals with no agent reviews are sent as unreviewed. Witness remains a record-only feature and does not take part in governance votes.
+- MCP server installation and CLI script execution also run without a shell, and MCP server names that would install outside the installation directory are rejected.
+- The OpenClaw API server now rejects request bodies larger than 1 MB and enforces its configured rate limit.
+- Protection against destructive shell commands now covers more forms of deleting the root directory or home directory. The shared process launcher now runs child processes without a shell and rejects environment variables that can inject code when they start.
+- Project inspection through MCP is read-only and no longer exposes board cards from other projects.
+
+### Added
+
+- New checks link each project rule to the code that implements it and to recorded test evidence. They detect when the code or the evidence is out of date, when a test record was never issued, or when the evidence is weaker than the rule requires.
+- New checks catch circular imports, dependencies that point the wrong way between layers, and multiple modules writing to the same protected data. Existing exceptions can be removed over time, and the checks prevent new exceptions from being added.
+- New user interface checks catch duplicate state, inconsistent handling of warnings, and mismatches with API contracts.
+- A browser check opens a built web app and fails if the page does not load or renders nothing. Every pull request now runs this check against the built dashboard. An end-to-end test runner fails if tests are skipped, flaky, or missing.
+- Automated checks can report their results to the team board. Additional checks confirm that recent passing results and agent activity were recorded, including at the end of a session.
+- The `live-inbox --jira` option records Jira issue changes on the team board.
+- Published the [0xRay v5 roadmap](https://github.com/0xRayAI/xray/blob/main/docs/strategy/2026-12-0xray-v5-roadmap.md), describing planned work for the next major version.
+- `@0xray/grok-bot` is updated to `0.1.42`. See its [changelog](https://github.com/0xRayAI/xray/blob/main/grok-bot/CHANGELOG.md).
+
+### Changed and fixed
+
+- Removed five circular dependencies between TypeScript types, reducing the remaining circular dependency groups from seven to two.
+- Governance decisions preserve rejections, keep the caller's timeout and voting options, and no longer let a read-only review prevent a later request from applying changes.
+- `archive-logs --dry-run` no longer copies, compresses, or deletes log files.
+- Repeated checks of Grok tool calls no longer miss matches, and hooks read file content and paths from more kinds of tool requests.
+- `0xray health` now validates configuration files and exits with an error when a required check fails.
+- `0xray mcp` forwards termination signals, exits with an error when a server fails to start, and no longer crashes in several startup cases. Unknown commands exit with an error, and failed plugin registrations name the plugin.
+- Importing integration and enforcement modules no longer starts them automatically. Shutdown now closes governance servers and clears agent timeouts.
+- The published packages include missing files needed by installed hooks and the agent setup kit, and no longer include unused MCP source files.
+
+### Removed
+
+- Removed unused MCP servers, including `framework-help`, and the unimplemented `publish-agent` and `credible init` commands.
+- Retired the `0xray-integration` executable.
+
+### Upgrade notes
+
+- Skill installation accepts a registered source name, GitHub `owner/repo`, or `https://github.com/owner/repo`. SSH URLs and other Git hosts are no longer accepted. To install from a subdirectory, use the repository URL with `--path`.
+- MCP servers that relied on other environment variables from the parent process may need to be reconfigured, because only approved variables are now forwarded.
+
+---
 
 ## [4.2.5] - 2026-12-21
 
