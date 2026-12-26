@@ -11,6 +11,7 @@ const path = require("path");
 const SUIT_BOARD = "https://bifrost.0xray.dev";
 const SEAT_NAME = /^[a-z0-9-]{2,16}$/;
 const { execFileSync } = require("child_process");
+const legacyCursor = require("./cursor-legacy-hooks.cjs");
 const {
   wantsCostume,
   isIsolatedHome,
@@ -1477,6 +1478,23 @@ function mergeCloudSafeCursorHooks(existing) {
   next.version = 1;
   for (const [name, entries] of Object.entries(CLOUD_SAFE_CURSOR_HOOKS.hooks)) {
     const current = next.hooks[name];
+    if (Array.isArray(current) && current.some((h) => legacyCursor.isKnownLegacyCursorEntry(name, h, true))) {
+      // Replace only known legacy entries; keep every custom user hook in place.
+      let replaced = current.some((h) => h && h.command === entries[0].command);
+      const migrated = [];
+      for (const h of current) {
+        if (legacyCursor.isKnownLegacyCursorEntry(name, h, true)) {
+          if (!replaced) {
+            migrated.push({ ...entries[0] });
+            replaced = true;
+          }
+          continue;
+        }
+        migrated.push(h && h.command === entries[0].command && entries[0].failClosed ? { ...h, failClosed: true } : h);
+      }
+      next.hooks[name] = migrated;
+      continue;
+    }
     const leftover = Array.isArray(current) && current.some((h) => isEnvAssignmentCursorCommand(h && h.command));
     const missingRelative =
       !Array.isArray(current) || !current.some((h) => isRelativeCursorHookCommand(h && h.command));
@@ -1556,6 +1574,7 @@ function fastenCursorHooksAt(targetDir, packageRoot, log) {
   try {
     return fastenCursorHooksAtUnsafe(targetDir, packageRoot, log);
   } catch (err) {
+    if (err && err.legacyCursorRefusal) throw err;
     log("cursor-bridge", "workspace fasten skipped", "warn", {
       target: targetDir,
       error: err && err.message ? err.message : String(err),
@@ -1575,14 +1594,51 @@ function writeCursorProjectMcp(targetDir, log) {
   return true;
 }
 
+function preflightLegacyCursorHooks(targetDir, allowSource = false) {
+  const hooksPath = path.join(targetDir, ".cursor", "hooks.json");
+  if (!fs.existsSync(hooksPath)) return false;
+  const text = fs.readFileSync(hooksPath, "utf8");
+  let parsed;
+  try {
+    parsed = JSON.parse(stripJsonComments(text));
+  } catch {
+    return false; // The existing writer reports malformed files.
+  }
+  const info = legacyCursor.assertNoModifiedLegacyCursorHooks(parsed, hooksPath, allowSource);
+  if (info.known.length === 0) return false;
+  parseHooksText(text, hooksPath);
+  legacyCursor.assertLegacyCursorPathsSafe(targetDir);
+  return true;
+}
+
+function saveLegacyCursorBackup(targetDir, originalText) {
+  const backup = path.join(wearStateDir(targetDir), "hooks.json.legacy-before");
+  legacyCursor.atomicWriteCursorFile(backup, originalText);
+}
+
 function fastenCursorHooksAtUnsafe(targetDir, packageRoot, log) {
+  let migratingLegacy = false;
+  try {
+    migratingLegacy = preflightLegacyCursorHooks(targetDir, true);
+    if (migratingLegacy) {
+      const hooksPath = path.join(targetDir, ".cursor", "hooks.json");
+      if (scanJsonc(fs.readFileSync(hooksPath, "utf8")).hasComments) {
+        throw new Error("cursor-wear: refusing to edit " + hooksPath + ": fallback migration cannot preserve JSONC comments. Wrote nothing.");
+      }
+      assertWearSnapshotReusable(path.resolve(targetDir), path.join(targetDir, ".cursor", "hooks.json"), true);
+    }
+  } catch (err) {
+    err.legacyCursorRefusal = true;
+    throw err;
+  }
   writeCursorProjectMcp(targetDir, log);
   const dest = path.join(targetDir, ".cursor", "hooks.json");
   const copied = fastenCursorHookScripts(targetDir, packageRoot, log);
   let existing = null;
   if (fs.existsSync(dest)) {
     try {
-      existing = JSON.parse(fs.readFileSync(dest, "utf8"));
+      const text = fs.readFileSync(dest, "utf8");
+      existing = migratingLegacy ? parseHooksText(text, dest).parsed : JSON.parse(text);
     } catch (err) {
       throw new Error(`cursor-wear: refusing to edit ${dest}: ${err.message}. Wrote nothing.`);
     }
@@ -1598,7 +1654,13 @@ function fastenCursorHooksAtUnsafe(targetDir, packageRoot, log) {
   if (previousText !== body) {
     saveCursorWearSnapshot(targetDir, previousText, body);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
-    writeFileIfChanged(dest, body);
+    if (migratingLegacy) {
+      saveLegacyCursorBackup(targetDir, previousText);
+      legacyCursor.atomicWriteCursorFile(dest, body);
+      wearIo.writes += 1;
+    } else {
+      writeFileIfChanged(dest, body);
+    }
   }
   log("cursor-bridge", existing ? "hooks.json rewritten cloud-safe" : "hooks.json fastened", "info", {
     path: dest,
@@ -1739,10 +1801,7 @@ function isXrayHookCommand(command) {
   if (/(?:^|[/\\])node_modules\/0xray\/dist\/integrations\/cursor\/hooks\/[\w.-]+\.sh$/.test(cmd)) {
     return true;
   }
-  return (
-    /XRAY_AI_PATH=/.test(cmd) &&
-    /node_modules\/0xray\/dist\/integrations\/cursor\/hooks\/[\w.-]+\.js/.test(cmd)
-  );
+  return CURSOR_HOOK_EVENTS.some(([event]) => legacyCursor.isKnownLegacyCursorEntry(event, { command: cmd }));
 }
 
 function shellWithoutComments(text) {
@@ -1849,46 +1908,7 @@ function scanJsonc(text) {
   return { ok: true, hasComments };
 }
 
-function stripJsonComments(text) {
-  let out = "";
-  let i = 0;
-  let inString = false;
-  let escape = false;
-  while (i < text.length) {
-    const c = text[i];
-    const n = text[i + 1];
-    if (inString) {
-      out += c;
-      if (escape) escape = false;
-      else if (c === "\\") escape = true;
-      else if (c === '"') inString = false;
-      i += 1;
-      continue;
-    }
-    if (c === '"') {
-      inString = true;
-      out += c;
-      i += 1;
-      continue;
-    }
-    if (c === "/" && n === "/") {
-      i += 2;
-      while (i < text.length && text[i] !== "\n") i += 1;
-      out += " ";
-      continue;
-    }
-    if (c === "/" && n === "*") {
-      const end = text.indexOf("*/", i + 2);
-      if (end < 0) break;
-      i = end + 2;
-      out += " ";
-      continue;
-    }
-    out += c;
-    i += 1;
-  }
-  return out;
-}
+const { stripJsonComments } = legacyCursor;
 
 function refuseHooksEdit(hooksPath, reason) {
   throw new Error(`cursor-wear: refusing to edit ${hooksPath}: ${reason}. Wrote nothing.`);
@@ -2679,7 +2699,7 @@ function removeDirIfEmpty(dir) {
   }
 }
 
-function assertWearSnapshotReusable(resolvedTarget, hooksPath) {
+function assertWearSnapshotReusable(resolvedTarget, hooksPath, allowSource = false) {
   const paths = wearStatePaths(resolvedTarget);
   if (!fs.existsSync(paths.meta)) return;
   const current = fs.existsSync(hooksPath) ? fs.readFileSync(hooksPath) : null;
@@ -2688,6 +2708,25 @@ function assertWearSnapshotReusable(resolvedTarget, hooksPath) {
     (current == null && written == null) ||
     (current != null && written != null && current.equals(written));
   if (same) return;
+  if (current != null && written != null) {
+    const parse = (text) => parseHooksText(text, hooksPath).parsed;
+    const isDelegate = (event, command) => {
+      const shipped = CURSOR_HOOK_EVENTS.find(([name]) => name === event);
+      if (!shipped || command !== ".cursor/hooks/" + shipped[1]) return false;
+      if (isStockXrayDelegate(command, resolvedTarget)) return true;
+      const scriptDir = resolveCursorHookScriptDir(path.resolve(__dirname, "..", ".."));
+      if (!scriptDir) return false;
+      try {
+        return sameFileBytes(path.join(resolvedTarget, ".cursor", "hooks", shipped[1]), fs.readFileSync(path.join(scriptDir, shipped[1])));
+      } catch {
+        return false;
+      }
+    };
+    if (legacyCursor.canMigrateLegacyCursorSnapshot(current.toString("utf8"), written.toString("utf8"), parse, allowSource, isDelegate)) {
+      legacyCursor.assertLegacyCursorPathsSafe(resolvedTarget);
+      return;
+    }
+  }
   throw new Error(`cursor-wear: ${hooksPath} differs from the last wear; refusing to overwrite`);
 }
 
@@ -2733,6 +2772,7 @@ function wearCursorHooks(targetDir, packageRoot, log, opts) {
 
   const hooksPath = path.join(resolvedTarget, ".cursor", "hooks.json");
   assertWearSnapshotReusable(resolvedTarget, hooksPath);
+  const migratingLegacy = preflightLegacyCursorHooks(resolvedTarget, false);
   const xrayByEvent = installedCursorHookEntries(resolvedTarget, resolvedPackage);
   const originalText = fs.existsSync(hooksPath) ? fs.readFileSync(hooksPath, "utf8") : null;
   const body =
@@ -2748,7 +2788,13 @@ function wearCursorHooks(targetDir, packageRoot, log, opts) {
   }
   if (changed) {
     fs.mkdirSync(path.dirname(hooksPath), { recursive: true });
-    writeFileIfChanged(hooksPath, body);
+    if (migratingLegacy) {
+      saveLegacyCursorBackup(resolvedTarget, originalText);
+      legacyCursor.atomicWriteCursorFile(hooksPath, body);
+      wearIo.writes += 1;
+    } else {
+      writeFileIfChanged(hooksPath, body);
+    }
   } else if (!snap) {
     write("cursor-bridge", "hooks.json already runs these hooks", "info", { path: hooksPath });
   }
@@ -2860,7 +2906,12 @@ function installCursorBridge(targetDir, packageRoot, log) {
   if (!consumerDist) {
     const workspace = resolveCursorWorkspaceRoot(targetDir);
     if (workspace && path.resolve(workspace) !== path.resolve(targetDir)) {
-      fastenCursorHooksAt(workspace, packageRoot, log);
+      try {
+        fastenCursorHooksAt(workspace, packageRoot, log);
+      } catch (err) {
+        if (!err || !err.legacyCursorRefusal) throw err;
+        process.stderr.write(err.message + "\n");
+      }
     }
   }
   reloadCursorHostHooks(log);
