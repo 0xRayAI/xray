@@ -143,3 +143,16 @@ describe('grok-bot live-inbox and exit-gate ship in the kit (xray#1071)', () => 
     }
   });
 });
+
+describe('grok-bot live-inbox help (xray#1509)', () => {
+  it('runs the help and fail-closed regression tests', () => {
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    const r = spawnSync(process.execPath, ['--test', path.join(root, 'grok-bot', 'test', 'live-inbox-help-1509.test.cjs')], {
+      encoding: 'utf8',
+      env,
+      timeout: 60000,
+    });
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+  });
+});
