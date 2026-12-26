@@ -127,7 +127,7 @@ describe("0xRay Infrastructure Tests", () => {
     });
 
     it("should have the suit config source", () => {
-      for (const file of ["xray/codex.json", "xray/features.json", "xray/config.json"]) {
+      for (const file of ["xray/codex.json", "xray/features.json"]) {
         expect(fs.existsSync(file)).toBe(true);
       }
     });

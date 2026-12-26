@@ -57,7 +57,7 @@ Governance deliberation: **code-review**, **security-audit**, **researcher** wit
 1. `AGENTS-consumer.md` → `AGENTS.md` (does **not** write consumer-root `SKILLS.md`)
 2. Fasten mill plant (`mill` + `inspect`). Fasten is **foundry-plant/0**: builtin plant is mill+inspect only. `foundry.json` `"plant": "@0xray/blip"` (aliases `"plant": "blip"` / `"plant": "sound"`) fastens whatever that mill package declares (looker, vibe, mixer, blip-inspect, blip-vibe, blip-looker, sound-inspect, sound-mixer live in the mill). The mill suit fastens mill and inspect. It does not copy the catalog or the role files. A blip or sound seat fastens that plant only. A name outside the fastened set still fails inspect.
 3. `.gitignore.default` → `.gitignore` (if absent)
-4. `.xray/` config (`codex.json`, `features.json`, `config.json`) then overlay their plant
+4. `.xray/` config (`codex.json`, `features.json`) then overlay their plant
 5. `.mcp.json` (7 servers)
 6. Four chat bridges: OpenCode, Grok, Hermes, OpenClaw. Grok last-mile dest is project `.grok/plugins/0xray` (shared HOME does not last-wins clobber machine `~/.grok/plugins/0xray`). That plugin includes `bundle.md`. Session boot reads it. Wear plants a Grok Stop hook (`session-start.js --hook-event=stop`). The first stop orders one inbox monitor. A second stop in that session ends the turn. The Stop hook runs the leave check.
 7. Cursor fifth wear: fasten `.cursor/hooks.json` + relative `.cursor/hooks/*.sh`. Rewrite leftover `XRAY_AI_PATH=` one-liners. Not a fifth chat TUI.

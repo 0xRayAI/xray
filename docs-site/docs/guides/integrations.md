@@ -26,7 +26,7 @@ npm run confirm:suit:all # install + verify + Grok harness + trap-routing e2e
 
 `scripts/node/postinstall.cjs` → `installAllBridges()`:
 
-1. Deploy `.xray/` (`codex.json`, `features.json`, `config.json`) then overlay their plant
+1. Deploy `.xray/` (`codex.json`, `features.json`) then overlay their plant
 2. Write project `.mcp.json` (7 servers)
 3. Fasten mill plant (`mill` + `inspect`) on OpenCode. The mill suit fastens mill and inspect. It does not copy the catalog or the role files. A blip or sound seat fastens that plant only.
 4. Install Grok plugin + PPE hooks (catalog skills on a mill suit; a blip or sound seat does not)

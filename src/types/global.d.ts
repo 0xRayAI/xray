@@ -2,7 +2,6 @@
 
 import type { XrayStateManager } from "../state/state-manager.js";
 import type { ProcessorManager } from "../processors/processor-manager.js";
-import type { PostProcessor } from "../postprocessor/PostProcessor.js";
 import type { PathResolver } from "../utils/path-resolver.js";
 import type { CodexInjector } from "../core/codex-injector.js";
 
@@ -20,7 +19,7 @@ export interface CurrentAgent {
 export interface XrayGlobalScope {
   xrayStateManager: XrayStateManager;
   xrayProcessorManager: ProcessorManager;
-  xrayPostProcessor: PostProcessor;
+  xrayPostProcessor: ProcessorManager;
   xrayPathResolver: PathResolver;
   xrayCodexInjector: CodexInjector;
   xrayHooks: XrayHook[];

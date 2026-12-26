@@ -14,7 +14,7 @@ Catalog of every named or acting **pre-processor**, **post-processor**, **before
 | **ci-gate** | GitHub Actions on this repo |
 | **helper** | Not a registered processor; used by one |
 
-There is **no** `processors` key in current `xray/features.json`. Boot uses hardcoded `PROCESSOR_DEFS` in `src/core/boot-orchestrator.ts`. Consumer 7 MCPs do **not** include `processor-pipeline`.
+There is **no** `processors` key in current `xray/features.json`. Boot and activation use `getConfiguredProcessorDefinitions()` in `src/processors/processor-manager.ts`. Consumer 7 MCPs do **not** include `processor-pipeline`.
 
 ---
 
@@ -43,7 +43,7 @@ prompt-security-validator (inline, if prompt text)
   → executePostProcessors (priority order, also on failure)
 ```
 
-Registered at boot (`boot-orchestrator.activateProcessors`) and OpenCode plugin (`plugin-helpers.registerAllProcessors`). The old `src/postprocessor/PostProcessor.ts` loop is **soft-deprecated** (docs: `enablePostProcessor: false` since 3.0; `src/core/xray-activation.ts` still defaults `true` — docs/code disagree).
+Registered at boot (`boot-orchestrator.activateProcessors`) and OpenCode plugin (`plugin-helpers.registerAllProcessors`). The old `src/postprocessor/PostProcessor.ts` loop is **soft-deprecated** and is no longer loaded by activation. `enablePostProcessor` activates post-processing through `ProcessorManager`.
 
 ### C. Mill / git / release / CI
 
@@ -63,7 +63,7 @@ mint (fasten plant) → inspect (6 checks)
 
 ## 1. ProcessorManager implementations (`src/processors/`)
 
-Factories live in `ProcessorManager.registerBuiltInFactories()`. Boot registration is `PROCESSOR_DEFS` in `src/core/boot-orchestrator.ts`.
+Factories live in `ProcessorManager.registerBuiltInFactories()`. Boot and activation registration use `getConfiguredProcessorDefinitions()` in `src/processors/processor-manager.ts`.
 
 OpenCode plugin registers a **subset**: `preValidate`, `codexCompliance`, `versionCompliance` (pre); `testAutoCreation`, `testExecution`, `coverageAnalysis` (post). See `src/plugin/plugin-helpers.ts`.
 
@@ -134,7 +134,7 @@ God-object CI/CD loop: commit → monitor → analyze → autofix → redeploy �
 | `RegressionAnalysisService` | post | Regression service | `services/` | shipped-legacy |
 | `LightweightValidator` / `HookMetricsCollector` | post | Validation + metrics | `validation/` | shipped-legacy |
 | `SelfProposalEngine` / `MetamorphosisEngine` | post-process-complete | activity.log → governed proposals (≥0.7) | `metamorphosis/` | shipped-legacy; wired if PostProcessor constructed |
-`enablePostProcessor`: README + `docs-site/docs/guides/consumer-migration.md` say **false**. `defaultXrayConfig.enablePostProcessor` in `xray-activation.ts` is still **true**.
+`enablePostProcessor`: `defaultXrayConfig.enablePostProcessor` in `xray-activation.ts` defaults to **true** and uses the `ProcessorManager` pipeline, not the legacy `PostProcessor` loop.
 
 ---
 
@@ -253,7 +253,7 @@ Use **live-gate** + **mill-gate** only. Do not re-implement ProcessorManager in 
 3. `testAutoCreation` boot = pre; plugin = post.
 4. `consoleLogGuardPost` factory exists; not in `PROCESSOR_DEFS`.
 5. `PostProcessor.ts` registers 6 pre + 5 post; boot registers 13 pre-typed + 12 post-typed.
-6. `enablePostProcessor` docs vs `xray-activation.ts` default.
+6. `enablePostProcessor` in `xray-activation.ts` activates the `ProcessorManager` post-processing pipeline.
 7. Current plant has no `features.processors` object.
 
 Archived (stale) inventory: `docs-site/docs/archive/architecture/PIPELINE_INVENTORY.md`.

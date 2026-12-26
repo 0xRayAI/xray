@@ -19,7 +19,7 @@ import {
   ComplexityScore,
 } from "./complexity-analyzer.js";
 import { XrayStateManager } from "../state/state-manager.js";
-import { xrayConfigLoader } from "../core/config-loader.js";
+import type { FeaturesConfigLoader } from "../core/features-config.js";
 import { frameworkLogger } from "../core/framework-logger.js";
 import { getKernel, KernelInferenceResult } from "../core/kernel-patterns.js";
 import { DEFAULT_AGENTS } from "../config/default-agents.js";
@@ -143,7 +143,7 @@ export interface DelegationMetrics extends PerformanceMetrics {
 export class AgentDelegator {
   private complexityAnalyzer: ComplexityAnalyzer;
   private stateManager: XrayStateManager;
-  private configLoader: typeof xrayConfigLoader;
+  private configLoader: FeaturesConfigLoader;
   private kernel: ReturnType<typeof getKernel>;
   private agentMetrics: AgentMetricsSystem;
 
@@ -155,7 +155,7 @@ export class AgentDelegator {
 
   constructor(
     stateManager: XrayStateManager,
-    configLoader: typeof xrayConfigLoader,
+    configLoader: FeaturesConfigLoader,
   ) {
     this.stateManager = stateManager;
     this.configLoader = configLoader;
@@ -1156,7 +1156,7 @@ export class AgentDelegator {
 
 export function createAgentDelegator(
   stateManager: XrayStateManager,
-  configLoader: typeof xrayConfigLoader,
+  configLoader: FeaturesConfigLoader,
 ): AgentDelegator {
   return new AgentDelegator(stateManager, configLoader);
 }

@@ -59,7 +59,7 @@ After mill plant is fastened, overlay their plant (defaults; remap in `foundry.j
 |---|---|---|
 | Constitution | `xray/codex.json` | `.xray/codex.json` |
 | Features / temperament | `xray/features.json` | `.xray/features.json` |
-| Config | `xray/config.json` | `.xray/config.json` |
+| Legacy config (optional, consumer-owned) | `xray/config.json` | `.xray/config.json` |
 | Skills | `src/skills/<name>/SKILL.md` | project `.opencode/skills`, `.grok/plugins/0xray/skills`, `.hermes/plugins/xray-hermes/skills`, `.openclaw/skills` (created on fasten; never machine home) |
 | Agents | `src/opencode/agents/*.yml` | `.opencode/agents/` (OpenCode wear dir; other floors do not read mill YML agents) |
 | Agents card | `xray/AGENTS.md` | `AGENTS.md` if mill-managed |

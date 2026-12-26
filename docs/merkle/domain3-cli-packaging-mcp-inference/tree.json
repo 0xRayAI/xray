@@ -256,7 +256,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "5176b205d14bb670",
-       "codeHash": "49675d48d482",
+       "codeHash": "4889e3cd1df6",
        "observed": "PASS: package.json bin exposes only 0xray. integration.ts guards main() with the shared moduleInvokedDirectly from src/utils/runtime-helpers.mjs.",
        "gapStatus": "RULED: RQ-D3-02 KEEP 0xray-integration bin removed (#1458)"
       },
@@ -275,7 +275,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "341245b614db4e38",
-       "codeHash": "a7ad0e6fed53"
+       "codeHash": "44524c07953d"
       }
      ],
      "hash": "5998aba783f08def"
@@ -309,7 +309,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "8d6fa6747c9cf4d6",
-       "codeHash": "6dd178845f54"
+       "codeHash": "93905719f7d9"
       },
       {
        "id": "L-D3-12",
@@ -324,7 +324,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "9ffd2297acc52e17",
-       "codeHash": "6dd178845f54"
+       "codeHash": "93905719f7d9"
       },
       {
        "id": "L-D3-13",
@@ -339,7 +339,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "9453e4bd9e68d458",
-       "codeHash": "6dd178845f54"
+       "codeHash": "93905719f7d9"
       },
       {
        "id": "L-D3-17",
@@ -354,7 +354,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "99da92bf0114c998",
-       "codeHash": "6dd178845f54"
+       "codeHash": "93905719f7d9"
       }
      ],
      "hash": "7d5bd526db0f1fce"
@@ -403,7 +403,7 @@
        "walk": "ready",
        "walkWhy": "rule present",
        "hash": "4cc505bd5c5f03d9",
-       "codeHash": "6dd178845f54"
+       "codeHash": "93905719f7d9"
       },
       {
        "id": "L-D3-18",

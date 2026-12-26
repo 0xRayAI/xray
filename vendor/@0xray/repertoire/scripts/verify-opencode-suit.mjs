@@ -89,7 +89,7 @@ try {
 }
 
 // 7. .xray contract
-for (const f of ['codex.json', 'features.json', 'config.json']) {
+for (const f of ['codex.json', 'features.json']) {
   existsSync(join(root, '.xray', f)) ? pass(`.xray/${f}`) : fail(`.xray/${f}`, 'missing');
 }
 

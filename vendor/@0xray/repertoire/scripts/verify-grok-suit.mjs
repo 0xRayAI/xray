@@ -58,7 +58,7 @@ function runHook(hookPath, fixture, env = {}) {
 }
 
 // 1. .xray layout
-for (const f of ['codex.json', 'features.json', 'config.json']) {
+for (const f of ['codex.json', 'features.json']) {
   const p = join(root, '.xray', f);
   existsSync(p) ? pass(`.xray/${f}`) : fail(`.xray/${f}`, 'missing');
 }

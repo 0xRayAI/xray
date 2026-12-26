@@ -5,7 +5,7 @@ import * as path from "path";
 describe("Processor Registration Verification", () => {
   const bootOrchestratorPath = path.join(
     process.cwd(),
-    "src/core/boot-orchestrator.ts",
+    "src/processors/processor-manager.ts",
   );
   const content = fs.readFileSync(bootOrchestratorPath, "utf-8");
 

@@ -1,15 +1,19 @@
 /**
  * Phase 0: Default Reconciliation Test
  *
- * Asserts that XrayConfigLoader defaults match FeaturesConfigLoader defaults
- * for all overlapping keys, ensuring FeaturesConfigLoader is the SSOT.
+ * Asserts that the XrayConfig slice matches FeaturesConfigLoader defaults,
+ * ensuring FeaturesConfigLoader is the SSOT.
  */
 import { describe, it, expect } from "vitest";
-import { XrayConfigLoader } from "../../core/config-loader.js";
 import { FeaturesConfigLoader } from "../../core/features-config.js";
 
 describe("Config default reconciliation", () => {
-  const xrayDefaults = new XrayConfigLoader().loadConfig();
+  const defaultsForSlice = new FeaturesConfigLoader().getDefaultConfig();
+  const xrayDefaults = {
+    multi_agent_orchestration: defaultsForSlice.multi_agent_orchestration,
+    autonomous_reporting: defaultsForSlice.autonomous_reporting,
+    disabled_agents: defaultsForSlice.agent_management.disabled_agents,
+  };
   const featuresDefaults = new FeaturesConfigLoader().getDefaultConfig();
 
   describe("multi_agent_orchestration", () => {
@@ -126,20 +130,6 @@ describe("Config default reconciliation", () => {
     });
   });
 
-  describe("parse-time fallback defaults", () => {
-    it("autonomous_reporting.enabled fallback should match FeaturesConfigLoader default", () => {
-      const loader = new XrayConfigLoader();
-      const parsed = (loader as any).parseAutonomousReportingConfig({});
-      expect(parsed.enabled).toBe(featuresDefaults.autonomous_reporting.enabled);
-    });
-
-    it("autonomous_reporting.auto_schedule fallback should match FeaturesConfigLoader default", () => {
-      const loader = new XrayConfigLoader();
-      const parsed = (loader as any).parseAutonomousReportingConfig({});
-      expect(parsed.auto_schedule).toBe(featuresDefaults.autonomous_reporting.auto_schedule);
-    });
-  });
-
   describe("getXrayConfig()", () => {
     it("returns XrayConfig-shaped slice from FeaturesConfigLoader", () => {
       const loader = new FeaturesConfigLoader();
@@ -154,8 +144,7 @@ describe("Config default reconciliation", () => {
       expect(Array.isArray(xrayConfig.disabled_agents)).toBe(true);
     });
 
-    it("matches XrayConfigLoader defaults", () => {
-      const xrayDefaults = new XrayConfigLoader().loadConfig();
+    it("matches FeaturesConfigLoader defaults", () => {
       const featuresXray = new FeaturesConfigLoader().getXrayConfig();
 
       expect(featuresXray.multi_agent_orchestration.enabled).toBe(xrayDefaults.multi_agent_orchestration.enabled);

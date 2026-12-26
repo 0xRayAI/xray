@@ -1258,10 +1258,27 @@ function installOpenclawBridge(targetDir, packageRoot, log) {
   }
 }
 
-const XRAY_CONFIG_FILES = ["codex.json", "features.json", "features.schema.json", "config.json"];
+const XRAY_CONFIG_FILES = ["codex.json", "features.json", "features.schema.json"];
 
 /** Consumer JSON configs merge on upgrade — consumer values win; shipped fills new keys. */
-const MERGE_CONFIG_FILES = new Set(["features.json", "config.json", "codex.json"]);
+const MERGE_CONFIG_FILES = new Set(["features.json", "codex.json"]);
+
+/** Carry settings from an existing consumer config.json into features.json without deleting that file. */
+function readLegacyConsumerConfig(dst) {
+  try {
+    const legacy = JSON.parse(fs.readFileSync(path.join(path.dirname(dst), "config.json"), "utf8"));
+    const result = {};
+    if (legacy && typeof legacy === "object" && !Array.isArray(legacy)) {
+      for (const key of ["token_management", "cache_settings", "memory_management"]) {
+        const value = legacy[key];
+        if (value && typeof value === "object" && !Array.isArray(value)) result[key] = value;
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
 
 function readPackageVersion(packageRoot) {
   try {
@@ -1297,7 +1314,12 @@ function applyResolvedMemoryRouting(dst, targetDir) {
 
 function deployXrayConfigFile(file, src, dst, packageRoot, targetDir) {
   if (!fs.existsSync(dst)) {
-    copyFileIfChanged(src, dst);
+    const legacy = file === "features.json" ? readLegacyConsumerConfig(dst) : {};
+    if (Object.keys(legacy).length > 0) {
+      writeJsonFile(dst, deepMerge(JSON.parse(fs.readFileSync(src, "utf8")), legacy));
+    } else {
+      copyFileIfChanged(src, dst);
+    }
     if (file === "features.json") applyResolvedMemoryRouting(dst, targetDir);
     return true;
   }
@@ -1314,7 +1336,8 @@ function deployXrayConfigFile(file, src, dst, packageRoot, targetDir) {
     try {
       const shipped = JSON.parse(fs.readFileSync(src, "utf8"));
       const consumer = JSON.parse(fs.readFileSync(dst, "utf8"));
-      const merged = deepMerge(shipped, consumer);
+      const base = file === "features.json" ? deepMerge(shipped, readLegacyConsumerConfig(dst)) : shipped;
+      const merged = deepMerge(base, consumer);
       if (file === "features.json") {
         const pkgVersion = readPackageVersion(packageRoot);
         if (pkgVersion) merged.version = pkgVersion;

@@ -186,7 +186,7 @@ if (fs.existsSync(hermesSkillSource)) {
   } catch (e) { console.warn(`⚠️ Hermes skill: ${e.message}`); }
 }
 
-// 8. Deploy .xray/ config files (codex.json, features.json, features.schema.json, config.json)
+// 8. Deploy .xray/ config files (codex.json, features.json, features.schema.json)
 if (resolvedPackage !== resolvedTarget) {
   try {
     const deployed = deployXrayConfig(targetDir, packageRoot, () => {});

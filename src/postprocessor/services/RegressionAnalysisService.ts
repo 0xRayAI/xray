@@ -13,7 +13,7 @@ import { createAgentDelegator } from '../../delegation/agent-delegator.js';
 import { frameworkLogger } from '../../core/framework-logger.js';
 import { PostProcessorContext } from '../types.js';
 import { XrayStateManager } from '../../state/state-manager.js';
-import { xrayConfigLoader } from '../../core/config-loader.js';
+import { featuresConfigLoader } from '../../core/features-config.js';
 
 export interface AnalysisDecision {
   required: boolean;
@@ -122,7 +122,7 @@ export class RegressionAnalysisService {
 
     // Create agent delegator for this operation
     const stateManager = new XrayStateManager();
-    const agentDelegator = createAgentDelegator(stateManager, xrayConfigLoader);
+    const agentDelegator = createAgentDelegator(stateManager, featuresConfigLoader);
 
     // Analyze delegation strategy
     const analysis = await agentDelegator.analyzeDelegation(delegationRequest);

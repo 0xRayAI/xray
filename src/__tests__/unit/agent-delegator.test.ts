@@ -16,7 +16,7 @@ import {
   createAgentDelegator,
 } from "../../delegation/agent-delegator.js";
 import { XrayStateManager } from "../../state/state-manager.js";
-import { xrayConfigLoader } from "../../core/config-loader.js";
+import { featuresConfigLoader } from "../../core/features-config.js";
 
 describe("AgentDelegator", () => {
   let stateManager: XrayStateManager;
@@ -26,7 +26,7 @@ describe("AgentDelegator", () => {
     // Note: Using default config which enables multi-agent orchestration
     vi.clearAllMocks();
     stateManager = new XrayStateManager();
-    agentDelegator = createAgentDelegator(stateManager, xrayConfigLoader);
+    agentDelegator = createAgentDelegator(stateManager, featuresConfigLoader);
 
     // Set up default agents for all tests to avoid "agent not found" errors
     stateManager.set("agent:code-reviewer", {

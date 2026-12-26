@@ -18,7 +18,8 @@ import { XrayStateManager } from "../../state/state-manager.js";
 import { BootOrchestrator } from "../../core/boot-orchestrator.js";
 
 // Mock ProcessorManager for E2E tests
-vi.mock("../../processors/processor-manager", () => {
+vi.mock("../../processors/processor-manager", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../processors/processor-manager")>();
   const MockClass = function (this: any) {
     this.registerProcessor = vi.fn();
     this.initializeProcessors = vi.fn().mockResolvedValue(true);
@@ -44,7 +45,7 @@ vi.mock("../../processors/processor-manager", () => {
       success: true,
     });
   };
-  return { ProcessorManager: MockClass };
+  return { ProcessorManager: MockClass, getConfiguredProcessorDefinitions: actual.getConfiguredProcessorDefinitions };
 });
 
 // Mock delegation system components

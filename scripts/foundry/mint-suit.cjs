@@ -2,7 +2,7 @@
  * Mill overlay: fasten their plant as the suit. Not PPE (evaluatePreToolGate).
  *
  * Default SSOT (override with foundry.json or .xray/foundry.json):
- *   xray/codex.json, xray/features.json, xray/config.json,
+ *   xray/codex.json, xray/features.json,
  *   src/skills/<name>/SKILL.md, src/opencode/agents/*.yml
  */
 

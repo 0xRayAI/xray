@@ -234,11 +234,15 @@ async function activateProcessors(jobId: string): Promise<void> {
     { jobId },
   );
 
-  const { ProcessorManager } = await import("../processors/processor-manager");
+  const { ProcessorManager } = await import("../processors/processor-manager.js");
   const { XrayStateManager } = await import("../state/state-manager");
 
   const stateManager = new XrayStateManager();
   const processorManager = new ProcessorManager(stateManager);
+  processorManager.registerConfiguredProcessors();
+  if (!(await processorManager.initializeProcessors())) {
+    throw new Error("Processor initialization failed");
+  }
 
   // Store the processor manager instance globally for framework use
   globalThis.xrayProcessorManager = processorManager;
@@ -259,7 +263,7 @@ async function activatePostProcessor(jobId: string): Promise<void> {
     { jobId },
   );
 
-  const { PostProcessor } = await import("../postprocessor/PostProcessor");
+  const { ProcessorManager } = await import("../processors/processor-manager.js");
 
   // Get existing state manager (should be initialized by boot orchestrator)
   const stateManager = globalThis.xrayStateManager;
@@ -269,7 +273,16 @@ async function activatePostProcessor(jobId: string): Promise<void> {
     );
   }
 
-  const postProcessor = new PostProcessor(stateManager, null, {});
+  // Post-processing runs through the canonical ProcessorManager pipeline.
+  let postProcessor = globalThis.xrayProcessorManager;
+  if (!postProcessor) {
+    postProcessor = new ProcessorManager(stateManager);
+    postProcessor.registerConfiguredProcessors();
+    if (!(await postProcessor.initializeProcessors())) {
+      throw new Error("Processor initialization failed");
+    }
+    globalThis.xrayProcessorManager = postProcessor;
+  }
 
   globalThis.xrayPostProcessor = postProcessor;
 

@@ -66,7 +66,7 @@ Wear writes the consumer suit, including when npm did not run the install script
 |------|--------|
 | 1 | `AGENTS-consumer.md` → project `AGENTS.md` |
 | 2 | `.gitignore.default` → `.gitignore` (if absent) |
-| 3 | Deploy `.xray/` (`codex.json`, `features.json`, `config.json`) |
+| 3 | Deploy `.xray/` (`codex.json`, `features.json`) |
 | 4 | Write project `.mcp.json` with **7 MCP servers** |
 | 5 | Install **4 chat bridges**: OpenCode, Grok, Hermes, OpenClaw, plus **Cursor** `.cursor/hooks.json`. The Grok plugin includes `bundle.md`. Session boot reads it. |
 | 6 | Fasten mill plant (`mill` + `inspect`). Fasten is foundry-plant/0. `"plant": "@0xray/blip"` (aliases blip/sound) fastens whatever that mill declares. Nested mill `@0xray/foundry@0.1.16`. The mill suit fastens mill and inspect. It does not copy the catalog or the role files. A blip or sound seat fastens that plant only. |
