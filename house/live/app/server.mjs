@@ -3118,7 +3118,7 @@ function routePy(script, args) {
     TZ: process.env.TZ || 'America/Chicago', MESH_RUN: ROUTE_DIR, FEED: GH_FEED, LIVE_INBOX: path.join(ROUTE_DIR, 'spool'),
     INBOX_STATE: path.join(ROUTE_DIR, 'inbox-state.json'), INBOX_CACHE: path.join(ROUTE_DIR, 'inbox-events.json'),
     LIVE_ACTIVITY: path.join(STATE_DIR, 'activity.jsonl'), LIVE_BOARD: 'off', PYTHONDONTWRITEBYTECODE: '1' };
-  for (const k of ['SEAT_BOTS', 'SEAT_WATCHERS']) if (process.env[k]) env[k] = process.env[k];   // routing config only, no secrets
+  for (const k of ['SEAT_BOTS', 'SEAT_WATCHERS', 'LIVE_NODE_MAP']) if (process.env[k]) env[k] = process.env[k];   // routing config only, no secrets
   return new Promise(resolve => {
     let out = '', err = '';
     const c = spawn('python3', ['-B', script, ...args], { env, stdio: ['ignore', 'pipe', 'pipe'] });
