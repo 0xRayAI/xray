@@ -157,6 +157,19 @@ describe('grok-bot live-inbox help (xray#1509)', () => {
   });
 });
 
+describe('grok-bot live-inbox review claim (xray#1517)', () => {
+  it('runs the atomic --claim-review / --release-review regression tests', () => {
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    const r = spawnSync(process.execPath, ['--test', path.join(root, 'grok-bot', 'test', 'live-inbox-review-claim-1517.test.cjs')], {
+      encoding: 'utf8',
+      env,
+      timeout: 120000,
+    });
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+  });
+});
+
 describe('grok-bot kit tools help safety (xray#1515)', () => {
   it('runs the help and fail-closed regression tests', () => {
     const env = { ...process.env };

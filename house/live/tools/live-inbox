@@ -24,6 +24,12 @@ A read never acks. The ack is the receipt (the pop) and a seat sends it after it
 The cursor folder rule is grok-bot/runbooks/OPERATING-REFERENCE.md#cursor-folder.
 `--remember --pr <owner/repo#n> --sha <head> --kind <kind>` adds that key. `--repeat` with the same flags exits 0
 when the key is already there and exits 1 for a new head. The claim is not this record.
+`--claim-review --pr <owner/repo#n> --sha <head> [--ttl <seconds>]` claims that pull and head for one review turn (xray#1517).
+The key is `owner/repo#n|sha`, lowercased, with no kind. The first turn exits 0 and holds the claim for 900 seconds
+(or `--ttl`, or LIVE_INBOX_REVIEW_TTL_S). A second turn on the same head exits 1 with reason already_reviewing, and a head
+this seat already remembered with --remember exits 1 with reason already_reviewed. `--release-review` with the same --pr and --sha
+drops the claim after an aborted review, and --remember of that pull and head drops it too. These two modes read and write only
+the cursor folder (<seat>.review-claims.json under <seat>.review-claims.lock). They need no LIVE_URL, no seat key, and no board.
 --turn start|end posts {kind:turn, action, t_ct, tag?} to POST /activity.
 --subagent start|end [--tag <tag>] posts {kind:subagent, action, t_ct, tag?} to POST /activity. The seat is the bearer.
 --turn start without tag wake writes one token at $HOME/.burst/inbox-wake/<seat>. The watcher reprints the one head once for that token. Tag wake does not write it.
@@ -50,6 +56,8 @@ KINDS = ("ready", "critic_fail", "live_pass", "merge", "ci_fail")
 USAGE = ("usage: live-inbox <seat> [--peek] [--watch] | live-inbox <seat> --ack <id|all|stale> [--apply] | live-inbox <seat> --pop <id|all> | "
          "live-inbox <seat> --upto <id> | live-inbox <seat> --release | "
          "live-inbox <seat> --remember|--repeat --pr <owner/repo#n> --sha <head> --kind <kind> | "
+         "live-inbox <seat> --claim-review --pr <owner/repo#n> --sha <head> [--ttl <seconds>] | "
+         "live-inbox <seat> --release-review --pr <owner/repo#n> --sha <head> | "
          "live-inbox <seat> --turn start|end [--tag <tag>] | "
          "live-inbox <seat> --subagent start|end [--tag <tag>] | "
          "live-inbox <seat> --cloud launch|reply|finished|cancel --agent <agent-id> [--tag <owner/repo#n|xray#n>] | "
@@ -60,7 +68,7 @@ USAGE = ("usage: live-inbox <seat> [--peek] [--watch] | live-inbox <seat> --ack 
          "live-inbox <seat> --card <owner/repo#n> --start-after <ISO> | "
          "live-inbox --migrate-cursors")
 # Help must work before any board configuration, cursor, or key is read.
-HELP_VALUE_FLAGS = ("--ack", "--pop", "--upto", "--pass", "--handoff", "--pr", "--kind", "--sha", "--card", "--start-after", "--turn", "--subagent", "--cloud", "--agent", "--tag", "--from", "--room", "--note", "--at", "--jira", "--from-status", "--to-status", "--to", "--review")
+HELP_VALUE_FLAGS = ("--ack", "--pop", "--upto", "--pass", "--handoff", "--pr", "--kind", "--sha", "--card", "--start-after", "--turn", "--subagent", "--cloud", "--agent", "--tag", "--from", "--room", "--note", "--at", "--jira", "--from-status", "--to-status", "--to", "--review", "--ttl")
 
 
 def help_requested(args):
@@ -80,12 +88,15 @@ if help_requested(sys.argv[1:]):
     print(USAGE)
     sys.exit(0)
 
+REVIEW_CLAIM_FLAGS = ("--claim-review", "--release-review")
+# Local only: these modes touch the cursor folder, never the board, so they need no board env and no seat key.
+LOCAL_REVIEW = any(a in REVIEW_CLAIM_FLAGS for a in sys.argv[1:])
 MISSING = [k for k in ("LIVE_URL", "SEAT_KEYS_DIR") if not os.environ.get(k, "").strip()]
-if MISSING:
+if MISSING and not LOCAL_REVIEW:
     print("live-inbox: missing env " + ", ".join(MISSING) + " (run the export line in WAKE-ROUTINE.md first)", file=sys.stderr)
     sys.exit(2)
-URL = os.environ["LIVE_URL"].rstrip("/")
-KEYS = Path(os.environ["SEAT_KEYS_DIR"]).expanduser()
+URL = os.environ.get("LIVE_URL", "").strip().rstrip("/")
+KEYS = Path(os.environ.get("SEAT_KEYS_DIR", "").strip() or ".").expanduser()
 # One folder. These three are the ones seats have written. The tool does not pick among them.
 # LIVE_CURSOR_ROOT is empty in production. A test sets it to a temp dir so the two absolute
 # folders land under that dir. $HOME/.burst/cursors moves with HOME.
@@ -443,6 +454,13 @@ if repeat:
 remember = "--remember" in argv
 if remember:
     argv.remove("--remember")
+claim_review = "--claim-review" in argv
+if claim_review:
+    argv.remove("--claim-review")
+release_review = "--release-review" in argv
+if release_review:
+    argv.remove("--release-review")
+ttl_raw = take("--ttl")
 watch = "--watch" in argv
 if watch:
     argv.remove("--watch")
@@ -554,7 +572,7 @@ if peek and busy:
     sys.exit(USAGE)
 if station and (busy or turn is not None or cloud is not None or peek):
     sys.exit(USAGE)
-if sha is not None and handoff_to is None and not handled_lookup:
+if sha is not None and handoff_to is None and not handled_lookup and not (claim_review or release_review):
     sys.exit(USAGE)
 if (card_raw is None) != (start_after is None) or (card_raw is not None and (handoff_to is not None or ack is not None)):
     sys.exit(USAGE)
@@ -567,7 +585,7 @@ if card_raw is not None:
     repo, number = cm.group(1), int(cm.group(2))
 if handled_lookup and (handoff_to is not None or ack is not None or turn is not None or cloud is not None or prompt or release or card_raw is not None or upto is not None):
     sys.exit(USAGE)
-if not handled_lookup and not station and ((handoff_to is None) != (pr_raw is None or kind is None) or (ack is not None and handoff_to is not None)):
+if not handled_lookup and not station and not (claim_review or release_review) and ((handoff_to is None) != (pr_raw is None or kind is None) or (ack is not None and handoff_to is not None)):
     sys.exit(USAGE)
 if handoff_to is not None:
     if not re.fullmatch(r"[a-z0-9-]{2,16}", handoff_to) or kind not in KINDS:
@@ -590,9 +608,155 @@ elif handled_lookup:
         repo, number = m.group(1), int(m.group(2))
     elif not (remember and note):
         sys.exit("live-inbox: --remember needs --pr --sha --kind, or --note")
+review_mode = claim_review or release_review
+if ttl_raw is not None and not claim_review:
+    sys.exit(USAGE)
+if review_mode:
+    others = (busy or turn is not None or cloud is not None or subagent is not None or station or peek or watch or apply
+              or handled or jira_key is not None or note is not None or review is not None or pass_id is not None
+              or kind is not None or (claim_review and release_review))
+    if others:
+        sys.exit(USAGE)
+    if not sha or not re.fullmatch(r"[0-9a-fA-F]{7,64}", sha):
+        sys.exit("live-inbox: --claim-review and --release-review need --sha <head> (7 to 64 hex digits)")
+    m = re.fullmatch(r"([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)#([1-9]\d{0,6})", pr_raw or "")
+    if not m:
+        sys.exit("live-inbox: --claim-review and --release-review need --pr <owner/repo#n>")
+    repo, number = m.group(1), int(m.group(2))
 seat = args[0]
 if to_seat is None:
     to_seat = seat
+
+
+def review_key(repo_name, num, head):
+    """Canonical review key: owner/repo#n|sha, lowercased, no kind (xray#1517)."""
+    return f"{repo_name.lower()}#{int(num)}|{head.lower()}"
+
+
+def review_ttl(raw):
+    """Seconds a claim holds: --ttl, else LIVE_INBOX_REVIEW_TTL_S, else 900. Must be a positive finite number."""
+    source = "--ttl"
+    if raw is None:
+        raw = os.environ.get("LIVE_INBOX_REVIEW_TTL_S", "").strip() or None
+        source = "LIVE_INBOX_REVIEW_TTL_S"
+    if raw is None:
+        return 900.0
+    try:
+        value = float(raw)
+    except ValueError:
+        value = float("nan")
+    if not (value > 0) or value == float("inf"):
+        print(f"live-inbox: {source} must be a positive number of seconds", file=sys.stderr)
+        sys.exit(2)
+    return value
+
+
+def review_paths(seat_name):
+    folder = CUR
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder / f"{seat_name}.review-claims.lock", folder / f"{seat_name}.review-claims.json"
+
+
+def review_locked(seat_name):
+    lock_path, _ = review_paths(seat_name)
+    handle = open(lock_path, "a+")
+    fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+    return handle
+
+
+def load_review_claims(seat_name):
+    _, path = review_paths(seat_name)
+    try:
+        data = json.loads(path.read_text() or "{}")
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError):
+        data = {}
+    if not isinstance(data, dict):
+        return {}
+    return {key: rec for key, rec in data.items() if isinstance(rec, dict)}
+
+
+def write_review_claims(seat_name, claims):
+    _, path = review_paths(seat_name)
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(claims, sort_keys=True) + "\n")
+    os.replace(tmp, path)
+
+
+def prune_review_claims(claims, now):
+    live = {}
+    for key, rec in claims.items():
+        try:
+            expires = float(rec.get("expires_at"))
+        except (TypeError, ValueError):
+            continue
+        if now < expires:
+            live[key] = rec
+    return live
+
+
+def remembered_review(seat_name, key):
+    """True when <seat>.txt holds repo#n|sha|kind for this review key, for any kind (--remember stores packet_key)."""
+    prefix = key + "|"
+    path = CUR / f"{seat_name}.txt"
+    if not path.is_file():
+        return False
+    return any(line.strip().startswith(prefix) for line in path.read_text().splitlines())
+
+
+def drop_review_claim(seat_name, key):
+    """Remove an active claim for key under the review lock. Returns True when one was removed."""
+    handle = review_locked(seat_name)
+    try:
+        now = time.time()
+        claims = load_review_claims(seat_name)
+        live = prune_review_claims(claims, now)
+        removed = key in live
+        live.pop(key, None)
+        if removed or live != claims:
+            write_review_claims(seat_name, live)
+        return removed
+    finally:
+        handle.close()
+
+
+def run_review_claim(seat_name):
+    key = review_key(repo, number, sha)
+    if release_review:
+        removed = drop_review_claim(seat_name, key)
+        print(json.dumps({"ok": True, "released": removed, "key": key}))
+        sys.exit(0)
+    ttl = review_ttl(ttl_raw)
+    handle = review_locked(seat_name)
+    try:
+        now = time.time()
+        claims = load_review_claims(seat_name)
+        live = prune_review_claims(claims, now)
+        if remembered_review(seat_name, key):
+            if live != claims:
+                write_review_claims(seat_name, live)
+            print(json.dumps({"ok": False, "claimed": False, "reason": "already_reviewed", "key": key}))
+            sys.exit(1)
+        if key in live:
+            if live != claims:
+                write_review_claims(seat_name, live)
+            rec = live[key]
+            print(json.dumps({"ok": False, "claimed": False, "reason": "already_reviewing", "key": key,
+                              "at": rec.get("at"), "expires_at": rec.get("expires_at")}))
+            sys.exit(1)
+        expires = now + ttl
+        live[key] = {"at": now, "expires_at": expires, "pid": os.getpid()}
+        write_review_claims(seat_name, live)
+    finally:
+        handle.close()
+    print(json.dumps({"ok": True, "claimed": True, "key": key, "expires_at": expires}))
+    sys.exit(0)
+
+
+if review_mode:
+    refuse_split_cursors(seat)
+    run_review_claim(seat)
 kf = KEYS / f"{seat}.key"
 if not kf.is_file():
     sys.exit(f"no key for seat {seat!r} (builder reads with its builder-app token on its own Mac)")
@@ -981,6 +1145,7 @@ if repeat or remember:
     key = packet_key({"repo": repo, "number": number, "sha": sha, "kind": kind})
     if remember:
         cursor_add(seat, key)
+        drop_review_claim(seat, review_key(repo, number, sha))
         print(key)
         call("POST", "/activity", {
             "t_ct": ct_now(),
