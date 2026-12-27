@@ -4,45 +4,56 @@
 
 **4.2** — a suit that survives the context window.
 
-0xRay gives your AI coding agent a Suit: the rules, memory, and checks it wears while it works, so it stays on task through long jobs and its work gets checked before anyone calls it done. When the context window closes, the next session wakes with the job, the page, and the laws.
+0xRay gives your AI coding agent a **Suit**: the rules, memory, and checks it wears while it works, so it stays on task across long jobs and its work gets verified before anyone calls it done.
 
-It runs on the agent you already use: Grok, OpenCode, Hermes, OpenClaw, or Cursor. The CLI packages `0xray` and `@0xray/foundry` accept Node >= 24. Doctor still asks for 24.22.3, and the board server stays on Node >= 24.22.3. Node 22 is not a supported runtime.
+It works with the agent you already use: Grok, OpenCode, Hermes, OpenClaw, or Cursor. Requires Node 24 or newer (Node 24.22.3+ recommended; Node 22 is not supported).
 
-## Install
+## Quick start
+
+Run these inside your project directory (if there is no `package.json` yet, run `npm init -y` first):
 
 ```bash
-npm install 0xray
-npx 0xray wear
-npx 0xray status
+npm install 0xray@latest
+npx 0xray wear       # Set up 0xray in this project (Git or non-Git)
+npx 0xray doctor     # Check for setup problems
+npx 0xray validate   # Verify that all required files are installed
+npx 0xray status     # See what is installed and what to do next
 ```
 
-`wear` sets up your project only. It writes `AGENTS.md` (the rules your agent reads before it acts), the `.xray/` config, 7 MCP servers in `.mcp.json`, and the bridges for Grok, OpenCode, Hermes, OpenClaw, and Cursor, including the Cursor project hooks (`.cursor/hooks.json` and `.cursor/mcp.json`). It does not change the Grok, Hermes, or OpenClaw settings shared across your whole machine unless you set `XRAY_MACHINE_BRIDGES=1`. Outside a git checkout it still writes the Cursor project hooks and prints that git hooks were skipped.
+`wear` sets up this project only. It writes `AGENTS.md` (the rules your agent reads before acting), the `.xray/` config, 7 MCP servers in `.mcp.json`, and project integrations for Grok, OpenCode, Hermes, OpenClaw, and Cursor (including `.cursor/hooks.json` and `.cursor/mcp.json`). It does not change machine-wide Grok, Hermes, or OpenClaw settings unless you set `XRAY_MACHINE_BRIDGES=1`. Outside a Git repo it still sets up Cursor project hooks and notes that Git hooks were skipped.
 
-To remove the Suit, run `npx 0xray unwear` inside a git checkout. It restores the Cursor hook files your project had before wear. Outside a git checkout, `unwear` stops with `cursor-wear: not a git work tree`.
+To undo the Cursor hook setup, run `npx 0xray unwear`. It restores your Cursor hooks to their state before `wear` in both Git and non-Git projects while keeping your other 0xRay files, skills, and project notes.
 
-On npm 11, `npm install` may warn about the `0xray` install script. The warning is safe to ignore, and `wear` still links the vendored Repertoire. `npm install-scripts approve 0xray` silences it.
+On npm 11, `npm install` may print a warning about the `0xray` install script. The warning is safe to ignore, and `wear` still links the bundled memory files. Run `npm install-scripts approve 0xray` to silence it.
+
+**Optional next steps:**
+- `npx 0xray upskill --help` — install or upgrade additional skills and project checks.
+- `npx 0xray hotpack --help` — create, install, check, or switch from a verified test build.
 
 ## What the Suit gives your agent
 
-- **Suit.** The rules and memory your AI wears so it stays on task across long jobs. The default plant is **mill + inspect**: wear fastens the `mill` and `inspect` skills, not the full skill catalog.
-- **Review gates.** Changes are checked against your project's rules, kept in `.xray/codex.json`, before they go through. The delegation gate cites the file before an implementation edit, and `exit-gate --git` is the leave check.
+- **Suit.** The rules and memory your AI wears so it stays on task across long jobs. By default, `wear` installs the core workflow and inspection skills so setup stays small; use `upskill` when you want more.
+- **Review gates.** Changes are checked against your project rules in `.xray/codex.json` before they land.
 - **Repertoire.** Long-term memory for your team's rules and lessons. It ships on. To turn it off, set `"enabled": false` under `memory_routing` in `.xray/features.json`.
-- **Goggles** 🥽. `npx 0xray look dev` writes one view of your project to `.xray/state/LENS.md`, so the agent can see a layer without reading every file. The views are `dev`, `integration`, `domain`, and `ecosystem`. See the [Goggles plate](docs-site/docs/plates/goggles.md) and the [notes page plate](docs-site/docs/plates/notes-page.md).
-- **Autonomy command.** On by default once the Suit is worn. Your agent plans the work in phases, hands each task to the right subagent, and keeps going until the tests pass. Also available as `/autonomy-command`. Guide: [autonomy command](https://github.com/0xRayAI/xray/blob/main/docs-site/docs/guides/autonomy-command.md).
-- **Witness.** `npx 0xray witness --pr <number> --head <sha>` records a signed solar witness receipt and checks its Ed25519 signature locally. It only records. It never decides a merge.
+- **Goggles** 🥽. `npx 0xray look dev` writes one view of your project to `.xray/state/LENS.md`, so the agent can see a layer without reading every file. Views: `dev`, `integration`, `domain`, and `ecosystem`. See the [Goggles plate](docs-site/docs/plates/goggles.md) and the [notes page plate](docs-site/docs/plates/notes-page.md).
+- **Autonomy command.** On by default once the Suit is worn. Your agent plans the work in phases, hands each task to the right subagent, and keeps going until tests pass. Also available as `/autonomy-command`. Guide: [autonomy command](https://github.com/0xRayAI/xray/blob/main/docs-site/docs/guides/autonomy-command.md).
+- **Witness.** `npx 0xray witness --pr <number> --head <sha>` records a signed verification receipt for a reviewed pull request and verifies its Ed25519 signature locally. It only records; it never merges.
 
 ## Everyday commands
 
 | Command | What it does |
 |---|---|
-| `npx 0xray wear` | Puts the Suit on this project |
-| `npx 0xray unwear` | Removes the Suit and restores your earlier Cursor hook files (git checkout) |
-| `npx 0xray status` | Shows what is installed and worn |
-| `npx 0xray doctor` | Finds setup problems without changing anything |
-| `npx 0xray look <view>` | Opens one Goggles view of the project |
-| `npx 0xray inspect --skip-live` | Prints the mill receipt from the foundry that ships in this package |
-| `npx 0xray pulse` | Prints a one-line health check of the worn Suit |
-| `npx 0xray witness --pr <n> --head <sha>` | Records a verified witness receipt (record-only) |
+| `npx 0xray wear` | Sets up 0xRay in this project (Git or non-Git) |
+| `npx 0xray doctor` | Checks for setup problems without changing files |
+| `npx 0xray validate` | Verifies that all required 0xRay files and hooks are installed |
+| `npx 0xray status` | Shows what 0xRay has installed and what to do next |
+| `npx 0xray upskill --help` | Installs or upgrades additional skills and project checks |
+| `npx 0xray hotpack --help` | Creates, installs, checks, or switches from a verified test build |
+| `npx 0xray unwear` | Restores your Cursor hooks to their state before `wear` (Git or non-Git) |
+| `npx 0xray look <view>` | Shows project guidance for `dev`, `integration`, `domain`, or `ecosystem` |
+| `npx 0xray inspect --skip-live` | Runs an offline inspection of the project and its 0xRay configuration |
+| `npx 0xray pulse` | Prints a one-line summary of setup and recent activity |
+| `npx 0xray witness --pr <n> --head <sha>` | Records a signed verification receipt for a reviewed PR (record-only) |
 
 ## Set up one tool by hand
 
