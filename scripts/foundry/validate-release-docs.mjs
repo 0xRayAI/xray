@@ -497,7 +497,7 @@ function staleEraBannerErrors(content, era, rel) {
   const errors = [];
   const lines = content.split('\n');
   for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
+    const line = lines[i].replace(/`[^`]*`/g, ' ');
     const m = line.match(KERNEL_ERA_RE);
     if (!m) continue;
     const found = m[1] + '.' + m[2];

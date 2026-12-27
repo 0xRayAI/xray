@@ -147,13 +147,30 @@ describe('7-surface release doc gate', () => {
     expect(result.errors.join('\n')).toMatch(/missing live Agent Fleet hub/);
   });
 
+
+  it('surface 5: ignores an inline backticked era example but fails a real stale header', () => {
+    const dir = snapshot();
+    const rel = 'docs-site/docs/architecture/v4-foundry.md';
+    const example = 'Kernel headers are era (' + TICK + '**4.2** — a suit that survives the context window' + TICK + ').';
+    edit(dir, rel, (text) => text + '\n' + example + '\n');
+    const ignored = validateReleaseDocs(dir);
+    expect(ignored.errors.join('\n')).not.toMatch(/stale era banner/);
+    expect(ignored.ok).toBe(true);
+
+    const stale = snapshot();
+    edit(stale, rel, (text) => text + '\n**4.2** — a suit that survives the context window\n');
+    const result = validateReleaseDocs(stale);
+    expect(result.ok).toBe(false);
+    expect(result.errors.join('\n')).toMatch(/stale era banner 4\.2/);
+  });
+
   it('version-manager stamps the Docusaurus tagline era', () => {
     const dir = snapshot();
-    const changed = stampDocusaurusTagline(dir, '5.0.0');
+    const changed = stampDocusaurusTagline(dir, '6.0.0');
     expect(changed).toBe(true);
     const text = readFileSync(path.join(dir, 'docs-site/docusaurus.config.ts'), 'utf8');
-    expect(text).toContain("tagline: '0xRay 5.0 —");
-    expect(text).not.toContain('0xRay 4.2');
+    expect(text).toContain("tagline: '0xRay 6.0 —");
+    expect(text).not.toContain('0xRay 5.0');
   });
 
   it('node reconcile shim still delegates to the foundry bumper', () => {
