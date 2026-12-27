@@ -11,11 +11,6 @@ capabilities:
   - orchestrate_boot_sequence
   - manage_dependencies
 dependencies: []
-
-mcp:
-  boot-orchestrator:
-    command: node
-    args: [node_modules/0xray/dist/mcps/boot-orchestrator.server.js]
 ---
 
 # Boot Orchestrator Skill

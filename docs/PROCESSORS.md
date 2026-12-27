@@ -112,7 +112,7 @@ OpenCode plugin registers a **subset**: `preValidate`, `codexCompliance`, `versi
 | `DocWriteGuard` | Safe append/create for `docs/` | `src/processors/doc-write-guard.ts` | helper |
 | `ProcessorLoader` | Placeholder enforcement rules | `src/enforcement/loaders/processor-loader.ts` | shipped-legacy (always-pass) |
 
-MCP (not consumer-7): `src/mcps/processor-pipeline.server.ts` tools `execute-pre-processors`, `execute-post-processors`, `codex-validation`, `compliance-check`. Skill: `src/skills/processor-pipeline/SKILL.md`. Agent YML: `src/opencode/agents/processor-pipeline.yml`. Knowledge-skill leftover; routing keyword only.
+MCP (not consumer-7): `src/mcps/processor-pipeline.server.ts` was pruned in #1425 and is no longer shipped (it exposed `execute-pre-processors`, `execute-post-processors`, `codex-validation`, `compliance-check`). Skill: `src/skills/processor-pipeline/SKILL.md`. Agent YML: `src/opencode/agents/processor-pipeline.yml`. Knowledge-skill leftover; routing keyword only.
 
 ---
 

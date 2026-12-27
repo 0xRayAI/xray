@@ -11,11 +11,6 @@ capabilities:
   - persist_data
   - handle_storage
 dependencies: []
-
-mcp:
-  state-manager:
-    command: node
-    args: [node_modules/0xray/dist/mcps/state-manager.server.js]
 ---
 
 # State Manager Skill

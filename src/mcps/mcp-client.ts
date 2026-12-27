@@ -342,29 +342,6 @@ export class MCPClient extends EventEmitter {
           },
         },
       ],
-      'framework-help': [
-        {
-          name: 'xray_get_capabilities',
-          description: 'Get 0xRay framework capabilities',
-          inputSchema: { type: 'object', properties: {} },
-        },
-        {
-          name: 'xray_get_commands',
-          description: 'Get available 0xRay commands',
-          inputSchema: { type: 'object', properties: {} },
-        },
-        {
-          name: 'xray_explain_capability',
-          description: 'Explain a specific capability',
-          inputSchema: {
-            type: 'object',
-            properties: {
-              capability: { type: 'string' },
-            },
-            required: ['capability'],
-          },
-        },
-      ],
       'skill-invocation': [
         {
           name: 'invoke-skill',

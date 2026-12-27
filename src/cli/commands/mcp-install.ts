@@ -32,11 +32,8 @@ function getMCPConfigPath(): string {
 function getBundledMCPRegistry(): MCPConfig | null {
   const paths = [
     join(packageRoot, "dist", "mcps", "registry.json"),
-    join(packageRoot, "src", "mcps", "registry.json"),
-    join(process.cwd(), "src", "mcps", "registry.json"),
     join(process.cwd(), "dist", "mcps", "registry.json"),
     join(process.cwd(), "node_modules", "0xray", "dist", "mcps", "registry.json"),
-    join(process.cwd(), "node_modules", "0xray", "src", "mcps", "registry.json"),
   ];
   for (const p of paths) {
     if (existsSync(p)) {

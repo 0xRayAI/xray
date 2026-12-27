@@ -11,11 +11,6 @@ capabilities:
   - identify_bottlenecks
   - optimize_code
 dependencies: []
-
-mcp:
-  performance-analysis:
-    command: node
-    args: [node_modules/0xray/dist/mcps/performance-analysis.server.js]
 ---
 
 # Performance Analysis Skill

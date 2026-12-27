@@ -11,11 +11,6 @@ capabilities:
   - manage_session
   - handle_persistence
 dependencies: []
-
-mcp:
-  session-management:
-    command: node
-    args: [node_modules/0xray/dist/mcps/state-manager.server.js]
 ---
 
 # Session Management Skill
