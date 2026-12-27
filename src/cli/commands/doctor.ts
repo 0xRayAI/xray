@@ -16,6 +16,7 @@ const requireCjs = createRequire(import.meta.url);
 const suitSeat = requireCjs("../../../scripts/node/suit-seat.cjs") as {
   gogglesDisabled: (cwd: string) => boolean;
   wearLine: (cwd: string) => string;
+  suitIsWorn: (cwd: string) => boolean;
 };
 
 const hotpack = requireCjs("../../../scripts/node/hotpack.cjs") as {
@@ -30,7 +31,7 @@ export type DoctorResult = {
 
 export function runDoctor(cwd: string, nodeVersion: string = process.version): DoctorResult {
   const lines: string[] = [
-    "🩺 xray Framework Doctor",
+    "🩺 0xray Doctor",
     "===============================",
     "",
   ];
@@ -46,20 +47,21 @@ export function runDoctor(cwd: string, nodeVersion: string = process.version): D
 
   const packageExists = existsSync(join(cwd, "node_modules", "0xray"));
   if (!packageExists) {
-    issues.push("xray package not installed");
-    fixes.push("Run: npm install xray");
+    issues.push("0xray package not installed");
+    fixes.push("Run: npm install 0xray@latest");
   } else {
-    lines.push("✅ xray package installed");
+    lines.push("✅ 0xray package installed");
   }
 
   const repertoire = repertoireOnDisk(cwd);
   if (repertoire) {
     lines.push(`✅ repertoire: @0xray/repertoire@${repertoire}`);
   } else {
-    issues.push("repertoire missing");
+    issues.push("repertoire missing (built-in 0xray tools)");
     fixes.push("Run: npx 0xray wear");
   }
 
+  const worn = suitSeat.suitIsWorn(cwd);
   lines.push(suitSeat.wearLine(cwd));
 
   const hotpackStatus = hotpack.status({ dir: cwd });
@@ -80,7 +82,9 @@ export function runDoctor(cwd: string, nodeVersion: string = process.version): D
   } else if (configDirExists) {
     lines.push(`✅ Configuration directory found: ${configDir}`);
   } else {
-    lines.push("ℹ️  No opencode.json or config directory found (run: npx xray fix to create)");
+    lines.push(worn
+      ? "ℹ️  No opencode.json or config directory found (run: npx 0xray fix to create)"
+      : "ℹ️  No opencode.json or config directory found. Run npx 0xray wear to set up this project.");
   }
 
   if (existsSync(join(cwd, ".mcp.json"))) {
@@ -110,36 +114,41 @@ export function runDoctor(cwd: string, nodeVersion: string = process.version): D
       issues.push("exit gate: a named defect has no GitHub issue, pull, or comment");
       fixes.push("Open or comment the GitHub item, then put repo#n on the newest NOTES section");
     } else {
-      lines.push("✅ exit gate");
+      lines.push("✅ Project notes check");
     }
   }
 
   const gogglesOff = suitSeat.gogglesDisabled(cwd);
   if (gogglesOff) {
-    issues.push("goggles off — the suit keeps goggles on");
+    issues.push("Project guidance (goggles) is turned off");
     fixes.push("Set goggles.enabled to true in .xray/features.json");
   }
 
   lines.push("");
   if (issues.length === 0) {
-    lines.push("🎉 No issues found! Framework is healthy.");
-    lines.push("");
-    lines.push("💡 Pro tips:");
-    lines.push("  • Use @security-auditor for code quality checks");
-    lines.push("  • Run reports regularly: npx xray report");
-    lines.push("  • Check health anytime: npx xray health");
+    if (worn) {
+      lines.push("🎉 No issues found! 0xray is ready.");
+      lines.push("");
+      lines.push("Next: npx 0xray validate");
+    } else {
+      lines.push("ℹ️  No issues found, but 0xray is not set up in this project yet.");
+      lines.push("");
+      lines.push("Next: npx 0xray wear");
+    }
   } else {
     lines.push("⚠️ Issues found:");
     issues.forEach((issue, i) => {
       lines.push(`  ${i + 1}. ${issue}`);
     });
     lines.push("");
-    lines.push('🔧 Run "npx xray fix" to automatically fix these issues');
-    if (fixes.length) {
-      fixes.forEach((fix) => {
-        lines.push(`  • ${fix}`);
-      });
-    }
+    lines.push("🔧 To resolve these issues:");
+    const steps = [...new Set(fixes)];
+    if (steps.length === 0) steps.push("Run: npx 0xray fix");
+    steps.forEach((fix) => {
+      lines.push("  • " + fix);
+    });
+    lines.push("");
+    lines.push("Then run npx 0xray doctor again.");
   }
   lines.push("");
   return { text: `${lines.join("\n")}\n`, exitCode: issues.length > 0 ? 1 : 0 };

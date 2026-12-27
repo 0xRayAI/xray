@@ -18,17 +18,18 @@ interface UpskillCliOptions {
 export function registerUpskill(program: Command, packageRoot: string): void {
   program
     .command("upskill [directory]")
-    .description("Install or upgrade 0xray core, Suit v5, skills and Discipline #1, then verify the compiled gates")
+    .description("Install or upgrade 0xray, additional skills, and project checks, then verify the installation")
     .option("--dir <dir>", "target project directory")
-    .option("--init", "Day-0 onboarding for a new project")
-    .option("--upgrade", "Day-N upgrade of an existing project")
+    .option("--init", "set up a new project")
+    .option("--upgrade", "upgrade an existing project")
     .option("--dry-run", "show the changes without writing anything")
-    .option("--diff", "show differences between the installed and packaged suit, skills and Disciplines")
-    .option("--seat <seat>", "seat name recorded in the suit lock")
-    .option("--pin <sha256>", "require this pinned template and Discipline digest")
+    .option("--diff", "show differences between installed and available project files, skills, and checks")
+    .option("--seat <seat>", "optional name for the agent using this project")
+    .option("--pin <sha256>", "require the installed files to match this SHA-256 checksum")
     .option("--overwrite-local", "replace locally modified managed files after backing them up")
     .option("--allow-downgrade", "allow installing an older 0xray version")
     .option("--json", "print a JSON result")
+    .addHelpText("after", "\nExamples:\n  npx 0xray upskill --dry-run   Preview changes without writing files\n  npx 0xray upskill --init      Set up a new project\n  npx 0xray upskill --upgrade   Upgrade an existing project\n")
     .action((directory: string | undefined, opts: UpskillCliOptions) => {
       if (directory && opts.dir) {
         console.error("0xray upskill: FAIL: specify the target only once");

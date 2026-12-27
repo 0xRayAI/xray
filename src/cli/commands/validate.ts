@@ -301,20 +301,82 @@ export function collectValidateReport(cwd: string): ValidateReport {
   };
 }
 
+// Translate only the human-readable output; keep the structured report unchanged.
+function displayValidateCheck(check: ValidateCheck): string {
+  let label = check.id;
+  let detail = check.detail;
+  switch (check.id) {
+    case "package":
+      label = "Package";
+      detail = detail
+        .replace(/^consumer node_modules\/0xray at /, "0xray installed at ")
+        .replace(/^exo dogfood at /, "0xray source project at ");
+      break;
+    case "pack-paths":
+      label = "Package files";
+      if (check.ok) detail = detail.replace(/^REQUIRED_PACK_PATHS /, "") + " required files found";
+      break;
+    case "consumer-wear":
+      label = "Project files";
+      break;
+    case "plant":
+      label = "Skills";
+      detail = check.ok
+        ? detail.replace(/ fastened$/, "") + " installed"
+        : detail.replace(/^missing plant /, "missing ");
+      break;
+    case "skill-bodies":
+      label = "Skill updates";
+      detail = check.ok
+        ? "installed skills are up to date"
+        : detail.replace(/^older shipped body still worn: /, "outdated skills: ");
+      break;
+    case "launcher-pin":
+      label = "Tool connections";
+      if (check.ok) detail = "tools and hooks use the project's installed 0xray";
+      else detail = detail.replace(/^goggles server missing$/, "project guidance tool (goggles) is missing");
+      break;
+    case "repertoire":
+      label = "Built-in tools";
+      if (check.ok) detail = "@0xray/repertoire found";
+      break;
+    case "durable-hold":
+      label = "Project notes";
+      detail = check.ok
+        ? "no outdated release restrictions"
+        : ".xray/state/STATION.md still contains an outdated npm release restriction";
+      break;
+  }
+  return (check.ok ? "✅ " : "❌ ") + label + ": " + detail;
+}
+
 export async function validateCommand(cwd: string = process.cwd()): Promise<ValidateReport> {
   frameworkLogger.log("cli", "validate-start", "info", { cwd });
   const report = collectValidateReport(cwd);
   for (const check of report.checks) {
-    const mark = check.ok ? "✅" : "❌";
-    console.log(`${mark} ${check.id}: ${check.detail}`);
+    // External projects do not need a line about optional project notes.
+    if (check.id === "durable-hold" && check.ok) continue;
+    console.log(displayValidateCheck(check));
   }
+  console.log("");
   if (report.ok) {
-    console.log("");
-    console.log("🎉 Wear checks passed. This is not leftover init.sh.");
+    console.log("🎉 Wear checks passed. 0xray is installed correctly.");
+    console.log("Next: npx 0xray status");
     frameworkLogger.log("cli", "validate-success", "info", { consumer: report.consumer });
   } else {
-    console.log("");
-    console.log("❌ Validation failed. Pack/wear miss — not a Mac init.sh leftover.");
+    const failed = new Set(report.checks.filter((c) => !c.ok).map((c) => c.id));
+    console.log("❌ Validation failed. Some checks need attention.");
+    if (failed.has("package") || failed.has("pack-paths") || failed.has("repertoire")) {
+      console.log("Next: npm install 0xray@latest, then npx 0xray wear");
+    } else if (["consumer-wear", "plant", "skill-bodies", "launcher-pin", "cursor-hooks"].some((id) => failed.has(id))) {
+      console.log("Next: npx 0xray wear, then npx 0xray validate");
+    }
+    if (failed.has("durable-hold")) {
+      console.log("Review .xray/state/STATION.md and remove the outdated npm release restriction.");
+    }
+    if (failed.has("hotpack")) {
+      console.log("Check the installed test build: npx 0xray hotpack status");
+    }
     frameworkLogger.log("cli", "validate-fail", "error", {
       consumer: report.consumer,
       failed: report.checks.filter((c) => !c.ok).map((c) => c.id),

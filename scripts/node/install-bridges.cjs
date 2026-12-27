@@ -3051,7 +3051,11 @@ function wearCursorHooks(targetDir, packageRoot, log, opts) {
 function unwearCursorHooks(targetDir, log) {
   const write = typeof log === "function" ? log : () => {};
   const resolvedTarget = path.resolve(targetDir);
-  assertCursorWearGit(resolvedTarget);
+  // Non-git projects also save a snapshot when wearing Cursor hooks.
+  // Restore it with the same byte-for-byte safety checks as a Git project.
+  if (classifyCursorWearGit(resolvedTarget) !== "not-work-tree") {
+    assertCursorWearGit(resolvedTarget);
+  }
   const paths = wearStatePaths(resolvedTarget);
   const cursor = path.join(resolvedTarget, ".cursor");
   const hooksPath = path.join(cursor, "hooks.json");

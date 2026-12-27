@@ -1513,6 +1513,8 @@ function usage(program = "0xray") {
   return [
     "usage: " + program + " hotpack <cut|wear|status|doctor|graduate> [options]",
     "",
+    "Create and try a verified build before switching to a published release.",
+    "",
     "  cut [--dir <repo>] [--out <dir>] [--ref <ref>] [--with-grok-bot] [--sign-key <file>]",
     "  wear <tarball|dir|hotpack-manifest.json> [--dir <target>] [--seat <seat>] [--manifest <file>] [--public-key <file>]",
     "  status [--dir <target>]",
@@ -1520,11 +1522,17 @@ function usage(program = "0xray") {
     "  graduate [--dir <target>] [--version <version>] [--grok-bot-version <version>] [--registry <url>]",
     "           [--dry-run] [--allow-downgrade | --allow-same-version]",
     "",
-    "  --dry-run              Preview registry releases and checks without changing the seat.",
+    "  cut        Build a package from a Git commit and record its checksums.",
+    "  wear       Verify a package and install it in the target project.",
+    "  status     Show which test build is installed.",
+    "  doctor     Check the installed test build for problems.",
+    "  graduate   Switch from the test build to a published npm release.",
+    "",
+    "  --dry-run              Preview registry releases and checks without changing the project.",
     "  --allow-downgrade      Allow graduation to an older or identical version.",
     "  --allow-same-version   Allow graduation to the same version only (not an older one).",
     "",
-    "All commands accept --json. Graduate only after Dist GO and the npm release.",
+    "All commands accept --json. Use graduate only after the release has been approved and published to npm.",
     "",
   ].join("\n");
 }
