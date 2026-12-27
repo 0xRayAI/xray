@@ -40,6 +40,15 @@ house/live/tools/bifrost-check --repo <org>/<sandbox> --target https://<bifrost-
 - Seats with no GitHub login (`login: null`) are never posted as `@seat` (that handle belongs to someone else on GitHub); they are inner-loop only.
 - A board-cards / board-owner FAIL marked *known* is today's per-agent board layout; it clears with the next-wave card restructure.
 
+## Review claim (xray#1517)
+A routine wake and the main-chat turn can land on the same handoff at the same time. The `--remember` key and the GitHub reviews list are written only after the review posts, so both turns used to pass dedupe and post twice.
+- Every critic review turn, in the main chat and on a webhook wake, claims the head before it creates a worktree or runs tests: `live-inbox critic --claim-review --pr <owner/repo#n> --sha <head>`. The claim is local to the cursor folder, so it needs no board URL and no seat key.
+- Exit 0 (`claimed: true`): this turn reviews that head. The claim holds 900 seconds; `--ttl <seconds>` or `LIVE_INBOX_REVIEW_TTL_S` changes that, and an expired claim is pruned on the next call.
+- Exit 1: skip the review. `reason: already_reviewing` means another turn holds the claim; `reason: already_reviewed` means this seat already remembered that pull and head. Ack the duplicate wake line and end the turn. Do not create a worktree, run tests, or post a review.
+- Defense in depth: right before posting, still read `GET /repos/<owner>/<repo>/pulls/<n>/reviews` and skip the post when a critic review of that exact head is already there.
+- After the review posts, `live-inbox critic --remember --pr <owner/repo#n> --sha <head> --kind <kind>` records the head and drops the claim. When the review aborts before it posts, run `live-inbox critic --release-review --pr <owner/repo#n> --sha <head>` so the head is not held until the claim expires.
+- A new head on the same pull is a new key and is claimed on its own.
+
 ## Review steps
 0. Wear the latest 0xray suit (re-wear via forge if behind). On wake read `.xray/state/STATION.md` (the ticket the station module writes; never hand-edit it), then `.xray/state/NOTES.md`, and resume. Write NOTES.md before a compact (the PreCompact hook only stamps its pickup line); never commit it. Neither file holds secrets: never keys, tokens or PEM text, only where a secret lives (its env var name). A STATION.md or NOTES.md holding a key, token or PEM text is a FIX.
 1. Before passing any routing-map change, look up every login through the GitHub users API (`curl https://api.github.com/users/<login>`). A 404 is a FIX; #303 once passed with three fake logins.

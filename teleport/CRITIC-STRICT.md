@@ -17,10 +17,11 @@ Strict gate fails closed on red CI, missing proof, docs lag, live docs failing, 
 ## Procedure
 1. **Start from the diff stat.** `git diff --stat <base>...<head>` (or `tar -tzvf` for a bundle). Read every file in the stat so no bloat or unrelated change passes unread. Flag files outside the stated scope.
 2. **Read the rules.** OP-PROC, house rules, the card, and prior verdicts on the same PR.
-3. **Review the pushed head** in a separate worktree or with `git show`/`git diff` on fetched refs. Never check out in a wake tree.
-4. **Write only what CI can't prove:** live behavior, spend, on-chain behavior, time edges, taste, checked-in data. **Never restate CI or GitHub status.**
-5. **Run the 4 Strict checks** (below) and Tier 1 duties.
-6. **Verdict** PASS or FAIL on the PR, with merge handoff to the merge owner on PASS. Soft items become linked follow-up issues assigned to the author.
+3. **Claim the head first (xray#1517).** Before any worktree or test, run `live-inbox critic --claim-review --pr <owner/repo#n> --sha <head>`. On exit 1 (`already_reviewing` or `already_reviewed`), skip the review, ack the duplicate wake line, and stop. See [Critic runbook](../grok-bot/runbooks/CRITIC.md#review-claim-xray1517).
+4. **Review the pushed head** in a separate worktree or with `git show`/`git diff` on fetched refs. Never check out in a wake tree.
+5. **Write only what CI can't prove:** live behavior, spend, on-chain behavior, time edges, taste, checked-in data. **Never restate CI or GitHub status.**
+6. **Run the 4 Strict checks** (below) and Tier 1 duties.
+7. **Verdict** PASS or FAIL on the PR, with merge handoff to the merge owner on PASS. Soft items become linked follow-up issues assigned to the author.
 
 ## Forward-motion FAIL criteria (Blaze, since 2026-10-19)
 - **FAIL only** on: wrong live behavior; a security, spend or on-chain risk; or a contradiction in a rule that seats act on.
