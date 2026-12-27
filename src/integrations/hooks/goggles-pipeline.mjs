@@ -138,11 +138,52 @@ function planePathsMap(root) {
   return PLANE_PATHS;
 }
 
+/** Consumer-neutral rows for the other builtin planes: no xray-only paths or plate dirs. */
+function consumerPlaneRow(id) {
+  const row = { ...PLANE_ROWS[id] };
+  if (id === 'integration') {
+    row.files = '.';
+  } else if (id === 'domain') {
+    row.plate = '';
+    row.entry = 'The plate for this area, or the plate reader.';
+    row.files = '.';
+  } else if (id === 'ecosystem') {
+    row.entry = 'The @0xray packages this repo wears.';
+    row.files = 'node_modules/@0xray';
+  }
+  return row;
+}
+
 function planeRowsMap(root) {
   if (root && !isXrayCheckout(root)) {
-    return { ...PLANE_ROWS, dev: consumerDevRow() };
+    return {
+      dev: consumerDevRow(),
+      integration: consumerPlaneRow('integration'),
+      domain: consumerPlaneRow('domain'),
+      ecosystem: consumerPlaneRow('ecosystem'),
+    };
   }
   return PLANE_ROWS;
+}
+
+function cardRowsExceptSeat(block) {
+  return String(block || '')
+    .replace(/\s*$/, '')
+    .replace(/^Skills:.*$/m, 'Skills:')
+    .replace(/^Worn:.*$/m, 'Worn:');
+}
+
+/**
+ * A consumer LENS.md written before the consumer rows existed still holds the
+ * xray builtin rows. Swap those for the consumer rows on read. A card the
+ * consumer wrote itself (any other text) is kept. Skills and Worn may carry
+ * the seat lens, so they are not compared.
+ */
+function consumerStoredCard(root, id, kept) {
+  const name = String(id || '').trim();
+  if (!kept || !root || isXrayCheckout(root) || !CARD_PLANES.includes(name)) return kept;
+  if (cardRowsExceptSeat(kept) !== cardRowsExceptSeat(builtinCard(name, null))) return kept;
+  return builtinCard(name, root);
 }
 
 function inCheckoutRel(rel) {
@@ -477,7 +518,7 @@ function viewFromBlock(block, drift) {
 }
 
 function storedCard(root, id, write) {
-  const kept = readLensCard(root, id);
+  const kept = consumerStoredCard(root, id, readLensCard(root, id));
   if (kept) return kept;
   if (!write) {
     // A read builds the card in memory and leaves LENS.md alone.
