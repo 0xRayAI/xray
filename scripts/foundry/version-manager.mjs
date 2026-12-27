@@ -586,6 +586,26 @@ export function kitPinArtifactPaths(millRoot = resolveMillRoot()) {
 }
 
 /** Paths written by release artifact updates (existing files only). */
+/**
+ * Stamp the Docusaurus tagline era (`0xRay <major>.<minor>`) from package version.
+ * Patch stays in package.json + CHANGELOG. Does not bump. Does not publish.
+ * @param {string} baseDir
+ * @param {string} version
+ * @returns {boolean} true when the file changed
+ */
+export function stampDocusaurusTagline(baseDir, version) {
+  const rel = 'docs-site/docusaurus.config.ts';
+  const full = path.join(baseDir, rel);
+  if (!fs.existsSync(full)) return false;
+  if (typeof version !== 'string' || !/^\d+\.\d+\.\d+/.test(version)) return false;
+  const era = eraFromVersion(version);
+  const before = fs.readFileSync(full, 'utf8');
+  const after = before.replace(/(tagline:\s*['"])0xRay \d+\.\d+/, (_m, prefix) => `${prefix}0xRay ${era}`);
+  if (after === before) return false;
+  fs.writeFileSync(full, after);
+  return true;
+}
+
 export function getReleaseArtifactPaths(baseDir = resolveMillRoot()) {
   const candidates = [
     'package.json',
@@ -611,6 +631,7 @@ export function getReleaseArtifactPaths(baseDir = resolveMillRoot()) {
     'docs-site/docs/mcp/README.md',
     'docs-site/docs/agents/README.md',
     'docs-site/docs/architecture/GROK_GUIDE.md',
+    'docs-site/docusaurus.config.ts',
     'docs-site/sidebars.ts',
     'xray/features.json',
     '.xray/features.json',
@@ -636,6 +657,10 @@ function updateReleaseArtifactsOnly(changeDescription = '') {
   updateFeaturesJsonVersion(current);
   updatePackageLockVersion(current);
   updateOpenclawPluginVersion(current);
+  if (stampDocusaurusTagline(rootDir, current)) {
+    process.stdout.write(`Stamped docs-site/docusaurus.config.ts tagline era ${eraFromVersion(current)}
+`);
+  }
   const stripped = stripLivePatchRefs(rootDir, current);
   if (stripped.length > 0) {
     process.stdout.write(`Stripped present-tense patch pins from ${stripped.join(', ')}\n`);

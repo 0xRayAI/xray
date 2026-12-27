@@ -4,14 +4,14 @@ import type * as Preset from '@docusaurus/preset-classic';
 
 const config: Config = {
   title: 'xray',
-  tagline: '0xRay 4.0 — a suit that survives the context window. Three-subsystem autonomous engine. The suit is the wear.',
+  tagline: '0xRay 4.2 — a suit that survives the context window. Three-subsystem autonomous engine. The suit is the wear.',
   favicon: 'img/favicon.png',
   url: 'https://docs.0xray.dev',
   baseUrl: '/',
   organizationName: '0xRayAI',
   projectName: 'xray',
-  onBrokenLinks: 'warn',
-  onBrokenMarkdownLinks: 'warn',
+  onBrokenLinks: 'throw',
+  onBrokenMarkdownLinks: 'throw',
   presets: [
     [
       'classic',
