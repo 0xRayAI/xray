@@ -670,6 +670,9 @@ export async function skillInstallCommand(
       }
     }
     console.log("  Content SHA-256: " + contentHash);
+    if (expectedHash === undefined) {
+      console.warn("Warning: unpinned remote skill (sha256: " + contentHash + "); pass --sha256 to pin");
+    }
 
     assertProjectInstallPath(skillsDir);
     // Validate existing destinations before removing or replacing any installed skills.
