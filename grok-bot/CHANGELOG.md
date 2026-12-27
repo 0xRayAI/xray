@@ -14,7 +14,7 @@
 
 ### Fixed
 
-- `wear` migrates legacy and non-git Cursor hooks safely and stops before writing when Cursor hooks are malformed. (#1513, #1530, #1534)
+- Seat doctor reports which repertoire signals file it counted and lists each bridge that points outside the project only once. (#1530)
 - `live-inbox --help` works without board settings, and kit tools show help without side effects. (#1514, #1518)
 
 ---
