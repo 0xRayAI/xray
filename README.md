@@ -2,6 +2,8 @@
 
 **AI OS for Agent Fleets and Factories.**
 
+**4.2** — a suit that survives the context window.
+
 0xRay gives your AI coding agent a **Suit**: the rules, memory, and checks it wears while it works, so it stays on task across long jobs and its work gets verified before anyone calls it done.
 
 It works with the agent you already use: Grok, OpenCode, Hermes, OpenClaw, or Cursor. Requires Node 24 or newer (Node 24.22.3+ recommended; Node 22 is not supported).
