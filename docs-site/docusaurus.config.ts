@@ -4,7 +4,7 @@ import type * as Preset from '@docusaurus/preset-classic';
 
 const config: Config = {
   title: 'xray',
-  tagline: '0xRay 4.0 — a suit that survives the context window. Three-subsystem autonomous engine. The suit is the wear.',
+  tagline: '0xRay 5.0 — a suit that survives the context window. Three-subsystem autonomous engine. The suit is the wear.',
   favicon: 'img/favicon.png',
   url: 'https://docs.0xray.dev',
   baseUrl: '/',

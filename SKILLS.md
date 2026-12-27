@@ -1,6 +1,6 @@
 # 0xray Skills
 
-**4.2** — a suit that survives the context window
+**5.0** — a suit that survives the context window
 
 Confer votes. Burst runs the swarm.
 

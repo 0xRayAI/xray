@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## [0.1.43] - 2026-12-27
+
+### Added
+
+- `grok-bot ponder` ranks related open board cards without calling a model or the network, prints the top connection, and can write one note with a duplicate and cooldown record. (#1538, #1542)
+- `grok-bot pulsar` is a thin client for the live Bifrost board. (#1541)
+- `grok-bot hotpack` creates, installs, checks, and switches from a verified test build. Later fixes keep JSON output free of human text, roll back a failed wear completely, and guard graduate against downgrades. (#1516, #1526, #1527, #1531)
+- Suit v5 templates and operating reference for the house kit. (#1506, #1507)
+- `live-inbox --claim-review` and `--release-review` let a reviewer claim one pull request head before starting, so a duplicate wake skips instead of reviewing twice. (#1544)
+
+### Fixed
+
+- Seat doctor reports which repertoire signals file it counted and lists each bridge that points outside the project only once. (#1530)
+- `live-inbox --help` works without board settings, and kit tools show help without side effects. (#1514, #1518)
+
+---
+
 ## [0.1.42] - 2026-12-26
 
 ### Added

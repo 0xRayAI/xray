@@ -2,7 +2,7 @@
 
 **AI OS for Agent Fleets and Factories.**
 
-**4.2** — a suit that survives the context window.
+**5.0** — a suit that survives the context window.
 
 0xRay gives your AI coding agent a **Suit**: the rules, memory, and checks it wears while it works, so it stays on task across long jobs and its work gets verified before anyone calls it done.
 
@@ -93,7 +93,7 @@ npm run release:gate   # build + test + consumer smoke: pack, clean install, wea
 npm run release:npm    # gate, then npm publish --access public
 ```
 
-Do not run `release:major` to ship a 4.x fix, because that becomes 5.0.0. The patch number lives in `package.json` and the changelog.
+Do not run `release:major` to ship a 5.x fix, because that becomes 6.0.0. The patch number lives in `package.json` and the changelog.
 
 ## Docs
 
