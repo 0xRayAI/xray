@@ -339,3 +339,9 @@ Every bolded term in the pack OP-PROC and runbooks is defined here (`bifrost che
 | **owner authority** | Practices | Ask the owner before publishing packages, creating releases, spending, rotating or sharing credentials, deleting data, or sending public or external communications. Rule: [Owner authority](OP-PROC.md#money-and-ship). |
 | **privacy** | Practices | Never print, copy or commit secrets or private client data. Move secrets only through the vault. Rule: [Privacy](OP-PROC.md#seat-identity). |
 | **evidence first** | Practices | Map shared changes before editing. Write a failing test before the fix, and fix the root cause once. Verify claims from source. Rule: [Evidence first](OP-PROC.md#proof). |
+
+## Lexicon add (2026-12-26 — ponder)
+
+| Term | Bucket | Plain |
+|------|--------|-------|
+| **ponder** | Practices | Cheap-first cross-correlation pass across open cards: checks shared files, plates, skills, or key terms, ranks overlaps, and writes one short connection note to docs/reflections/ponder/ when a pair hits. |
