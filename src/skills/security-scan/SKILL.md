@@ -11,11 +11,6 @@ capabilities:
   - assess_risks
   - provide_recommendations
 dependencies: []
-
-mcp:
-  security-scan:
-    command: node
-    args: [node_modules/0xray/dist/mcps/security-scan.server.js]
 ---
 
 # Security Scan Skill

@@ -11,11 +11,6 @@ capabilities:
   - validate_framework
   - generate_report
 dependencies: []
-
-mcp:
-  framework-compliance-audit:
-    command: node
-    args: [node_modules/0xray/dist/mcps/framework-compliance-audit.server.js]
 ---
 
 # Framework Compliance Audit Skill

@@ -380,11 +380,8 @@ program
 
     console.log("📚 Help & Discovery:");
     console.log(
-      "  Use the framework-help MCP server for detailed information:",
+      '  Run "npx 0xray capabilities" for this overview and "npx 0xray help" for command usage.',
     );
-    console.log("  - xray_get_capabilities: Complete capabilities overview");
-    console.log("  - xray_get_commands: Command usage examples");
-    console.log("  - xray_explain_capability: Detailed feature explanations");
     console.log("");
 
     console.log("📊 Core Features:");

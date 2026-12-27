@@ -11,11 +11,6 @@ capabilities:
   - enforce_style
   - fix_lint_errors
 dependencies: []
-
-mcp:
-  auto-format:
-    command: node
-    args: [node_modules/0xray/dist/mcps/auto-format.server.js]
 ---
 
 # Auto Format Skill

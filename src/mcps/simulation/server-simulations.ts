@@ -235,7 +235,6 @@ export function getAllServerSimulations(): ServerSimulations {
     'performance-optimization': performanceOptimizationSimulations,
     'testing-strategy': testingStrategySimulations,
     'researcher': researcherSimulations,
-    'framework-help': frameworkHelpSimulations,
     'skill-invocation': skillInvocationSimulations,
   };
 }

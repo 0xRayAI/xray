@@ -79,13 +79,6 @@ interface DocumentationGenerationArgs {
   code?: string;
 }
 
-interface StorytellerArgs {
-  storyType: "reflection" | "saga" | "journey" | "narrative";
-  title?: string;
-  context?: Record<string, unknown>;
-  framework?: "three_act_structure" | "hero_journey" | "spiral";
-}
-
 class SkillInvocationServer extends XrayKnowledgeSkillBase {
 
   constructor() {
@@ -104,7 +97,6 @@ class SkillInvocationServer extends XrayKnowledgeSkillBase {
       { name: "skill-api-design", description: "Invoke API design skill for REST/GraphQL endpoints", inputSchema: { type: "object", properties: { resources: { type: "array", items: { type: "string" }, description: "API resources" }, style: { type: "string", enum: ["rest", "graphql"], description: "API style" } }, required: ["resources"] } },
       { name: "skill-ui-ux-design", description: "Invoke UI/UX design skill for component design", inputSchema: { type: "object", properties: { component: { type: "string", description: "Component to design" }, framework: { type: "string", enum: ["react", "vue", "angular", "svelte"], description: "Target framework" } }, required: ["component"] } },
       { name: "skill-documentation-generation", description: "Invoke documentation skill for API docs and README", inputSchema: { type: "object", properties: { type: { type: "string", enum: ["api", "readme", "guide"], description: "Documentation type" }, code: { type: "string", description: "Code to document" } }, required: ["type"] } },
-      { name: "skill-storyteller", description: "Invoke storyteller skill for writing reflections, sagas, and journeys", inputSchema: { type: "object", properties: { storyType: { type: "string", enum: ["reflection", "saga", "journey", "narrative"], description: "Type of story to write" }, title: { type: "string", description: "Title for the story" }, context: { type: "object", description: "Context including commits, changes, metadata" }, framework: { type: "string", enum: ["three_act_structure", "hero_journey", "spiral"], description: "Storytelling framework to use" } }, required: ["storyType"] } },
       { name: "skill-registry-list", description: "List all available skill registry sources", inputSchema: { type: "object", properties: {} } },
     ];
 
@@ -121,7 +113,6 @@ class SkillInvocationServer extends XrayKnowledgeSkillBase {
       "skill-api-design": async (args) => this.handleSkillApiDesign(args as ApiDesignArgs),
       "skill-ui-ux-design": async (args) => this.handleSkillUiUxDesign(args as UiUxDesignArgs),
       "skill-documentation-generation": async (args) => this.handleSkillDocumentationGeneration(args as DocumentationGenerationArgs),
-      "skill-storyteller": async (args) => this.handleSkillStoryteller(args as StorytellerArgs),
       "skill-registry-list": async () => this.handleSkillRegistryList(),
     };
 
@@ -176,7 +167,7 @@ class SkillInvocationServer extends XrayKnowledgeSkillBase {
 
     const coreSkills = [
       "code-review", "security-audit", "performance-optimization",
-      "testing-strategy", "researcher", "framework-help",
+      "testing-strategy", "researcher",
     ];
     const registrySkills = [
       "code-reviewer", "architect", "refactorer",
@@ -184,7 +175,7 @@ class SkillInvocationServer extends XrayKnowledgeSkillBase {
       "strategist", "skill-invocation",
     ];
     const knowledgeSkills = [
-      "architecture-patterns", "strategist", "tech-writer", "storyteller",
+      "architecture-patterns", "strategist", "tech-writer",
       "seo-consultant", "content-creator", "growth-strategist",
       "bug-triage-specialist", "log-monitor",
       "mobile-development", "git-workflow", "session-management",
@@ -234,7 +225,6 @@ class SkillInvocationServer extends XrayKnowledgeSkillBase {
       "tech-writer": "documentation-generation",
       "frontend-ui-ux-engineer": "ui-ux-design",
       "frontend-engineer": "project-analysis",
-      "storyteller": "storyteller",
     };
 
     const resolvedSkill = skillAliases[skillName] || skillName;
@@ -252,7 +242,7 @@ class SkillInvocationServer extends XrayKnowledgeSkillBase {
     const availableServers = [
       "code-review", "security-audit", "performance-optimization",
       "testing-strategy", "researcher", "skill-invocation",
-      "framework-help", "session-management", "code-analyzer",
+      "session-management", "code-analyzer",
       "code-reviewer", "architect", "researcher",
       "architect", "bug-triage-specialist", "log-monitor",
       "code-reviewer", "security-auditor", "refactorer",
@@ -262,7 +252,7 @@ class SkillInvocationServer extends XrayKnowledgeSkillBase {
       "git-workflow", "content-creator", "ui-ux-design",
       "multimodal-looker", "refactoring-strategies",
       "project-analysis", "testing-best-practices",
-      "architecture-patterns", "storyteller",
+      "architecture-patterns",
     ];
 
     if (!availableServers.includes(resolvedSkill)) {
@@ -520,28 +510,6 @@ class SkillInvocationServer extends XrayKnowledgeSkillBase {
         {
           type: "text",
           text: "Documentation generation completed:",
-        },
-        {
-          type: "text",
-          text: JSON.stringify(result, null, 2),
-        },
-      ],
-    };
-  }
-
-  private async handleSkillStoryteller(args: StorytellerArgs) {
-    const { storyType, title, context, framework } = args;
-    const result = await mcpClientManager.callServerTool(
-      "storyteller",
-      `write_${storyType}`,
-      { title, context, framework },
-    );
-
-    return {
-      content: [
-        {
-          type: "text",
-          text: `Storyteller ${storyType} completed:`,
         },
         {
           type: "text",
