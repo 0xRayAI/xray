@@ -1,5 +1,39 @@
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-27
+
+### Added
+
+- Suit v5, Teleport v5, and a unified `0xray upskill` command. Upskill installs or upgrades additional skills and project checks from pinned sources. (#1507)
+- A verified hotpack workflow: `0xray hotpack` creates, installs, checks, and switches from a verified test build, and graduates a tested build. Later fixes keep JSON output free of human text, roll back a failed wear completely, guard graduate against downgrades, and add `--dry-run`. (#1516, #1526, #1527, #1531)
+- Disciplines and a unified layer dependency check. Host tool-use gates now share one implementation and deny the action when a gate cannot run. (#1506)
+- Clearer Day-0 help and cold-start guidance for first-time users, and a README Quick start that matches it. (#1536, #1537)
+- `grok-bot ponder`, a deterministic command that ranks related open board cards and writes one connection note, and `grok-bot pulsar`, a thin client for the live Bifrost board. (#1538, #1541, #1542)
+- `live-inbox --claim-review` and `--release-review`, which stop two review turns from reviewing the same pull request head at the same time. (#1544)
+- Remote skill installs without `--sha256` now print a warning that includes the computed SHA-256, so the install can be pinned. The install still succeeds. (#1547)
+- `@0xray/grok-bot` is updated to `0.1.43`. See its [changelog](https://github.com/0xRayAI/xray/blob/main/grok-bot/CHANGELOG.md).
+
+### Security
+
+- Knowledge-skill MCP servers keep file access inside the project, and skill installation is restricted to approved sources. An optional `--sha256` pin checks a remote skill before it is installed. (#1502)
+
+### Changed and fixed
+
+- `wear` migrates legacy and non-git Cursor hooks safely, maps fleet seats to their station planes, and stops before writing when Cursor hooks are malformed. (#1513, #1529, #1530, #1534)
+- The root `0xray` package no longer ships a broken partial copy of the grok-bot kit. (#1512)
+- Shipped skills no longer carry stale `mcp:` frontmatter or legacy mentions. (#1543)
+- `0xray look` no longer shows built-in 0xRay plane rows when it runs in an external consumer repository. (#1545)
+- Command-line errors are printed once, to standard error. House scripts and kit tools show help without side effects, and `live-inbox --help` works without board settings. (#1514, #1518, #1528, #1533)
+- The Bifrost board attributes the owner and routes wakes from standalone role assignments and bot mentions, and reconciles closed GitHub items across cards. (#1500, #1503)
+- The old config loader is retired, and the last two runtime circular imports are removed. (#1492, #1501)
+- The publish workflow can publish `@0xray/grok-bot`. (#1499)
+
+### Verified
+
+- Hotpack Round 3, cut from main after the fixes above, passed all 6 checks and wore cleanly on all 4 fleet seats, including non-git projects with malformed Cursor hooks. (#1511)
+
+---
+
 ## [4.2.6] - 2026-12-26
 
 ### Security
