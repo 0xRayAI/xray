@@ -24,6 +24,17 @@ if (args[0] === 'hotpack') {
       process.stderr.write('ponder: ' + message + '\n');
       process.exitCode = 1;
     });
+} else if (args[0] === 'pulsar') {
+  import('../lib/pulsar-cli.mjs')
+    .then((mod) => mod.runPulsarCli(args.slice(1)))
+    .then((code) => {
+      process.exitCode = code;
+    })
+    .catch((err) => {
+      const message = err instanceof Error ? err.message : String(err);
+      process.stderr.write('pulsar: ' + message + '\n');
+      process.exitCode = 1;
+    });
 } else if (args[0] === 'bifrost') {
   const { runBifrostCli } = require('../lib/bifrost-cli.cjs');
   process.exitCode = runBifrostCli(args.slice(1));
