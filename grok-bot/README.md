@@ -10,8 +10,8 @@ This kit runs on Node 24 or newer. Doctor still asks for 24.22.3.
 
 ```bash
 npm init -y
-npm install 0xray
-npm install @0xray/grok-bot
+npm install 0xray@latest
+npm install @0xray/grok-bot@latest
 git init
 npx 0xray wear
 npx @0xray/grok-bot house init

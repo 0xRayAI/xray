@@ -10,8 +10,8 @@ const config: Config = {
   baseUrl: '/',
   organizationName: '0xRayAI',
   projectName: 'xray',
-  onBrokenLinks: 'warn',
-  onBrokenMarkdownLinks: 'warn',
+  onBrokenLinks: 'throw',
+  onBrokenMarkdownLinks: 'throw',
   presets: [
     [
       'classic',
