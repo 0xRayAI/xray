@@ -956,10 +956,140 @@ describe('goggles plate', () => {
       writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'acme', version: '1.0.0' }) + '\n');
       // The consumer dev card lists only ".", which exists, so no drift.
       expect(look(['dev'], root).text).not.toContain('Drift:');
-      // The integration plane lists xray paths this consumer does not have.
-      expect(look(['integration'], root).text).toContain('Drift: src/integrations is not there');
+      // The integration plane lists consumer-neutral rows, so no xray path drifts (#1430).
+      expect(look(['integration'], root).text).not.toContain('Drift:');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+
+  describe('consumer repos get consumer-neutral builtin plane rows (#1430)', () => {
+    const PLANES = ['integration', 'domain', 'ecosystem'];
+    const XRAY_ONLY = [
+      'src/integrations',
+      'src/nucleus',
+      'src/governance',
+      'src/mcps',
+      'src/processors',
+      'src/reporting',
+      'src/core/boot-orchestrator.ts',
+      'grok-bot',
+      'docs-site',
+      'scripts/foundry',
+      'Drift:',
+    ];
+    const consumerRoot = (tag: string) => {
+      const root = mkdtempSync(join(tmpdir(), `goggles-consumer-planes-${tag}-`));
+      writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'acme', version: '1.0.0' }) + '\n');
+      writeFileSync(join(root, 'README.md'), 'consumer\n');
+      return root;
+    };
+    const xrayBuiltin = (plane: string) => {
+      const root = mkdtempSync(join(tmpdir(), 'goggles-xray-builtin-'));
+      try {
+        plantXrayFiles(root);
+        // The stored card is the builtin text; drop any drift line the fixture reports.
+        return look([plane], root).text.split('\n').filter((line) => !line.startsWith('Drift:')).join('\n');
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    };
+
+    it('look integration, domain, and ecosystem show no xray-only paths or drift on a consumer repo', () => {
+      const root = consumerRoot('fresh');
+      try {
+        expect(isXrayCheckout(root)).toBe(false);
+        for (const plane of PLANES) {
+          const text = look([plane], root).text;
+          expect(text, plane).toContain(`Plane: ${plane}`);
+          for (const leak of XRAY_ONLY) expect(text, `${plane} leaks ${leak}`).not.toContain(leak);
+          const view = lookCards([plane], root)?.[0];
+          expect(view?.plane, plane).toBe(plane);
+          expect(view?.exam, plane).toBe('');
+          for (const leak of XRAY_ONLY) {
+            expect((view?.files || []).join(', '), `${plane} view leaks ${leak}`).not.toContain(leak);
+            expect(view?.plate || '', `${plane} plate leaks ${leak}`).not.toContain(leak);
+            expect(view?.entry || '', `${plane} entry leaks ${leak}`).not.toContain(leak);
+          }
+        }
+        expect(look(['integration'], root).text).toContain('Files: .');
+        expect(look(['domain'], root).text).toContain('Files: .');
+        expect(look(['ecosystem'], root).text).toContain('Files: node_modules/@0xray');
+        expect(existsSync(join(root, '.xray', 'state', 'LENS.md'))).toBe(false);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+
+    it('a consumer LENS.md that still stores the xray builtin rows reads back as consumer rows', () => {
+      const root = consumerRoot('stored');
+      try {
+        mkdirSync(join(root, '.xray', 'state'), { recursive: true });
+        const stored = PLANES.map((plane) => xrayBuiltin(plane)).join('\n\n') + '\n';
+        writeFileSync(join(root, '.xray', 'state', 'LENS.md'), stored);
+        for (const plane of PLANES) {
+          expect(readLensCard(root, plane), plane).toContain('Plane: ' + plane);
+          const text = look([plane], root).text;
+          for (const leak of XRAY_ONLY) expect(text, `${plane} leaks ${leak}`).not.toContain(leak);
+        }
+        // A read leaves the stored file alone.
+        expect(readFileSync(join(root, '.xray', 'state', 'LENS.md'), 'utf8')).toBe(stored);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+
+    it('a consumer repo keeps plane rows it wrote itself in LENS.md', () => {
+      const root = consumerRoot('own');
+      try {
+        mkdirSync(join(root, 'lib'), { recursive: true });
+        mkdirSync(join(root, '.xray', 'state'), { recursive: true });
+        const own = [
+          'Plane: integration',
+          'From: dev',
+          'Digest: How one part calls the next.',
+          'Plate:',
+          'Entry: The adapter in lib.',
+          'Exit: The next call. Stop there.',
+          'Files: lib',
+          'Skills: routing',
+          'Setup: One connection at a time.',
+          'Teardown: Do not sweep the rest of the repo.',
+          'Worn:',
+        ].join('\n');
+        writeFileSync(join(root, '.xray', 'state', 'LENS.md'), own + '\n');
+        expect(look(['integration'], root).text).toBe(own);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+
+    it('an xray checkout keeps the builtin integration, domain, and ecosystem rows', () => {
+      const root = mkdtempSync(join(tmpdir(), 'goggles-xray-planes-'));
+      try {
+        plantXrayFiles(root);
+        for (const dir of ['src/integrations', 'src/nucleus', 'src/governance', 'src/mcps', 'src/processors', 'src/reporting', 'src/core', 'grok-bot/lib', 'grok-bot/templates', 'scripts/foundry', 'node_modules/@0xray']) {
+          mkdirSync(join(root, dir), { recursive: true });
+        }
+        writeFileSync(join(root, 'src/core/boot-orchestrator.ts'), 'x\n');
+        expect(isXrayCheckout(root)).toBe(true);
+        const integration = look(['integration'], root).text;
+        expect(integration).toContain('Files: src/integrations, src/nucleus, src/governance, src/mcps, src/processors, src/reporting, src/core/boot-orchestrator.ts, grok-bot/lib, grok-bot/templates');
+        const domain = look(['domain'], root).text;
+        expect(domain).toContain('Plate: docs-site/docs/plates');
+        expect(domain).toContain('Files: docs-site/docs/plates, src/integrations/hooks/plates.cjs, .agents/skills');
+        const ecosystem = look(['ecosystem'], root).text;
+        expect(ecosystem).toContain('Entry: scripts/foundry, and the @0xray packages this repo wears.');
+        expect(ecosystem).toContain('Files: scripts/foundry, node_modules/@0xray');
+        for (const plane of PLANES) expect(look([plane], root).text, plane).not.toContain('Drift:');
+        // Stored xray builtin rows on the xray checkout are served unchanged.
+        holdPlane(root, 'integration');
+        const lens = readFileSync(join(root, '.xray', 'state', 'LENS.md'), 'utf8');
+        expect(lens).toContain('Files: src/integrations, src/nucleus');
+        expect(look(['integration'], root).text).toBe(integration);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
   });
 });
