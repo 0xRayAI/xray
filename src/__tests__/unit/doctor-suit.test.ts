@@ -57,7 +57,7 @@ describe('doctor wear proof and goggles', () => {
     );
     const off = runDoctor(dir);
     expect(off.exitCode).toBe(1);
-    expect(off.text).toContain('goggles off — the suit keeps goggles on');
+    expect(off.text).toContain('Project guidance (goggles) is turned off');
 
     writeFileSync(path.join(dir, '.xray', 'features.json'), `${JSON.stringify({ goggles: { enabled: true } })}\n`);
     const on = runDoctor(dir);

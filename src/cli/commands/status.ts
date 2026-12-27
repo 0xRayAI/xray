@@ -203,16 +203,16 @@ export function getStatusReport(cwd: string = process.cwd(), packageRoot: string
 export function printStatus(report: StatusReport): void {
   const opencodeStatus = report.opencode.installed
     ? "✅ Installed"
-    : "⚠️  Not installed locally";
+    : "ℹ️  Not installed locally";
   const configStatus = report.opencode.configFound 
     ? "✅ Found" 
     : report.opencode.installed 
-      ? "⚠️  Optional for consumers" 
-      : "❌ Missing";
+      ? "ℹ️  Not created yet (optional)"
+      : "ℹ️  Not created yet";
   const logStatus = report.health.logExists
     ? `✅ ${report.health.recentEntries} entries`
     : "⚠️  No activity log";
-  const inferenceStatus = report.inference.active ? "✅ Active" : "⚠️  Idle";
+  const inferenceStatus = report.inference.active ? "✅ Active" : "ℹ️  Idle";
   const healthStatus = report.health.recentEntries > 100
     ? "Good"
     : report.health.recentEntries > 0
@@ -221,10 +221,10 @@ export function printStatus(report: StatusReport): void {
 
   console.log("");
   console.log("╔══════════════════════════════════════════════════╗");
-  console.log("║           xray Status                       ║");
+  console.log("║" + "0xray Status".padStart(31).padEnd(50) + "║");
   console.log("╚══════════════════════════════════════════════════╝");
   console.log("");
-  console.log(`✅ OpenCode: ${opencodeStatus}`);
+  console.log("📦 0xray package: " + opencodeStatus);
   console.log(`📄 Config:  ${configStatus}`);
   console.log(`📦 Skills:  ${report.skills.count} loaded`);
   console.log(`🤖 Agents:  ${report.agents.count} configured`);
@@ -234,7 +234,11 @@ export function printStatus(report: StatusReport): void {
   console.log(`📊 Health:  ${healthStatus}`);
   console.log("");
 
-  process.stdout.write(`${formatGogglesStatus(report.goggles).join("\n")}\n`);
+  process.stdout.write(formatGogglesStatus(report.goggles).map((line) =>
+    report.goggles.organPresent && line === "Goggles: worn"
+      ? "Project guidance: available"
+      : line === "Goggles: not found" ? "Project guidance: not found" : line
+  ).join("\n") + "\n");
 
   if (report.skills.names.length > 0) {
     console.log("Installed Skills:");
@@ -268,6 +272,9 @@ export async function statusCommand(packageRoot: string = process.cwd()): Promis
   const cwd = process.cwd();
   const report = getStatusReport(cwd, packageRoot);
   printStatus(report);
+  const suitSeat = createRequire(import.meta.url)("../../../scripts/node/suit-seat.cjs") as {
+    suitIsWorn: (cwd: string) => boolean;
+  };
   const hotpack = createRequire(import.meta.url)("../../../scripts/node/hotpack.cjs") as {
     status: (opts: { dir: string }) => { ok: boolean; kind: string };
     formatStatus: (report: { ok: boolean; kind: string }) => string;
@@ -276,6 +283,26 @@ export async function statusCommand(packageRoot: string = process.cwd()): Promis
   if (current.kind !== "none") {
     console.log(hotpack.formatStatus(current));
     if (!current.ok) process.exitCode = 1;
+  }
+  console.log("");
+  let ownPackage = false;
+  try {
+    ownPackage = (JSON.parse(readFileSync(join(cwd, "package.json"), "utf8")) as { name?: string }).name === "0xray";
+  } catch { /* A project does not need a package.json before setup. */ }
+  const installed = report.opencode.installed || ownPackage;
+  if (!suitSeat.suitIsWorn(cwd)) {
+    console.log("0xray setup: Not set up");
+    console.log(installed
+      ? "Next: npx 0xray wear"
+      : "Next: npm install 0xray@latest, then npx 0xray wear");
+  } else if (!existsSync(join(cwd, ".cursor", "hooks.json"))) {
+    console.log("0xray setup: Project files installed");
+    console.log("Cursor hooks: Restored or not installed");
+    console.log("Next: npx 0xray wear to enable Cursor hooks, or npx 0xray doctor to check the project");
+  } else {
+    console.log("0xray setup: Ready");
+    console.log("Next: Open this project with your AI coding agent and start with AGENTS.md.");
+    console.log("To add skills or upgrade: npx 0xray upskill --help");
   }
 }
 

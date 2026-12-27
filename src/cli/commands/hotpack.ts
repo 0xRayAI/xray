@@ -5,7 +5,7 @@ import { join } from "node:path";
 export function registerHotpack(program: Command, packageRoot: string): void {
   program
     .command("hotpack [args...]")
-    .description("Cut, wear, inspect, or graduate a verified hotpack")
+    .description("Create, install, check, or switch from a verified test build")
     .helpOption(false)
     .allowUnknownOption()
     .allowExcessArguments()

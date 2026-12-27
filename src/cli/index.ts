@@ -6,7 +6,7 @@
  * Provides commands for installing and managing xray framework
  */
 
-import { Command, CommanderError } from "commander";
+import { Command, CommanderError, Help } from "commander";
 import { execFileSync, execSync, spawn, spawnSync } from "child_process";
 import { join, resolve, sep } from "path";
 import { fileURLToPath } from "node:url";
@@ -58,7 +58,7 @@ const program = new Command();
 program
   .name("0xray")
   .description(
-    "xray: Bulletproof AI orchestration with systematic error prevention",
+    "0xray: Add instructions, skills, and safety checks for AI coding agents to your project",
   )
   .version(version);
 
@@ -71,7 +71,7 @@ function runNodeScript(scriptName: string, args: string[] = []): void {
 
 program
   .command("install")
-  .description("Install xray framework in the current project")
+  .description("Install 0xray integrations in the current project")
   .action(async () => {
     try {
       runNodeScript("install-bridges.cjs", ["setup"]);
@@ -86,7 +86,7 @@ program
 
 program
   .command("setup")
-  .description("Set up .mcp.json and the OpenCode, Grok, Hermes, and OpenClaw bridges")
+  .description("Connect 0xray to OpenCode, Grok, Hermes, and OpenClaw")
   .option("--git-hooks", "also install git hooks")
   .action(async (opts: { gitHooks?: boolean }) => {
     const args = ["setup"];
@@ -103,7 +103,7 @@ program
   });
 
 const LOOK_HELP =
-  "dev, integration, domain, or ecosystem. The card is in LENS.md.";
+  "Show project guidance for dev, integration, domain, or ecosystem.";
 
 function gogglesScript(): string {
   const built = join(packageRoot, "dist", "integrations", "hooks", "goggles-pipeline.mjs");
@@ -132,7 +132,7 @@ registerHotpack(program, packageRoot);
 
 program
   .command("inspect")
-  .description("Run the mill inspect that ships in this package. Chat is not a receipt.")
+  .description("Run an inspection of the project and its 0xray configuration")
   .allowUnknownOption()
   .action(() => {
     const script = join(packageRoot, "scripts", "foundry", "cli.js");
@@ -157,7 +157,7 @@ program
 program
   .command("goggles")
   .argument("[args...]", "same words as look")
-  .description(`Same organ as look. ${LOOK_HELP}`)
+  .description(`Alias for look. ${LOOK_HELP}`)
   .action((args: string[]) => {
     runGoggles(args);
   });
@@ -165,7 +165,7 @@ program
 program
   .command("confer")
   .argument("<state>", "on or off")
-  .description("Turn confer on or off in .xray/features.json. A missing key stays off until this runs.")
+  .description("Turn agent consultation (confer) on or off")
   .action((state: string) => {
     try {
       runNodeScript("confer-switch.cjs", [state]);
@@ -174,12 +174,68 @@ program
     }
   });
 
+// Present the public wear/unwear commands in plain English. The underlying
+// scripts keep their output for hotpacks and other automated callers.
+function runWearPresentation(scriptName: string): void {
+  const script = join(packageRoot, "scripts", "node", scriptName);
+  validateScriptPath(script, scriptName);
+  const skipped =
+    "cursor-wear: project hooks and .cursor/mcp.json written; git hooks skipped because this folder is not a git checkout";
+  const result = spawnSync(process.execPath, [script], {
+    cwd: process.cwd(),
+    encoding: "utf8",
+    stdio: ["inherit", "pipe", "pipe"],
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  const translate = (line: string): string => {
+    if (line.startsWith("grok-trust: wrote ")) {
+      return "✅ Grok now trusts this project (recorded in " + line.slice("grok-trust: wrote ".length) + ")";
+    }
+    if (line === "✅ Scripts symlink: created") return "✅ Linked 0xray scripts into this project";
+    if (line === "✅ Dist symlink: created") return "✅ Linked 0xray runtime files into this project";
+    if (line === "ℹ️  Scripts symlink: exists") return "ℹ️  0xray scripts are already linked";
+    if (line === "ℹ️  Dist symlink: exists") return "ℹ️  0xray runtime files are already linked";
+    if (line === "cursor-wear: wrote .cursor/hooks.json and .cursor/mcp.json") {
+      return "✅ Cursor safety hooks and tools configured (.cursor/hooks.json, .cursor/mcp.json)";
+    }
+    if (line.startsWith("unwear: restored cursor hooks at ")) {
+      return "✅ Restored Cursor hooks at " + line.slice("unwear: restored cursor hooks at ".length);
+    }
+    return line;
+  };
+  if (result.stdout) {
+    process.stdout.write(result.stdout.split("\n").map(translate).join("\n"));
+  }
+  if (result.stderr) {
+    const lines = result.stderr.match(/[^\n]*\n|[^\n]+$/g) || [];
+    for (const line of lines) {
+      if (result.status === 0 && line.trimEnd() === skipped) {
+        process.stdout.write("✅ Cursor safety hooks and tools configured (.cursor/hooks.json, .cursor/mcp.json)\n");
+        process.stdout.write("ℹ️  This folder is not a Git repository, so Git hooks were skipped. No action is needed.\n");
+      } else {
+        process.stderr.write(line);
+      }
+    }
+  }
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error(scriptName + " exited with " + (result.status ?? result.signal ?? "an error"));
+  }
+}
+
 program
   .command("wear")
-  .description("Wear the 0xray suit in this git checkout")
+  .description("Set up 0xray in this project (Git or non-Git)")
   .action(async () => {
     try {
-      runNodeScript("wear-cursor-hooks.cjs");
+      runWearPresentation("wear-cursor-hooks.cjs");
+      console.log("");
+      console.log("✅ 0xray is set up in this project.");
+      if (!existsSync(join(process.cwd(), "node_modules", "0xray")) && resolve(process.cwd()) !== packageRoot) {
+        console.log("Next: npm install 0xray@latest to install 0xray in this project, then npx 0xray doctor");
+      } else {
+        console.log("Next: npx 0xray doctor");
+      }
     } catch (error) {
       const frameworkLogger = await loadFrameworkLogger();
       frameworkLogger.log('cli', 'wear-error', 'error', {
@@ -191,10 +247,12 @@ program
 
 program
   .command("unwear")
-  .description("Remove the 0xray suit and restore the pre-wear hooks file")
+  .description("Restore your Cursor hooks to their state before wear")
   .action(async () => {
     try {
-      runNodeScript("unwear-cursor-hooks.cjs");
+      runWearPresentation("unwear-cursor-hooks.cjs");
+      console.log("Other 0xray files, skills, and your project notes were kept.");
+      console.log("Next: npx 0xray wear to enable the hooks again, or npx 0xray status to view the project.");
     } catch (error) {
       const frameworkLogger = await loadFrameworkLogger();
       frameworkLogger.log('cli', 'unwear-error', 'error', {
@@ -206,7 +264,7 @@ program
 
 program
   .command("init")
-  .description("Initialize xray configuration in the current project")
+  .description("Initialize 0xray configuration in the current project")
   .action(async () => {
     try {
       runNodeScript("install-bridges.cjs", ["setup"]);
@@ -221,7 +279,7 @@ program
 
 program
   .command("status")
-  .description("Show comprehensive xray framework status")
+  .description("Show what 0xray has installed and what to do next")
   .action(async () => {
     const { statusCommand } = await import("./commands/status.js");
     await statusCommand(packageRoot);
@@ -229,7 +287,7 @@ program
 
 program
   .command("monitor")
-  .description("Current picture of the worn suit (activity, inference state, repertoire, version)")
+  .description("Show current activity, installed tools, and version")
   .option("-n, --lines <count>", "Activity lines to show", "8")
   .action(async (options: { lines?: string }) => {
     const { printSuitMonitor } = await import("./commands/suit-monitor.js");
@@ -240,9 +298,9 @@ program
 
 program
   .command("validate")
-  .description("Validate consumer wear (pack paths, Cursor hooks, fastened plant) — not leftover init.sh")
+  .description("Verify that all required 0xray files and hooks are installed")
   .action(async () => {
-    console.log("🔬 xray CLI: Validating installation...");
+    console.log("🔬 0xray: Validating installation...");
 
     try {
       const { validateCommand } = await import("./commands/validate.js");
@@ -261,7 +319,7 @@ program
 
 program
   .command("debug")
-  .description("Debug command")
+  .description("Show CLI debugging information")
   .action(async () => {
     console.log("📍 xray CLI Debug Info");
     console.log("   packageRoot:", packageRoot);
@@ -271,7 +329,7 @@ program
 program
   .command("capabilities")
   .alias("caps")
-  .description("Show all available xray framework capabilities")
+  .description("Show available 0xray agents, tools, and skills")
   .action(async () => {
     console.log("🚀 xray Framework Capabilities");
     console.log("=====================================");
@@ -350,7 +408,7 @@ program
 program
   .command("health")
   .alias("check")
-  .description("Check framework health and system status")
+  .description("Check 0xray and system health")
   .action(async () => {
     console.log("🏥 xray Framework Health Check");
     console.log("====================================");
@@ -448,7 +506,7 @@ function cliReportType(value: string | undefined): CliReportType {
 
 program
   .command("report")
-  .description("Generate framework activity and health reports")
+  .description("Generate activity and health reports")
   .option(
     "-t, --type <type>",
     "Report type (full-analysis, agent-usage, performance, orchestration, context-awareness)",
@@ -538,7 +596,7 @@ program
 
 program
   .command("pulse")
-  .description("Print one line: worn CLI, repertoire, inference age, activity, lens, plant")
+  .description("Print a one-line summary of setup and recent activity")
   .action(async () => {
     const { readSuitPulse } = await import("./suit-pulse.js");
     process.stdout.write(`${readSuitPulse(process.cwd()).line}\n`);
@@ -546,7 +604,7 @@ program
 
 program
   .command("fix")
-  .description("Restore project bridges and .mcp.json")
+  .description("Restore editor integrations and .mcp.json")
   .action(async () => {
     try {
       runNodeScript("install-bridges.cjs", ["setup"]);
@@ -562,7 +620,7 @@ program
 // Analytics command - pattern analysis from recent task completions
 program
   .command("analytics")
-  .description("Pattern analysis from recent task completions")
+  .description("Analyze patterns from recently completed tasks")
   .option("-l, --limit <number>", "Limit analysis to last N task completions")
   .option("-o, --output <file>", "Save report to file")
   .action(async (opts) => {
@@ -621,7 +679,7 @@ program
 
 program
   .command("doctor")
-  .description("Diagnose framework issues (does not fix them)")
+  .description("Check for setup problems (does not change files)")
   .action(async () => {
     try {
       const { runDoctor } = await import("./commands/doctor.js");
@@ -640,7 +698,7 @@ program
 // Archive logs command - standalone, no framework boot required
 program
   .command("archive-logs")
-  .description("Archive log files without framework boot (for git hooks)")
+  .description("Archive log files (for Git hooks)")
   .option("--dry-run", "Show what would be archived without making changes")
   .option("-v, --verbose", "Verbose output")
   .action(async (opts) => {
@@ -681,7 +739,7 @@ program
 // Inference improvement command
 program
   .command('inference:improve')
-  .description('Run autonomous inference improvement cycle')
+  .description('Run an automated improvement cycle')
   .option('--dry-run', 'Show what would change without applying')
   .option('-v, --verbose', 'Verbose output')
   .action(async (options) => {
@@ -759,7 +817,7 @@ program
 // Inference tuner command
 program
   .command('inference:tuner')
-  .description('Start/stop the autonomous inference tuner service')
+  .description('Start or stop the automated tuning service')
   .option('-s, --start', 'Start the tuner service')
   .option('-t, --stop', 'Stop the tuner service')
   .option('-r, --run-once', 'Run a single tuning cycle')
@@ -816,7 +874,7 @@ function exitWhenFlushed(code: number): void {
 // Inference cycle run command
 program
   .command('inference:run')
-  .description('Run a self-improvement inference cycle: collect → propose → govern → verify')
+  .description('Run a self-improvement cycle: collect → propose → govern → verify')
   .option('-f, --force', 'Force cycle even if threshold not met')
   .option('--no-verify', 'Skip deploy verification step')
   .option('--no-apply', 'Skip applying approved proposals (create PRs)')
@@ -962,7 +1020,7 @@ program
 // Witness command (record-only, strictly downstream of green CI + Critic Strict PASS)
 program
   .command('witness')
-  .description('Record an independently verified solar witness receipt (record-only, downstream of green CI + Critic Strict PASS)')
+  .description('Record a verification receipt for a reviewed pull request')
   .requiredOption('--pr <number>', 'Pull request number')
   .requiredOption('--head <sha>', 'Exact PR head commit SHA (7-40 hex chars)')
   .option('--repo <owner/repo>', 'Repository slug (defaults to git origin or 0xRayAI/xray)')
@@ -1188,44 +1246,75 @@ pluginCmd
     await pluginUninstallCommand(name);
   });
 
+// Organize top-level help for new users. Every registered command remains visible.
+const HELP_GROUPS: Array<{ title: string; names: string[] }> = [
+  { title: "Everyday commands", names: ["wear", "doctor", "validate", "status", "upskill", "hotpack", "unwear"] },
+  { title: "Setup and integrations", names: ["install", "setup", "init", "fix", "grok", "hermes", "openclaw", "opencode", "plugin"] },
+  { title: "Monitoring and diagnostics", names: ["health", "report", "monitor", "pulse", "analytics", "capabilities", "debug", "inspect"] },
+  { title: "Skills and MCP servers", names: ["antigravity", "skill:registry", "skill:install", "mcp-list", "mcp-status", "mcp-install", "mcp-remove", "mcp"] },
+  { title: "Advanced commands", names: ["look", "goggles", "confer", "archive-logs", "inference:improve", "inference:tuner", "inference:run", "witness", "storyteller", "help"] },
+];
+
+program.configureHelp({
+  formatHelp(cmd: Command, helper: Help): string {
+    if (cmd !== program) return Help.prototype.formatHelp.call(helper, cmd, helper);
+    const visible = helper.visibleCommands(cmd);
+    const baseHelper = Object.create(helper) as Help;
+    baseHelper.visibleCommands = () => [];
+    const base = Help.prototype.formatHelp.call(helper, cmd, baseHelper);
+    const width = helper.padWidth(cmd, helper);
+    const helpWidth = helper.helpWidth || 80;
+    const render = (commands: Command[]): string =>
+      commands.map((command) => {
+        const term = helper.subcommandTerm(command);
+        const description = helper.subcommandDescription(command);
+        if (!description) return "  " + term;
+        return helper.wrap(term.padEnd(width + 2) + description, helpWidth - 2, width + 2)
+          .split("\n").map((line) => "  " + line).join("\n");
+      }).join("\n");
+
+    const sections: string[] = [];
+    const seen = new Set<Command>();
+    for (const group of HELP_GROUPS) {
+      const commands = group.names.flatMap((name) => visible.filter((command) => command.name() === name));
+      commands.forEach((command) => seen.add(command));
+      if (commands.length) sections.push(group.title + ":\n" + render(commands) + "\n");
+    }
+    const other = visible.filter((command) => !seen.has(command));
+    if (other.length) sections.push("Other commands:\n" + render(other) + "\n");
+
+    const quick = [
+      "Day-0 Quick Start:",
+      "  Install in your project (run npm init -y first if there is no package.json):",
+      "    npm install 0xray@latest",
+      "    A local pack: npm install ./0xray-<file>.tgz",
+      "",
+      "  1. npx 0xray wear       Set up 0xray in this project (Git or non-Git)",
+      "  2. npx 0xray doctor     Check for setup problems",
+      "  3. npx 0xray validate   Verify that all required files are installed",
+      "  4. npx 0xray status     See what is installed and what to do next",
+      "",
+      "     npx 0xray upskill    Install or upgrade additional skills and checks",
+      "     npx 0xray hotpack    Create or install a verified test build",
+      "     npx 0xray unwear     Restore your Cursor hooks from before setup",
+      "",
+      "  Optional: git init creates a Git repository.",
+      "            npx 0xray setup --git-hooks adds Git hooks.",
+      "            npx 0xray inspect --skip-live runs an offline project inspection.",
+      "",
+    ].join("\n");
+    const optionsAt = base.indexOf("\nOptions:\n");
+    const withQuick = optionsAt >= 0
+      ? base.slice(0, optionsAt + 1) + quick + "\n" + base.slice(optionsAt + 1)
+      : base + "\n" + quick + "\n";
+    return withQuick.trimEnd() + "\n\n" + sections.join("\n");
+  },
+});
+
 // Add help text
 program.addHelpText(
   "after",
-  `
-
-Examples:
-    $ npx 0xray wear          # Write the suit after npm install
-    $ npx 0xray init          # Initialize configuration
-    $ npx 0xray status        # Check installation status
-    $ npx 0xray validate      # Validate framework setup
-    $ npx 0xray capabilities  # Show all available capabilities
-    $ npx 0xray health        # Check framework health and status
-    $ npx 0xray report        # Generate activity and health reports
-    $ npx 0xray monitor       # Current picture of the worn suit
-    $ npx 0xray pulse         # One line: worn, repertoire, inference, activity, lens, plant
-    $ npx 0xray fix           # Restore project bridges and .mcp.json
-    $ npx 0xray doctor        # Diagnose issues (does not fix them)
-    $ npx 0xray analytics     # Pattern analytics and insights
-    $ npx 0xray inference:improve  # Run autonomous inference improvement
-    $ npx 0xray skill:install agency-agents  # Install 170+ agency agent skills
-    $ npx 0xray skill:install superpowers      # Install 14 agentic workflow skills
-    $ npx 0xray skill:install <github-url>     # Install from any repo
-    $ npx 0xray storyteller saga "v1.18.0 Journey"  # Write a saga
-    $ npx 0xray storyteller reflection "API Fix"     # Write a reflection
-
-Quick Start:
-   1. npm init -y
-   2. npm install 0xray
-      A local pack: npm install ./0xray-<file>.tgz
-   3. git init
-   4. npx 0xray wear
-   5. npx 0xray look dev
-   6. npx 0xray status
-   7. npx 0xray setup --git-hooks
-   8. npx 0xray inspect --skip-live
-
-For more information, visit: https://github.com/0xRayAI/xray
-`,
+  "\nRun npx 0xray <command> --help for details about a command.\nFor more information, visit: https://github.com/0xRayAI/xray\n",
 );
 
 // Forward hotpack arguments unchanged; --version belongs to hotpack graduate.

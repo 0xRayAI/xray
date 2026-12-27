@@ -29,7 +29,7 @@ describe('goggles status probe', () => {
     expect(status).toContain('probeGoggles(packageRoot, cwd)');
     expect(health).toContain('formatGogglesStatus(probeGoggles(packageRoot, process.cwd()))');
     expect(health).toContain('.command("look")');
-    expect(health).toContain('dev, integration, domain, or ecosystem. The card is in LENS.md.');
+    expect(health).toContain('Show project guidance for dev, integration, domain, or ecosystem.');
     expect(health).not.toContain('Kind 0');
     expect(health).not.toContain('Glimpse every plane');
   });
