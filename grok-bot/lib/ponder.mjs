@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { chicagoParts } from './pulsar-game.mjs';
 
 export const DEFAULT_OUT = 'docs/reflections/ponder';
 export const DEFAULT_LEDGER = '.xray/state/ponder-ledger.json';
@@ -29,6 +30,8 @@ export const USAGE = `usage: grok-bot ponder --cards <path|-> [options]
 
 Cheap-first cross-correlation across open cards. Finds the top pair of open cards
 that share files, plates, skills, or key terms, and prints one short connection note.
+With --write, skips pairs already written or cooling down and writes the highest-ranked
+remaining pair. Note dates use America/Chicago time.
 Dry-run by default: nothing is written unless --write is passed.
 
 options:
@@ -408,7 +411,7 @@ export function runPonder(opts, io = {}) {
   const now = io.now instanceof Date ? io.now : io.now != null ? new Date(io.now) : new Date();
   const cards = parseCards(readCardsInput(opts.cards, { cwd, stdin: io.stdin }));
   const { openCount, pairs } = rankPairs(cards, opts.minScore);
-  const top = pairs[0] || null;
+  let top = pairs[0] || null;
   const result = {
     hit: !!top,
     topPair: publicPair(top),
@@ -424,12 +427,16 @@ export function runPonder(opts, io = {}) {
 
   const ledgerPath = path.resolve(cwd, opts.ledger);
   const ledger = readLedger(ledgerPath);
-  const suppressed = suppressionFor(ledger[top.pairKey], top.signalHash, now.getTime(), opts.cooldownHours);
-  if (suppressed) {
-    result.suppressed = suppressed;
+  const suppression = (pair) => suppressionFor(ledger[pair.pairKey], pair.signalHash, now.getTime(), opts.cooldownHours);
+  const selected = pairs.find((pair) => !suppression(pair));
+  if (!selected) {
+    result.suppressed = suppression(top);
     return result;
   }
-  const date = now.toISOString().slice(0, 10);
+  top = selected;
+  result.topPair = publicPair(top);
+  const local = chicagoParts(now.getTime());
+  const date = `${String(local.year).padStart(4, '0')}-${String(local.month).padStart(2, '0')}-${String(local.day).padStart(2, '0')}`;
   const notePath = path.resolve(cwd, opts.out, `${date}-${slugFor(top.pairKey)}.md`);
   writeAtomic(notePath, renderNote(top, date));
   ledger[top.pairKey] = { lastWrittenAt: now.toISOString(), signalHash: top.signalHash };
