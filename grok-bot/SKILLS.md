@@ -33,6 +33,7 @@ Primary scripts for agents. Run in order for **each** key agent.
 | [setup-house](skills/setup-house/SKILL.md) | No `house/` folder yet — `grok-bot house init` copies `templates/house/` and refuses to overwrite |
 | [station](skills/station/SKILL.md) | Boot hook. Light on every turn. Full after a summary, a wake, or a gate |
 | [inbox-watch](skills/inbox-watch/SKILL.md) | Before other work, one inbox monitor this chat can hear |
+| [earpiece](skills/earpiece/SKILL.md) | Publish or read the Bifrost beat clock with `grok-bot clock` |
 | [seat-github-key](skills/seat-github-key/SKILL.md) | `~/bin/gh-<seat>` mints a fresh App token every call. Never plain `gh` |
 | [fasten-suit-and-hangar](skills/fasten-suit-and-hangar/SKILL.md) | Legacy combined fasten (prefer per-agent skill above) |
 | `fix-one-failing-e2e-test-by-hand-walk` (repo only, not in the npm pack) | A walk row fails on a staging or test web app, or a fix is gated with walk rows. Lean gate: core first, first real failure to a text-only hand walk, rerun only affected rows, merge pinned, one smoke |
