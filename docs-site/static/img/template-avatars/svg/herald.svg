@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <rect width="1024" height="1024" fill="#000000"/>
+  <!-- Dish pedestal base -->
+  <polygon fill="#00A6FF" points="354,672 446,728 496,844 274,844"/>
+  <!-- Parabolic dish bowl (tilted 45 deg up-right) -->
+  <path fill="#00A6FF" d="
+    M 314 272
+    L 714 672
+    C 608 778 434 778 326 670
+    C 218 562 218 388 314 272 Z"/>
+  <!-- Feed horn stalk + receiver tip -->
+  <line x1="482" y1="504" x2="588" y2="398" stroke="#00A6FF" stroke-width="40" stroke-linecap="round"/>
+  <circle cx="606" cy="380" r="38" fill="#00A6FF"/>
+  <!-- Inner signal arc -->
+  <path fill="none" stroke="#00A6FF" stroke-width="58" stroke-linecap="round" d="M 548 258 A 196 196 0 0 1 744 454"/>
+  <!-- Outer signal arc -->
+  <path fill="none" stroke="#00A6FF" stroke-width="58" stroke-linecap="round" d="M 548 148 A 306 306 0 0 1 854 454"/>
+</svg>

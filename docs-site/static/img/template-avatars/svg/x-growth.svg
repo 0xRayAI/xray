@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <rect width="1024" height="1024" fill="#000000"/>
+  <!-- 3 stepping growth bars -->
+  <rect x="176" y="624" width="160" height="224" rx="24" fill="#A3E635"/>
+  <rect x="412" y="484" width="160" height="364" rx="24" fill="#A3E635"/>
+  <rect x="648" y="344" width="160" height="504" rx="24" fill="#A3E635"/>
+  <!-- Black negative-space channel behind rising breakout arrow -->
+  <polyline fill="none" stroke="#000000" stroke-width="104" stroke-linecap="round" stroke-linejoin="round" points="196,520 444,370 760,210"/>
+  <!-- Crisp rising breakout trajectory arrow -->
+  <polyline fill="none" stroke="#A3E635" stroke-width="58" stroke-linecap="round" stroke-linejoin="round" points="196,520 444,370 778,202"/>
+  <polygon fill="#A3E635" points="856,162 678,164 762,324"/>
+</svg>

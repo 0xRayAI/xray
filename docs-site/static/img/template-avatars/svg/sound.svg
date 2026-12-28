@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <rect width="1024" height="1024" fill="#000000"/>
+  <!-- 3 vertical fader rails -->
+  <rect x="248" y="168" width="56" height="688" rx="28" fill="#A855F7"/>
+  <rect x="484" y="168" width="56" height="688" rx="28" fill="#A855F7"/>
+  <rect x="720" y="168" width="56" height="688" rx="28" fill="#A855F7"/>
+  <!-- Black negative-space cutouts behind fader caps -->
+  <rect x="170" y="458" width="212" height="148" rx="28" fill="#000000"/>
+  <rect x="406" y="254" width="212" height="148" rx="28" fill="#000000"/>
+  <rect x="642" y="574" width="212" height="148" rx="28" fill="#000000"/>
+  <!-- 3 bold fader caps (staggered rhythm) -->
+  <rect x="190" y="478" width="172" height="108" rx="20" fill="#A855F7"/>
+  <rect x="426" y="274" width="172" height="108" rx="20" fill="#A855F7"/>
+  <rect x="662" y="594" width="172" height="108" rx="20" fill="#A855F7"/>
+  <!-- Crisp black center indicator grooves on each cap -->
+  <rect x="224" y="520" width="104" height="24" rx="12" fill="#000000"/>
+  <rect x="460" y="316" width="104" height="24" rx="12" fill="#000000"/>
+  <rect x="696" y="636" width="104" height="24" rx="12" fill="#000000"/>
+</svg>
