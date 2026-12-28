@@ -171,6 +171,34 @@ describe('grok-bot clock thin client (xray#607)', () => {
     noLeak(out);
   });
 
+  it('status and push read the beat nested under state', async () => {
+    const beat = { ...STATE, hits: undefined };
+    delete beat.hits;
+    reply = {
+      status: 200,
+      body: { ok: true, state: beat, ring: [beat], wave: 'W14', updatedAt: '2026-12-28T00:00:00.000Z' },
+    };
+    const status = await run(['status', '--url', base]);
+    expect(status.status).toBe(0);
+    expect(status.stdout).toContain('bpm 120');
+    expect(status.stdout).toContain('bar:beat 3:2');
+    expect(status.stdout).toContain('playing yes');
+    const pushed = await run([...PUSH, '--url', base], { SEAT_KEYS_DIR: keysDir });
+    expect(pushed.status).toBe(0);
+    expect(JSON.parse(seen[1].body).playing).toBe(true);
+    expect(pushed.stdout).toContain('bpm 120');
+  });
+
+  it('watch follows ring ticks inside the board envelope', async () => {
+    const beat = { bpm: 120, meter: '4/4', bar: 4, beat: 1, section: 'drop', playing: true, tick: 8, wave: 'W15', kick: false, drop: true };
+    onGet = () => ({ ok: true, state: beat, ring: [beat], wave: 'W15', updatedAt: beat });
+    const out = await run(['watch', '--count', '2', '--interval-ms', '50', '--url', base]);
+    expect(out.status).toBe(0);
+    expect(seen.map((s) => s.url)).toEqual(['/clock', '/clock?sinceTick=8']);
+    expect(out.stdout).toContain('bar:beat 4:1');
+    expect(out.stdout).toContain('section drop');
+  });
+
   it('push sends the beat state with the sound seat key by default', async () => {
     const out = await run(
       [...PUSH, '--playing', 'true', '--kick', '--position-ms', '5400', '--wave', 'W14', '--syncopation', '{"accents":[0,0.5],"offbeatRatio":0.25,"phase":0.1}', '--url', base],
@@ -231,7 +259,13 @@ describe('grok-bot clock thin client (xray#607)', () => {
     [[...PUSH.slice(0, -1), 'chorus'], '--section must be one of'],
     [[...PUSH.slice(0, 2), 'fast', ...PUSH.slice(3)], '--bpm must be a number'],
     [[...PUSH, '--playing', 'maybe'], '--playing must be true or false'],
+    [['push', '--bpm', '10', '--meter', '4/4', '--bar', '3', '--beat', '2', '--section', 'build'], '--bpm must be at least 20'],
+    [['push', '--bpm', '301', '--meter', '4/4', '--bar', '3', '--beat', '2', '--section', 'build'], '--bpm must be at most 300'],
+    [['push', '--bpm', '120', '--meter', '4/4', '--bar', '0', '--beat', '2', '--section', 'build'], '--bar must be at least 1'],
+    [['push', '--bpm', '120', '--meter', '4/4', '--bar', '3', '--beat', '5', '--section', 'build'], '--beat must be 1..4'],
     [[...PUSH, '--syncopation', '{"accents":[1.5]}'], 'accents[0] must be a number in 0..1'],
+    [[...PUSH, '--syncopation', '{"accents":[0.5],"offbeatRatio":0.2}'], '--syncopation needs phase'],
+    [[...PUSH, '--syncopation', '{"accents":[0.5],"offbeatRatio":0.2,"phase":1.2}'], 'phase must be a number in 0..1'],
     [[...PUSH, '--syncopation', JSON.stringify({ accents: new Array(17).fill(0.5) })], 'at most 16'],
     [[...PUSH, '--syncopation', '{"subdivision":4}'], 'unknown field subdivision'],
     [[...PUSH, '--seat', '../sound'], '--seat must be a seat name'],
