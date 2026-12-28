@@ -20,7 +20,7 @@ grok-bot clock push --bpm 120 --meter 4/4 --bar 3 --beat 2 --section build \
 
 - The key comes from `$SEAT_KEYS_DIR/<seat>.key`. The default seat is `sound`; `--seat <seat>` picks another, and `--ingest` sends the owner `INGEST_SECRET` instead.
 - Sections: `intro`, `verse`, `build`, `drop`, `break`, `outro`.
-- Syncopation has one shape: `{"accents": [<=16 numbers in 0..1], "offbeatRatio": 0..1, "phase": <number>}`.
+- Syncopation has one shape: `{"accents": [<=16 numbers in 0..1], "offbeatRatio": 0..1, "phase": 0..1}`.
 - The board URL is `--url` or `LIVE_URL`. `--json` prints the board reply.
 
 ## Read and watch (any seat)
