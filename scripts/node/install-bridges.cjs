@@ -1500,15 +1500,32 @@ function mergeCloudSafeCursorHooks(existing) {
       next.hooks[name] = migrated;
       continue;
     }
-    const leftover = Array.isArray(current) && current.some((h) => isEnvAssignmentCursorCommand(h && h.command));
-    const missingRelative =
-      !Array.isArray(current) || !current.some((h) => isRelativeCursorHookCommand(h && h.command));
-    if (!current || leftover || missingRelative) {
+    if (!Array.isArray(current)) {
       next.hooks[name] = entries;
-    } else if (entries[0].failClosed) {
-      // Gate events fail closed: our relative entry gets failClosed even on an existing hooks.json (re-wear upgrades it).
-      next.hooks[name] = current.map((h) => (h && isRelativeCursorHookCommand(h.command) ? { ...h, failClosed: true } : h));
+      continue;
     }
+    const suit = entries[0];
+    const kept = [];
+    let sawSuit = false;
+    for (const h of current) {
+      const command = h && h.command;
+      if (isEnvAssignmentCursorCommand(command) && !isRelativeCursorHookCommand(command)) {
+        // Drop a leftover one-liner. Keep a sibling the user wrote.
+        if (/^\s*node\s+/.test(String(command || "")) && !/integrations\/cursor\/hooks\//.test(String(command || ""))) {
+          kept.push(h);
+          continue;
+        }
+        continue;
+      }
+      if (h && command === suit.command) {
+        kept.push(suit.failClosed ? { ...h, failClosed: true } : h);
+        sawSuit = true;
+        continue;
+      }
+      kept.push(h);
+    }
+    if (!sawSuit) kept.push({ ...suit });
+    next.hooks[name] = kept;
   }
   return next;
 }

@@ -135,6 +135,37 @@ describe('installed hooks.json sets failClosed on gate events', () => {
     for (const ev of GATES) expect(merged.hooks[ev][0].failClosed).toBe(true);
   });
 
+  it('keeps custom hooks and still fastens the suit command', () => {
+    const merged = (bridges as unknown as {
+      mergeCloudSafeCursorHooks: (x: unknown) => { hooks: Record<string, Array<{ command: string; failClosed?: boolean; timeout?: number }>> };
+    }).mergeCloudSafeCursorHooks({
+      version: 1,
+      hooks: {
+        preToolUse: [{ command: './my-hook.sh' }, { command: 'node ./my-hook.js', timeout: 4 }],
+        preCompact: [{ command: '.cursor/hooks/my-custom-hook.sh' }],
+        afterFileEdit: [{ command: 'node ./my-hook.js' }, { command: '.cursor/hooks/user.sh' }],
+      },
+    });
+    expect(merged.hooks.preToolUse.map((h) => h.command)).toEqual([
+      './my-hook.sh',
+      'node ./my-hook.js',
+      '.cursor/hooks/pre-tool-use.sh',
+    ]);
+    expect(merged.hooks.preToolUse[2].failClosed).toBe(true);
+    expect(merged.hooks.preToolUse[0].failClosed).toBeUndefined();
+    expect(merged.hooks.preCompact.map((h) => h.command)).toEqual([
+      '.cursor/hooks/my-custom-hook.sh',
+      '.cursor/hooks/pre-compact.sh',
+    ]);
+    expect(merged.hooks.preCompact[0].failClosed).toBeUndefined();
+    expect(merged.hooks.preCompact[1].failClosed).toBeUndefined();
+    expect(merged.hooks.afterFileEdit.map((h) => h.command)).toEqual([
+      'node ./my-hook.js',
+      '.cursor/hooks/user.sh',
+      '.cursor/hooks/after-file-edit.sh',
+    ]);
+  });
+
   it('installed merge upgrades an older dist entry without failClosed', () => {
     const b = bridges as unknown as { mergeInstalledCursorHooks: (x: unknown, y: unknown) => { hooks: Record<string, Array<{ command: string; failClosed?: boolean }>> } };
     const cmd = (s: string) => `node_modules/0xray/dist/integrations/cursor/hooks/${s}`;
