@@ -49,7 +49,8 @@ A seat key is sent only when --seat <seat> names one (for boards that gate reads
 
 Publish POST /clock with the seat key from <SEAT_KEYS_DIR>/<seat>.key (default seat: sound),
 or with --ingest and INGEST_SECRET. Sections: ${SECTIONS.join(', ')}.
---syncopation is {"accents":[<=16 numbers in 0..1],"offbeatRatio":0..1,"phase":<number>}.
+bpm is 20..300, bar is an integer >= 1, and --playing defaults to true.
+--syncopation is {"accents":[<=16 numbers in 0..1],"offbeatRatio":0..1,"phase":0..1}.
 A body over ${MAX_BODY_BYTES} bytes is refused before it is sent.
 `,
   watch: `usage: grok-bot clock watch [--interval-ms <ms>] [--since-tick <n>] [--once | --count <n>]
@@ -207,10 +208,10 @@ export function parseSyncopation(raw) {
   if (!Array.isArray(value.accents)) fail('--syncopation needs accents (an array)');
   if (value.accents.length > MAX_ACCENTS) fail(`--syncopation accents holds at most ${MAX_ACCENTS} values`);
   value.accents.forEach((a, i) => unitNumber(a, `accents[${i}]`));
-  if ('offbeatRatio' in value) unitNumber(value.offbeatRatio, 'offbeatRatio');
-  if ('phase' in value && (typeof value.phase !== 'number' || !Number.isFinite(value.phase))) {
-    fail('--syncopation phase must be a number');
-  }
+  if (!('offbeatRatio' in value)) fail('--syncopation needs offbeatRatio');
+  unitNumber(value.offbeatRatio, 'offbeatRatio');
+  if (!('phase' in value)) fail('--syncopation needs phase');
+  unitNumber(value.phase, 'phase');
   return value;
 }
 
@@ -218,20 +219,27 @@ export function buildPushBody(opts) {
   for (const flag of ['--bpm', '--meter', '--bar', '--beat', '--section']) {
     if (opts.flags[flag] == null) fail(`push needs ${flag}`);
   }
-  const body = {
-    bpm: numValue(opts.flags['--bpm'], '--bpm', { min: 0, exclusiveMin: true, max: 400 }),
-    meter: String(opts.flags['--meter']).trim(),
-    bar: intValue(opts.flags['--bar'], '--bar', 0),
-    beat: intValue(opts.flags['--beat'], '--beat', 1),
-    section: String(opts.flags['--section']).trim().toLowerCase(),
-  };
-  if (!METER_RE.test(body.meter)) fail('--meter must look like 4/4');
-  if (!SECTIONS.includes(body.section)) fail(`--section must be one of ${SECTIONS.join(', ')}`);
+  const meter = String(opts.flags['--meter']).trim();
+  if (!METER_RE.test(meter)) fail('--meter must look like 4/4');
+  const numerator = Number(meter.split('/')[0]);
+  const beatMax = Math.min(numerator, 32);
+  const beat = intValue(opts.flags['--beat'], '--beat', 1);
+  if (beat > beatMax) fail(`--beat must be 1..${beatMax}`);
+  let playing = true;
   if (opts.flags['--playing'] != null) {
     const p = String(opts.flags['--playing']).trim().toLowerCase();
     if (p !== 'true' && p !== 'false') fail('--playing must be true or false');
-    body.playing = p === 'true';
+    playing = p === 'true';
   }
+  const body = {
+    bpm: numValue(opts.flags['--bpm'], '--bpm', { min: 20, max: 300 }),
+    meter,
+    bar: intValue(opts.flags['--bar'], '--bar', 1),
+    beat,
+    section: String(opts.flags['--section']).trim().toLowerCase(),
+    playing,
+  };
+  if (!SECTIONS.includes(body.section)) fail(`--section must be one of ${SECTIONS.join(', ')}`);
   if (opts.bools.has('--kick')) body.kick = true;
   if (opts.bools.has('--drop')) body.drop = true;
   if (opts.flags['--position-ms'] != null) body.positionMs = intValue(opts.flags['--position-ms'], '--position-ms', 0);
@@ -293,9 +301,23 @@ function show(value, fallback = '-') {
   return value == null || value === '' ? fallback : String(value);
 }
 
-function hitsOf(view) {
-  for (const k of ['hits', 'ring', 'events']) if (Array.isArray(view[k])) return view[k];
-  return [];
+/** The beat inside a board envelope, or the payload when a test double is already flat. */
+export function boardBeat(payload) {
+  if (payload && typeof payload === 'object' && payload.state && typeof payload.state === 'object' && !Array.isArray(payload.state)) {
+    return payload.state;
+  }
+  return payload && typeof payload === 'object' ? payload : {};
+}
+
+/** Ring hits when the board sent some, otherwise the one current beat. */
+export function boardFrames(payload) {
+  if (!payload || typeof payload !== 'object') return [];
+  const source = Array.isArray(payload.ring) ? payload.ring
+    : Array.isArray(payload.hits) ? payload.hits
+    : Array.isArray(payload.events) ? payload.events
+    : null;
+  if (source && source.length) return source.filter((hit) => hit && typeof hit === 'object');
+  return [boardBeat(payload)];
 }
 
 function syncText(sync) {
@@ -376,17 +398,16 @@ async function runWatch(opts, base, headers, io) {
     while (!stop.stopped && polls < limit) {
       const { data } = await call(base, 'GET', clockPath(since), headers);
       polls += 1;
-      const hits = hitsOf(data).filter((h) => h && typeof h === 'object');
-      const frames = hits.length ? hits : [data];
+      const frames = boardFrames(data);
       for (const frame of frames) {
-        const merged = hits.length ? { ...data, ...frame } : frame;
-        const sig = signature(merged);
+        const sig = signature(frame);
         if (last === null || sig !== last) {
-          emit(json ? JSON.stringify(merged) : summaryLine(merged));
+          emit(json ? JSON.stringify(frame) : summaryLine(frame));
           last = sig;
         }
       }
-      since = tickOf(data, since);
+      const newest = frames.length ? frames[frames.length - 1] : boardBeat(data);
+      since = tickOf(newest, since);
       if (polls < limit && !stop.stopped) await sleep(interval, stop);
     }
   } finally {
@@ -417,12 +438,12 @@ export async function runClockCli(argv, io = {}) {
     if (opts.sub === 'status') {
       const since = opts.flags['--since-tick'] != null ? intValue(opts.flags['--since-tick'], '--since-tick', 0) : null;
       const { text, data } = await call(base, 'GET', clockPath(since), readAuthHeaders(opts, env));
-      stdout.write(json ? (text.endsWith('\n') ? text : `${text}\n`) : `${summaryLine(data)}\n`);
+      stdout.write(json ? (text.endsWith('\n') ? text : `${text}\n`) : `${summaryLine(boardBeat(data))}\n`);
       return 0;
     }
     const body = buildPushBody(opts);
     const { text, data } = await call(base, 'POST', '/clock', pushAuthHeaders(opts, env), body);
-    stdout.write(json ? (text.endsWith('\n') ? text : `${text}\n`) : `${summaryLine(data)}\n`);
+    stdout.write(json ? (text.endsWith('\n') ? text : `${text}\n`) : `${summaryLine(boardBeat(data))}\n`);
     return 0;
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
