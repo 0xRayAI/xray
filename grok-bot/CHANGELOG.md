@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- `grok-bot clock` (`status`, `push`, `watch`) is a thin client for the Bifrost Earpiece beat clock, with the `earpiece` skill. (#607)
+
 ## [0.1.43] - 2026-12-27
 
 ### Added
