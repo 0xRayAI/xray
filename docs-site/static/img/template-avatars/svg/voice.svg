@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <rect width="1024" height="1024" fill="#000000"/>
+  <!-- Studio broadcast condenser mic capsule -->
+  <rect x="394" y="168" width="236" height="416" rx="118" fill="#FF2E54"/>
+  <!-- Bold negative-space broadcast grille slits (left & right, solid center spine) -->
+  <rect x="380" y="264" width="102" height="32" rx="16" fill="#000000"/>
+  <rect x="542" y="264" width="102" height="32" rx="16" fill="#000000"/>
+  <rect x="380" y="332" width="102" height="32" rx="16" fill="#000000"/>
+  <rect x="542" y="332" width="102" height="32" rx="16" fill="#000000"/>
+  <rect x="380" y="400" width="102" height="32" rx="16" fill="#000000"/>
+  <rect x="542" y="400" width="102" height="32" rx="16" fill="#000000"/>
+  <!-- U-cradle yoke -->
+  <path d="M 314 452 L 314 486 A 198 198 0 0 0 710 486 L 710 452"
+        fill="none" stroke="#FF2E54" stroke-width="58" stroke-linecap="round"/>
+  <!-- Vertical stem -->
+  <rect x="483" y="676" width="58" height="136" fill="#FF2E54"/>
+  <!-- Stout studio base -->
+  <rect x="348" y="794" width="328" height="60" rx="30" fill="#FF2E54"/>
+</svg>

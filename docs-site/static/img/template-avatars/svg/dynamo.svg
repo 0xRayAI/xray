@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <rect width="1024" height="1024" fill="#000000"/>
+  <!-- 8 sharp sun rays around the core -->
+  <g fill="#6366F1">
+    <polygon points="512,136 556,246 468,246"/>
+    <polygon points="512,888 556,778 468,778"/>
+    <polygon points="136,512 246,468 246,556"/>
+    <polygon points="888,512 778,468 778,556"/>
+    <polygon points="246,246 346,296 296,346"/>
+    <polygon points="778,778 678,728 728,678"/>
+    <polygon points="778,246 728,346 678,296"/>
+    <polygon points="246,778 296,678 346,728"/>
+  </g>
+  <!-- Bold outer sun disc -->
+  <circle cx="512" cy="512" r="244" fill="#6366F1"/>
+  <!-- Black negative-space vortex swirl inside the sun disc -->
+  <circle cx="512" cy="512" r="168" fill="#000000"/>
+  <!-- 3 sweeping vortex blades spiraling into center -->
+  <path fill="#6366F1" d="M 512 364 C 600 364 654 434 622 508 C 594 466 556 446 512 456 C 482 462 464 484 464 512 C 424 464 440 364 512 364 Z"/>
+  <path fill="#6366F1" transform="rotate(120 512 512)" d="M 512 364 C 600 364 654 434 622 508 C 594 466 556 446 512 456 C 482 462 464 484 464 512 C 424 464 440 364 512 364 Z"/>
+  <path fill="#6366F1" transform="rotate(240 512 512)" d="M 512 364 C 600 364 654 434 622 508 C 594 466 556 446 512 456 C 482 462 464 484 464 512 C 424 464 440 364 512 364 Z"/>
+  <!-- Crisp black eye of the vortex -->
+  <circle cx="512" cy="512" r="34" fill="#000000"/>
+</svg>

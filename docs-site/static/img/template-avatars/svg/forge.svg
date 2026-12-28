@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <rect width="1024" height="1024" fill="#000000"/>
+  <!-- Bold blacksmith anvil silhouette -->
+  <path fill="#FF3D12" d="
+    M 332 272 L 692 272 L 692 316 L 882 316
+    C 854 416 792 486 694 504
+    C 666 566 674 636 742 686
+    L 742 748 L 282 748 L 282 686
+    C 350 636 358 566 330 504
+    C 232 486 170 416 142 316
+    L 332 316 Z"/>
+  <!-- Crisp negative-space flame cutout centered in anvil body -->
+  <path fill="#000000" d="
+    M 512 368
+    C 548 432 598 476 598 552
+    C 598 618 560 666 512 678
+    C 464 666 426 618 426 552
+    C 426 508 446 472 472 444
+    C 466 478 480 498 494 506
+    C 488 456 500 408 512 368 Z"/>
+</svg>

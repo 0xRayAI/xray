@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <rect width="1024" height="1024" fill="#000000"/>
+  <!-- Upper barrel housing connecting seamlessly into bridge -->
+  <path fill="#2DD4BF" d="M 218 492 L 288 262 C 300 226 332 204 370 204 L 444 204 L 444 334 L 580 334 L 580 204 L 654 204 C 692 204 724 226 736 262 L 806 492 Z"/>
+  <!-- Twin large protruding telephoto objective housings -->
+  <circle cx="316" cy="596" r="190" fill="#2DD4BF"/>
+  <circle cx="708" cy="596" r="190" fill="#2DD4BF"/>
+  <!-- Seamless center bridge bar -->
+  <rect x="424" y="456" width="176" height="114" rx="22" fill="#2DD4BF"/>
+  <!-- Crisp black inner lens rings -->
+  <circle cx="316" cy="596" r="118" fill="#000000"/>
+  <circle cx="708" cy="596" r="118" fill="#000000"/>
+  <!-- Bright teal inner optic cores -->
+  <circle cx="316" cy="596" r="56" fill="#2DD4BF"/>
+  <circle cx="708" cy="596" r="56" fill="#2DD4BF"/>
+  <!-- Tiny specular lens notch cutouts -->
+  <circle cx="338" cy="574" r="18" fill="#000000"/>
+  <circle cx="730" cy="574" r="18" fill="#000000"/>
+</svg>
