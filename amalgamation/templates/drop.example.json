@@ -1,0 +1,10 @@
+{
+  "fleet": "fleet-a",
+  "seats": [
+    {
+      "slug": "alpha",
+      "image": "images/alpha.png",
+      "report": "members/alpha.md"
+    }
+  ]
+}
