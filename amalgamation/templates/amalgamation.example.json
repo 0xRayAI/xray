@@ -1,0 +1,55 @@
+{
+  "title": "Fleet Amalgamation",
+  "subtitle": "Cross-fleet member reports and portraits",
+  "fleets": [
+    {
+      "id": "fleet-a",
+      "label": "Fleet A",
+      "dropDir": "drops/fleet-a",
+      "order": 0
+    },
+    {
+      "id": "fleet-b",
+      "label": "Fleet B",
+      "dropDir": "drops/fleet-b",
+      "order": 1
+    },
+    {
+      "id": "local",
+      "label": "Local",
+      "dropDir": "drops/local",
+      "order": 2
+    }
+  ],
+  "lanes": [
+    {
+      "id": "summary",
+      "path": "summary.md"
+    }
+  ],
+  "mediaDirs": [
+    "media/doodle",
+    "media/video"
+  ],
+  "dedupeMode": "keep-both-badged",
+  "privacyDenylist": [
+    "repos-index.json",
+    "repos-index.md"
+  ],
+  "mediaCaps": {
+    "jpgMaxBytes": 4800000,
+    "minDim": 256,
+    "maxPixels": 25000000,
+    "allowedImageExts": [
+      ".png",
+      ".jpg",
+      ".jpeg",
+      ".webp"
+    ],
+    "allowedVideoExts": [
+      ".mp4",
+      ".mov",
+      ".webm"
+    ]
+  }
+}
