@@ -110,7 +110,7 @@ const ASSIGN_RE = /\b([A-Za-z0-9_]*(?:_KEY|_SECRET|_TOKEN))\b["']?\s*[:=]\s*["']
 const PLACEHOLDER_RE = /^(?:\$|<|\{|\*+|x{3,}|\.{3}|your[-_]|example|placeholder|changeme|redacted|dummy|fake-placeholder|none$|null$|true$|false$)/i;
 const HEX64_RE = /(?<![A-Za-z0-9])[a-f0-9]{64}(?![A-Za-z0-9])/gi;
 const HASH_LABEL_RE = /(?:sha-?256|hash|digest|checksum|parity)\s*[:= `"'(]{1,4}$/i;
-const SECRET_CONTEXT_RE = /(?:private[_-]?key|secret|seat[_-]?key|seed|mnemonic|token|api[_-]?key)/i;
+const SECRET_CONTEXT_RE = /(?:[a-z0-9_-]*[_-]key\b|private\s+key\b|secret|seed|mnemonic|token)/i;
 const HASH_FIELD_RE = /(hash|sha256|sha512|root|digest|checksum|etag)$/i;
 
 function globToRe(glob) {

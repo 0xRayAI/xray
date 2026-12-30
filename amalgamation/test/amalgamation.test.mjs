@@ -186,6 +186,9 @@ test("assertPublicSafe rejects hash-label bypasses and keeps labelled content ha
   const t = String.fromCharCode(96);
   const cases = [
     "SEAT_KEY=sha256 " + hex,
+    "WALLET_KEY=sha256 " + hex,
+    "SIGNING_KEY=sha256 " + hex,
+    "DEPLOY_KEY=parity " + hex,
     'SEAT_KEY="sha256 ' + hex + '"',
     'private_key = "sha256 ' + hex + '"',
     "We checked the hash earlier; wallet key: " + hex,
