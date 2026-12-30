@@ -1,0 +1,114 @@
+{
+  "collage": {
+    "seats": 15,
+    "grid": "5x3",
+    "fleets": [
+      "Blaze SC Fleet"
+    ],
+    "dimensions": [
+      2704,
+      1756
+    ],
+    "png": "/workspace/reports/eoy-2026/amalgamation-collage-2026.png",
+    "jpg": "/workspace/reports/eoy-2026/amalgamation-collage-2026.jpg",
+    "jpg_bytes": 1683142
+  },
+  "lanes": {
+    "repos_index": true,
+    "failures_and_pivots": false,
+    "triumphs_and_pinnacles": false,
+    "x_footprint": false
+  },
+  "seats": [
+    {
+      "slug": "bity",
+      "fleet": "Blaze SC Fleet",
+      "image": "/workspace/reports/eoy-2026/images/bity.png",
+      "report": "/workspace/reports/eoy-2026/members/bity.md"
+    },
+    {
+      "slug": "blinky",
+      "fleet": "Blaze SC Fleet",
+      "image": "/workspace/reports/eoy-2026/images/blinky.png",
+      "report": "/workspace/reports/eoy-2026/members/blinky.md"
+    },
+    {
+      "slug": "car-scout",
+      "fleet": "Blaze SC Fleet",
+      "image": "/workspace/reports/eoy-2026/images/car-scout.png",
+      "report": "/workspace/reports/eoy-2026/members/car-scout.md"
+    },
+    {
+      "slug": "critic",
+      "fleet": "Blaze SC Fleet",
+      "image": "/workspace/reports/eoy-2026/images/critic.png",
+      "report": "/workspace/reports/eoy-2026/members/critic.md"
+    },
+    {
+      "slug": "forge",
+      "fleet": "Blaze SC Fleet",
+      "image": "/workspace/reports/eoy-2026/images/forge.png",
+      "report": "/workspace/reports/eoy-2026/members/forge.md"
+    },
+    {
+      "slug": "herald",
+      "fleet": "Blaze SC Fleet",
+      "image": "/workspace/reports/eoy-2026/images/herald.png",
+      "report": "/workspace/reports/eoy-2026/members/herald.md"
+    },
+    {
+      "slug": "magnet",
+      "fleet": "Blaze SC Fleet",
+      "image": "/workspace/reports/eoy-2026/images/magnet.png",
+      "report": "/workspace/reports/eoy-2026/members/magnet.md"
+    },
+    {
+      "slug": "mill",
+      "fleet": "Blaze SC Fleet",
+      "image": "/workspace/reports/eoy-2026/images/mill.png",
+      "report": "/workspace/reports/eoy-2026/members/mill.md"
+    },
+    {
+      "slug": "near",
+      "fleet": "Blaze SC Fleet",
+      "image": "/workspace/reports/eoy-2026/images/near.png",
+      "report": "/workspace/reports/eoy-2026/members/near.md"
+    },
+    {
+      "slug": "nibbler",
+      "fleet": "Blaze SC Fleet",
+      "image": "/workspace/reports/eoy-2026/images/nibbler.png",
+      "report": "/workspace/reports/eoy-2026/members/nibbler.md"
+    },
+    {
+      "slug": "risk",
+      "fleet": "Blaze SC Fleet",
+      "image": "/workspace/reports/eoy-2026/images/risk.png",
+      "report": "/workspace/reports/eoy-2026/members/risk.md"
+    },
+    {
+      "slug": "runner",
+      "fleet": "Blaze SC Fleet",
+      "image": "/workspace/reports/eoy-2026/images/runner.png",
+      "report": "/workspace/reports/eoy-2026/members/runner.md"
+    },
+    {
+      "slug": "scout",
+      "fleet": "Blaze SC Fleet",
+      "image": "/workspace/reports/eoy-2026/images/scout.png",
+      "report": "/workspace/reports/eoy-2026/members/scout.md"
+    },
+    {
+      "slug": "sound",
+      "fleet": "Blaze SC Fleet",
+      "image": "/workspace/reports/eoy-2026/images/sound.png",
+      "report": "/workspace/reports/eoy-2026/members/sound.md"
+    },
+    {
+      "slug": "sync",
+      "fleet": "Blaze SC Fleet",
+      "image": "/workspace/reports/eoy-2026/images/sync.png",
+      "report": "/workspace/reports/eoy-2026/members/sync.md"
+    }
+  ]
+}
