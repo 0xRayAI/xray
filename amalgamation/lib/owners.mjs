@@ -71,7 +71,7 @@ export function dedupeCommitMetrics(repoIndex) {
   const shas = new Set();
   let withShas = 0;
   for (const r of repos) {
-    const n = Number(r?.commit_count ?? r?.commit_count ?? 0);
+    const n = Number(r?.commit_count ?? 0);
     if (Number.isFinite(n)) raw += n;
     if (Array.isArray(r?.unique_commit_shas)) {
       withShas++;
@@ -106,9 +106,11 @@ const SECRET_PATTERNS = [
   [/\bAKIA[0-9A-Z]{16}\b/, "AWS access key id"],
 ];
 
-const ASSIGN_RE = /\b([A-Za-z0-9_]*(?:_KEY|_SECRET|_TOKEN))\b["']?\s*[:=]\s*["']?([^\s"',}]+)/g;
+const ASSIGN_RE = /\b([A-Za-z0-9_]*(?:_KEY|_SECRET|_TOKEN))\b["']?\s*[:=]\s*["']?([^\s"',}]+)/gi;
 const PLACEHOLDER_RE = /^(?:\$|<|\{|\*+|x{3,}|\.{3}|your[-_]|example|placeholder|changeme|redacted|dummy|fake-placeholder|none$|null$|true$|false$)/i;
-const HEX64_RE = /(?<![A-Za-z0-9])[a-f0-9]{64}(?![A-Za-z0-9])/g;
+const HEX64_RE = /(?<![A-Za-z0-9])[a-f0-9]{64}(?![A-Za-z0-9])/gi;
+const HASH_LABEL_RE = /(?:sha-?256|hash|digest|checksum|parity)\s*[:= `"'(]{1,4}$/i;
+const SECRET_CONTEXT_RE = /(?:private[_-]?key|secret|seat[_-]?key|seed|mnemonic|token|api[_-]?key)/i;
 const HASH_FIELD_RE = /(hash|sha256|sha512|root|digest|checksum|etag)$/i;
 
 function globToRe(glob) {
@@ -174,10 +176,13 @@ export function assertPublicSafe(relPath, content, config = {}) {
     while ((m = HEX64_RE.exec(content))) {
       const s = m.index;
       if (ranges.some(([a, b]) => s >= a && s + 64 <= b)) continue;
-      // markdown/text: a 64-hex value labelled as a content hash on the same line is not a seat key
+      // markdown/text: only an immediately preceding hash label exempts a 64-hex value
       if (ext !== ".json") {
         const ls = content.lastIndexOf(String.fromCharCode(10), s) + 1;
-        if (/(sha-?256|hash|digest|checksum|parity)/i.test(content.slice(ls, s))) continue;
+        const prefix = content.slice(ls, s);
+        // The descriptive adjective "zero-secret" (as in "zero-secret Teleport bundle") does not label a secret.
+        const context = prefix.replace(/(?<![A-Za-z0-9_-])zero-secret(?=[ \t]+(?!(?:sha-?256|hash|digest|checksum|parity)\b)[A-Za-z])/gi, "");
+        if (HASH_LABEL_RE.test(prefix) && !SECRET_CONTEXT_RE.test(context)) continue;
       }
       findings.push({ path: relPath, reason: "bare 64-hex key" });
       break;

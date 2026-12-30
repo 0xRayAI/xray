@@ -7,7 +7,7 @@ import crypto from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { canonicalizeSeatId, dedupeCommitMetrics, assertPublicSafe, assertMediaCaps } from "../lib/owners.mjs";
 import { builderCodeHash, canonicalJson, bundleRoot } from "../lib/receipts.mjs";
-import { scanCommitRange } from "../lib/secret-scan.mjs";
+import { scanCommitRange, scanStagingTree } from "../lib/secret-scan.mjs";
 import { probes } from "../probes/run-probes.mjs";
 import { KIT_DIR } from "../lib/receipts.mjs";
 
@@ -123,6 +123,103 @@ test("trusted base runs the gate from EXO_BASE snapshot", () => {
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(r.stdout, /"passed":5/);
   } finally { fs.rmSync(repo, { recursive: true, force: true }); }
+});
+
+function withFixture(fn) {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "amalg-test-regression-"));
+  try {
+    const root = path.join(base, "root");
+    const out = path.join(base, "output");
+    const drop = path.join(root, "drops/fleet-a");
+    fs.mkdirSync(path.join(drop, "images"), { recursive: true });
+    fs.mkdirSync(path.join(drop, "members"), { recursive: true });
+    const image = (p, w = 512, h = 512) => {
+      fs.mkdirSync(path.dirname(p), { recursive: true });
+      execFileSync("python3", ["-c", "import sys; from PIL import Image; Image.new('RGB',(int(sys.argv[2]),int(sys.argv[3])),(80,120,160)).save(sys.argv[1])", p, String(w), String(h)]);
+    };
+    image(path.join(drop, "images/alpha.png"));
+    fs.writeFileSync(path.join(drop, "members/alpha.md"), "# alpha\n");
+    const config = path.join(base, "amalgamation.json");
+    fs.writeFileSync(config, JSON.stringify({ fleets: [{ id: "fleet-a" }], mediaDirs: ["media/doodle", "media/video"] }));
+    const run = (command) => {
+      const args = [CLI, command, "--config", config, "--root", root];
+      if (command === "build") args.push("--out", out);
+      const r = spawnSync(process.execPath, args, { encoding: "utf8", env: { ...process.env, EXO_BASE: "" } });
+      return { status: r.status, text: r.stdout + r.stderr, json: JSON.parse(r.stdout) };
+    };
+    fn({ root, out, drop, image, config, run });
+  } finally { fs.rmSync(base, { recursive: true, force: true }); }
+}
+
+test("mediaDirs images pass validate and build, while corrupt media images fail closed", () => {
+  withFixture(({ drop, out, image, run }) => {
+    const p = path.join(drop, "media/doodle/recap.png");
+    image(p, 512, 512);
+    const valid = run("validate");
+    assert.equal(valid.status, 0, valid.text);
+    const built = run("build");
+    assert.equal(built.status, 0, built.text);
+    const manifest = JSON.parse(fs.readFileSync(path.join(out, "amalgamation-manifest.json"), "utf8"));
+    const media = manifest.media.find((m) => m.path === "drops/fleet-a/media/doodle/recap.png");
+    assert.ok(media);
+    assert.equal(media.width, 512);
+    assert.equal(media.height, 512);
+
+    fs.rmSync(out, { recursive: true, force: true });
+    fs.writeFileSync(p, "not a PNG");
+    for (const command of ["validate", "build"]) {
+      const r = run(command);
+      assert.equal(r.status, 1, r.text);
+      assert.ok(r.json.errors.some((e) => e.path === "drops/fleet-a/media/doodle/recap.png" && /corrupt or unreadable image/.test(e.reason)), r.text);
+      assert.equal(fs.existsSync(out), false);
+    }
+    image(p, 100, 100);
+    const small = run("validate");
+    assert.equal(small.status, 1, small.text);
+    assert.ok(small.json.errors.some((e) => e.path === "drops/fleet-a/media/doodle/recap.png" && /too small/.test(e.reason)), small.text);
+  });
+});
+
+test("assertPublicSafe rejects hash-label bypasses and keeps labelled content hashes", () => {
+  const hex = crypto.randomBytes(32).toString("hex");
+  const upper = crypto.randomBytes(32).toString("hex").toUpperCase();
+  const t = String.fromCharCode(96);
+  const cases = [
+    "SEAT_KEY=sha256 " + hex,
+    'SEAT_KEY="sha256 ' + hex + '"',
+    'private_key = "sha256 ' + hex + '"',
+    "We checked the hash earlier; wallet key: " + hex,
+    upper,
+  ];
+  for (const c of cases) {
+    const findings = assertPublicSafe("members/test.md", c, {});
+    assert.ok(findings.some((f) => /64-hex/.test(f.reason)), c);
+  }
+  const fakeValue = "v" + crypto.randomBytes(12).toString("base64url");
+  assert.ok(assertPublicSafe("test.log", "private_key = " + fakeValue, {}).some((f) => /secret assignment/.test(f.reason)));
+  for (const c of [
+    "sha256 parity: " + hex,
+    "sha256 parity " + t + hex + t,
+    "Packed into a zero-secret Teleport bundle, exact box-to-relay sha256 parity " + t + hex + t,
+  ]) {
+    assert.deepEqual(assertPublicSafe("members/sound.md", c, {}), [], c);
+  }
+  assert.ok(assertPublicSafe("members/test.md", "zero-secret bundle; SEAT_KEY=sha256 " + hex, {}).length);
+});
+
+test("staging scan catches a secret in a nonstandard text extension", () => {
+  withFixture(({ root, drop, run }) => {
+    const clean = run("validate");
+    assert.equal(clean.status, 0, clean.text);
+    const fake = "ghp_" + crypto.randomBytes(18).toString("hex");
+    fs.writeFileSync(path.join(drop, "debug.log"), "debug " + fake);
+    const r = run("validate");
+    assert.equal(r.status, 1, r.text);
+    assert.ok(r.json.errors.some((e) => e.path === "drops/fleet-a/debug.log" && /GitHub token/.test(e.reason)), r.text);
+    assert.equal(r.text.includes(fake), false);
+    const scanned = scanStagingTree(root, {});
+    assert.ok(scanned.findings.some((f) => f.path === "drops/fleet-a/debug.log" && f.mode === "staging"));
+  });
 });
 
 for (const p of probes) {

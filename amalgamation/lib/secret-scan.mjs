@@ -4,8 +4,6 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { assertPublicSafe } from "./owners.mjs";
 
-const TEXT_EXT = new Set([".md", ".json", ".txt", ".yml", ".yaml", ".toml", ".csv", ".mjs", ".js", ".ts", ".py", ".sh", ".html", ".xml", ""]);
-
 function isText(buf) {
   const n = Math.min(buf.length, 8000);
   for (let i = 0; i < n; i++) if (buf[i] === 0) return false;
@@ -79,9 +77,10 @@ export function scanStagingTree(root, config = {}, opts = {}) {
       }
       if (otherDropDirs.some((d) => path.resolve(p).startsWith(d + path.sep))) continue;
       files++;
-      const ext = path.extname(ent.name).toLowerCase();
       let content = null;
-      if (TEXT_EXT.has(ext)) {
+      if (!fs.statSync(real).isFile()) {
+        findings.push({ path: rel, reason: "not a regular file", mode: "staging" });
+      } else {
         const buf = fs.readFileSync(real);
         if (isText(buf)) content = buf.toString("utf8");
       }

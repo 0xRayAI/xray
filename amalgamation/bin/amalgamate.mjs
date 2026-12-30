@@ -96,6 +96,13 @@ function checkImages(root, seats, cfg) {
   res.forEach((r, i) => {
     const s = seats[i];
     if (!r.ok) findings.push({ path: s.imageRel, reason: `${r.error} (${s.id})` });
+    if (s.media) {
+      if (r.ok) {
+        s.media.width = r.width;
+        s.media.height = r.height;
+      } else s.failed = true;
+      return;
+    }
     for (const f of assertMediaCaps({ path: s.imageRel, kind: "image", width: r.width, height: r.height }, cfg)) {
       if (r.ok) findings.push(f);
     }
@@ -165,8 +172,17 @@ export function validate(opts) {
     else throw e;
   }
   errors.push(...checkImages(root, seats.filter((s) => s.hasReport), cfg));
-  for (const m of collectLanesAndMedia(root, cfg).media) {
-    for (const f of assertMediaCaps({ path: m.path, kind: m.kind, bytes: m.bytes }, cfg)) errors.push(f);
+  const { lanes, media } = collectLanesAndMedia(root, cfg);
+  const mediaChecks = new Map(media.filter((m) => m.kind === "image").map((m) => [m, { imageRel: m.path, id: m.fleetId + ":media", media: m }]));
+  errors.push(...checkImages(root, [...mediaChecks.values()], cfg));
+  for (const m of media) {
+    const meta = { path: m.path, kind: m.kind, bytes: m.bytes };
+    if (m.kind === "image") Object.assign(meta, { width: m.width, height: m.height });
+    for (const f of assertMediaCaps(meta, cfg)) {
+      // checkImages already reported the specific error for an invalid media image.
+      if (mediaChecks.get(m)?.failed && f.reason === "image dimensions unreadable") continue;
+      errors.push(f);
+    }
   }
 
   const codeHash = builderCodeHash();
@@ -179,7 +195,7 @@ export function validate(opts) {
     if (r.status === "rejected") errors.push({ path: `${fleetById.get(s.fleetId).dropDir}/receipts/${s.slug}.json`, reason: r.reason });
     if (r.status === "expired") notes.push(`receipt expired: ${s.id} (${r.reason})`);
   }
-  return { ok: errors.length === 0, root, cfg, seats, dropped, missing_fleets: disc.missing, present_fleets: disc.present, errors, notes, scans, receipts, builderCodeHash: codeHash };
+  return { ok: errors.length === 0, root, cfg, lanes, media, seats, dropped, missing_fleets: disc.missing, present_fleets: disc.present, errors, notes, scans, receipts, builderCodeHash: codeHash };
 }
 
 function printValidation(v) {
@@ -204,7 +220,7 @@ function build(opts) {
     const rec = writeSeatReceipt(s, root, fleetById.get(s.fleetId), v.builderCodeHash);
     seatRows.push({ id: s.id, fleetId: s.fleetId, slug: s.slug, image: s.imageRel, report: s.reportRel, itemHash: rec.itemHash, artifactHash: rec.artifactHash, builderCodeHash: rec.builderCodeHash, receipt: rec.path });
   }
-  const { lanes, media } = collectLanesAndMedia(root, cfg);
+  const { lanes, media } = v;
   let collage = null;
   if (seatRows.length) {
     const job = {
