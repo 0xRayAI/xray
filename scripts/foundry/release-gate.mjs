@@ -16,8 +16,9 @@
  */
 
 import { execSync } from "child_process";
+import { existsSync } from "fs";
 import path from "path";
-import { fileURLToPath } from "url";
+import { fileURLToPath, pathToFileURL } from "url";
 import { isXrayExoRepo, millScript, readRootPackage, resolveMillRoot } from "./mill-root.mjs";
 import { kitReleaseTag } from "./version-manager.mjs";
 
@@ -42,6 +43,34 @@ export function gateCRefusal(argv = process.argv) {
     return "Gate C cannot be skipped. Remove --skip-docs. The docs check runs on every gate.";
   }
   return null;
+}
+
+/**
+ * The full gate runs test:comprehensive, which needs CLEARING_ROOT at the pinned
+ * clearing build (CI checks it out and builds it). Returns a message telling the
+ * operator exactly how to set it, or null when the pinned build is present.
+ * pinnedSettleFile is self-settle.mjs's check; it throws on a wrong or unbuilt checkout.
+ */
+export function clearingRootPreflight(env, pin, pinnedSettleFile) {
+  const steps = [
+    `  git clone https://github.com/0xRayAI/clearing.git ../clearing-pin`,
+    `  git -C ../clearing-pin checkout ${pin}`,
+    "  (cd ../clearing-pin && npm ci && npx tsc --pretty false)",
+    '  export CLEARING_ROOT="$(cd ../clearing-pin && pwd)"',
+  ].join("\n");
+  const root = env.CLEARING_ROOT;
+  let problem;
+  if (!root) {
+    problem = "CLEARING_ROOT is not set.";
+  } else {
+    try {
+      pinnedSettleFile(root);
+      return null;
+    } catch (err) {
+      problem = `CLEARING_ROOT=${root} is not usable: ${err instanceof Error ? err.message : String(err)}.`;
+    }
+  }
+  return `${problem}\nThe full gate's tests need the pinned clearing build ${pin}, as CI uses. Set it up, then rerun:\n${steps}`;
 }
 
 /**
@@ -135,7 +164,7 @@ function runLightGate() {
   step("3/3 Release docs (light)", docsCheckCmd());
 }
 
-function main() {
+async function main() {
   const refused = gateCRefusal();
   if (refused) {
     process.stderr.write(`\n❌ ${refused}\n\n`);
@@ -168,6 +197,15 @@ function main() {
         step("5/6 Consumer install smoke", "node scripts/node/consumer-install-smoke.mjs");
       }
     } else {
+      const settle = path.join(rootDir, "grok-bot/templates/foundry/self-settle.mjs");
+      if (existsSync(settle)) {
+        const mod = await import(pathToFileURL(settle).href);
+        const refused = clearingRootPreflight(process.env, mod.CLEARING_SETTLE_SHA, mod.pinnedSettleFile);
+        if (refused) {
+          process.stderr.write(`\n❌ ${refused}\n\n`);
+          process.exit(1);
+        }
+      }
       step("1/8 Build", "npm run build");
       step(
         "2/8 Packed dist/cli",
@@ -203,5 +241,5 @@ const isMain =
   process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isMain) {
-  main();
+  await main();
 }
