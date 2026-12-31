@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { Hono } from 'hono'
 import app from 'api/mcp'
+import { readFileSync } from 'node:fs'
+
+// xray#1589: the web endpoint reports the package version, never a hardcoded one.
+const PKG_VERSION: string = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8')).version
 
 // Helper: simulate extractVote logic to test both format paths
 function extractVote(result: any): { decision: string; confidence: number; reasoning: string } {
@@ -44,7 +48,7 @@ describe('GET /', () => {
     expect(res.status).toBe(200)
     const body = await res.json() as any
     expect(body.name).toBe('governance')
-    expect(body.version).toBe('1.0.0')
+    expect(body.version).toBe(PKG_VERSION)
     expect(body.endpoints).toBeDefined()
     expect(body.endpoints['GET /']).toBeDefined()
     expect(body.endpoints['POST /']).toBeDefined()
@@ -58,6 +62,7 @@ describe('GET /docs', () => {
     expect(res.status).toBe(200)
     const body = await res.json() as any
     expect(body.protocol).toContain('Streamable HTTP')
+    expect(body.version).toBe(PKG_VERSION)
     expect(body.tools).toBeDefined()
     expect(Array.isArray(body.tools)).toBe(true)
     expect(body.tools.length).toBeGreaterThanOrEqual(3)
@@ -114,6 +119,8 @@ describe('POST / — JSON-RPC initialize', () => {
     expect(body.id).toBe(1)
     expect(body.result.protocolVersion).toBe('2024-11-05')
     expect(body.result.serverInfo.name).toBe('governance')
+    expect(body.result.serverInfo.version).toBe(PKG_VERSION)
+    expect(body.result.serverInfo.version).not.toBe('1.0.0')
     expect(body.result._session.id).toBeDefined()
     expect(typeof body.result._session.id).toBe('string')
   })

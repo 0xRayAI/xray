@@ -9,6 +9,10 @@ import path from 'node:path'
 import { getGovernanceService } from '../src/governance/governance-service.js'
 import type { GovernanceRequest } from '../src/governance/governance-types.js'
 import { frameworkLogger } from '../src/core/framework-logger.js'
+import { resolveMcpServerVersion } from '../src/mcps/shared/server-version.js'
+
+// Single-source version (xray#1589): read from the 0xray package.json at the repo root.
+export const MCP_SERVER_VERSION = resolveMcpServerVersion(new URL('../', import.meta.url))
 
 // ===== Governance Enabled Check (cold-start cached) =====
 let governanceEnabled = true
@@ -131,7 +135,7 @@ async function handleMCPMessage(_sessionId: string, msg: any): Promise<any> {
         return mcpResult(id, {
           protocolVersion: '2024-11-05',
           capabilities: { tools: {} },
-          serverInfo: { name: 'governance', version: '1.0.0' },
+          serverInfo: { name: 'governance', version: MCP_SERVER_VERSION },
           _session: { id: sessionId },
         })
       }
@@ -303,7 +307,7 @@ app.post('/messages', async (c: Context) => {
 app.get('/', (c) => {
   return c.json({
     name: 'governance',
-    version: '1.0.0',
+    version: MCP_SERVER_VERSION,
     description: '0xRay Governance MCP Server — Streamable HTTP (MCP 2024-11-05)',
     endpoints: {
       'GET /': 'Server info',
@@ -320,7 +324,7 @@ app.get('/', (c) => {
 app.get('/docs', (c) => {
   return c.json({
     name: 'governance',
-    version: '1.0.0',
+    version: MCP_SERVER_VERSION,
     protocol: 'Streamable HTTP (MCP 2024-11-05)',
     description: '0xRay Governance MCP Server — orchestrates code-review, security-audit, ' +
       'and researcher skill servers plus external Dynamo/Solar governance. Supports SSE sessions.',
