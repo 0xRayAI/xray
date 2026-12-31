@@ -1,7 +1,8 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { join } from "node:path";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { Server } from "@modelcontextprotocol/sdk/server/index.js";
 
@@ -57,5 +58,25 @@ describe("MCP server version", () => {
 
     expect(results.length).toBeGreaterThanOrEqual(30);
     expect(results).toEqual(results.map(({ file }) => ({ file, version })));
+  });
+
+  it("fails open with 0.0.0-unknown and a stderr warning when no version source resolves", async () => {
+    const { resolveMcpServerVersion, UNKNOWN_MCP_SERVER_VERSION } = await import("../../mcps/shared/server-version.js");
+    const empty = mkdtempSync(join(tmpdir(), "mcp-version-"));
+    const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    const stdout = vi.spyOn(process.stdout, "write");
+    try {
+      let version: string | undefined;
+      expect(() => { version = resolveMcpServerVersion(pathToFileURL(empty + "/")); }).not.toThrow();
+      expect(version).toBe(UNKNOWN_MCP_SERVER_VERSION);
+      expect(version).toBe("0.0.0-unknown");
+      expect(stderr).toHaveBeenCalledTimes(1);
+      expect(String(stderr.mock.calls[0]?.[0])).toContain("package.json");
+      expect(stdout).not.toHaveBeenCalled();
+    } finally {
+      stderr.mockRestore();
+      stdout.mockRestore();
+      rmSync(empty, { recursive: true, force: true });
+    }
   });
 });
