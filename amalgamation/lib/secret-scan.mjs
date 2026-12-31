@@ -14,14 +14,23 @@ function git(repo, args, opts = {}) {
   return execFileSync("git", ["-C", repo, ...args], { maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], ...opts });
 }
 
-/** Scan every commit in base..head, including blobs later deleted or modified. */
+/** A git ref the kit will pass to git: no leading "-" or ".", no whitespace, no "..". */
+export function isSafeRef(ref) {
+  return typeof ref === "string" && /^[^\s.-][^\s]*$/.test(ref) && !ref.includes("..");
+}
+
+/**
+ * Scan every commit in base..head, including blobs later deleted or modified.
+ * Merge commits are diffed against each parent (-m), so a blob added only in a merge resolution is scanned.
+ */
 export function scanCommitRange(repo, range, config = {}) {
-  if (!/^[^\s.]+.*\.\.[^\s]+$/.test(range) && !range.includes("..")) throw new Error(`bad range "${range}" (expected <base>..<head>)`);
+  const parts = typeof range === "string" ? range.split("..") : [];
+  if (parts.length !== 2 || !parts.every(isSafeRef)) throw new Error(`bad range "${range}" (expected <base>..<head>, refs may not start with "-")`);
   const findings = [];
-  const commits = git(repo, ["rev-list", range]).toString().trim().split("\n").filter(Boolean);
+  const commits = git(repo, ["rev-list", range, "--"]).toString().trim().split("\n").filter(Boolean);
   let blobs = 0;
   for (const sha of commits) {
-    const names = git(repo, ["diff-tree", "--no-commit-id", "-r", "--root", "--diff-filter=AMCRT", "--name-only", "-z", sha]).toString().split("\0").filter(Boolean);
+    const names = [...new Set(git(repo, ["diff-tree", "-m", "--no-commit-id", "-r", "--root", "--diff-filter=AMCRT", "--name-only", "-z", sha]).toString().split("\0").filter(Boolean))];
     for (const rel of names) {
       let buf = null;
       try {
@@ -88,11 +97,9 @@ export function scanStagingTree(root, config = {}, opts = {}) {
       if (own && ent.name === "drop.json" && content) {
         try {
           const d = JSON.parse(content);
-          const parent = path.basename(path.dirname(p));
           if (d.fleet && d.fleet !== own.id && path.resolve(path.dirname(p)) === path.resolve(root, own.dropDir)) {
             findings.push({ path: rel, reason: `drop ownership: ${rel} declares fleet "${d.fleet}" but --fleet ${own.id}` });
           }
-          void parent;
         } catch {
           findings.push({ path: rel, reason: `invalid JSON: ${rel}` });
         }

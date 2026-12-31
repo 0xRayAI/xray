@@ -198,6 +198,43 @@ export const probes = [
       } finally { fs.rmSync(root, { recursive: true, force: true }); }
     },
   },
+  {
+    name: "6 secret added only in a merge resolution (evil merge)",
+    run() {
+      const repo = tmp("merge");
+      try {
+        git(repo, ["init", "-q", "-b", "main"]);
+        git(repo, ["config", "user.email", "probe@example.invalid"]);
+        git(repo, ["config", "user.name", "probe"]);
+        fs.writeFileSync(path.join(repo, "README.md"), "base\n");
+        git(repo, ["add", "."]); git(repo, ["commit", "-qm", "base"]);
+        const base = git(repo, ["rev-parse", "HEAD"]).trim();
+        addSeat(repo, "fleet-a", "alpha");
+        const cfg = writeConfig(repo, ["fleet-a"]);
+        git(repo, ["add", "."]); git(repo, ["commit", "-qm", "clean drop"]);
+        git(repo, ["checkout", "-q", "-b", "side", base]);
+        fs.writeFileSync(path.join(repo, "side.md"), "side\n");
+        git(repo, ["add", "."]); git(repo, ["commit", "-qm", "side"]);
+        git(repo, ["checkout", "-q", "main"]);
+        git(repo, ["merge", "-q", "--no-ff", "--no-commit", "side"]);
+        const clean = run(["validate", "--config", cfg, "--root", repo, "--range", `${base}..HEAD`]);
+        git(repo, ["merge", "--abort"]);
+        if (clean.code !== 0) return { pass: false, detail: `clean fixture failed: ${reasons(clean)}` };
+        git(repo, ["merge", "-q", "--no-ff", "--no-commit", "side"]);
+        // runtime-generated fake token, never stored in kit source; lives only in the merge commit's tree
+        const fake = "ghp_" + crypto.randomBytes(18).toString("hex");
+        fs.writeFileSync(path.join(repo, "drops/fleet-a/members/merge-notes.md"), `token ${fake}\n`);
+        git(repo, ["add", "."]); git(repo, ["commit", "-qm", "merge side"]);
+        fs.rmSync(path.join(repo, "drops/fleet-a/members/merge-notes.md"));
+        git(repo, ["add", "-A"]); git(repo, ["commit", "-qm", "remove"]);
+        const broken = run(["validate", "--config", cfg, "--root", repo, "--range", `${base}..HEAD`]);
+        const built = run(["build", "--config", cfg, "--root", repo, "--range", `${base}..HEAD`]);
+        if (broken.code === 0 || !/merge-notes\.md: secret pattern: GitHub token/.test(reasons(broken))) return { pass: false, detail: `range scan missed token added in merge commit: exit ${broken.code} ${reasons(broken)}` };
+        if (built.code === 0 || outputs(repo).length) return { pass: false, detail: "build did not fail closed" };
+        return { pass: true, detail: `clean merge range PASS; token added only in the merge resolution caught by range scan; build exit ${built.code}, no output` };
+      } finally { fs.rmSync(repo, { recursive: true, force: true }); }
+    },
+  },
 ];
 
 export function runProbes() {
