@@ -3,7 +3,7 @@
 **Runtime:** 1:35 (95 seconds) · **12 beats** (v3, Dec 31: rebuilt around the four major ships: Suits, Chronos, eXo and Bifrost) · **16:9, 1920×1080, 30 fps** · One warm, confident narrator with a sense of humor.
 **Source revision:** `eoy-2026-amalgamation` at `51d1fab`. All visual paths below are exact paths from the root of that branch.
 **Delivery:** Conversational, around 140 words per minute. Enunciate every word fully. Start each line just after its cut. Record the VO first and shift cuts by up to half a second to match, keeping the total between 85 and 95 seconds.
-**Narrator pronunciation:** Write and caption "0xRay" with a digit zero; say **"X-Ray"**. Say **"Herald"** as HAIR-uld, never "Harold" and never "A Herald". Say **"Blaze's"** as BLAZE-ez, never "Blaze" and never "Blaze is". Say **Bity** as BIT-tee, **Bifrost** as BYE-frost, **Chronos** as KROH-nos, **eXo** as ee-EX-oh, **Arch1** as "Arch One" and **glory** as GLOR-ee. Every name comes from /workspace/fleet-shared/pronunciation.json. Feed TTS the Phonetic VO lines below, never the plain text, and make every word ending audible. Listen back to every occurrence of these words before approving the take.
+**Narrator pronunciation:** Write and caption "0xRay" with a digit zero; say **"X-Ray"**. Say **"Herald"** as HAIR-uld, never "Harold" and never "A Herald". Say **"Blaze's"** as BLAZE-ez, never "Blaze" and never "Blaze is". Say **Bity** as BIT-tee, **Bifrost** as BYE-frost, **Chronos** as KROH-nos, **eXo** as ee-EX-oh, **Arch1** as "Arch One" and **glory** as GLOR-ee. Every name comes from docs/brand/pronunciation.json. Feed TTS the Phonetic VO lines below, never the plain text, and make every word ending audible. Listen back to every occurrence of these words before approving the take.
 
 ## Storyboard
 
@@ -28,7 +28,7 @@ In March, 374 tests passed. Something was still broken. This is the year Blaze's
 
 ## Phonetic VO
 
-This is the TTS input. Feed the phonetic column only, one line per cut, starting each line on its timecode. Captions use the plain column. Respellings come from /workspace/fleet-shared/pronunciation.json. Run /workspace/sound-suit/recipes/verify-audio.py on every render, and confirm each word and its ending before the cut goes to the panel.
+This is the TTS input. Feed the phonetic column only, one line per cut, starting each line on its timecode. Captions use the plain column. Respellings come from docs/brand/pronunciation.json. Run the Sound seat recipe verify-audio.py on every render, and confirm each word and its ending before the cut goes to the panel.
 
 | Start | Plain (captions) | Phonetic (TTS input) |
 |---|---|---|
@@ -47,7 +47,7 @@ This is the TTS input. Feed the phonetic column only, one line per cut, starting
 
 ## Music bed
 
-Use Sound's instrumental Earpiece bed: `/workspace/sound-suit/ops/receipts/2026-12-28-earpiece-24s-bed.wav` (24 seconds, 120 BPM, C minor; MP3 copy beside it).
+Use Sound's instrumental Earpiece bed: `the Sound seat earpiece bed (Dec 28)` (24 seconds, 120 BPM, C minor; MP3 copy beside it).
 Loop it to fill 95 seconds on bar boundaries with short crossfades, duck it under the narration, and fade out at the end. Do not use the sung versions under the VO, because their lyrics compete with the narrator.
 
 ## Production notes
@@ -75,7 +75,7 @@ Loop it to fill 95 seconds on bar boundaries with short crossfades, duck it unde
 
 ## v3 changes
 
-v2 ran 87 seconds in 14 beats; v3 runs 95 seconds in 12 beats (+8 seconds). The four ships now occupy 0:11–0:52. Old timecodes refer to v2 (backup: `/workspace/voice/eoy-2026/final-video-script-v2-87s.bak.md`). Sound: extend the music bed from 87 to 95 seconds; the v2 music-bed note still said 82 seconds, and its closing fade and toast clink carried stale timings from v1. Re-record or rebuild the cues below.
+v2 ran 87 seconds in 14 beats; v3 runs 95 seconds in 12 beats (+8 seconds). The four ships now occupy 0:11–0:52. Old timecodes refer to v2 (backup: `the v2 87 s script`). Sound: extend the music bed from 87 to 95 seconds; the v2 music-bed note still said 82 seconds, and its closing fade and toast clink carried stale timings from v1. Re-record or rebuild the cues below.
 
 | v2 beat | v2 timecode | v3 change |
 |---|---|---|
@@ -99,22 +99,22 @@ v2 ran 87 seconds in 14 beats; v3 runs 95 seconds in 12 beats (+8 seconds). The 
 
 ## v3 fact sources
 
-Report paths are relative to `/workspace/wt-eoy-reel/` unless they start with `/`.
+Report paths are relative to `the Reel worktree ` unless they start with `/`.
 
 | Beat | Fact or number used | Source |
 |---|---|---|
-| 1 | March 2: 374 passing tests missed broken agent configuration. | `reports/eoy-2026/failures-and-pivots.md`; `/tmp/yir/src/data/eoy2026.ts` (2026-03-02) |
+| 1 | March 2: 374 passing tests missed broken agent configuration. | `reports/eoy-2026/failures-and-pivots.md`; `htafolla/2026-In-Review src/data/eoy2026.ts` (2026-03-02) |
 | 2 | Blaze's bots learned to prove their work; each failure produced a guardrail. | `reports/eoy-2026/failures-and-pivots.md` (executive thesis) |
 | 3 | September 2: 0xRay 4.0.0 introduced Suits, which carry rules and memory across ended chats and model switches. | `reports/eoy-2026/triumphs-and-pinnacles.md` (2026-09-02); `reports/eoy-2026/ai-landscape-adaptation-2026.md` (line 99); `README.md`; git tag `v4.0.0` |
-| 4 | Chronos (htafolla/chrono-warp-drive) creates verifiable temporal records that can be checked for alteration. | `/tmp/yir/src/data/chronos.json` (`readme`); `/workspace/chrono-warp-drive/README.md` |
-| 4 | 2026: 658 commits, 57 merged PRs and 7 releases. All seven releases were published October 3. | `/tmp/yir/src/data/chronos.json` (monthly sums, 57 listed PR entries and 7 listed releases agree with the totals); `/tmp/yir/src/data/eoy2026.ts` (`top_public_repos`) |
-| 4 | December 1: Dynamo core engine invariants proved in Lean 4; proofs run on every pull request. | `/tmp/yir/src/data/chronos.json` (PRs #36, #38); `reports/eoy-2026/triumphs-and-pinnacles.md` (2026-12-01) |
+| 4 | Chronos (htafolla/chrono-warp-drive) creates verifiable temporal records that can be checked for alteration. | `htafolla/2026-In-Review src/data/chronos.json` (`readme`); `htafolla/chrono-warp-drive README.md` |
+| 4 | 2026: 658 commits, 57 merged PRs and 7 releases. All seven releases were published October 3. | `htafolla/2026-In-Review src/data/chronos.json` (monthly sums, 57 listed PR entries and 7 listed releases agree with the totals); `htafolla/2026-In-Review src/data/eoy2026.ts` (`top_public_repos`) |
+| 4 | December 1: Dynamo core engine invariants proved in Lean 4; proofs run on every pull request. | `htafolla/2026-In-Review src/data/chronos.json` (PRs #36, #38); `reports/eoy-2026/triumphs-and-pinnacles.md` (2026-12-01) |
 | 5 | December 24: eXo, which turns rules into executable checks, landed its first checkers and gates in a series of merges. Eight compiled gates plus Critic approval of the exact change. | `reports/eoy-2026/exo-kt-intake.md` (sections 1–3, PRs #1467–#1478); `reports/eoy-2026/ai-landscape-adaptation-2026.md` (line 100); `disciplines/0xray-exo-merkle-discipline/CONSTITUTION.md` |
-| 6 | October 15: 0xRay 4.1.0 made Bifrost the live board, with a card for each PR and issue and handoffs to the next owner. | `reports/eoy-2026/triumphs-and-pinnacles.md` (2026-10-15); git tag `v4.1.0`; `docs-site/docs/plates/bifrost.md`; `/tmp/yir/src/data/eoy2026.ts` |
-| 6 | November 25: Bifrost v1.0.0, its first tagged release. | `reports/eoy-2026/triumphs-and-pinnacles.md` (2026-11-25); `/workspace/wt-bifrost-teleport-relay`, git tag `v1.0.0` |
+| 6 | October 15: 0xRay 4.1.0 made Bifrost the live board, with a card for each PR and issue and handoffs to the next owner. | `reports/eoy-2026/triumphs-and-pinnacles.md` (2026-10-15); git tag `v4.1.0`; `docs-site/docs/plates/bifrost.md`; `htafolla/2026-In-Review src/data/eoy2026.ts` |
+| 6 | November 25: Bifrost v1.0.0, its first tagged release. | `reports/eoy-2026/triumphs-and-pinnacles.md` (2026-11-25); `the Bifrost teleport-relay worktree`, git tag `v1.0.0` |
 | 6, 10 | Sound's music played live on the Bifrost board on December 28. | `reports/eoy-2026/xray-fleet/members/sound.md` |
-| 7 | December 26: Suit v5, Teleport v5 and unified Upskill merged together. Teleport moves bots between fleets; Upskill adds skills and checks. | `reports/eoy-2026/triumphs-and-pinnacles.md` (2026-12-18, 2026-12-26, 2026-12-28); git commit `937cf643a3` (#1507); `teleport/README.md`; `README.md`; `/tmp/yir/src/data/eoy2026.ts` |
-| 8 | December 10: an agent shop on NEAR mainnet went from buyer payment to payout in 68 seconds with nobody stepping in. | `reports/eoy-2026/triumphs-and-pinnacles.md` (2026-12-10); `reports/eoy-2026/ai-landscape-adaptation-2026.md`; `/tmp/yir/src/data/eoy2026.ts` |
+| 7 | December 26: Suit v5, Teleport v5 and unified Upskill merged together. Teleport moves bots between fleets; Upskill adds skills and checks. | `reports/eoy-2026/triumphs-and-pinnacles.md` (2026-12-18, 2026-12-26, 2026-12-28); git commit `937cf643a3` (#1507); `teleport/README.md`; `README.md`; `htafolla/2026-In-Review src/data/eoy2026.ts` |
+| 8 | December 10: an agent shop on NEAR mainnet went from buyer payment to payout in 68 seconds with nobody stepping in. | `reports/eoy-2026/triumphs-and-pinnacles.md` (2026-12-10); `reports/eoy-2026/ai-landscape-adaptation-2026.md`; `htafolla/2026-In-Review src/data/eoy2026.ts` |
 | 9 | December 27: the 0xRay fleet graduated to its own account; Bity took the helm of Blaze's personal fleet that day. "Blaze's Crew" is Blaze's requested public name, carried over from v2. | `reports/eoy-2026/triumphs-and-pinnacles.md` (2026-12-27); `reports/eoy-2026/members/bity.md`; v2 script beat 8 |
 | 10 | Herald published the fleet's news; Doodle created approved fleet marks; Sound made the fleet's music. | `reports/eoy-2026/xray-fleet/members/herald.md`; `reports/eoy-2026/xray-fleet/members/doodle.md`; `reports/eoy-2026/xray-fleet/members/sound.md` |
 | 11, 12 | Two fleets and Arch1; 15 portraits for Blaze's Crew and 11 for the 0xRay fleet. | `reports/eoy-2026/amalgamation-manifest.json`; `reports/eoy-2026/triumphs-and-pinnacles.md` (2026-12-27); `reports/eoy-2026/members/` and `reports/eoy-2026/xray-fleet/members/` |
