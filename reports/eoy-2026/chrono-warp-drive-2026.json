@@ -1,0 +1,631 @@
+{
+  "generated_at_ct": "2026-12-31 04:21 CT",
+  "repository": "htafolla/chrono-warp-drive",
+  "url": "https://github.com/htafolla/chrono-warp-drive",
+  "visibility": "public",
+  "private": false,
+  "public_rollup_eligible": true,
+  "created_at": "2025-09-09T01:47:19Z",
+  "new_in_2026": false,
+  "description": null,
+  "default_branch": "main",
+  "commits_2026": 658,
+  "unique_shas_2026": 658,
+  "htafolla_authored_commits_2026": 426,
+  "merged_prs_2026": 57,
+  "releases_2026": 7,
+  "monthly_2026_utc": [
+    {
+      "month": "2026-01",
+      "commits": 0,
+      "merged_prs": 0,
+      "releases": 0
+    },
+    {
+      "month": "2026-02",
+      "commits": 0,
+      "merged_prs": 0,
+      "releases": 0
+    },
+    {
+      "month": "2026-03",
+      "commits": 0,
+      "merged_prs": 0,
+      "releases": 0
+    },
+    {
+      "month": "2026-04",
+      "commits": 0,
+      "merged_prs": 0,
+      "releases": 0
+    },
+    {
+      "month": "2026-05",
+      "commits": 296,
+      "merged_prs": 2,
+      "releases": 0
+    },
+    {
+      "month": "2026-06",
+      "commits": 134,
+      "merged_prs": 0,
+      "releases": 0
+    },
+    {
+      "month": "2026-07",
+      "commits": 0,
+      "merged_prs": 0,
+      "releases": 0
+    },
+    {
+      "month": "2026-08",
+      "commits": 0,
+      "merged_prs": 0,
+      "releases": 0
+    },
+    {
+      "month": "2026-09",
+      "commits": 69,
+      "merged_prs": 9,
+      "releases": 0
+    },
+    {
+      "month": "2026-10",
+      "commits": 45,
+      "merged_prs": 12,
+      "releases": 7
+    },
+    {
+      "month": "2026-11",
+      "commits": 24,
+      "merged_prs": 5,
+      "releases": 0
+    },
+    {
+      "month": "2026-12",
+      "commits": 90,
+      "merged_prs": 29,
+      "releases": 0
+    }
+  ],
+  "merged_prs": [
+    {
+      "number": 1,
+      "title": "feat(v4.8): Isotopic Temporal Vortex + W×M=V + Polymorphic IsotopicSignal",
+      "merged_at": "2026-05-09T20:51:25Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/1"
+    },
+    {
+      "number": 2,
+      "title": "docs(v4.5-v4.8): Add complete researcher specification and overview docs",
+      "merged_at": "2026-05-09T21:51:42Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/2"
+    },
+    {
+      "number": 3,
+      "title": "feat(contracts): GrooverIdentityToken (GRVR) + Sepolia deploy + handoff",
+      "merged_at": "2026-09-09T18:28:29Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/3"
+    },
+    {
+      "number": 4,
+      "title": "feat(grvr): OpenSea Level trait (Celestial/Resonant/Unstable/Dissonant)",
+      "merged_at": "2026-09-10T14:51:02Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/4"
+    },
+    {
+      "number": 5,
+      "title": "feat(grvr): store compositor SVG on-chain in tokenURI.image",
+      "merged_at": "2026-09-10T17:50:21Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/5"
+    },
+    {
+      "number": 6,
+      "title": "feat(grvr): OpenSea traits are visor, colorway, chassis, mark",
+      "merged_at": "2026-09-10T18:25:09Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/6"
+    },
+    {
+      "number": 7,
+      "title": "feat(grvr): accept registry 64-hex DIDs (legacy 16-hex kept)",
+      "merged_at": "2026-09-13T01:23:58Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/7"
+    },
+    {
+      "number": 8,
+      "title": "docs: record GRVR v5 Base address (64-hex DID)",
+      "merged_at": "2026-09-13T01:26:24Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/8"
+    },
+    {
+      "number": 9,
+      "title": "docs: repoint TLM source of truth to trinitarium codexData",
+      "merged_at": "2026-10-03T15:23:08Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/9"
+    },
+    {
+      "number": 10,
+      "title": "Tag seeded containers in Redis without touching the chain",
+      "merged_at": "2026-09-27T22:15:45Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/10"
+    },
+    {
+      "number": 11,
+      "title": "fix: derive isotope, coherence, and triangulation from input text",
+      "merged_at": "2026-10-03T14:13:30Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/11"
+    },
+    {
+      "number": 12,
+      "title": "fix(mcp): bind PHI to exact 5/3 from tlmConstants",
+      "merged_at": "2026-10-03T16:03:46Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/12"
+    },
+    {
+      "number": 13,
+      "title": "Lock mcp on-chain write routes",
+      "merged_at": "2026-09-28T10:17:32Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/13"
+    },
+    {
+      "number": 15,
+      "title": "Add a weekly read-only Redis backup cron job",
+      "merged_at": "2026-10-03T16:27:31Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/15"
+    },
+    {
+      "number": 16,
+      "title": "Keep a timed-out mint pending instead of resubmitting",
+      "merged_at": "2026-09-28T14:09:19Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/16"
+    },
+    {
+      "number": 17,
+      "title": "Restore DynamoDeploy chain save via a server-side proxy",
+      "merged_at": "2026-10-03T16:19:50Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/17"
+    },
+    {
+      "number": 18,
+      "title": "fix(dynamo): fail closed when the sun measurement is missing",
+      "merged_at": "2026-10-03T15:02:24Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/18"
+    },
+    {
+      "number": 19,
+      "title": "fix(container): store planetary Kp, not the signed modifier",
+      "merged_at": "2026-10-03T15:14:16Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/19"
+    },
+    {
+      "number": 20,
+      "title": "fix(security): build on Node 24.22.1",
+      "merged_at": "2026-10-23T10:20:20Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/20"
+    },
+    {
+      "number": 21,
+      "title": "fix(security): let the Node 24.22.1 image finish install",
+      "merged_at": "2026-10-23T10:31:03Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/21"
+    },
+    {
+      "number": 22,
+      "title": "fix(security): start the Node 24.22.1 image with npx tsx",
+      "merged_at": "2026-10-23T10:42:36Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/22"
+    },
+    {
+      "number": 23,
+      "title": "fix(security): start the Node 24.22.1 image with npm start",
+      "merged_at": "2026-10-23T10:51:36Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/23"
+    },
+    {
+      "number": 24,
+      "title": "fix(security): declare the Node 24.22.1 floor in package.json",
+      "merged_at": "2026-10-23T11:01:09Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/24"
+    },
+    {
+      "number": 26,
+      "title": "fix: run Node 24.22.3 on Railway",
+      "merged_at": "2026-11-11T17:50:57Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/26"
+    },
+    {
+      "number": 28,
+      "title": "Let agents persist a govern_with_solar PASS citation",
+      "merged_at": "2026-11-17T15:23:27Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/28"
+    },
+    {
+      "number": 30,
+      "title": "Return 402 so x402 clients can pay to persist",
+      "merged_at": "2026-11-17T15:36:36Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/30"
+    },
+    {
+      "number": 32,
+      "title": "Send the Clearing facilitator token on x402 verify and settle",
+      "merged_at": "2026-11-17T16:27:46Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/32"
+    },
+    {
+      "number": 34,
+      "title": "Explain the paid persist failure and finish it from the settle receipt",
+      "merged_at": "2026-11-17T17:16:45Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/34"
+    },
+    {
+      "number": 36,
+      "title": "Prove Dynamo core engine invariants in Lean 4",
+      "merged_at": "2026-12-01T12:37:40Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/36"
+    },
+    {
+      "number": 38,
+      "title": "ci: build the Lean proofs on every pull request",
+      "merged_at": "2026-12-01T13:54:03Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/38"
+    },
+    {
+      "number": 39,
+      "title": "fix: align Udification, the two frames, WSH, and L with the Codex",
+      "merged_at": "2026-12-01T13:54:05Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/39"
+    },
+    {
+      "number": 41,
+      "title": "proof: anchor derived time as proper time of the vortex clock",
+      "merged_at": "2026-12-01T13:54:06Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/41"
+    },
+    {
+      "number": 42,
+      "title": "docs: expert notes and Trinitarium patches for the cross-check",
+      "merged_at": "2026-12-01T13:54:08Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/42"
+    },
+    {
+      "number": 43,
+      "title": "fix: pre-redeploy hardening for the chain persist path",
+      "merged_at": "2026-12-01T13:11:13Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/43"
+    },
+    {
+      "number": 44,
+      "title": "fix: share the deployer nonce between mint and persist",
+      "merged_at": "2026-12-01T13:32:34Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/44"
+    },
+    {
+      "number": 45,
+      "title": "docs: owner approved the Exodus witness patch",
+      "merged_at": "2026-12-01T13:54:09Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/45"
+    },
+    {
+      "number": 46,
+      "title": "Archive permanent history so Redis keeps a bounded tail",
+      "merged_at": "2026-12-01T15:20:18Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/46"
+    },
+    {
+      "number": 47,
+      "title": "fix: deploy VortexTokenV41, the token the server mints against",
+      "merged_at": "2026-12-02T18:15:19Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/47"
+    },
+    {
+      "number": 48,
+      "title": "Switch Dynamo to the chained registry and fix the divine S_L display",
+      "merged_at": "2026-12-02T18:15:53Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/48"
+    },
+    {
+      "number": 49,
+      "title": "Fix inRegistry after a govern persist, build the UI from a clean checkout, document the new contracts",
+      "merged_at": "2026-12-02T19:19:39Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/49"
+    },
+    {
+      "number": 50,
+      "title": "Store a NEAR receipt from govern_with_solar",
+      "merged_at": "2026-12-04T12:04:38Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/50"
+    },
+    {
+      "number": 52,
+      "title": "fix: exact BlackHole_Seq and live MCP honesty",
+      "merged_at": "2026-12-14T14:55:45Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/52"
+    },
+    {
+      "number": 53,
+      "title": "fix: remove the unused TDF embedding and pin the live checks",
+      "merged_at": "2026-12-14T15:47:00Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/53"
+    },
+    {
+      "number": 54,
+      "title": "fix: name the embedder and retry a failed MiniLM load",
+      "merged_at": "2026-12-14T16:48:06Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/54"
+    },
+    {
+      "number": 55,
+      "title": "fix: cap abandoned MiniLM loads",
+      "merged_at": "2026-12-14T17:09:07Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/55"
+    },
+    {
+      "number": 56,
+      "title": "fix: adopt a late MiniLM success and retry after the cap",
+      "merged_at": "2026-12-14T17:57:49Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/56"
+    },
+    {
+      "number": 57,
+      "title": "fix: record the NOAA observation each score used",
+      "merged_at": "2026-12-14T18:36:45Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/57"
+    },
+    {
+      "number": 58,
+      "title": "feat: shadow solar gematria from the reference TDF",
+      "merged_at": "2026-12-14T20:27:49Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/58"
+    },
+    {
+      "number": 59,
+      "title": "feat: seal the sky proof with a v2 container hash",
+      "merged_at": "2026-12-15T13:51:24Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/59"
+    },
+    {
+      "number": 60,
+      "title": "feat: seal new Base persists with the v2 sky proof",
+      "merged_at": "2026-12-15T14:33:31Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/60"
+    },
+    {
+      "number": 61,
+      "title": "feat: name the Base and NEAR registries on the page",
+      "merged_at": "2026-12-15T14:44:50Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/61"
+    },
+    {
+      "number": 62,
+      "title": "feat(lean): add the Riemann limit-frame bridge",
+      "merged_at": "2026-12-15T16:55:25Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/62"
+    },
+    {
+      "number": 63,
+      "title": "Record the community Riemann bridge check",
+      "merged_at": "2026-12-15T21:01:38Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/63"
+    },
+    {
+      "number": 64,
+      "title": "Add the original-edition Riemann bridge receipt",
+      "merged_at": "2026-12-15T23:44:13Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/64"
+    },
+    {
+      "number": 65,
+      "title": "Add witness_with_solar observation receipts",
+      "merged_at": "2026-12-18T22:03:57Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/65"
+    },
+    {
+      "number": 68,
+      "title": "Reject paid witness dry-runs before x402 settlement",
+      "merged_at": "2026-12-18T22:18:30Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/68"
+    },
+    {
+      "number": 69,
+      "title": "Deprecate govern_with_solar and anchor Trinitarium keywords",
+      "merged_at": "2026-12-18T22:41:03Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/69"
+    }
+  ],
+  "releases": [
+    {
+      "tag": "v0.5.0",
+      "name": "v0.5.0",
+      "published_at": "2026-10-03T14:26:07Z",
+      "created_at": "2026-10-03T14:20:52Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/releases/tag/v0.5.0",
+      "draft": false,
+      "prerelease": false
+    },
+    {
+      "tag": "v0.5.1",
+      "name": "v0.5.1",
+      "published_at": "2026-10-03T15:17:11Z",
+      "created_at": "2026-10-03T15:09:43Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/releases/tag/v0.5.1",
+      "draft": false,
+      "prerelease": false
+    },
+    {
+      "tag": "v0.5.2",
+      "name": "v0.5.2",
+      "published_at": "2026-10-03T15:24:09Z",
+      "created_at": "2026-10-03T15:21:36Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/releases/tag/v0.5.2",
+      "draft": false,
+      "prerelease": false
+    },
+    {
+      "tag": "v0.5.3",
+      "name": "v0.5.3",
+      "published_at": "2026-10-03T15:52:40Z",
+      "created_at": "2026-10-03T15:29:58Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/releases/tag/v0.5.3",
+      "draft": false,
+      "prerelease": false
+    },
+    {
+      "tag": "v0.5.4",
+      "name": "v0.5.4",
+      "published_at": "2026-10-03T16:15:17Z",
+      "created_at": "2026-10-03T16:11:19Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/releases/tag/v0.5.4",
+      "draft": false,
+      "prerelease": false
+    },
+    {
+      "tag": "v0.5.5",
+      "name": "v0.5.5",
+      "published_at": "2026-10-03T16:27:43Z",
+      "created_at": "2026-10-03T16:26:15Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/releases/tag/v0.5.5",
+      "draft": false,
+      "prerelease": false
+    },
+    {
+      "tag": "v0.5.6",
+      "name": "v0.5.6",
+      "published_at": "2026-10-03T16:34:46Z",
+      "created_at": "2026-10-03T16:32:43Z",
+      "url": "https://github.com/htafolla/chrono-warp-drive/releases/tag/v0.5.6",
+      "draft": false,
+      "prerelease": false
+    }
+  ],
+  "readme": {
+    "title": "Dynamo — Temporal Resonance Engine",
+    "tagline_verbatim": "**v5.1** · Self-authenticating temporal documents grounded in live solar physics + numerological resonance",
+    "first_section_verbatim": "Every decision or event becomes a living, verifiable temporal record — cryptographically bound to the actual state of the Sun at the moment it occurred, with alphanumeric fingerprint integrity.",
+    "source": "https://github.com/htafolla/chrono-warp-drive/blob/main/README.md"
+  },
+  "issue_33": {
+    "number": 33,
+    "kind": "issue, not a pull request",
+    "title": "Paid persist settled 0.01 USDC but chain persist failed (502)",
+    "state": "closed",
+    "created_at": "2026-11-17T16:31:42Z",
+    "closed_at": "2026-11-17T17:16:47Z",
+    "url": "https://github.com/htafolla/chrono-warp-drive/issues/33",
+    "summary": "Paid persist settled 0.01 USDC, then the chain write failed with HTTP 502. The issue asks for the cause, a receipt in the 502 body, and a way to finish the persist without charging again."
+  },
+  "pull_34": {
+    "number": 34,
+    "kind": "pull request",
+    "title": "Explain the paid persist failure and finish it from the settle receipt",
+    "state": "merged",
+    "created_at": "2026-11-17T16:37:21Z",
+    "merged_at": "2026-11-17T17:16:45Z",
+    "url": "https://github.com/htafolla/chrono-warp-drive/pull/34",
+    "additions": 879,
+    "deletions": 89,
+    "changed_files": 9,
+    "files": [
+      {
+        "filename": "documentation/docs/api.md",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 1
+      },
+      {
+        "filename": "mcp/index.ts",
+        "status": "modified",
+        "additions": 133,
+        "deletions": 25
+      },
+      {
+        "filename": "mcp/lib/contractClient.ts",
+        "status": "modified",
+        "additions": 129,
+        "deletions": 43
+      },
+      {
+        "filename": "mcp/lib/paidUnfulfilled.ts",
+        "status": "added",
+        "additions": 308,
+        "deletions": 0
+      },
+      {
+        "filename": "mcp/lib/x402Exact.ts",
+        "status": "modified",
+        "additions": 30,
+        "deletions": 16
+      },
+      {
+        "filename": "skills/dynamo-governance/SKILL.md",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1
+      },
+      {
+        "filename": "src/__tests__/persistGas.test.ts",
+        "status": "added",
+        "additions": 11,
+        "deletions": 0
+      },
+      {
+        "filename": "src/__tests__/writeRoutes.test.ts",
+        "status": "modified",
+        "additions": 255,
+        "deletions": 3
+      },
+      {
+        "filename": "src/__tests__/x402Exact.test.ts",
+        "status": "modified",
+        "additions": 9,
+        "deletions": 0
+      }
+    ],
+    "summary": "Fixes #33. The chain write failed because the submitting account lacked enough Base ETH for gas. Adds a gas check before settlement, returns the settle transaction in the paid 502 body, and adds a single-use operator resume for an already-settled payment. The PR says it does not itself complete the stranded persist."
+  },
+  "claim_check": {
+    "claim": "Bity describes #33 and #34 as a paid-persist near-miss (#33) and fix (#34).",
+    "verdict": "Partly matches, with a numbering correction. #33 is the paid-persist failure, but it is an issue, not a pull request. #34 is the merged fix for that issue. Both are in htafolla/chrono-warp-drive."
+  },
+  "milestones": [
+    {
+      "date": "2026-05-09",
+      "what": "First merged pull requests: v4.8 isotopic temporal vortex work.",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/1"
+    },
+    {
+      "date": "2026-09-09",
+      "what": "GrooverIdentityToken contract work merged.",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/3"
+    },
+    {
+      "date": "2026-10-03",
+      "what": "Releases v0.5.0 through v0.5.6 published.",
+      "url": "https://github.com/htafolla/chrono-warp-drive/releases/tag/v0.5.0"
+    },
+    {
+      "date": "2026-11-17",
+      "what": "Issue #33 records a paid persist that settled 0.01 USDC and then failed the chain write with HTTP 502.",
+      "url": "https://github.com/htafolla/chrono-warp-drive/issues/33"
+    },
+    {
+      "date": "2026-11-17",
+      "what": "PR #34 merged, fixing #33: gas check before settlement, and a single-use paid-unfulfilled resume path.",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/34"
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Lean proofs and persist-path hardening merged.",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/36"
+    },
+    {
+      "date": "2026-12-15",
+      "what": "Riemann bridge receipts recorded.",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/63"
+    },
+    {
+      "date": "2026-12-18",
+      "what": "Latest merged pull request in the snapshot, #69.",
+      "url": "https://github.com/htafolla/chrono-warp-drive/pull/69"
+    }
+  ]
+}

@@ -1,114 +1,380 @@
 {
+  "title": "Blaze \u2014 2026 Multi-Fleet Amalgamation",
+  "generatedAt": "2026-12-31T10:17:57.481Z",
+  "dedupeMode": "keep-both-badged",
+  "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+  "bundle_root": "a8cc9339cd60ec1364a3e4bc384d6f6426b0d83cbfdccc980d84f7daf1c0bf26",
+  "fleets_present": [
+    "blaze-sc",
+    "xray-fleet"
+  ],
+  "missing_fleets": [
+    "arch1"
+  ],
+  "seats": [
+    {
+      "id": "blaze-sc:bity",
+      "fleetId": "blaze-sc",
+      "slug": "bity",
+      "image": "blaze-sc/images/bity.png",
+      "report": "blaze-sc/members/bity.md",
+      "itemHash": "072b22d0b9e44835d20f01d89e3c723800732ec7f8853bb2e9d043ccda69a266",
+      "artifactHash": "d5bb378eeed0dc8c335e7c02b8a518e13bc8bcf0eca53d603a4607662bc2c1dc",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "blaze-sc/receipts/bity.json"
+    },
+    {
+      "id": "blaze-sc:blinky",
+      "fleetId": "blaze-sc",
+      "slug": "blinky",
+      "image": "blaze-sc/images/blinky.png",
+      "report": "blaze-sc/members/blinky.md",
+      "itemHash": "e3a8bce0b3226369a7cbc4ecef3d498232836a1e7d85ee7552f1fa8d5869e387",
+      "artifactHash": "68a497297a8a8014148b622f53664575d51205725d6b84ba171a2106b5bfa5a7",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "blaze-sc/receipts/blinky.json"
+    },
+    {
+      "id": "blaze-sc:car-scout",
+      "fleetId": "blaze-sc",
+      "slug": "car-scout",
+      "image": "blaze-sc/images/car-scout.png",
+      "report": "blaze-sc/members/car-scout.md",
+      "itemHash": "71b1c7033ca061e9347da0b486cda6640d38d4c43173f6c55fbe0e7d8f96e570",
+      "artifactHash": "5a0812e140947ecb5303d6e9c08353024484a61163461b3d8e71c25ce9228b04",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "blaze-sc/receipts/car-scout.json"
+    },
+    {
+      "id": "blaze-sc:critic",
+      "fleetId": "blaze-sc",
+      "slug": "critic",
+      "image": "blaze-sc/images/critic.png",
+      "report": "blaze-sc/members/critic.md",
+      "itemHash": "a22b2e4fb72470623e2568bd41b8e61ce24ddc49d236fdad48ae5f32ea0ce676",
+      "artifactHash": "559303b0c4b8c6a994a36e9a119caad6e075e67f11452bca6e5d2663d0332fd7",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "blaze-sc/receipts/critic.json"
+    },
+    {
+      "id": "blaze-sc:forge",
+      "fleetId": "blaze-sc",
+      "slug": "forge",
+      "image": "blaze-sc/images/forge.png",
+      "report": "blaze-sc/members/forge.md",
+      "itemHash": "3ae784153a27599b36fd67b81e54d7aa6d792012288d27cb0cf9ba6ff5b2d411",
+      "artifactHash": "d9d585614792b55be84e9fb1bfcec2a2960fd517eedb4b43b41a3902486c1b26",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "blaze-sc/receipts/forge.json"
+    },
+    {
+      "id": "blaze-sc:herald",
+      "fleetId": "blaze-sc",
+      "slug": "herald",
+      "image": "blaze-sc/images/herald.png",
+      "report": "blaze-sc/members/herald.md",
+      "itemHash": "fd2f8b8aadb627eed0e6e3bf3109f2726b6a0d563de6e8ec9aff64703101d070",
+      "artifactHash": "880d8d6770d561bbc6f67884a1eef6f892830ec82fbd0d60a18c5ce93d0f896b",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "blaze-sc/receipts/herald.json"
+    },
+    {
+      "id": "blaze-sc:magnet",
+      "fleetId": "blaze-sc",
+      "slug": "magnet",
+      "image": "blaze-sc/images/magnet.png",
+      "report": "blaze-sc/members/magnet.md",
+      "itemHash": "2f12f20f7285a98d9028782cf94bee763ad54153cf868c7eb6277b71705733dd",
+      "artifactHash": "21d1a14554b56b4a99a217b9890c555e4cfb377d3392ba0046187c77eabbca9b",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "blaze-sc/receipts/magnet.json"
+    },
+    {
+      "id": "blaze-sc:mill",
+      "fleetId": "blaze-sc",
+      "slug": "mill",
+      "image": "blaze-sc/images/mill.png",
+      "report": "blaze-sc/members/mill.md",
+      "itemHash": "b86d20db6168dde9937dbbbb1d4d87c6340cabc18ddbe3d168efff14c91c527b",
+      "artifactHash": "9f7d1f07537c8c049fe574982967053f4b0b62f6e43a7cd086efd4cf10ac98a7",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "blaze-sc/receipts/mill.json"
+    },
+    {
+      "id": "blaze-sc:near",
+      "fleetId": "blaze-sc",
+      "slug": "near",
+      "image": "blaze-sc/images/near.png",
+      "report": "blaze-sc/members/near.md",
+      "itemHash": "ebf79cf05f8f6b9b21b750912b4cf8b662c57ab2fa36c472d23c87ff2e751df3",
+      "artifactHash": "82be0da7b052bc9462282bdd6376e168bf26140d296d2bb89297b7cd939c3c09",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "blaze-sc/receipts/near.json"
+    },
+    {
+      "id": "blaze-sc:nibbler",
+      "fleetId": "blaze-sc",
+      "slug": "nibbler",
+      "image": "blaze-sc/images/nibbler.png",
+      "report": "blaze-sc/members/nibbler.md",
+      "itemHash": "78c0efc1b31b2c83cb968c2f302bfc2bebfda52946e536238ef1c06c50cab9f1",
+      "artifactHash": "e8ca227dced5c09adf8424e2f0723d2e059dffa64c35ae4e88c24bcbc2fe5727",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "blaze-sc/receipts/nibbler.json"
+    },
+    {
+      "id": "blaze-sc:risk",
+      "fleetId": "blaze-sc",
+      "slug": "risk",
+      "image": "blaze-sc/images/risk.png",
+      "report": "blaze-sc/members/risk.md",
+      "itemHash": "7fe0465079732457189b51d2fb83a52fba362d2e22096a50789cfcbac0fc568d",
+      "artifactHash": "696048488e8ef6bb68c60ed0d3246e6bec6f053a9ecb1a223b5c2a21eeac5fad",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "blaze-sc/receipts/risk.json"
+    },
+    {
+      "id": "blaze-sc:runner",
+      "fleetId": "blaze-sc",
+      "slug": "runner",
+      "image": "blaze-sc/images/runner.png",
+      "report": "blaze-sc/members/runner.md",
+      "itemHash": "e9c47232f504c0dbdd3a5241cbdfc6ef5c0fbd12f1c2ef97744e5b3a8c3abf37",
+      "artifactHash": "cc2a2d1d2066c3d5d16529ec4a26f33bfb2bae89f1dcaa3b776384d72d59c4ec",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "blaze-sc/receipts/runner.json"
+    },
+    {
+      "id": "blaze-sc:scout",
+      "fleetId": "blaze-sc",
+      "slug": "scout",
+      "image": "blaze-sc/images/scout.png",
+      "report": "blaze-sc/members/scout.md",
+      "itemHash": "4ea23013c535b14b4aed2bee585ae7ee35e9ad2cadbed17a4f43b258b3487b6e",
+      "artifactHash": "4f5ab111036ca8e86d3d3d2ac83d2323808edaf035af3c1710c5d4ec49a85244",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "blaze-sc/receipts/scout.json"
+    },
+    {
+      "id": "blaze-sc:sound",
+      "fleetId": "blaze-sc",
+      "slug": "sound",
+      "image": "blaze-sc/images/sound.png",
+      "report": "blaze-sc/members/sound.md",
+      "itemHash": "d2610d29a05126681dba02c1525369037eefaacbefb679479e568f6c4cb9be33",
+      "artifactHash": "a9a4d2756640620e734f62f5877470ff16a04a7851850c94546f1ed63f1d4644",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "blaze-sc/receipts/sound.json"
+    },
+    {
+      "id": "blaze-sc:sync",
+      "fleetId": "blaze-sc",
+      "slug": "sync",
+      "image": "blaze-sc/images/sync.png",
+      "report": "blaze-sc/members/sync.md",
+      "itemHash": "03559d087e9238d53321959271aa2ce41bbf4f1c8248f3f0be459fb74f2b35f7",
+      "artifactHash": "f09057080f1fe17341036bf71721e47a1059023744324f8dd738296b98ec4290",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "blaze-sc/receipts/sync.json"
+    },
+    {
+      "id": "xray-fleet:critic",
+      "fleetId": "xray-fleet",
+      "slug": "critic",
+      "image": "xray-fleet/images/critic.png",
+      "report": "xray-fleet/members/critic.md",
+      "itemHash": "12fba72417ae49c2f81f4c645b999f214a79386edfd2282b59a5540610a8f39a",
+      "artifactHash": "691c3e0cdc19b76fd632bfe3760154e50a6f09f4f5617f788d60224e0e533133",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "xray-fleet/receipts/critic.json"
+    },
+    {
+      "id": "xray-fleet:doodle",
+      "fleetId": "xray-fleet",
+      "slug": "doodle",
+      "image": "xray-fleet/images/doodle.png",
+      "report": "xray-fleet/members/doodle.md",
+      "itemHash": "a7440f0d8aa2cb681a6d75a2933420c423ae04b617e635c5d04bf885fd9e8e86",
+      "artifactHash": "8d2c570c04d15c1b14b5fb01da8b40213bc3e9eb1b948f8e2161fd969ae26679",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "xray-fleet/receipts/doodle.json"
+    },
+    {
+      "id": "xray-fleet:dynamo",
+      "fleetId": "xray-fleet",
+      "slug": "dynamo",
+      "image": "xray-fleet/images/dynamo.png",
+      "report": "xray-fleet/members/dynamo.md",
+      "itemHash": "2640f2b1864cc9b4e45bf6fc594b4cbad0ce3394987cf4c0de94008f9a3d997f",
+      "artifactHash": "9d28cc9f3f63b6a028c868dea9d82edc4429c8b2d17ff26c8d121ebccadea864",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "xray-fleet/receipts/dynamo.json"
+    },
+    {
+      "id": "xray-fleet:forge",
+      "fleetId": "xray-fleet",
+      "slug": "forge",
+      "image": "xray-fleet/images/forge.png",
+      "report": "xray-fleet/members/forge.md",
+      "itemHash": "fdb13b263dedc2877973608285776b927cdbdf1a4b50e1f682fb87946be878d5",
+      "artifactHash": "47d021828acb8f9a08ea7138f7c58b3399dbc9f9cdb358bd6f88ea51b5c24a71",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "xray-fleet/receipts/forge.json"
+    },
+    {
+      "id": "xray-fleet:herald",
+      "fleetId": "xray-fleet",
+      "slug": "herald",
+      "image": "xray-fleet/images/herald.png",
+      "report": "xray-fleet/members/herald.md",
+      "itemHash": "af8ba6a1a1cda957deb62c9bbe254d892f12e3f19eebb11fbb8196b3a32d96e2",
+      "artifactHash": "02309bf3070d03b4a6c9f296dd162ef928af0f467d36cf19b559b65c0b39fd57",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "xray-fleet/receipts/herald.json"
+    },
+    {
+      "id": "xray-fleet:lookout",
+      "fleetId": "xray-fleet",
+      "slug": "lookout",
+      "image": "xray-fleet/images/lookout.png",
+      "report": "xray-fleet/members/lookout.md",
+      "itemHash": "caed9740b0491cb8b3b61aa5f59122ca00342f8322f2c5fcd533b889cc83623a",
+      "artifactHash": "ca3b42b52c8a84c1a53f5a7b685090b5a322492eb94d1705f23ab168c4cf79c3",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "xray-fleet/receipts/lookout.json"
+    },
+    {
+      "id": "xray-fleet:nibbler",
+      "fleetId": "xray-fleet",
+      "slug": "nibbler",
+      "image": "xray-fleet/images/nibbler.png",
+      "report": "xray-fleet/members/nibbler.md",
+      "itemHash": "2a02d1b5964912f8d178b57975429848e8689f5079e98ccaa8a373a64fda247c",
+      "artifactHash": "df41c71c9fa028c7be466be4f883191592a97cdd0b25ac5b51b716b1f50a868f",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "xray-fleet/receipts/nibbler.json"
+    },
+    {
+      "id": "xray-fleet:rivet",
+      "fleetId": "xray-fleet",
+      "slug": "rivet",
+      "image": "xray-fleet/images/rivet.png",
+      "report": "xray-fleet/members/rivet.md",
+      "itemHash": "5879ded59ed20e053b397259b21762bc8cc85d5723f5f0d1b295b8b7721eecf6",
+      "artifactHash": "e414cfe0d22dbcafc82b1fb672747dad1cb6f9a899da37874796923e242a45a7",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "xray-fleet/receipts/rivet.json"
+    },
+    {
+      "id": "xray-fleet:sound",
+      "fleetId": "xray-fleet",
+      "slug": "sound",
+      "image": "xray-fleet/images/sound.png",
+      "report": "xray-fleet/members/sound.md",
+      "itemHash": "359b2a25fd58e51bdc52bf21faac427ea213b5094e23319d4475ab8f96f0b5a2",
+      "artifactHash": "cfcbe8a33a3d05b9354e79d364ba9af4f9017d89ab49008422d5ff7e11f921a9",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "xray-fleet/receipts/sound.json"
+    },
+    {
+      "id": "xray-fleet:video",
+      "fleetId": "xray-fleet",
+      "slug": "video",
+      "image": "xray-fleet/images/video.png",
+      "report": "xray-fleet/members/video.md",
+      "itemHash": "91d548f4622bd3cff92ef4d630fa06f4576b050e76ef3463cdb6be19eaed1246",
+      "artifactHash": "9eb711c077e43f68fb514ceaf20976601f624d0d44e5b5862492bb2047d71406",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "xray-fleet/receipts/video.json"
+    },
+    {
+      "id": "xray-fleet:voice",
+      "fleetId": "xray-fleet",
+      "slug": "voice",
+      "image": "xray-fleet/images/voice.png",
+      "report": "xray-fleet/members/voice.md",
+      "itemHash": "1e676988fecd0b3cb61cdaf4e5c1191bfd6b4f3f122c4ac899369389793f1136",
+      "artifactHash": "d3bee4b51ba64a3049293ce422236a3ac65a43b2a1856139c0b846bd54cf39e3",
+      "builderCodeHash": "d456f72a90dddf29f6a27118b78ab2528715b4ba5a476a4204fb36a15ecc14a2",
+      "receipt": "xray-fleet/receipts/voice.json"
+    }
+  ],
+  "dropped": [],
+  "lanes": [
+    {
+      "id": "ai-landscape",
+      "path": "ai-landscape-adaptation-2026.md",
+      "sha256": "11c38b2120f9968800899a8ac2a97c387b0810abda827af3920fd66c5b4a7d35"
+    },
+    {
+      "id": "failures-and-pivots",
+      "path": "failures-and-pivots.md",
+      "sha256": "716342669decfcb003d4b151cd5cd01a9c60799838fc1a2d7aa508201cae9a18"
+    },
+    {
+      "id": "triumphs-and-pinnacles",
+      "path": "triumphs-and-pinnacles.md",
+      "sha256": "ef2c6d3ef4f41cef26af3e37b694f000597c5abff7b735ace0baac96173e1ddc"
+    },
+    {
+      "id": "x-footprint",
+      "path": "x-footprint-2026.md",
+      "sha256": "8151cddc6fcfd030668ccaa93bcd2c97029913a582a526788e4a407a7da09cbb"
+    }
+  ],
+  "media": [
+    {
+      "fleetId": "xray-fleet",
+      "path": "xray-fleet/media/doodle/doodle-recap-1-failures.png",
+      "kind": "image",
+      "bytes": 639828,
+      "sha256": "89e9635c454354cdb5d7b6b9ac6f17800902c2dee20aeb6574d07312e6f3bfea",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "fleetId": "xray-fleet",
+      "path": "xray-fleet/media/doodle/doodle-recap-2-triumphs.png",
+      "kind": "image",
+      "bytes": 838787,
+      "sha256": "6fb40e3a549da29cf93dac123d3d7c074df5fe2f914523333bffda79c706ae53",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "fleetId": "xray-fleet",
+      "path": "xray-fleet/media/doodle/doodle-recap-3-pinnacles.png",
+      "kind": "image",
+      "bytes": 645506,
+      "sha256": "20128ad12264586085ec4607e7ef54629e8a0fc95d8940c08af61d3f197533e5",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "fleetId": "xray-fleet",
+      "path": "xray-fleet/media/video/eoy-2026-recap.mp4",
+      "kind": "video",
+      "bytes": 5195981,
+      "sha256": "af9fbb110f2eb47c4f37622ad437ac449eac30fe817f1d0ab46bc8e55be80b79"
+    }
+  ],
+  "telemetry_summary": null,
   "collage": {
-    "seats": 15,
-    "grid": "5x3",
-    "fleets": [
-      "Blaze SC Fleet"
-    ],
+    "ok": true,
+    "seats": 26,
+    "grid": "6x5",
     "dimensions": [
-      2704,
-      1756
+      2682,
+      2526
     ],
     "png": "/workspace/reports/eoy-2026/amalgamation-collage-2026.png",
     "jpg": "/workspace/reports/eoy-2026/amalgamation-collage-2026.jpg",
-    "jpg_bytes": 1683142
+    "jpg_bytes": 2114089,
+    "jpg_quality": 92,
+    "png_bytes": 7514837
   },
-  "lanes": {
-    "repos_index": true,
-    "failures_and_pivots": false,
-    "triumphs_and_pinnacles": false,
-    "x_footprint": false
-  },
-  "seats": [
-    {
-      "slug": "bity",
-      "fleet": "Blaze SC Fleet",
-      "image": "/workspace/reports/eoy-2026/images/bity.png",
-      "report": "/workspace/reports/eoy-2026/members/bity.md"
-    },
-    {
-      "slug": "blinky",
-      "fleet": "Blaze SC Fleet",
-      "image": "/workspace/reports/eoy-2026/images/blinky.png",
-      "report": "/workspace/reports/eoy-2026/members/blinky.md"
-    },
-    {
-      "slug": "car-scout",
-      "fleet": "Blaze SC Fleet",
-      "image": "/workspace/reports/eoy-2026/images/car-scout.png",
-      "report": "/workspace/reports/eoy-2026/members/car-scout.md"
-    },
-    {
-      "slug": "critic",
-      "fleet": "Blaze SC Fleet",
-      "image": "/workspace/reports/eoy-2026/images/critic.png",
-      "report": "/workspace/reports/eoy-2026/members/critic.md"
-    },
-    {
-      "slug": "forge",
-      "fleet": "Blaze SC Fleet",
-      "image": "/workspace/reports/eoy-2026/images/forge.png",
-      "report": "/workspace/reports/eoy-2026/members/forge.md"
-    },
-    {
-      "slug": "herald",
-      "fleet": "Blaze SC Fleet",
-      "image": "/workspace/reports/eoy-2026/images/herald.png",
-      "report": "/workspace/reports/eoy-2026/members/herald.md"
-    },
-    {
-      "slug": "magnet",
-      "fleet": "Blaze SC Fleet",
-      "image": "/workspace/reports/eoy-2026/images/magnet.png",
-      "report": "/workspace/reports/eoy-2026/members/magnet.md"
-    },
-    {
-      "slug": "mill",
-      "fleet": "Blaze SC Fleet",
-      "image": "/workspace/reports/eoy-2026/images/mill.png",
-      "report": "/workspace/reports/eoy-2026/members/mill.md"
-    },
-    {
-      "slug": "near",
-      "fleet": "Blaze SC Fleet",
-      "image": "/workspace/reports/eoy-2026/images/near.png",
-      "report": "/workspace/reports/eoy-2026/members/near.md"
-    },
-    {
-      "slug": "nibbler",
-      "fleet": "Blaze SC Fleet",
-      "image": "/workspace/reports/eoy-2026/images/nibbler.png",
-      "report": "/workspace/reports/eoy-2026/members/nibbler.md"
-    },
-    {
-      "slug": "risk",
-      "fleet": "Blaze SC Fleet",
-      "image": "/workspace/reports/eoy-2026/images/risk.png",
-      "report": "/workspace/reports/eoy-2026/members/risk.md"
-    },
-    {
-      "slug": "runner",
-      "fleet": "Blaze SC Fleet",
-      "image": "/workspace/reports/eoy-2026/images/runner.png",
-      "report": "/workspace/reports/eoy-2026/members/runner.md"
-    },
-    {
-      "slug": "scout",
-      "fleet": "Blaze SC Fleet",
-      "image": "/workspace/reports/eoy-2026/images/scout.png",
-      "report": "/workspace/reports/eoy-2026/members/scout.md"
-    },
-    {
-      "slug": "sound",
-      "fleet": "Blaze SC Fleet",
-      "image": "/workspace/reports/eoy-2026/images/sound.png",
-      "report": "/workspace/reports/eoy-2026/members/sound.md"
-    },
-    {
-      "slug": "sync",
-      "fleet": "Blaze SC Fleet",
-      "image": "/workspace/reports/eoy-2026/images/sync.png",
-      "report": "/workspace/reports/eoy-2026/members/sync.md"
-    }
-  ]
+  "title_note": "Fire emoji composited beside Blaze after stitch, because the stitch font cannot draw emoji.",
+  "source_branch": "0xRayAI/xray@eoy-2026-amalgamation",
+  "source_commit": "51d1fabda3e4bbfa4fe66574cf856289c7145fb2",
+  "exo_base": "2e0d52957b479b67ef3aab04e0d454c44801ad83"
 }

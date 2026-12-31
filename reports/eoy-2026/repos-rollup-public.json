@@ -1,0 +1,1896 @@
+{
+  "generated_at": "2026-12-31T10:23:00Z",
+  "generated_at_ct": "2026-12-31 04:23 CT",
+  "year": 2026,
+  "note": "Private repositories appear only as per-owner aggregate counts. Outside repository commit and pull-request counts include only work authored by htafolla. Outside releases are excluded from release totals.",
+  "owners": [
+    {
+      "owner": "htafolla",
+      "repos": 84,
+      "public_repos": 44,
+      "private_repos": 40,
+      "active_repos": 30,
+      "new_in_2026": 24,
+      "commits_2026": 6247,
+      "unique_commits": 5624,
+      "merged_prs": 164,
+      "releases": 16
+    },
+    {
+      "owner": "0xRayAI",
+      "repos": 14,
+      "public_repos": 11,
+      "private_repos": 3,
+      "active_repos": 14,
+      "new_in_2026": 14,
+      "commits_2026": 5074,
+      "unique_commits": 5074,
+      "merged_prs": 1106,
+      "releases": 74
+    },
+    {
+      "owner": "alpha-fi",
+      "repos": 27,
+      "public_repos": 23,
+      "private_repos": 4,
+      "active_repos": 2,
+      "new_in_2026": 0,
+      "commits_2026": 236,
+      "unique_commits": 236,
+      "merged_prs": 17,
+      "releases": 0
+    },
+    {
+      "owner": "OnixDAO",
+      "repos": 1,
+      "public_repos": 1,
+      "private_repos": 0,
+      "active_repos": 0,
+      "new_in_2026": 0,
+      "commits_2026": 0,
+      "unique_commits": 0,
+      "merged_prs": 0,
+      "releases": 0
+    },
+    {
+      "owner": "near-ndc",
+      "repos": 18,
+      "public_repos": 16,
+      "private_repos": 2,
+      "active_repos": 11,
+      "new_in_2026": 0,
+      "commits_2026": 0,
+      "unique_commits": 0,
+      "merged_prs": 0,
+      "releases": 0
+    },
+    {
+      "owner": "Balloon-DefAI",
+      "repos": 4,
+      "public_repos": 1,
+      "private_repos": 3,
+      "active_repos": 1,
+      "new_in_2026": 0,
+      "commits_2026": 1,
+      "unique_commits": 1,
+      "merged_prs": 1,
+      "releases": 0
+    },
+    {
+      "owner": "outside",
+      "repos": 1,
+      "public_repos": 1,
+      "private_repos": 0,
+      "active_repos": 1,
+      "new_in_2026": 1,
+      "commits_2026": 1,
+      "unique_commits": 1,
+      "merged_prs": 1,
+      "releases": 0
+    }
+  ],
+  "totals": {
+    "repos": 149,
+    "public_repos": 97,
+    "private_repos": 52,
+    "active_repos": 59,
+    "new_in_2026": 39,
+    "commits_2026": 11559,
+    "unique_commits": 9204,
+    "merged_prs": 1289,
+    "releases": 90
+  },
+  "monthly": [
+    {
+      "month": "2026-01",
+      "commits": 2018,
+      "unique_commits": 1069,
+      "merged_prs": 0,
+      "releases": 4,
+      "by_owner": {
+        "htafolla": {
+          "commits": 1431,
+          "merged_prs": 0,
+          "releases": 4
+        },
+        "0xRayAI": {
+          "commits": 371,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "alpha-fi": {
+          "commits": 216,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "OnixDAO": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "near-ndc": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "Balloon-DefAI": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "outside": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        }
+      }
+    },
+    {
+      "month": "2026-02",
+      "commits": 1232,
+      "unique_commits": 716,
+      "merged_prs": 1,
+      "releases": 0,
+      "by_owner": {
+        "htafolla": {
+          "commits": 967,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "0xRayAI": {
+          "commits": 261,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "alpha-fi": {
+          "commits": 4,
+          "merged_prs": 1,
+          "releases": 0
+        },
+        "OnixDAO": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "near-ndc": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "Balloon-DefAI": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "outside": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        }
+      }
+    },
+    {
+      "month": "2026-03",
+      "commits": 1877,
+      "unique_commits": 1339,
+      "merged_prs": 26,
+      "releases": 2,
+      "by_owner": {
+        "htafolla": {
+          "commits": 1339,
+          "merged_prs": 26,
+          "releases": 2
+        },
+        "0xRayAI": {
+          "commits": 538,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "alpha-fi": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "OnixDAO": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "near-ndc": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "Balloon-DefAI": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "outside": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        }
+      }
+    },
+    {
+      "month": "2026-04",
+      "commits": 1223,
+      "unique_commits": 966,
+      "merged_prs": 1,
+      "releases": 0,
+      "by_owner": {
+        "htafolla": {
+          "commits": 962,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "0xRayAI": {
+          "commits": 260,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "alpha-fi": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "OnixDAO": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "near-ndc": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "Balloon-DefAI": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "outside": {
+          "commits": 1,
+          "merged_prs": 1,
+          "releases": 0
+        }
+      }
+    },
+    {
+      "month": "2026-05",
+      "commits": 589,
+      "unique_commits": 495,
+      "merged_prs": 6,
+      "releases": 0,
+      "by_owner": {
+        "htafolla": {
+          "commits": 491,
+          "merged_prs": 6,
+          "releases": 0
+        },
+        "0xRayAI": {
+          "commits": 98,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "alpha-fi": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "OnixDAO": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "near-ndc": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "Balloon-DefAI": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "outside": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        }
+      }
+    },
+    {
+      "month": "2026-06",
+      "commits": 629,
+      "unique_commits": 629,
+      "merged_prs": 0,
+      "releases": 1,
+      "by_owner": {
+        "htafolla": {
+          "commits": 328,
+          "merged_prs": 0,
+          "releases": 1
+        },
+        "0xRayAI": {
+          "commits": 301,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "alpha-fi": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "OnixDAO": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "near-ndc": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "Balloon-DefAI": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "outside": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        }
+      }
+    },
+    {
+      "month": "2026-07",
+      "commits": 26,
+      "unique_commits": 26,
+      "merged_prs": 0,
+      "releases": 0,
+      "by_owner": {
+        "htafolla": {
+          "commits": 24,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "0xRayAI": {
+          "commits": 2,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "alpha-fi": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "OnixDAO": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "near-ndc": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "Balloon-DefAI": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "outside": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        }
+      }
+    },
+    {
+      "month": "2026-08",
+      "commits": 172,
+      "unique_commits": 172,
+      "merged_prs": 0,
+      "releases": 0,
+      "by_owner": {
+        "htafolla": {
+          "commits": 138,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "0xRayAI": {
+          "commits": 34,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "alpha-fi": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "OnixDAO": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "near-ndc": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "Balloon-DefAI": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "outside": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        }
+      }
+    },
+    {
+      "month": "2026-09",
+      "commits": 966,
+      "unique_commits": 965,
+      "merged_prs": 259,
+      "releases": 14,
+      "by_owner": {
+        "htafolla": {
+          "commits": 305,
+          "merged_prs": 70,
+          "releases": 0
+        },
+        "0xRayAI": {
+          "commits": 645,
+          "merged_prs": 173,
+          "releases": 14
+        },
+        "alpha-fi": {
+          "commits": 16,
+          "merged_prs": 16,
+          "releases": 0
+        },
+        "OnixDAO": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "near-ndc": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "Balloon-DefAI": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "outside": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        }
+      }
+    },
+    {
+      "month": "2026-10",
+      "commits": 1861,
+      "unique_commits": 1861,
+      "merged_prs": 427,
+      "releases": 34,
+      "by_owner": {
+        "htafolla": {
+          "commits": 60,
+          "merged_prs": 24,
+          "releases": 9
+        },
+        "0xRayAI": {
+          "commits": 1801,
+          "merged_prs": 403,
+          "releases": 25
+        },
+        "alpha-fi": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "OnixDAO": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "near-ndc": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "Balloon-DefAI": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "outside": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        }
+      }
+    },
+    {
+      "month": "2026-11",
+      "commits": 422,
+      "unique_commits": 422,
+      "merged_prs": 300,
+      "releases": 9,
+      "by_owner": {
+        "htafolla": {
+          "commits": 64,
+          "merged_prs": 8,
+          "releases": 0
+        },
+        "0xRayAI": {
+          "commits": 357,
+          "merged_prs": 291,
+          "releases": 9
+        },
+        "alpha-fi": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "OnixDAO": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "near-ndc": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "Balloon-DefAI": {
+          "commits": 1,
+          "merged_prs": 1,
+          "releases": 0
+        },
+        "outside": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        }
+      }
+    },
+    {
+      "month": "2026-12",
+      "commits": 544,
+      "unique_commits": 544,
+      "merged_prs": 269,
+      "releases": 26,
+      "by_owner": {
+        "htafolla": {
+          "commits": 138,
+          "merged_prs": 30,
+          "releases": 0
+        },
+        "0xRayAI": {
+          "commits": 406,
+          "merged_prs": 239,
+          "releases": 26
+        },
+        "alpha-fi": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "OnixDAO": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "near-ndc": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "Balloon-DefAI": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        },
+        "outside": {
+          "commits": 0,
+          "merged_prs": 0,
+          "releases": 0
+        }
+      }
+    }
+  ],
+  "public_repos": [
+    {
+      "name": "xray",
+      "full_name": "0xRayAI/xray",
+      "owner": "0xRayAI",
+      "scope": "owned_or_org",
+      "created_at": "2026-06-05T22:10:47Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 3316,
+      "unique_shas_2026": 3316,
+      "merged_prs_2026": 834,
+      "releases_2026": 68
+    },
+    {
+      "name": "StringRay",
+      "full_name": "htafolla/StringRay",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2026-01-07T01:51:40Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 1530,
+      "unique_shas_2026": 1530,
+      "merged_prs_2026": 27,
+      "releases_2026": 7
+    },
+    {
+      "name": "antigravity-awesome-skills",
+      "full_name": "htafolla/antigravity-awesome-skills",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2026-04-11T14:34:06Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 1400,
+      "unique_shas_2026": 1400,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "muse-house",
+      "full_name": "0xRayAI/muse-house",
+      "owner": "0xRayAI",
+      "scope": "owned_or_org",
+      "created_at": "2026-10-02T11:01:22Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 1244,
+      "unique_shas_2026": 1244,
+      "merged_prs_2026": 39,
+      "releases_2026": 0
+    },
+    {
+      "name": "chrono-warp-drive",
+      "full_name": "htafolla/chrono-warp-drive",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2025-09-09T01:47:19Z",
+      "new_in_2026": false,
+      "active_in_2026": true,
+      "commits_2026": 658,
+      "unique_shas_2026": 658,
+      "merged_prs_2026": 57,
+      "releases_2026": 7
+    },
+    {
+      "name": "strray-ai-landing",
+      "full_name": "htafolla/strray-ai-landing",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2026-02-28T02:05:18Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 622,
+      "unique_shas_2026": 622,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "bifrost",
+      "full_name": "0xRayAI/bifrost",
+      "owner": "0xRayAI",
+      "scope": "owned_or_org",
+      "created_at": "2026-10-22T17:35:08Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 178,
+      "unique_shas_2026": 178,
+      "merged_prs_2026": 144,
+      "releases_2026": 3
+    },
+    {
+      "name": "groover",
+      "full_name": "htafolla/groover",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2026-06-13T18:52:10Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 241,
+      "unique_shas_2026": 241,
+      "merged_prs_2026": 38,
+      "releases_2026": 1
+    },
+    {
+      "name": "bedrock",
+      "full_name": "htafolla/bedrock",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2026-07-26T15:57:18Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 185,
+      "unique_shas_2026": 185,
+      "merged_prs_2026": 1,
+      "releases_2026": 0
+    },
+    {
+      "name": "awesome-opencode",
+      "full_name": "htafolla/awesome-opencode",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2026-04-03T11:47:30Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 182,
+      "unique_shas_2026": 182,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "repertoire",
+      "full_name": "0xRayAI/repertoire",
+      "owner": "0xRayAI",
+      "scope": "owned_or_org",
+      "created_at": "2026-06-18T00:36:30Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 122,
+      "unique_shas_2026": 122,
+      "merged_prs_2026": 23,
+      "releases_2026": 2
+    },
+    {
+      "name": "clearing",
+      "full_name": "0xRayAI/clearing",
+      "owner": "0xRayAI",
+      "scope": "owned_or_org",
+      "created_at": "2026-09-10T16:50:31Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 88,
+      "unique_shas_2026": 88,
+      "merged_prs_2026": 35,
+      "releases_2026": 0
+    },
+    {
+      "name": "light-capsule",
+      "full_name": "0xRayAI/light-capsule",
+      "owner": "0xRayAI",
+      "scope": "owned_or_org",
+      "created_at": "2026-12-14T20:44:16Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 32,
+      "unique_shas_2026": 32,
+      "merged_prs_2026": 14,
+      "releases_2026": 0
+    },
+    {
+      "name": "plugin-marketplace",
+      "full_name": "htafolla/plugin-marketplace",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2026-06-11T23:12:24Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 31,
+      "unique_shas_2026": 31,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "0xray.dev",
+      "full_name": "0xRayAI/0xray.dev",
+      "owner": "0xRayAI",
+      "scope": "owned_or_org",
+      "created_at": "2026-10-21T21:53:59Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 15,
+      "unique_shas_2026": 15,
+      "merged_prs_2026": 5,
+      "releases_2026": 0
+    },
+    {
+      "name": "verifiable-agent-ecosystem",
+      "full_name": "htafolla/verifiable-agent-ecosystem",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2026-06-15T12:09:35Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 14,
+      "unique_shas_2026": 14,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "near-agents",
+      "full_name": "0xRayAI/near-agents",
+      "owner": "0xRayAI",
+      "scope": "owned_or_org",
+      "created_at": "2026-11-19T14:53:27Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 12,
+      "unique_shas_2026": 12,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "ops-0xray",
+      "full_name": "0xRayAI/ops-0xray",
+      "owner": "0xRayAI",
+      "scope": "owned_or_org",
+      "created_at": "2026-10-30T11:32:13Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 6,
+      "unique_shas_2026": 6,
+      "merged_prs_2026": 5,
+      "releases_2026": 0
+    },
+    {
+      "name": "agent-marketplace-starters",
+      "full_name": "htafolla/agent-marketplace-starters",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2026-05-12T14:39:47Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 9,
+      "unique_shas_2026": 9,
+      "merged_prs_2026": 1,
+      "releases_2026": 0
+    },
+    {
+      "name": "credible",
+      "full_name": "alpha-fi/credible",
+      "owner": "alpha-fi",
+      "scope": "owned_or_org",
+      "created_at": "2025-11-09T08:44:41Z",
+      "new_in_2026": false,
+      "active_in_2026": true,
+      "commits_2026": 9,
+      "unique_shas_2026": 9,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "meaningful_compression",
+      "full_name": "htafolla/meaningful_compression",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2024-11-03T20:54:16Z",
+      "new_in_2026": false,
+      "active_in_2026": true,
+      "commits_2026": 5,
+      "unique_shas_2026": 5,
+      "merged_prs_2026": 2,
+      "releases_2026": 0
+    },
+    {
+      "name": "dynamo-news",
+      "full_name": "htafolla/dynamo-news",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2026-05-18T15:05:05Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 6,
+      "unique_shas_2026": 6,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "review-suit",
+      "full_name": "0xRayAI/review-suit",
+      "owner": "0xRayAI",
+      "scope": "owned_or_org",
+      "created_at": "2026-09-04T20:25:26Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 4,
+      "unique_shas_2026": 4,
+      "merged_prs_2026": 1,
+      "releases_2026": 1
+    },
+    {
+      "name": "2026-In-Review",
+      "full_name": "htafolla/2026-In-Review",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2026-12-30T20:29:58Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 5,
+      "unique_shas_2026": 5,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "agentuimanifest",
+      "full_name": "0xRayAI/agentuimanifest",
+      "owner": "0xRayAI",
+      "scope": "owned_or_org",
+      "created_at": "2026-04-09T11:38:00Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 4,
+      "unique_shas_2026": 4,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "groofer",
+      "full_name": "htafolla/groofer",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2026-06-13T18:49:58Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 1,
+      "unique_shas_2026": 1,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "jelly-roast-bot",
+      "full_name": "htafolla/jelly-roast-bot",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2026-01-15T01:59:23Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 1,
+      "unique_shas_2026": 1,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "cheddar",
+      "full_name": "alpha-fi/cheddar",
+      "owner": "alpha-fi",
+      "scope": "owned_or_org",
+      "created_at": "2021-03-21T17:01:47Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "cheddar-auction",
+      "full_name": "alpha-fi/cheddar-auction",
+      "owner": "alpha-fi",
+      "scope": "owned_or_org",
+      "created_at": "2022-06-17T15:59:19Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "cheddar-auth",
+      "full_name": "alpha-fi/cheddar-auth",
+      "owner": "alpha-fi",
+      "scope": "owned_or_org",
+      "created_at": "2022-08-25T15:16:59Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "cheddar-checkers",
+      "full_name": "alpha-fi/cheddar-checkers",
+      "owner": "alpha-fi",
+      "scope": "owned_or_org",
+      "created_at": "2022-05-22T13:33:16Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "cheddar-checkers-ui",
+      "full_name": "alpha-fi/cheddar-checkers-ui",
+      "owner": "alpha-fi",
+      "scope": "owned_or_org",
+      "created_at": "2022-05-27T20:41:39Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "cheddar-draw",
+      "full_name": "alpha-fi/cheddar-draw",
+      "owner": "alpha-fi",
+      "scope": "owned_or_org",
+      "created_at": "2021-11-19T21:50:25Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "cheddar-ecosystem",
+      "full_name": "alpha-fi/cheddar-ecosystem",
+      "owner": "alpha-fi",
+      "scope": "owned_or_org",
+      "created_at": "2024-05-07T18:30:31Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "cheddar-hackkathon",
+      "full_name": "alpha-fi/cheddar-hackkathon",
+      "owner": "alpha-fi",
+      "scope": "owned_or_org",
+      "created_at": "2024-09-04T13:14:47Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "cheddar-marketcap",
+      "full_name": "alpha-fi/cheddar-marketcap",
+      "owner": "alpha-fi",
+      "scope": "owned_or_org",
+      "created_at": "2022-06-23T12:09:47Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "cheddar-maze-minter",
+      "full_name": "alpha-fi/cheddar-maze-minter",
+      "owner": "alpha-fi",
+      "scope": "owned_or_org",
+      "created_at": "2024-05-29T00:46:05Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "cheddar-nft-farming-contract",
+      "full_name": "alpha-fi/cheddar-nft-farming-contract",
+      "owner": "alpha-fi",
+      "scope": "owned_or_org",
+      "created_at": "2022-04-11T23:38:58Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "cheddar-nft-minter",
+      "full_name": "alpha-fi/cheddar-nft-minter",
+      "owner": "alpha-fi",
+      "scope": "owned_or_org",
+      "created_at": "2022-02-08T13:08:13Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "cheddar-tic-tac-toe",
+      "full_name": "alpha-fi/cheddar-tic-tac-toe",
+      "owner": "alpha-fi",
+      "scope": "owned_or_org",
+      "created_at": "2022-08-17T14:29:47Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "cheddar-tic-tac-toe-ui",
+      "full_name": "alpha-fi/cheddar-tic-tac-toe-ui",
+      "owner": "alpha-fi",
+      "scope": "owned_or_org",
+      "created_at": "2022-12-21T12:34:58Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "cheddar-ui-v1",
+      "full_name": "alpha-fi/cheddar-ui-v1",
+      "owner": "alpha-fi",
+      "scope": "owned_or_org",
+      "created_at": "2021-05-03T19:58:30Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "clp-contracts",
+      "full_name": "alpha-fi/clp-contracts",
+      "owner": "alpha-fi",
+      "scope": "owned_or_org",
+      "created_at": "2020-07-20T10:40:30Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "linkdrop-proxy",
+      "full_name": "alpha-fi/linkdrop-proxy",
+      "owner": "alpha-fi",
+      "scope": "owned_or_org",
+      "created_at": "2022-06-23T12:13:58Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "maze-pay-to-play",
+      "full_name": "alpha-fi/maze-pay-to-play",
+      "owner": "alpha-fi",
+      "scope": "owned_or_org",
+      "created_at": "2024-11-25T17:39:40Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "nearkat",
+      "full_name": "alpha-fi/nearkat",
+      "owner": "alpha-fi",
+      "scope": "owned_or_org",
+      "created_at": "2022-02-08T13:12:28Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "nearswap-ui",
+      "full_name": "alpha-fi/nearswap-ui",
+      "owner": "alpha-fi",
+      "scope": "owned_or_org",
+      "created_at": "2020-11-18T16:03:03Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "nft-frontend-starter",
+      "full_name": "alpha-fi/nft-frontend-starter",
+      "owner": "alpha-fi",
+      "scope": "owned_or_org",
+      "created_at": "2022-04-28T12:31:23Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "token-list",
+      "full_name": "alpha-fi/token-list",
+      "owner": "alpha-fi",
+      "scope": "owned_or_org",
+      "created_at": "2020-12-22T01:45:40Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "frontend",
+      "full_name": "Balloon-DefAI/frontend",
+      "owner": "Balloon-DefAI",
+      "scope": "owned_or_org",
+      "created_at": "2025-01-22T17:03:06Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "Cat721Escrow",
+      "full_name": "htafolla/Cat721Escrow",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2024-11-18T16:21:31Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "cheddar",
+      "full_name": "htafolla/cheddar",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2022-12-07T21:41:28Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "color-names",
+      "full_name": "htafolla/color-names",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2021-07-20T21:16:38Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "crypto-ecosystems",
+      "full_name": "htafolla/crypto-ecosystems",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2023-12-22T15:15:48Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "cucumberswap",
+      "full_name": "htafolla/cucumberswap",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2020-12-07T21:53:38Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "diversifying-staking-pool",
+      "full_name": "htafolla/diversifying-staking-pool",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2021-01-27T20:48:22Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "docs",
+      "full_name": "htafolla/docs",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2020-05-26T23:01:49Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "docs-1",
+      "full_name": "htafolla/docs-1",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2020-08-04T14:06:23Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "initial-contracts",
+      "full_name": "htafolla/initial-contracts",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2020-05-14T14:25:25Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "litecoin",
+      "full_name": "htafolla/litecoin",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2018-07-27T18:13:50Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "loafwallet-android",
+      "full_name": "htafolla/loafwallet-android",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2018-08-06T10:06:39Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "near-cli",
+      "full_name": "htafolla/near-cli",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2021-03-03T20:37:06Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "near-contract-helper",
+      "full_name": "htafolla/near-contract-helper",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2020-06-30T12:27:54Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "near-validators-scoreboard",
+      "full_name": "htafolla/near-validators-scoreboard",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2020-09-09T18:52:59Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "near-wallet",
+      "full_name": "htafolla/near-wallet",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2021-07-16T22:51:57Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "nearup",
+      "full_name": "htafolla/nearup",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2021-07-05T16:19:13Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "next-sdk",
+      "full_name": "htafolla/next-sdk",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2017-07-11T17:41:42Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "open-shards-faucet",
+      "full_name": "htafolla/open-shards-faucet",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2020-09-11T16:59:17Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "phase2-validator-votes",
+      "full_name": "htafolla/phase2-validator-votes",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2020-10-06T13:35:33Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "place",
+      "full_name": "htafolla/place",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2020-12-07T19:27:41Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "rippel",
+      "full_name": "htafolla/rippel",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2025-08-12T15:15:52Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "stakewars",
+      "full_name": "htafolla/stakewars",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2020-05-07T18:38:08Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "stakewars-iii",
+      "full_name": "htafolla/stakewars-iii",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2022-08-17T14:50:14Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "staking-tools",
+      "full_name": "htafolla/staking-tools",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2020-10-20T20:39:09Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "udification",
+      "full_name": "htafolla/udification",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2025-03-05T19:48:51Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "validator-tools",
+      "full_name": "htafolla/validator-tools",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2020-05-24T22:36:19Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "wait-for-it",
+      "full_name": "htafolla/wait-for-it",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2018-05-04T03:00:02Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "web-starter-kit",
+      "full_name": "htafolla/web-starter-kit",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2015-02-18T00:19:51Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "WordPress",
+      "full_name": "htafolla/WordPress",
+      "owner": "htafolla",
+      "scope": "owned_or_org",
+      "created_at": "2015-01-23T09:40:14Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "astra",
+      "full_name": "near-ndc/astra",
+      "owner": "near-ndc",
+      "scope": "owned_or_org",
+      "created_at": "2023-08-30T10:55:18Z",
+      "new_in_2026": false,
+      "active_in_2026": true,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "AstraPlusPlus",
+      "full_name": "near-ndc/AstraPlusPlus",
+      "owner": "near-ndc",
+      "scope": "owned_or_org",
+      "created_at": "2024-01-17T10:38:19Z",
+      "new_in_2026": false,
+      "active_in_2026": true,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "community-voice",
+      "full_name": "near-ndc/community-voice",
+      "owner": "near-ndc",
+      "scope": "owned_or_org",
+      "created_at": "2024-02-09T13:15:45Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "gooddollar-oracle",
+      "full_name": "near-ndc/gooddollar-oracle",
+      "owner": "near-ndc",
+      "scope": "owned_or_org",
+      "created_at": "2023-02-16T21:43:18Z",
+      "new_in_2026": false,
+      "active_in_2026": true,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "gov",
+      "full_name": "near-ndc/gov",
+      "owner": "near-ndc",
+      "scope": "owned_or_org",
+      "created_at": "2022-12-13T18:08:16Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "gwg",
+      "full_name": "near-ndc/gwg",
+      "owner": "near-ndc",
+      "scope": "owned_or_org",
+      "created_at": "2023-02-02T18:47:20Z",
+      "new_in_2026": false,
+      "active_in_2026": true,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "gwg-widgets",
+      "full_name": "near-ndc/gwg-widgets",
+      "owner": "near-ndc",
+      "scope": "owned_or_org",
+      "created_at": "2023-07-12T21:06:45Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "i-am-human",
+      "full_name": "near-ndc/i-am-human",
+      "owner": "near-ndc",
+      "scope": "owned_or_org",
+      "created_at": "2022-09-13T17:41:32Z",
+      "new_in_2026": false,
+      "active_in_2026": true,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "i-am-human-backend",
+      "full_name": "near-ndc/i-am-human-backend",
+      "owner": "near-ndc",
+      "scope": "owned_or_org",
+      "created_at": "2023-03-13T17:26:19Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "i-am-human-dapp",
+      "full_name": "near-ndc/i-am-human-dapp",
+      "owner": "near-ndc",
+      "scope": "owned_or_org",
+      "created_at": "2022-12-07T15:35:19Z",
+      "new_in_2026": false,
+      "active_in_2026": true,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "kudos",
+      "full_name": "near-ndc/kudos",
+      "owner": "near-ndc",
+      "scope": "owned_or_org",
+      "created_at": "2023-06-27T22:42:32Z",
+      "new_in_2026": false,
+      "active_in_2026": true,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "verification-oracle",
+      "full_name": "near-ndc/verification-oracle",
+      "owner": "near-ndc",
+      "scope": "owned_or_org",
+      "created_at": "2023-05-27T09:49:25Z",
+      "new_in_2026": false,
+      "active_in_2026": true,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "voting-v1",
+      "full_name": "near-ndc/voting-v1",
+      "owner": "near-ndc",
+      "scope": "owned_or_org",
+      "created_at": "2022-10-09T19:07:23Z",
+      "new_in_2026": false,
+      "active_in_2026": true,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "voting-v2",
+      "full_name": "near-ndc/voting-v2",
+      "owner": "near-ndc",
+      "scope": "owned_or_org",
+      "created_at": "2024-02-01T09:54:14Z",
+      "new_in_2026": false,
+      "active_in_2026": true,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "wasm-arithmetic-exception",
+      "full_name": "near-ndc/wasm-arithmetic-exception",
+      "owner": "near-ndc",
+      "scope": "owned_or_org",
+      "created_at": "2023-08-04T07:27:48Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "widget-specs",
+      "full_name": "near-ndc/widget-specs",
+      "owner": "near-ndc",
+      "scope": "owned_or_org",
+      "created_at": "2023-03-28T13:50:40Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "daos",
+      "full_name": "OnixDAO/daos",
+      "owner": "OnixDAO",
+      "scope": "owned_or_org",
+      "created_at": "2022-05-05T17:28:35Z",
+      "new_in_2026": false,
+      "active_in_2026": false,
+      "commits_2026": 0,
+      "unique_shas_2026": 0,
+      "merged_prs_2026": 0,
+      "releases_2026": 0
+    },
+    {
+      "name": "agentic-awesome-skills",
+      "full_name": "sickn33/agentic-awesome-skills",
+      "owner": "sickn33",
+      "scope": "outside",
+      "created_at": "2026-01-14T17:48:09Z",
+      "new_in_2026": true,
+      "active_in_2026": true,
+      "commits_2026": 1,
+      "unique_shas_2026": 1,
+      "merged_prs_2026": 1,
+      "releases_2026": 0
+    }
+  ]
+}
