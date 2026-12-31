@@ -3,7 +3,7 @@
 **Runtime:** 1:35 (95 seconds) · **12 beats** (v3, Dec 31: rebuilt around the four major ships: Suits, Chronos, eXo and Bifrost) · **16:9, 1920×1080, 30 fps** · One warm, confident narrator with a sense of humor.
 **Source revision:** `eoy-2026-amalgamation` at `51d1fab`. All visual paths below are exact paths from the root of that branch.
 **Delivery:** Conversational, around 140 words per minute. Enunciate every word fully. Start each line just after its cut. Record the VO first and shift cuts by up to half a second to match, keeping the total between 85 and 95 seconds.
-**Narrator pronunciation:** Write and caption "0xRay" with a digit zero; say **"X-Ray"**. Say **"Herald"** as HAIR-uld, never "Harold" and never "A Herald". Say **"Blaze's"** as BLAZE-ez, never "Blaze" and never "Blaze is". Say **Bity** as BIT-tee, **Bifrost** as BYE-frost, **Chronos** as KROH-nos, **eXo** as ee-EX-oh, **Arch1** as "Arch One" and **glory** as GLOR-ee. Every name comes from docs/brand/pronunciation.json. Feed TTS the Phonetic VO lines below, never the plain text, and make every word ending audible. Listen back to every occurrence of these words before approving the take.
+**Narrator pronunciation:** Write and caption "0xRay" with a digit zero. Every spoken name follows the lexicon at `docs/brand/pronunciation.json` and nowhere else. Feed TTS the Phonetic VO lines below, never the plain text, and make every word ending audible. Listen back to every name before approving the take.
 
 ## Storyboard
 
