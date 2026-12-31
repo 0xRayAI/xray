@@ -201,7 +201,7 @@ interface McpToolResponse {
 class XrayTestingBestPracticesServer extends XrayKnowledgeSkillBase {
 
   constructor() {
-    super("testing-best-practices", "3.1.0");
+    super("testing-best-practices");
 
     this.tools = [
       { name: "analyze_test_coverage", description: "Analyze current test coverage and identify gaps", inputSchema: { type: "object", properties: { codePath: { type: "string", description: "Path to codebase to analyze" }, testFramework: { type: "string", description: "Testing framework used (jest, vitest, mocha, etc.)", default: "auto-detect" }, coverageThreshold: { type: "number", description: "Minimum coverage threshold (0-100)", default: 80 } }, required: ["codePath"] } },

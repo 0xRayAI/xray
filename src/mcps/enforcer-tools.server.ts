@@ -138,7 +138,7 @@ interface SecurityScanResults {
 class XrayEnforcerToolsServer extends XrayKnowledgeSkillBase {
 
   constructor() {
-    super("enforcer", "3.1.0");
+    super("enforcer");
 
     this.tools = [
       {

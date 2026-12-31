@@ -18,7 +18,7 @@ interface Tool {
 class SEOCopywriterServer extends XrayKnowledgeSkillBase {
 
   constructor() {
-    super("content-creator", "3.1.0");
+    super("content-creator");
 
     this.tools = [
       {

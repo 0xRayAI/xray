@@ -11,7 +11,7 @@ import { XrayKnowledgeSkillBase } from "../shared/knowledge-skill-base.js";
 
 class MarketingExpertServer extends XrayKnowledgeSkillBase {
   constructor() {
-    super("growth-strategist", "3.1.0");
+    super("growth-strategist");
     this.tools = [
       {
         name: "campaign_strategy",

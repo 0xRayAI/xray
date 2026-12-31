@@ -63,7 +63,7 @@ type ToolInputSchema = Record<string, unknown>;
 class SEOSpecialistServer extends XrayKnowledgeSkillBase {
 
   constructor() {
-    super("seo-consultant", "3.1.0");
+    super("seo-consultant");
 
     this.tools = [
       { name: "audit-technical-seo", description: "Perform deep technical SEO audit: schema markup, meta tags, heading structure, internal linking, performance, accessibility, mobile-friendliness", inputSchema: { type: "object", properties: { targetUrl: { type: "string", description: "Target URL to audit" }, focusAreas: { type: "array", items: { type: "string" }, description: "Areas to focus on (schema, performance, structure, links, accessibility)" } } } },

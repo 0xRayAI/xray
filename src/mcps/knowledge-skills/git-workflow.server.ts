@@ -23,7 +23,7 @@ interface RecommendBranchingStrategyArgs {
 
 class XrayGitWorkflowServer extends XrayKnowledgeSkillBase {
   constructor() {
-    super("git-workflow", "3.1.0");
+    super("git-workflow");
     this.tools = [
       {
         name: "analyze-git-history",

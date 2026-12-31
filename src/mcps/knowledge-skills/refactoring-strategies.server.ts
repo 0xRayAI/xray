@@ -151,7 +151,7 @@ interface RollbackPlan {
 
 class XrayRefactoringStrategiesServer extends XrayKnowledgeSkillBase {
   constructor() {
-    super("refactoring-strategies", "3.1.0");
+    super("refactoring-strategies");
     this.tools = [
           {
             name: "analyze_technical_debt",

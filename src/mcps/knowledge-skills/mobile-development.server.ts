@@ -104,7 +104,7 @@ interface AppStoreMetadataArgs {
 
 class XrayMobileDevelopmentServer extends XrayKnowledgeSkillBase {
   constructor() {
-    super("mobile-development", "3.1.0");
+    super("mobile-development");
     this.tools = [
           {
             name: "ios_blueprint",

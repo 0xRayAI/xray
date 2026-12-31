@@ -78,7 +78,7 @@ interface StandardsViolation {
 class XrayCodeReviewServer extends XrayKnowledgeSkillBase {
 
   constructor() {
-    super("code-review", "3.1.0");
+    super("code-review");
 
     this.tools = [
       {

@@ -4,6 +4,7 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
+import { getMcpServerVersion } from "./server-version.js";
 import { frameworkLogger } from "../../core/framework-logger.js";
 import { createGracefulShutdown } from "../../utils/shutdown-handler.js";
 import {
@@ -33,10 +34,10 @@ export class XrayKnowledgeSkillBase {
   protected server: Server;
   protected serverName: string;
 
-  constructor(serverName: string, version = "2.0.1") {
+  constructor(serverName: string) {
     this.serverName = serverName;
     this.server = new Server(
-      { name: serverName, version },
+      { name: serverName, version: getMcpServerVersion() },
       { capabilities: { tools: {} } },
     );
   }

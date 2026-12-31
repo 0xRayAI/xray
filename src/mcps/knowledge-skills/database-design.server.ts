@@ -110,7 +110,7 @@ interface SchemaComparison {
 class XrayDatabaseDesignServer extends XrayKnowledgeSkillBase {
 
   constructor() {
-    super("database-design", "3.1.0");
+    super("database-design");
 
     this.tools = [
       {

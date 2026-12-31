@@ -25,7 +25,7 @@ interface ValidateApiDesignArgs {
 class XrayApiDesignServer extends XrayKnowledgeSkillBase {
 
   constructor() {
-    super("api-design", "3.1.0");
+    super("api-design");
 
     this.tools = [
       {

@@ -206,7 +206,7 @@ interface OptimizationRoadmap {
 class XrayDevOpsDeploymentServer extends XrayKnowledgeSkillBase {
 
   constructor() {
-    super("devops-deployment", "3.1.0");
+    super("devops-deployment");
 
     this.tools = [
       {

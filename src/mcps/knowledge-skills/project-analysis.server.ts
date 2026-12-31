@@ -133,7 +133,7 @@ interface McpToolResponse {
 
 class ProjectAnalysisServer extends XrayKnowledgeSkillBase {
   constructor() {
-    super("project-analysis", "3.1.0");
+    super("project-analysis");
     this.tools = [
           {
             name: "analyze-project-structure",

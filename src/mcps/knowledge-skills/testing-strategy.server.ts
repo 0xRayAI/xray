@@ -133,7 +133,7 @@ interface BaseTestCounts {
 class XrayTestingStrategyServer extends XrayKnowledgeSkillBase {
 
   constructor() {
-    super("testing-strategy", "3.1.0");
+    super("testing-strategy");
 
     this.tools = [
       { name: "analyze-test-coverage", description: "Analyze current test coverage and identify gaps", inputSchema: { type: "object", properties: { projectRoot: { type: "string" }, includeBreakdown: { type: "boolean", default: true }, coverageThreshold: { type: "number", default: 80 } }, required: ["projectRoot"] } },
