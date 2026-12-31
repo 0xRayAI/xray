@@ -19,6 +19,15 @@ Blaze's bar is **Design. Crisp. Professional. Eye Popping.** Score each of the f
 | Titles | Black Ops One | 400 | Large display, about 90px on a 1280×720 plate |
 | Stamps, kickers, beats | Chakra Petch | Bold 700 | 26–40px, uppercase, tracked 0.03–0.12em |
 | Body | Barlow Condensed | SemiBold 600 and Bold 700 | 18px base on the web |
+
+Headline rules (Dec 31, from the v3 recap stills):
+- Black Ops One stays the headline face, because it's the live 0xray.dev title face. Keep each title to one to three words.
+- Cap it at the kit scale: 90px on 1280×720, which is 135px on 1920×1080. Don't go bigger, because the stencil cuts get busy over painterly art.
+- A longer title splits in two. The lead word goes into the Chakra Petch kicker (for example, NEXT), and the title keeps the rest (Teleport + Upskill).
+- Every frame in a piece uses the same position and alignment for the kicker, title and subline: left-aligned in the upper-left safe area.
+- Neither brand face tells 0 from O, so place the 0xRay wordmark as the logo art. When it has to be typed, draw a slash through the zero.
+- Put a soft dark scrim behind the type when the art behind it is busy.
+
 Font files live under `https://0xray.dev/assets/fonts/` (BlackOpsOne-Regular.ttf, ChakraPetch-Bold.ttf, BarlowCondensed-SemiBold.ttf, BarlowCondensed-Bold.ttf). Inter and Inter Tight are retired for brand art.
 
 ## 4. Color (from the live kit)
