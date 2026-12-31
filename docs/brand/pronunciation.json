@@ -1,5 +1,5 @@
 {
-  "_owner": "Blaze (via Lookout). Single source of truth for every 0xRay narration. Updated 2026-12-31 08:00 CT (Bity = BIT-tee, Blaze's = Blaze-ez per Blaze).",
+  "_owner": "Blaze (via Director). Single source of truth for every 0xRay narration. Updated 2026-12-31 11:04 CT from Blaze's 10:59-11:04 CT confirmations in Director's chat (eXo EK-soh, ARC-1, Blaze-iz, Crow-NO-S, BIT-ee).",
   "_rule": "Every narrated video or audio must use these respellings in the TTS input and pass a per-word ASR check against the script before it goes to the panel. Captions keep the normal spelling.",
   "lexicon": {
     "0xRay": {
@@ -12,20 +12,26 @@
       ]
     },
     "Blaze's": {
-      "say": "BLAZE-ez",
-      "tts": "Blaze-ez",
+      "say": "BLAZE-iz",
+      "tts": "Blaze-iz",
       "never": [
-        "Blaze",
-        "Blaze is"
-      ]
+        "Blaze is",
+        "Blaze"
+      ],
+      "note": "Blaze 11:04: one word, run together"
     },
     "Bity": {
-      "say": "BIT-tee",
-      "tts": "Bit-tee",
+      "say": "BIT-ee",
+      "tts": "Bit-ee",
       "never": [
         "Bye-tee",
         "Biddy"
-      ]
+      ],
+      "asr_ok": [
+        "Bitty",
+        "Betty"
+      ],
+      "note": "Blaze confirmed 11:04: like bitty"
     },
     "Bifrost": {
       "say": "BYE-frost",
@@ -35,19 +41,30 @@
       ]
     },
     "Chronos": {
-      "say": "KROH-nos",
-      "tts": "Kroh-nos",
+      "say": "Crow-NO-S (KROH-nos)",
+      "tts": "Crow-noss",
       "never": [
-        "Kronus with short o"
-      ]
+        "Chron OS"
+      ],
+      "asr_ok": [
+        "Chronos",
+        "Chrono"
+      ],
+      "note": "Blaze confirmed 11:04"
     },
     "eXo": {
-      "say": "ee-EX-oh",
-      "tts": "ee-ex-oh",
+      "say": "EK-soh",
+      "tts": "Ek-soh",
       "never": [
-        "eg-zo",
-        "exo as one syllable"
-      ]
+        "X-oh",
+        "ee-ex-oh",
+        "eg-zo"
+      ],
+      "asr_ok": [
+        "Exo",
+        "Echo"
+      ],
+      "note": "Blaze 11:04 Dec 31: short for exoskeleton, the start of exoskeleton"
     },
     "Herald": {
       "say": "HAIR-uld",
@@ -66,11 +83,12 @@
       ]
     },
     "Arch1": {
-      "say": "Arch One",
-      "tts": "Arch One",
+      "say": "ARC-1",
+      "tts": "Arc One",
       "never": [
         "Archl"
-      ]
+      ],
+      "note": "Blaze confirmed 11:04: ARC-1"
     },
     "NEAR": {
       "say": "NEER",
