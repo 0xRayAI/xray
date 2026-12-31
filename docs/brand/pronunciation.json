@@ -1,0 +1,90 @@
+{
+  "_owner": "Blaze (via Lookout). Single source of truth for every 0xRay narration. Updated 2026-12-31 08:00 CT (Bity = BIT-tee, Blaze's = Blaze-ez per Blaze).",
+  "_rule": "Every narrated video or audio must use these respellings in the TTS input and pass a per-word ASR check against the script before it goes to the panel. Captions keep the normal spelling.",
+  "lexicon": {
+    "0xRay": {
+      "say": "X-Ray",
+      "tts": "X-Ray",
+      "never": [
+        "zero x ray",
+        "oh x ray",
+        "ax ray"
+      ]
+    },
+    "Blaze's": {
+      "say": "BLAZE-ez",
+      "tts": "Blaze-ez",
+      "never": [
+        "Blaze",
+        "Blaze is"
+      ]
+    },
+    "Bity": {
+      "say": "BIT-tee",
+      "tts": "Bit-tee",
+      "never": [
+        "Bye-tee",
+        "Biddy"
+      ]
+    },
+    "Bifrost": {
+      "say": "BYE-frost",
+      "tts": "Bye-frost",
+      "never": [
+        "Biff-rost"
+      ]
+    },
+    "Chronos": {
+      "say": "KROH-nos",
+      "tts": "Kroh-nos",
+      "never": [
+        "Kronus with short o"
+      ]
+    },
+    "eXo": {
+      "say": "ee-EX-oh",
+      "tts": "ee-ex-oh",
+      "never": [
+        "eg-zo",
+        "exo as one syllable"
+      ]
+    },
+    "Herald": {
+      "say": "HAIR-uld",
+      "tts": "Hair-uld",
+      "never": [
+        "Harold",
+        "A Herald"
+      ]
+    },
+    "StringRay": {
+      "say": "STRING-ray",
+      "tts": "Stringray",
+      "never": [
+        "Stingray",
+        "String... Ray"
+      ]
+    },
+    "Arch1": {
+      "say": "Arch One",
+      "tts": "Arch One",
+      "never": [
+        "Archl"
+      ]
+    },
+    "NEAR": {
+      "say": "NEER",
+      "tts": "Near",
+      "never": []
+    },
+    "glory": {
+      "say": "GLOR-ee",
+      "tts": "glory",
+      "never": [
+        "glah-ree"
+      ]
+    }
+  },
+  "pacing": "About 140 words per minute, each line starting on its cut, no laggy slowed renders, every word ending audible.",
+  "gate": "/workspace/sound-suit/recipes/verify-audio.py (word_endings + per-word lexicon check). Run it on any narrated cut."
+}
