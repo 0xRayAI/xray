@@ -51,6 +51,7 @@
 3. Truncated image, image over `maxPixels`, and image under `minDim` are rejected naming the file.
 4. Duplicate `fleet:seat` is rejected; badged cross-fleet same slug succeeds.
 5. Mutating one seat expires only its receipt; a seat receipt carrying `root` is rejected.
+6. A secret added only in a merge resolution (evil merge) and deleted later is caught by the range scan; merge commits are diffed against each parent.
 
 Each probe checks a clean fixture passes first, then that the break fails closed and leaves no combined output.
 
@@ -60,3 +61,5 @@ Each probe checks a clean fixture passes first, then that the break fails closed
 node --test amalgamation/test/amalgamation.test.mjs
 node amalgamation/bin/amalgamate.mjs probe
 ```
+
+CI runs both in the `Amalgamation kit` job of `.github/workflows/mill-ci.yml`, and `CI Summary` requires it. `--range` and `--exo-base` refuse refs that start with `-` or `.`.

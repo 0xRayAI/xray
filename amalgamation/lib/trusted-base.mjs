@@ -3,8 +3,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
+import { isSafeRef } from "./secret-scan.mjs";
 
 export function runFromTrustedBase(base, argv, cwd = process.cwd()) {
+  if (!isSafeRef(base)) throw new Error(`bad trusted base ref "${base}" (refs may not be empty or start with "-")`);
   const repo = execFileSync("git", ["-C", cwd, "rev-parse", "--show-toplevel"]).toString().trim();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "amalgamation-trusted-"));
   try {

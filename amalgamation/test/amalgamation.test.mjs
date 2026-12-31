@@ -9,6 +9,7 @@ import { canonicalizeSeatId, dedupeCommitMetrics, assertPublicSafe, assertMediaC
 import { builderCodeHash, canonicalJson, bundleRoot } from "../lib/receipts.mjs";
 import { scanCommitRange, scanStagingTree } from "../lib/secret-scan.mjs";
 import { probes } from "../probes/run-probes.mjs";
+import { runFromTrustedBase } from "../lib/trusted-base.mjs";
 import { KIT_DIR } from "../lib/receipts.mjs";
 
 const CLI = path.join(KIT_DIR, "bin", "amalgamate.mjs");
@@ -112,6 +113,25 @@ test("commit-range scan catches a secret deleted later in the branch", () => {
   } finally { fs.rmSync(repo, { recursive: true, force: true }); }
 });
 
+test("commit-range scan rejects malformed ranges and option-like refs", () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "amalg-test-badrange-"));
+  try {
+    for (const bad of ["HEAD", "--output=o..HEAD", "a..-b", "-a..b", "a...b", "a ..b", "..HEAD", "a.."]) {
+      assert.throws(() => scanCommitRange(d, bad, {}), /bad range/, bad);
+    }
+    assert.deepEqual(fs.readdirSync(d), []);
+  } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("trusted base rejects an option-like base ref", () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "amalg-test-badbase-"));
+  try {
+    assert.throws(() => runFromTrustedBase(`--output=${path.join(d, "o")}`, ["validate"]), /bad trusted base ref/);
+    assert.throws(() => runFromTrustedBase("", ["validate"]), /bad trusted base ref/);
+    assert.deepEqual(fs.readdirSync(d), []);
+  } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
 test("trusted base runs the gate from EXO_BASE snapshot", () => {
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), "amalg-test-trusted-"));
   try {
@@ -121,7 +141,7 @@ test("trusted base runs the gate from EXO_BASE snapshot", () => {
     g("add", "."); g("commit", "-qm", "kit");
     const r = spawnSync(process.execPath, [CLI, "probe"], { cwd: repo, encoding: "utf8", env: { ...process.env, EXO_BASE: "HEAD" } });
     assert.equal(r.status, 0, r.stdout + r.stderr);
-    assert.match(r.stdout, /"passed":5/);
+    assert.match(r.stdout, new RegExp(`"ok":true,"command":"probe","passed":${probes.length},`));
   } finally { fs.rmSync(repo, { recursive: true, force: true }); }
 });
 

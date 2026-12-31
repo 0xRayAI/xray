@@ -204,10 +204,29 @@ jobs:
       - name: house/live-mesh tests
         run: cd house/live-mesh && python3 -m unittest -q test_fetch_feed test_tripwire_push
 
+  amalgamation:
+    name: Amalgamation kit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4.4.0
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/setup-python@v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Install Pillow
+        run: python3 -m pip install "pillow==11.3.0"
+      - name: Kit tests (node:test)
+        run: node --test amalgamation/test/amalgamation.test.mjs
+      - name: Break-it probes
+        run: node amalgamation/bin/amalgamate.mjs probe
+
   ci-summary:
     name: CI Summary
     runs-on: ubuntu-latest
-    needs: [quality, mill, build, test, smoke, docs-build, house-live]
+    needs: [quality, mill, build, test, smoke, docs-build, house-live, amalgamation]
     if: always()
     steps:
       - name: Check required jobs
@@ -219,13 +238,15 @@ jobs:
           echo "Smoke: ${{ needs.smoke.result }}"
           echo "Docs: ${{ needs.docs-build.result }}"
           echo "house/live: ${{ needs.house-live.result }}"
+          echo "Amalgamation: ${{ needs.amalgamation.result }}"
           if [ "${{ needs.quality.result }}" != "success" ] || \
              [ "${{ needs.mill.result }}" != "success" ] || \
              [ "${{ needs.build.result }}" != "success" ] || \
              [ "${{ needs.test.result }}" != "success" ] || \
              [ "${{ needs.smoke.result }}" != "success" ] || \
              [ "${{ needs.docs-build.result }}" != "success" ] || \
-             [ "${{ needs.house-live.result }}" != "success" ]; then
+             [ "${{ needs.house-live.result }}" != "success" ] || \
+             [ "${{ needs.amalgamation.result }}" != "success" ]; then
             echo "One or more required mill CI jobs failed"
             exit 1
           fi
