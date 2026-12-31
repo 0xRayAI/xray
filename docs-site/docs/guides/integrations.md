@@ -72,7 +72,7 @@ npx 0xray opencode install
 - Isolated HOME may wear `$HOME/.grok/plugins/0xray` and must not write the passwd machine plugin
 - The mill suit fastens mill and inspect. It does not copy the catalog or the role files. A blip or sound seat fastens that plant only.
 - Registers 7 MCP servers in the project plugin config
-- Marketplace: `.grok-plugin/plugin.json` + root `.mcp.json`
+- Marketplace: `.grok-plugin/plugin.json`, `.cursor-plugin/plugin.json`, and `src/integrations/grok/plugin/0xray/.mcp.json`
 
 ```bash
 npm install 0xray # postinstall handles Grok if consumer project

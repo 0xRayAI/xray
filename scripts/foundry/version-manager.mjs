@@ -323,12 +323,14 @@ export function buildDocsHeader(_counts, version) {
 
 
 function updatePluginJsonVersion(newVersion) {
-  const pluginPath = path.join(rootDir, '.grok-plugin/plugin.json');
-  if (!fs.existsSync(pluginPath)) return;
-  const plugin = JSON.parse(fs.readFileSync(pluginPath, 'utf-8'));
-  plugin.version = newVersion;
-  fs.writeFileSync(pluginPath, JSON.stringify(plugin, null, 2) + '\n');
-  console.log(`✅ Updated .grok-plugin/plugin.json (version: ${newVersion})`);
+  for (const rel of ['.grok-plugin/plugin.json', '.cursor-plugin/plugin.json']) {
+    const pluginPath = path.join(rootDir, rel);
+    if (!fs.existsSync(pluginPath)) continue;
+    const plugin = JSON.parse(fs.readFileSync(pluginPath, 'utf-8'));
+    plugin.version = newVersion;
+    fs.writeFileSync(pluginPath, JSON.stringify(plugin, null, 2) + '\n');
+    console.log(`✅ Updated ${rel} (version: ${newVersion})`);
+  }
 }
 
 function updateJsonVersionField(relPath, newVersion) {
@@ -616,6 +618,7 @@ export function getReleaseArtifactPaths(baseDir = resolveMillRoot()) {
     'SKILLS.md',
     'llms.txt',
     '.grok-plugin/plugin.json',
+    '.cursor-plugin/plugin.json',
     'docs/README.md',
     'docs-site/docs/index.md',
     'docs-site/docs/introduction.md',

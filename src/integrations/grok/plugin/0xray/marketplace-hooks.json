@@ -1,0 +1,83 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "XRAY_AI_PATH=\"$GROK_PLUGIN_ROOT\" node \"$GROK_PLUGIN_ROOT/scripts/mjs/run-grok-hook.mjs\" pre-tool-use.js",
+            "timeout": 30
+          }
+        ],
+        "matcher": "Bash|Write|Edit"
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "XRAY_AI_PATH=\"$GROK_PLUGIN_ROOT\" node \"$GROK_PLUGIN_ROOT/scripts/mjs/run-grok-hook.mjs\" session-start.js",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "XRAY_AI_PATH=\"$GROK_PLUGIN_ROOT\" node \"$GROK_PLUGIN_ROOT/scripts/mjs/run-grok-hook.mjs\" session-start.js --hook-event=user_prompt_submit",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "XRAY_AI_PATH=\"$GROK_PLUGIN_ROOT\" node \"$GROK_PLUGIN_ROOT/scripts/mjs/run-grok-hook.mjs\" post-tool-use.js",
+            "timeout": 30
+          }
+        ],
+        "matcher": "Bash|Write|Edit"
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "XRAY_AI_PATH=\"$GROK_PLUGIN_ROOT\" node \"$GROK_PLUGIN_ROOT/scripts/mjs/run-grok-hook.mjs\" session-start.js --hook-event=pre_compact",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "XRAY_AI_PATH=\"$GROK_PLUGIN_ROOT\" node \"$GROK_PLUGIN_ROOT/scripts/mjs/run-grok-hook.mjs\" session-start.js --hook-event=post_compact",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "XRAY_AI_PATH=\"$GROK_PLUGIN_ROOT\" node \"$GROK_PLUGIN_ROOT/scripts/mjs/run-grok-hook.mjs\" session-start.js --hook-event=stop",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

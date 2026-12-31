@@ -343,7 +343,7 @@ Confer votes. Burst runs the swarm.
 | Feature | Description |
 |---------|-------------|
 | **StringRay → 0xRay** | Complete rename across package, docs, MCP |
-| **Marketplace files** | `.mcp.json`, `.grok-plugin/plugin.json` for xAI catalog |
+| **Marketplace files** | `.grok-plugin/plugin.json`, `.cursor-plugin/plugin.json`, and `src/integrations/grok/plugin/0xray/.mcp.json` for xAI catalog |
 | **Consumer postinstall seed** | `AGENTS-consumer.md`, `SKILLS.md`, `.gitignore.default` |
 | **ConfigLoader mcpServers** | Supports both legacy and `mcpServers` `.mcp.json` format |
 | **AsideContext module** | `aside-context.ts` restored (foundation for v3.2 wiring) |

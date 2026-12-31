@@ -133,7 +133,7 @@ Grok plugin MCP config shares the same `XRAY_MCP_SERVERS` constant as `install-b
 ### v3.1.1 — Rename + marketplace
 
 - StringRay → **0xRay** rename complete.
-- Root `.mcp.json` + `.grok-plugin/plugin.json` for marketplace discovery.
+- `.grok-plugin/plugin.json`, `.cursor-plugin/plugin.json`, and `src/integrations/grok/plugin/0xray/.mcp.json` for marketplace discovery.
 - ConfigLoader supports `mcpServers` format.
 - **Removed**: `hermes bridge` CLI (use `hermes install`), `.opencode/xray/` fallback.
 
