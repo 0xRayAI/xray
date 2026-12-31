@@ -11,7 +11,7 @@ Blaze's bar is **Design. Crisp. Professional. Eye Popping.** Score each of the f
 - It is spoken **"X-Ray"**.
 - The zero must be a true digit zero that looks different from the letter O. If the font doesn't make that clear, use a slashed or dotted zero.
 - The **1 in Arch1** must never read as a lowercase l.
-- Pronunciation for every name is in [`docs/brand/pronunciation.json`](pronunciation.json) and nowhere else: Blaze-ez, Bit-tee, Bye-frost, Kroh-nos, ee-ex-oh, Hair-uld, X-Ray, Stringray, Arch One. Feed narration to TTS as phonetic respellings. Captions keep the normal spelling.
+- Pronunciation for every name lives only in the lexicon [`docs/brand/pronunciation.json`](pronunciation.json). Don't copy respellings anywhere else. Feed narration to TTS as the lexicon's respellings. Captions keep the normal spelling.
 
 ## 3. Type (from the live kit)
 | Role | Face | Weight | Size guide |
