@@ -89,9 +89,9 @@ Before December 22, the fleet's Merkle audit found problems behind passing tests
 
 The v5 discipline originated outside `0xRayAI`, in a public upstream KT chain named by [xray#1562](https://github.com/0xRayAI/xray/issues/1562):
 
-- [usmail-ai/xray#26](https://github.com/usmail-ai/xray/issues/26) (Dec 23): field feedback on rehashing, receipt invalidation, and Critic ownership of trees.
-- [usmail-ai/xray#27](https://github.com/usmail-ai/xray/issues/27) (Dec 24): the Negative-Test-First and five-overlay KT packet. Its comments added [deeper live-walk requirements](https://github.com/usmail-ai/xray/issues/27#issuecomment-8040858484), [a ban on timeout fallbacks](https://github.com/usmail-ai/xray/issues/27#issuecomment-8041179773), and [the four-layer board design](https://github.com/usmail-ai/xray/issues/27#issuecomment-8041462253).
-- [usmail-ai/xray#28](https://github.com/usmail-ai/xray/issues/28) (Dec 28): **Phase 0 Upfront eXo**, where Critic writes a five-overlay packet on the issue before any code exists.
+- downstream fleet issue #26 (Dec 23): field feedback on rehashing, receipt invalidation, and Critic ownership of trees.
+- downstream fleet issue #27 (Dec 24): the Negative-Test-First and five-overlay KT packet. Its comments added deeper live-walk requirements, a ban on timeout fallbacks, and the four-layer board design.
+- downstream fleet issue #28 (Dec 28): **Phase 0 Upfront eXo**, where Critic writes a five-overlay packet on the issue before any code exists.
 
 The 0xRay fleet then landed the following in sequence. Every PR listed here was opened by `forge0x1[bot]` and is merged.
 
@@ -188,7 +188,7 @@ I found no existing dedicated Amalgamation module or eXo integration in the sear
 
 ## Addendum: eXo #33 & #34 Engineering Intake (Forge)
 
-Sources: [usmail-ai/xray#33](https://github.com/usmail-ai/xray/issues/33) (body and three comments) and [usmail-ai/xray#34](https://github.com/usmail-ai/xray/issues/34) (body, README, and three code comments). Both issues were open when saved. Test and trial results below are as reported in those issues; Forge did not rerun them. The plans are recommendations. Amalgamation remains on hold until Blaze lifts the build hold.
+Sources: downstream fleet issue #33 (body and three comments) and downstream fleet issue #34 (body, README, and three code comments). Both issues were open when saved. Test and trial results below are as reported in those issues; Forge did not rerun them. The plans are recommendations. Amalgamation remains on hold until Blaze lifts the build hold.
 
 ### 1. #33: per-leaf receipt binding and `reseal`
 
