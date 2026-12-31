@@ -79,7 +79,7 @@ export function apiKeysMatch(provided: string, expected: string): boolean {
 
 class GovernanceServer extends XrayKnowledgeSkillBase {
   constructor() {
-    super("governance", "3.1.0");
+    super("governance");
     this.tools = [
       {
         name: "govern_proposals",

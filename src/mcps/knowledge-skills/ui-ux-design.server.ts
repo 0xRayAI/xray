@@ -185,7 +185,7 @@ interface ToolResponse {
 class XrayUIUXDesignServer extends XrayKnowledgeSkillBase {
 
   constructor() {
-    super("ui-ux-design", "3.1.0");
+    super("ui-ux-design");
 
     this.tools = [
       { name: "analyze_ui_component", description: "Analyze UI component for accessibility, usability, and design best practices", inputSchema: { type: "object", properties: { componentCode: { type: "string", description: "React/Vue/Angular component code to analyze" }, framework: { type: "string", enum: ["react", "vue", "angular", "svelte"], description: "UI framework being used" }, checkAccessibility: { type: "boolean", description: "Include WCAG accessibility analysis", default: true }, checkResponsive: { type: "boolean", description: "Include responsive design analysis", default: true } }, required: ["componentCode", "framework"] } },

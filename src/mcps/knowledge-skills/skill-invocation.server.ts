@@ -82,7 +82,7 @@ interface DocumentationGenerationArgs {
 class SkillInvocationServer extends XrayKnowledgeSkillBase {
 
   constructor() {
-    super("skill-invocation", "3.1.0");
+    super("skill-invocation");
 
     this.tools = [
       { name: "list-skills", description: "List all available skills with descriptions", inputSchema: { type: "object", properties: { category: { type: "string", enum: ["all", "core", "registry", "knowledge"], description: "Filter by category" } } } },

@@ -83,7 +83,7 @@ interface AnalyzeProposalArgs {
 class XraySecurityAuditServer extends XrayKnowledgeSkillBase {
 
   constructor() {
-    super("security-audit", "3.1.0");
+    super("security-audit");
 
     this.tools = [
       { name: "audit_security", description: "Perform comprehensive security audit on codebase files", inputSchema: { type: "object", properties: { files: { type: "array", items: { type: "string" }, description: "List of file paths to audit" }, includeDependencies: { type: "boolean", description: "Include dependency vulnerability analysis", default: true }, complianceFrameworks: { type: "array", items: { type: "string", enum: ["owasp-top-10", "nist", "iso-27001", "pci-dss"] }, description: "Compliance frameworks to check against" } }, required: ["files"] } },

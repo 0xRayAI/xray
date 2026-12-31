@@ -13,6 +13,7 @@ import {
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
 import * as fs from 'fs';
+import { getMcpServerVersion } from '../shared/server-version.js';
 import { frameworkLogger } from '../../core/framework-logger.js';
 
 import { StatusHandler } from './handlers/status-handler.js';
@@ -57,7 +58,7 @@ export class OrchestratorServer {
     this.server = new Server(
       {
         name: 'orchestrator',
-        version: '1.14.1',
+        version: getMcpServerVersion(),
       },
       {
         capabilities: {

@@ -63,7 +63,7 @@ interface FileTreeNode {
 class CodeAnalyzerServer extends XrayKnowledgeSkillBase {
 
   constructor() {
-    super("code-analyzer", "3.1.0");
+    super("code-analyzer");
 
     this.tools = [
       // ===== CODE ANALYSIS =====

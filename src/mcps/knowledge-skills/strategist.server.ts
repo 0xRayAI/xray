@@ -102,7 +102,7 @@ class StrategistServer extends XrayKnowledgeSkillBase {
   ];
 
   constructor() {
-    super("strategist", "3.1.0");
+    super("strategist");
 
     this.handlers = {
       strategic_guidance: async (args) => this.handleStrategicGuidance(args as StrategicGuidanceArgs),

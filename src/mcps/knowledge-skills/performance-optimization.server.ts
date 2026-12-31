@@ -213,7 +213,7 @@ interface McpToolResponse {
 
 class XrayPerformanceOptimizationServer extends XrayKnowledgeSkillBase {
   constructor() {
-    super("performance-optimization", "3.1.0");
+    super("performance-optimization");
     this.tools = [
           {
             name: "profile-application",

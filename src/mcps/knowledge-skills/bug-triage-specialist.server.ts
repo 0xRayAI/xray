@@ -74,7 +74,7 @@ interface PrioritizedBug {
 class BugTriageSpecialistServer extends XrayKnowledgeSkillBase {
 
   constructor() {
-    super("bug-triage-specialist", "3.1.0");
+    super("bug-triage-specialist");
 
     this.tools = [
       {

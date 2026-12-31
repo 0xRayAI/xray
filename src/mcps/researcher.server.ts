@@ -57,7 +57,7 @@ interface AnalyzeProposalArgs {
 
 class XrayLibrarianServer extends XrayKnowledgeSkillBase {
   constructor() {
-    super("researcher", "3.1.0");
+    super("researcher");
 
     // Kick off MemoryRoutingProvider load so trap routing is ready in MCP subprocess mode.
     initializeMemoryRouting();

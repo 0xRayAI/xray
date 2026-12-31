@@ -157,7 +157,7 @@ interface ProjectStructureAnalysis {
 class XrayDocumentationGenerationServer extends XrayKnowledgeSkillBase {
 
   constructor() {
-    super("documentation-generation", "3.1.0");
+    super("documentation-generation");
 
     this.tools = [
       { name: "analyze_documentation", description: "Analyze existing documentation for completeness, quality, and gaps", inputSchema: { type: "object", properties: { docsPath: { type: "string", description: "Path to documentation directory or files" }, codePath: { type: "string", description: "Path to corresponding code for comparison" }, docTypes: { type: "array", items: { type: "string", enum: ["readme", "api", "code", "architecture", "deployment", "user-guide"] }, description: "Types of documentation to analyze" } }, required: ["docsPath"] } },

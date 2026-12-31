@@ -82,7 +82,7 @@ export async function renderArchitectureAssessment(
 class XrayArchitectToolsServer extends XrayKnowledgeSkillBase {
 
   constructor() {
-    super("architect-tools", "3.1.0");
+    super("architect-tools");
 
     this.tools = [
       {

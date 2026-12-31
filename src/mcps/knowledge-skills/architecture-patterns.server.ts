@@ -26,7 +26,7 @@ interface RecommendPatternsArgs {
 class XrayArchitecturePatternsServer extends XrayKnowledgeSkillBase {
 
   constructor() {
-    super("architecture-patterns", "3.1.0");
+    super("architecture-patterns");
 
     this.tools = [
       {

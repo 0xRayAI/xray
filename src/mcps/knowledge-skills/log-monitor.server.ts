@@ -110,7 +110,7 @@ class LogMonitorServer extends XrayKnowledgeSkillBase {
   ];
 
   constructor() {
-    super("log-monitor", "3.1.0");
+    super("log-monitor");
     this.tools = [
         {
           name: "analyze_logs",

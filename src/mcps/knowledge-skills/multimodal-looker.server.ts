@@ -159,7 +159,7 @@ interface VisualComparison {
 
 class MultimodalLookerServer extends XrayKnowledgeSkillBase {
   constructor() {
-    super("multimodal-looker", "3.1.0");
+    super("multimodal-looker");
     this.tools = [
         {
           name: "analyze-screenshot",

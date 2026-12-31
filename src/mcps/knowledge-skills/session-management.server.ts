@@ -156,7 +156,7 @@ class SessionManagementServer extends XrayKnowledgeSkillBase {
   ];
 
   constructor() {
-    super("session-management", "3.1.0");
+    super("session-management");
 
     this.handlers = {
       create_session: async (args) => this.handleCreateSession(args as Record<string, unknown>),
