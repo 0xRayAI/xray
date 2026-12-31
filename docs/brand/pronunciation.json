@@ -86,5 +86,5 @@
     }
   },
   "pacing": "About 140 words per minute, each line starting on its cut, no laggy slowed renders, every word ending audible.",
-  "gate": "/workspace/sound-suit/recipes/verify-audio.py (word_endings + per-word lexicon check). Run it on any narrated cut."
+  "gate": "Sound seat recipe verify-audio.py (word_endings + per-word lexicon check). Run it on any narrated cut."
 }
