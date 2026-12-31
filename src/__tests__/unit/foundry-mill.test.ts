@@ -149,9 +149,10 @@ describe('foundry mill — docs verify, do not rewrite', () => {
       name: '0xRay AI',
       url: 'https://0xray.ai',
     });
-    expect(plugin.mcpServers).toBe('.mcp.json');
+    expect(plugin.mcpServers).toBe('./src/integrations/grok/plugin/0xray/.mcp.json');
     expect(plugin.components).toBeUndefined();
-    expect(plugin.description).toMatch(/mill\+inspect/);
+    expect(plugin.description).toMatch(/teams of AI agents/i);
+    expect(plugin.description).toMatch(/review changes/i);
     expect(plugin.description).not.toMatch(/45 knowledge skills/i);
   });
 

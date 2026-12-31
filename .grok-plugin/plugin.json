@@ -1,20 +1,20 @@
 {
   "name": "0xray",
   "version": "5.0.0",
-  "description": "0xRay suit for Grok, Hermes, OpenClaw, OpenCode: mill+inspect, Codex, 7 MCP servers. Costume 45/42 is opt-in foundry, not the default wear.",
+  "description": "0xRay helps teams of AI agents plan work, share project rules and memory, and review changes before they land.",
   "author": {
     "name": "0xRay AI",
     "url": "https://0xray.ai"
   },
   "homepage": "https://github.com/0xRayAI/xray",
   "repository": "https://github.com/0xRayAI/xray",
+  "license": "MIT",
+  "logo": "assets/0xray-logo.png",
   "keywords": [
     "0xray",
-    "mill",
-    "inspect",
-    "codex",
-    "mcp",
-    "suit"
+    "0xray agents",
+    "0xray bifrost"
   ],
-  "mcpServers": ".mcp.json"
+  "skills": "./skills/",
+  "mcpServers": "./src/integrations/grok/plugin/0xray/.mcp.json"
 }

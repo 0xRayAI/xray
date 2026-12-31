@@ -76,11 +76,7 @@ Hosted endpoint (optional): `https://governance-production-69c3.up.railway.app/m
 
 ## Postinstall
 
-`npm install 0xray` runs `install-bridges.cjs`, which:
-
-1. Writes project `.mcp.json` (7 servers above)
-2. Registers the same 7 servers in Grok plugin MCP config
-3. Syncs skills to Grok, Hermes, and OpenClaw skill directories
+`npm install 0xray` links the bundled Repertoire memory package. Run `npx 0xray wear` to set up the project.
 
 Manual install: `npx 0xray {opencode,grok,hermes,openclaw} install` — idempotent, same outcome.
 
@@ -90,4 +86,4 @@ The framework repo includes additional `.server.ts` implementations. They are **
 
 ## Marketplace
 
-0xRay is listed on the [xAI Plugin Marketplace](https://github.com/xai-org/plugin-marketplace) — `.grok-plugin/plugin.json`.
+0xRay includes plugin manifests for the [xAI Plugin Marketplace](https://github.com/xai-org/plugin-marketplace) and Cursor.
